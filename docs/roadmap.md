@@ -1,0 +1,127 @@
+# Roadmap
+
+Where Unique Band Name is going, in order. Each item is a GitHub issue, and milestones group
+them. What the site does is in [SPEC.md](../SPEC.md), design decisions are in
+[ADR.md](../ADR.md), and ideas not yet planned are in [ideas.md](ideas.md).
+
+**Audience:** a public, open-source website for bands choosing a name. Each milestone from M1
+on ends in a release, which is a deploy to Fly.io.
+
+## Status
+
+The **Status** column of every table below says what is on `main`: **Done (#PR)**, **Partly
+done (#PR: what)** or **Open**. Work in review isn't listed here: `gh pr list` shows it, and
+each PR names its issue with `Fixes #n`.
+
+- The PR that finishes an item sets its row to Done in the same PR, so the status is right the
+  moment it merges. A PR that finishes part of an item says which part.
+- A PR opened without that update: set the row when merging it.
+- **Now** in "Order of work" marks the current step. Move it when a step is complete.
+- New scope gets a row (and an issue) before work starts.
+
+## Order of work
+
+1. **M0** (alone: every other item builds on the scaffold). **Now**
+2. **M1**, then release **v0.1.0**: the first live site.
+3. **M2**, then release **v0.2.0**.
+4. **M3**, then release **v0.3.0**.
+5. **M4**, then release **v0.4.0**.
+6. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+   before work starts.
+
+Items whose dependencies are done can run in parallel. The coordinator groups them into waves
+of issues that don't touch the same files (`implement` skill). Suggested waves, based on the
+dependencies alone, are listed under each milestone.
+
+## M0 · Foundation
+
+A workspace that builds, tests and runs locally, with CI on every PR.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M0.1 Workspace scaffold and CI | [#1][1] |  | Open |
+
+## M1 · Name check (v0.1.0)
+
+Check a name against MusicBrainz and Discogs and get a traffic-light verdict, live on Fly.io.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M1.1 Core domain types and name normalization | [#2][2] | M0.1 | Open |
+| M1.2 Match classification and counts | [#3][3] | M1.1 | Open |
+| M1.3 Verdict rules and confidence | [#4][4] | M1.1 | Open |
+| M1.4 MusicBrainz client with global throttle | [#5][5] | M1.1 | Open |
+| M1.5 Discogs client | [#6][6] | M1.1 | Open |
+| M1.6 SQLite cache for source results | [#7][7] | M1.1 | Open |
+| M1.7 Check API | [#8][8] | M1.2, M1.3, M1.4, M1.5, M1.6 | Open |
+| M1.8 Per-IP rate limit for uncached checks | [#9][9] | M1.7 | Open |
+| M1.9 Design tokens and home page | [#10][10] | M0.1 | Open |
+| M1.10 Result page | [#11][11] | M1.7, M1.9 | Open |
+| M1.11 Docker image and Fly.io deploy | [#12][12] | M0.1 | Open |
+
+Suggested waves: (1) M1.1, M1.9, M1.11 → (2) M1.2, M1.3, M1.4, M1.5, M1.6 → (3) M1.7 →
+(4) M1.8, M1.10.
+
+## M2 · Variants and compare (v0.2.0)
+
+Suggest variants of a taken name, and compare up to 5 names side by side.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M2.1 Name variant generator | [#13][13] | M1.1 | Open |
+| M2.2 Variants on the result page | [#14][14] | M2.1, M1.10 | Open |
+| M2.3 Compare endpoint (SSE) | [#15][15] | M1.7 | Open |
+| M2.4 Compare page | [#16][16] | M2.3, M1.10 | Open |
+
+Suggested waves: (1) M2.1, M2.3 → (2) M2.2, M2.4.
+
+## M3 · Popularity (v0.3.0)
+
+Spotify and Last.fm popularity in the matches and in the verdict.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M3.1 Spotify client | [#17][17] | M1.4 | Open |
+| M3.2 Last.fm client | [#18][18] | M1.4 | Open |
+| M3.3 Popularity in the verdict | [#19][19] | M3.1, M3.2, M1.7 | Open |
+| M3.4 Popularity on the result page | [#20][20] | M3.3, M1.10 | Open |
+
+Suggested waves: (1) M3.1, M3.2 → (2) M3.3 → (3) M3.4.
+
+## M4 · Online availability (v0.4.0)
+
+Is the name still free for a domain, on Bandcamp and on social platforms?
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M4.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
+| M4.2 Bandcamp check | [#22][22] | M4.1 | Open |
+| M4.3 Social handle checks | [#23][23] | M4.1 | Open |
+| M4.4 Availability panel | [#24][24] | M4.1, M4.2, M4.3, M1.10 | Open |
+
+Suggested waves: (1) M4.1 → (2) M4.2, M4.3 → (3) M4.4.
+
+[1]: https://github.com/sitzriese89/unique-band-name/issues/1
+[2]: https://github.com/sitzriese89/unique-band-name/issues/2
+[3]: https://github.com/sitzriese89/unique-band-name/issues/3
+[4]: https://github.com/sitzriese89/unique-band-name/issues/4
+[5]: https://github.com/sitzriese89/unique-band-name/issues/5
+[6]: https://github.com/sitzriese89/unique-band-name/issues/6
+[7]: https://github.com/sitzriese89/unique-band-name/issues/7
+[8]: https://github.com/sitzriese89/unique-band-name/issues/8
+[9]: https://github.com/sitzriese89/unique-band-name/issues/9
+[10]: https://github.com/sitzriese89/unique-band-name/issues/10
+[11]: https://github.com/sitzriese89/unique-band-name/issues/11
+[12]: https://github.com/sitzriese89/unique-band-name/issues/12
+[13]: https://github.com/sitzriese89/unique-band-name/issues/13
+[14]: https://github.com/sitzriese89/unique-band-name/issues/14
+[15]: https://github.com/sitzriese89/unique-band-name/issues/15
+[16]: https://github.com/sitzriese89/unique-band-name/issues/16
+[17]: https://github.com/sitzriese89/unique-band-name/issues/17
+[18]: https://github.com/sitzriese89/unique-band-name/issues/18
+[19]: https://github.com/sitzriese89/unique-band-name/issues/19
+[20]: https://github.com/sitzriese89/unique-band-name/issues/20
+[21]: https://github.com/sitzriese89/unique-band-name/issues/21
+[22]: https://github.com/sitzriese89/unique-band-name/issues/22
+[23]: https://github.com/sitzriese89/unique-band-name/issues/23
+[24]: https://github.com/sitzriese89/unique-band-name/issues/24
