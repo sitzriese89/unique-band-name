@@ -1,0 +1,23 @@
+# Rust
+/target/
+
+# Frontend
+node_modules/
+/web/build/
+/web/.svelte-kit/
+
+# Local data and secrets
+/data/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+
+# Editors and OS
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Worker checkouts created by Claude Code (implement skill)
+/.claude/worktrees/

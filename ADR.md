@@ -1,0 +1,136 @@
+# Architecture Decision Records
+
+The important decisions behind Unique Band Name, with the reasons and what they cost. Read this
+before changing direction on any of them. If you change one, don't edit history: add a new
+record that supersedes the old one and update the old one's status.
+
+Format: **Context** (the situation), **Decision** (what we do), **Consequences** (what follows,
+good and bad). Statuses: *Accepted*, *Superseded by ADR-n*, *Proposed*.
+
+ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decision IDs Q1–Q20).
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | [Rust/Axum backend serving a SvelteKit SPA, one deployable](#adr-1-rustaxum-backend-serving-a-sveltekit-spa-one-deployable) | Accepted |
+| 2 | [Pure core, one crate per source, a thin server](#adr-2-pure-core-one-crate-per-source-a-thin-server) | Accepted |
+| 3 | [Sources roll out in phases; MusicBrainz and Discogs first](#adr-3-sources-roll-out-in-phases-musicbrainz-and-discogs-first) | Accepted |
+| 4 | [Cache raw source results, not verdicts](#adr-4-cache-raw-source-results-not-verdicts) | Accepted |
+| 5 | [A traffic-light verdict from release counts until popularity data exists](#adr-5-a-traffic-light-verdict-from-release-counts-until-popularity-data-exists) | Accepted |
+| 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Accepted |
+| 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Accepted |
+| 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
+
+---
+
+## ADR-1: Rust/Axum backend serving a SvelteKit SPA, one deployable
+
+**Context.** The backend must be Rust (Q4). The site needs a few interactive pages: a result
+page, a compare view with streaming cards, and click-to-check variants. Secrets (Discogs token,
+later Spotify) must stay server-side.
+
+**Decision.** Axum on Tokio for the API. SvelteKit (Svelte 5, TypeScript, Tailwind) with
+`adapter-static` in SPA mode for the UI (Q7). The Axum server serves the built files and falls
+back to `index.html` for client routes. A multi-stage Dockerfile builds one image.
+
+**Consequences.** One process, one image, one deploy. All external calls go through the server,
+so keys never reach the browser and there are no CORS problems. A pure SPA has no per-result
+server rendering, so link previews (Open Graph) for `/check/<slug>` show generic text. If
+rich previews matter later, the server can inject meta tags into `index.html` for that route.
+
+## ADR-2: Pure core, one crate per source, a thin server
+
+**Context.** Matching and verdict rules are the heart of the product and will be retuned
+(ADR-5). Sources are added in phases and some will break (ADR-3).
+
+**Decision.** `crates/core` holds normalization, classification, verdict and variants with no
+IO. `crates/sources` holds one module per source behind a common `Source` trait that returns
+candidates or "unavailable". `crates/server` orchestrates, caches and rate-limits, with no
+rules of its own. The frontend renders; it never matches.
+
+**Consequences.** The rules are tested quickly and test-first with plain data. A new source is
+a new module plus fixtures, with no changes to the core. The server can be tested with fake
+sources. The cost is a few more crates and types to keep in step.
+
+## ADR-3: Sources roll out in phases; MusicBrainz and Discogs first
+
+**Context.** The user wants MusicBrainz, Discogs, Spotify/Last.fm, and Bandcamp/socials/domains
+(Q2). They differ a lot in stability: MusicBrainz and Discogs have documented APIs; Bandcamp
+and socials need scraping.
+
+**Decision.** v1 ships with MusicBrainz and Discogs. Spotify and Last.fm come next (v3), then
+Bandcamp, socials and domains (v4) (Q5). Trademark registers are links only for now (Q18).
+
+**Consequences.** v1 answers "does a band with this name exist?" well. It can't judge
+popularity directly, so the verdict uses release counts (ADR-5). The scrapers come last, so
+they don't hold back the stable core.
+
+## ADR-4: Cache raw source results, not verdicts
+
+**Context.** MusicBrainz allows 1 request per second and Discogs 60 per minute. A check needs
+several calls (search plus enrichment). The verdict rules will change.
+
+**Decision.** SQLite stores each source's candidates per normalized key for 7 days (Q10). The
+verdict is computed from cached results on every request. Unavailable results are never cached
+(Q17).
+
+**Consequences.** Repeat checks and shared links are instant and cost no upstream calls.
+Retuned rules apply to old entries without a migration. Data can be up to 7 days stale, and
+results show `checked_at`. Cache keys use the normalized key, so `The Blackbird` and
+`blackbird` share an entry.
+
+## ADR-5: A traffic-light verdict from release counts until popularity data exists
+
+**Context.** The audience is new bands choosing a name (Q1). They want a verdict, not just
+numbers (Q6). v1 has no popularity data.
+
+**Decision.** Red if an exact match has 3 or more releases or a Wikipedia/Wikidata link. Amber
+if any exact or near match exists. Green otherwise (Q9). Enrichment (release counts, URL
+relations) is fetched only for exact matches, at most 5 per source per check. A missing source
+lowers confidence and is named (Q17). Every result carries a "not legal advice" note and
+trademark search links (Q18).
+
+**Consequences.** Simple, explainable rules ("has 12 releases"). Prolific but obscure acts can
+show as red, and famous acts with few releases are caught by the Wikipedia link. Capping
+enrichment at 5 keeps a cold check at a few seconds even at MusicBrainz's 1/s. With more than
+5 exact matches the verdict is red in practice anyway. Revisit the rules when Spotify and
+Last.fm arrive (v3), in a new ADR.
+
+## ADR-6: Fly.io with SQLite on a volume
+
+**Context.** One Rust binary plus static files, with a small cache and no accounts (Q8).
+
+**Decision.** Deploy the Docker image to Fly.io: one machine and a volume mounted at `/data`
+for `cache.sqlite`. Secrets in Fly secrets. Deploy from CI when a version tag is pushed.
+
+**Consequences.** Cheap and simple, with HTTPS included. A single machine means a single
+writer for SQLite, which is fine at this scale. Scaling to several machines would need a
+shared cache (Postgres or LiteFS), which would be a new ADR. The cache is disposable, so losing
+the volume only costs upstream calls.
+
+## ADR-7: Spare the upstream APIs: variants on click, compare capped, per-IP limits
+
+**Context.** Each uncached check costs several rate-limited upstream calls. Variants and
+compare multiply that, and the site is public.
+
+**Decision.** Variants are listed only for amber or red results and checked only when clicked
+(Q13). Compare takes at most 5 names and streams results by SSE (Q14). Per client IP, 20
+uncached checks per minute; cached checks are free (Q15). One global throttle per upstream
+source.
+
+**Consequences.** One visitor can't drain the shared MusicBrainz budget, and normal use never
+notices the limit. Compare with 5 cold names can take 10–20 seconds, so streaming keeps the
+page alive while it runs. A burst of different visitors still queues behind the global
+throttle. The UI shows a "checking…" state rather than failing.
+
+## ADR-8: Tests never call real APIs
+
+**Context.** Upstream APIs are rate-limited, need tokens, and change their data. CI has to be
+deterministic (Q16).
+
+**Decision.** Source clients are tested against recorded JSON responses served by `wiremock`.
+A script, run by hand, records new fixtures. The core is developed test-first with unit and
+property tests. The server is tested with fake sources.
+
+**Consequences.** CI is fast and stable and needs no secrets. Fixtures can drift from the real
+APIs, so re-recording them is part of touching a source client, and a manual smoke check
+against the live API happens before each release.

@@ -1,0 +1,253 @@
+# Unique Band Name — Specification
+
+A website where a band checks a name it is considering against music databases and gets a
+traffic-light verdict: is the name free, used by small acts, or taken by a known band? It
+also shows the evidence: how many artists use the name or something close to it, and who
+they are.
+
+Derived from a design interview (2026-12-05). Decision IDs (Q1–Q20) refer to that interview
+and are kept for traceability. Design decisions and their reasons are in [ADR.md](ADR.md); the
+order of work is in [docs/roadmap.md](docs/roadmap.md).
+
+---
+
+## 1. Product
+
+| Topic | Decision |
+|---|---|
+| Audience (Q1) | New bands picking a name. They need to know whether the name is safe to use. |
+| Result (Q6) | A traffic-light verdict first, then the evidence that supports it. |
+| Accounts | None. No login and no saved searches (Q11). |
+| Language | English only. |
+| Legal framing (Q18) | Not legal advice. Every result links to trademark searches the user runs themselves. |
+| License | MIT / Apache-2.0 dual license, open source. |
+
+---
+
+## 2. Architecture
+
+### 2.1 Repository layout (Q19)
+
+Monorepo: a Cargo workspace plus a pnpm frontend.
+
+```
+crates/
+  core/      # Pure logic: normalization, matching, verdict, variants. No IO.
+  sources/   # One client per external source (MusicBrainz, Discogs, …). HTTP only.
+  server/    # Axum app: API, cache, rate limits, orchestration; serves the built frontend.
+web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
+```
+
+### 2.2 Boundaries
+
+- `crates/core` is pure: it gets source results as plain data and returns classifications and
+  verdicts. Everything in it is unit-testable with `cargo test` (ADR-2).
+- `crates/sources` turns one source's HTTP API into the core's data types. No matching or
+  verdict logic in it.
+- `crates/server` wires everything together: it calls the sources, caches, applies rate limits
+  and runs the core. It holds no matching rules.
+- The frontend never computes matches or verdicts. It renders what the API returns.
+
+### 2.3 Stack (Q4, Q7, Q8)
+
+- Backend: Rust, Axum on Tokio, `reqwest` for outgoing calls, SQLite through `sqlx`.
+- Frontend: SvelteKit (Svelte 5, TypeScript) with `adapter-static` in SPA mode, Tailwind CSS.
+- One deployable: a multi-stage Dockerfile builds the frontend and the server into one image.
+  The server serves the SPA and falls back to `index.html` for client-side routes (ADR-1).
+- Hosting: Fly.io, with a volume for the SQLite file (ADR-6).
+
+### 2.4 CI
+
+GitHub Actions on every PR and on push to main: `cargo fmt --check`, `cargo clippy -D warnings`,
+`cargo test`, frontend type check, lint, tests and build, and a Docker build. Tests never call
+real external APIs (§7).
+
+---
+
+## 3. Data sources
+
+### 3.1 Phases (Q2, Q5)
+
+| Phase | Sources | Gives |
+|---|---|---|
+| v1 | MusicBrainz, Discogs | Existence: which artists use the name, plus country, years, type and release counts. |
+| v3 | Spotify, Last.fm | Popularity: followers and listeners. The verdict rules are tuned again then. |
+| v4 | Bandcamp, social handles, domains | Availability: is the name free where a band needs it online. These rely on scraping or probing, so they break first. |
+| Later | Trademark registers (USPTO, EUIPO) | Possibly an automated source. Until then, links only (§5.4). |
+
+### 3.2 MusicBrainz
+
+- Artist search (`/ws/2/artist?query=…&fmt=json`), no key.
+- At most **1 request per second for the whole server**, enforced by one shared throttle
+  queue. A descriptive `User-Agent` with app name, version and contact URL, as the MusicBrainz
+  rate-limit policy requires.
+- Enrichment, for exact matches only (§4.3): release-group count and URL relations
+  (Wikipedia/Wikidata), for up to **5 exact matches** per check (ADR-5).
+
+### 3.3 Discogs
+
+- Database search with `type=artist`. Needs a personal access token (server-side secret
+  `DISCOGS_TOKEN`). Limit 60 requests per minute.
+- Enrichment for exact matches only: the release count, for up to **5 exact matches** per check.
+
+### 3.4 Source result model
+
+Each source returns, for one query, a list of **candidates**: source, source ID, name, link,
+and whatever it knows of type (group/person), country, active years, release count and
+Wikipedia/Wikidata presence. Or it returns an **unavailable** marker with a reason (error,
+timeout, rate-limited).
+
+---
+
+## 4. Matching (Q3, Q12)
+
+### 4.1 Normalization
+
+Two names are compared by their **normalized key**:
+
+1. Unicode NFKC, then lowercase.
+2. Diacritics removed (`Motörhead` → `motorhead`).
+3. `&` and `+` → `and`.
+4. A leading `the ` removed.
+5. Punctuation removed; whitespace collapsed to single spaces and trimmed.
+
+The **compact key** is the normalized key without spaces (`black bird` → `blackbird`).
+
+### 4.2 Classes
+
+Each candidate is classified against the query:
+
+- **Exact**: same normalized key.
+- **Near**: not exact, and either the compact keys are equal, or the Levenshtein distance
+  between the compact keys is at most 2 (`strsim`). For short names (compact key under 5
+  characters) the distance limit is 1, so that `Muse` doesn't match `Mute`, `Mule` and `Fuse`.
+- **Other**: everything else the source search returned. Ignored in counts, not shown.
+
+### 4.3 Counts
+
+Per source, and deduplicated across sources where the same artist is linked (a MusicBrainz
+URL relation to the Discogs artist), the result reports:
+
+- the number of exact matches and of near matches;
+- each match with name, class, source(s), country, active years, type, release count and links.
+
+---
+
+## 5. Verdict (Q6, Q9)
+
+### 5.1 Traffic light
+
+| Verdict | Rule |
+|---|---|
+| **Red**: taken by a known band | At least one exact match with **3 or more releases** in MusicBrainz or Discogs, or with a Wikipedia/Wikidata link. |
+| **Amber**: used by small acts | Not red, and at least one exact or near match. |
+| **Green**: likely free | No exact or near matches. |
+
+The rules live in `crates/core` as data plus one function and are retuned when popularity
+sources arrive (v3).
+
+### 5.2 Confidence
+
+If a source is unavailable, the verdict is still given, marked **lower confidence**, and names
+the sources it is based on ("Based on MusicBrainz only"). A green verdict with a missing source
+says so prominently (Q17).
+
+### 5.3 Result page content
+
+1. The verdict, with a one-line reason ("*Blackbird* (UK, 1998–) has 12 releases").
+2. Counts: exact and near matches, per source.
+3. The list of matches, exact first, then by release count.
+4. Name variants, if amber or red (§6.2).
+5. Disclaimer and trademark links (§5.4).
+
+### 5.4 Disclaimer
+
+Every result shows: "This is not legal advice. A free name here can still be a registered
+trademark." It links to the USPTO and EUIPO trademark searches.
+
+---
+
+## 6. Features
+
+### 6.1 Shareable result URL (Q11)
+
+`/check/<slug>`, where the slug is the name URL-encoded as typed (`/check/Black%20Bird`).
+Opening it runs the check (usually from the cache). Bandmates can open the link.
+
+### 6.2 Name variants (Q11, Q13)
+
+When a name is amber or red, the page lists generated variants: with or without "The", plural
+or singular, and suffixes such as "Band", "Collective" and "Club". The list is short (at most 8)
+and generated in `crates/core`. Variants are **checked only when clicked**, so they don't
+trigger a burst of API calls.
+
+### 6.3 Compare (Q11, Q14)
+
+`/compare` takes **up to 5 names**. Each name gets a card that fills in as its check finishes.
+Results stream through one Server-Sent Events request (`/api/compare`). Cached names appear
+at once.
+
+### 6.4 Pages
+
+- `/`: name input, short explanation, link to compare.
+- `/check/<slug>`: result page (§5.3).
+- `/compare?names=a,b,c`: compare view.
+
+---
+
+## 7. API
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | `ok`, the version. |
+| `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, variants (if amber/red), `checked_at`, `cached`. |
+| `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (same shape as `/api/check`), then `done`. Max 5 names. |
+
+Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
+Anything else returns `400`.
+
+---
+
+## 8. Operations
+
+### 8.1 Cache (Q10)
+
+- SQLite, keyed by **source + normalized key**, storing the source's candidates as JSON with a
+  timestamp. **TTL 7 days.**
+- Unavailable results are **not cached** (Q17).
+- The verdict is computed from the cached source results on every request, so retuned rules
+  apply to old cache entries without a migration (ADR-4).
+
+### 8.2 Rate limits (Q15)
+
+- Per client IP: **20 uncached checks per minute**; cached checks are free. Exceeding it
+  returns `429` with `Retry-After`. Behind Fly's proxy the client IP comes from
+  `Fly-Client-IP`.
+- Outgoing: the MusicBrainz throttle (1/s, global) and Discogs (60/min, global).
+
+### 8.3 Configuration
+
+Environment variables: `DISCOGS_TOKEN`, `DATABASE_PATH` (default `./data/cache.sqlite`),
+`PORT` (default 8080), `CONTACT_URL` (for the MusicBrainz User-Agent). Secrets are never
+committed; Fly secrets hold them in production.
+
+---
+
+## 9. Design (Q20)
+
+Bold, music-poster feel: dark theme, big display type, and a strong traffic-light colour for
+the verdict. Tailwind with design tokens (colours, type scale) defined once. Accessible: the
+verdict is never shown by colour alone (icon plus words), and contrast meets WCAG AA.
+
+---
+
+## 10. Testing (Q16)
+
+- `crates/core`: written test-first. Unit tests for normalization, classification, verdict and
+  variants, plus property tests where an invariant exists (normalization is idempotent;
+  a name is always exact against itself).
+- `crates/sources`: tests against **recorded JSON fixtures** served by `wiremock`. CI never
+  calls a real API. Fixtures are recorded with a documented script.
+- `crates/server`: integration tests with fake sources (trait objects): caching, partial
+  failure, rate limits, SSE.
+- `web/`: vitest component tests for the result and compare views.
