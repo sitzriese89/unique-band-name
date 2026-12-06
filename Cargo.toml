@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/sources", "crates/server"]
+
+[workspace.package]
+version = "0.1.0-dev"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sitzriese89/unique-band-name"
+
+[workspace.dependencies]
+# Workspace crates get entries here once another crate uses them:
+#   ubn-core = { path = "crates/core" }   (lib `ubn_core`: `core` would clash with Rust's own)
+#   sources = { path = "crates/sources" }
+# Cargo warns about unused workspace dependencies, so they are not listed yet.
+
+axum = "0.8.9"
+http-body-util = "0.1.5"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.156"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower = { version = "0.5.3", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = "0.3.23"
