@@ -1,0 +1,116 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 1,
+    "per_page": 25,
+    "items": 7,
+    "urls": {}
+  },
+  "results": [
+    {
+      "id": 233658,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/233658-Mot%C3%B6rhead",
+      "title": "Motörhead",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/233658"
+    },
+    {
+      "id": 1407432,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/1407432-Mot%C3%B6rheadache",
+      "title": "Motörheadache",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/1407432"
+    },
+    {
+      "id": 2580344,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/2580344-Motorheadbangers",
+      "title": "Motorheadbangers",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/2580344"
+    },
+    {
+      "id": 4512079,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/4512079-Jim-Sherwood",
+      "title": "Jim Sherwood",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/4512079"
+    },
+    {
+      "id": 3176840,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/3176840-Mot%C3%B6rhead-Tribute",
+      "title": "Motörhead Tribute",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/3176840"
+    },
+    {
+      "id": 5874213,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/5874213-Rotorhead",
+      "title": "Rotorhead",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/5874213"
+    },
+    {
+      "id": 7203391,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/7203391-Motorheads",
+      "title": "Motorheads",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/7203391"
+    }
+  ]
+}

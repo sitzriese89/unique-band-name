@@ -270,7 +270,7 @@ Anything else returns `400`.
 ### 8.3 Configuration
 
 Environment variables: `DISCOGS_TOKEN`, `DATABASE_PATH` (default `./data/cache.sqlite`),
-`PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz User-Agent). Secrets are never
+`PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent). Secrets are never
 committed; Fly secrets hold them in production.
 
 ---

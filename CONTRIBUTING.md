@@ -37,6 +37,8 @@ The server reads its config from the environment (SPEC §8.3):
 | `PORT` | `8080` | Port to listen on (all interfaces). |
 | `STATIC_DIR` | `web/build` | The built frontend to serve. |
 | `DATABASE_PATH` | `./data/cache.sqlite` | The SQLite cache file; it and its directory are created if missing. |
+| `CONTACT_URL` | none | A URL where MusicBrainz and Discogs can reach the operator; goes into the User-Agent. Read by the sources once the check API is wired up (#8). |
+| `DISCOGS_TOKEN` | none | Discogs personal access token, a secret: never commit it. Without it Discogs reports itself unavailable ("not configured"). Read once the check API is wired up (#8). |
 
 On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short path.
 
@@ -117,6 +119,28 @@ query, then the enrichment requests for the first exact matches), one every 2 se
 writes `search-<name>.json`, `release-groups-<mbid>.json` and `artist-<mbid>.json`. Then run
 `cargo test -p sources`: the data changes over time, so assertions on counts and IDs may need
 updating to the new recording. Review the diff before committing.
+
+#### Discogs
+
+The Discogs search needs a [personal access token](https://www.discogs.com/settings/developers)
+(free with a Discogs account):
+
+```bash
+# the names the tests use (Motörhead, Blackbird)
+DISCOGS_TOKEN=… CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_discogs
+# or other names
+DISCOGS_TOKEN=… CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_discogs -- "Some Band"
+```
+
+The script sends the client's requests (the artist search, then the release count of the first
+5 exact matches, ignoring Discogs' ` (2)` suffixes) with the token in the `Authorization`
+header, one every 2 seconds, and writes `search-<name>.json` and `releases-<id>.json`. The token
+never goes into a URL or a file: the script replaces any occurrence of it in a response before
+saving. Check the diff for it anyway.
+
+The Discogs fixtures in the repository are **hand-written** to the documented response shapes
+(see `crates/sources/tests/fixtures/discogs/README.md`). The first recording replaces them:
+delete that README and update the assertions in `crates/sources/tests/discogs.rs`.
 
 ## Pull requests
 
