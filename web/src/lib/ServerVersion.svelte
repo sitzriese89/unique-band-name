@@ -6,7 +6,7 @@
   const health = $derived(load());
 </script>
 
-<p class="mt-6 text-sm text-gray-600">
+<p class="text-xs text-faint">
   {#await health}
     Checking the server…
   {:then { version }}
