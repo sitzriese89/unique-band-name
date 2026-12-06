@@ -1,0 +1,14 @@
+[package]
+name = "ubn-core"
+description = "Pure logic for Unique Band Name: normalization, matching, verdict, variants. No IO."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "ubn_core"
+
+# No IO, no async, no HTTP here (ADR-2).
+[dependencies]

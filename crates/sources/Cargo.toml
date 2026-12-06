@@ -1,0 +1,11 @@
+[package]
+name = "sources"
+description = "Clients for the external music databases, behind the Source trait."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# The first source client adds `ubn-core.workspace = true` here.
+[dependencies]
