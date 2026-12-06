@@ -1,0 +1,141 @@
+{
+  "area": {
+    "disambiguation": "",
+    "id": "d4ab49e7-1d25-45e2-8659-b147e0ea3684",
+    "iso-3166-2-codes": [
+      "US-NC"
+    ],
+    "name": "North Carolina",
+    "sort-name": "North Carolina",
+    "type": null,
+    "type-id": null
+  },
+  "begin-area": null,
+  "country": "US",
+  "disambiguation": "Vocaloid producer",
+  "end-area": null,
+  "gender": "Male",
+  "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+  "id": "fdf74dae-837b-4dd4-8f64-da5e2099ffae",
+  "ipis": [],
+  "isnis": [],
+  "life-span": {
+    "begin": null,
+    "end": null,
+    "ended": false
+  },
+  "name": "Blackbird",
+  "relations": [
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "bandcamp",
+      "type-id": "c550166e-0548-4a18-b1d4-e2ae423a3e88",
+      "url": {
+        "id": "b11c94fa-c6ae-44f8-acde-327e2d414b6d",
+        "resource": "https://blackbirdsamuelwright.bandcamp.com/"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "biography",
+      "type-id": "78f75830-94e1-4138-8f8a-643e3bb21ce5",
+      "url": {
+        "id": "80c5ce56-c574-4fcf-bc62-c5e7f008f93a",
+        "resource": "https://www.vocallective.net/sam.php"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "other databases",
+      "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+      "url": {
+        "id": "c05741f9-791e-4708-b520-df54ffab87ec",
+        "resource": "https://vocadb.net/Ar/18766"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": "2019-04",
+      "ended": true,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "social network",
+      "type-id": "99429741-f3f6-484b-84f8-23af51991770",
+      "url": {
+        "id": "6d313f7c-05b3-46ec-9b00-29292f88fdeb",
+        "resource": "https://plus.google.com/112051579191927771582"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "social network",
+      "type-id": "99429741-f3f6-484b-84f8-23af51991770",
+      "url": {
+        "id": "aa49af38-2b3e-4642-97d2-1957004eca72",
+        "resource": "https://twitter.com/sam_blackbird"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "soundcloud",
+      "type-id": "89e4a949-0976-440d-bda1-5f772c1e5710",
+      "url": {
+        "id": "d010a34b-fad1-4c98-8ef1-794b4495504d",
+        "resource": "https://soundcloud.com/samuel-denny-wright"
+      }
+    }
+  ],
+  "sort-name": "Blackbird",
+  "type": "Person",
+  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+}

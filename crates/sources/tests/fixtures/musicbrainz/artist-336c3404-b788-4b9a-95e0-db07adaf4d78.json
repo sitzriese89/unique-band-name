@@ -1,0 +1,114 @@
+{
+  "area": {
+    "disambiguation": "",
+    "id": "489ce91b-6658-3307-9877-795b68554c98",
+    "iso-3166-1-codes": [
+      "US"
+    ],
+    "name": "United States",
+    "sort-name": "United States",
+    "type": null,
+    "type-id": null
+  },
+  "begin-area": {
+    "disambiguation": "",
+    "id": "1f40c6e1-47ba-4e35-996f-fe6ee5840e62",
+    "name": "Los Angeles",
+    "sort-name": "Los Angeles",
+    "type": null,
+    "type-id": null
+  },
+  "country": "US",
+  "disambiguation": "electronic duo",
+  "end-area": null,
+  "gender": null,
+  "gender-id": null,
+  "id": "336c3404-b788-4b9a-95e0-db07adaf4d78",
+  "ipis": [],
+  "isnis": [
+    "0000000115530328"
+  ],
+  "life-span": {
+    "begin": "1987",
+    "end": "1994",
+    "ended": true
+  },
+  "name": "Blackbird",
+  "relations": [
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "discogs",
+      "type-id": "04a5b104-a4c2-4bac-99a1-7b837c37d9e4",
+      "url": {
+        "id": "94b36303-0429-4d5c-8c9f-52266d982d75",
+        "resource": "https://www.discogs.com/artist/295001"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "songkick",
+      "type-id": "aac9c4bc-a5b9-30b8-9839-e3ac314c6e58",
+      "url": {
+        "id": "fb5f7c91-7ab4-4e88-a5c6-038e2ffe74ab",
+        "resource": "https://www.songkick.com/artists/747328"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "streaming",
+      "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+      "url": {
+        "id": "313f8a80-3467-4b7d-b34b-858ae24e5cdc",
+        "resource": "https://tidal.com/artist/3547644"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "wikidata",
+      "type-id": "689870a4-a1e4-4912-b17f-7b2664215698",
+      "url": {
+        "id": "0d3e9a3d-fd79-4fd9-9d5e-c66055a09b6c",
+        "resource": "https://www.wikidata.org/wiki/Q4922577"
+      }
+    }
+  ],
+  "sort-name": "Blackbird",
+  "type": "Group",
+  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+}

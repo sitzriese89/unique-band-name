@@ -95,6 +95,28 @@ CI builds the image on every PR and smoke-tests `/api/health` and the SPA.
 - Server behaviour is tested with fake sources.
 - The full check list is in [AGENTS.md](AGENTS.md#before-you-finish). CI runs it on every PR.
 
+### Recording fixtures
+
+The source client tests replay real API responses saved under
+`crates/sources/tests/fixtures/<source>/`. Re-record them when you change what a client asks
+for, or when the API's responses have changed. This is the only time anything calls the real
+APIs, and you run it by hand:
+
+```bash
+# MusicBrainz: the names the tests use (Motörhead, Blackbird)
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_musicbrainz
+# or other names
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_musicbrainz -- "Some Band"
+```
+
+`CONTACT_URL` goes into the User-Agent, as the
+[MusicBrainz rate-limit policy](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting)
+requires. The script sends the same requests as the client (the search with the client's
+query, then the enrichment requests for the first exact matches), one every 2 seconds, and
+writes `search-<name>.json`, `release-groups-<mbid>.json` and `artist-<mbid>.json`. Then run
+`cargo test -p sources`: the data changes over time, so assertions on counts and IDs may need
+updating to the new recording. Review the diff before committing.
+
 ## Pull requests
 
 - One topic per PR, with a short description of what and why.

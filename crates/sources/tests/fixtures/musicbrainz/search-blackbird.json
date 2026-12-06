@@ -1,0 +1,761 @@
+{
+  "artists": [
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "es_MX",
+          "name": "Blackbird mx",
+          "primary": null,
+          "sort-name": "Blackbird",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        }
+      ],
+      "area": {
+        "id": "3e08b2cd-69f3-317c-b1e4-e71be581839e",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Mexico",
+        "sort-name": "Mexico",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "MX",
+      "disambiguation": "Mexican hard rock band",
+      "id": "dd98a978-4829-498d-a256-03e7c54beadd",
+      "life-span": {
+        "begin": "2011",
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 100,
+      "sort-name": "Blackbird",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "EIGHT BLACKBIRD",
+          "primary": null,
+          "sort-name": "EIGHT BLACKBIRD",
+          "type": "Search hint",
+          "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e"
+        }
+      ],
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "US",
+      "id": "a4c6f0bb-67d7-4d27-bb53-1b4931b6ffac",
+      "isnis": [
+        "0000000115212741"
+      ],
+      "life-span": {
+        "begin": "1996",
+        "ended": null
+      },
+      "name": "eighth blackbird",
+      "score": 90,
+      "sort-name": "eighth blackbird",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "83f22bb6-4631-443c-bace-9fae8540362a",
+        "life-span": {
+          "ended": null
+        },
+        "name": "San Francisco",
+        "sort-name": "San Francisco",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "46e32991-1e7b-4575-9206-8e6519c97c14",
+      "life-span": {
+        "begin": "1988",
+        "ended": null
+      },
+      "name": "Blackbird Blackbird",
+      "score": 85,
+      "sort-name": "Blackbird Blackbird",
+      "tags": [
+        {
+          "count": 1,
+          "name": "chillwave"
+        }
+      ],
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "d4ab49e7-1d25-45e2-8659-b147e0ea3684",
+        "life-span": {
+          "ended": null
+        },
+        "name": "North Carolina",
+        "sort-name": "North Carolina",
+        "type": "Subdivision",
+        "type-id": "fd3d44c5-80a1-3842-9745-2c4972d35afa"
+      },
+      "disambiguation": "Vocaloid producer",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "fdf74dae-837b-4dd4-8f64-da5e2099ffae",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 77,
+      "sort-name": "Blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "ef1b7cc0-cd26-36f4-8ea0-04d9623786c7",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Netherlands",
+        "sort-name": "Netherlands",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "NL",
+      "disambiguation": "Dutch singer-songwriter Merel Koman",
+      "gender": "female",
+      "gender-id": "93452b5a-a947-30c8-934f-6a4056b151c2",
+      "id": "081942ef-7550-4f40-bbaf-06f5fcc75728",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 77,
+      "sort-name": "Blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "1f40c6e1-47ba-4e35-996f-fe6ee5840e62",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Los Angeles",
+        "sort-name": "Los Angeles",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "disambiguation": "electronic duo",
+      "id": "336c3404-b788-4b9a-95e0-db07adaf4d78",
+      "isnis": [
+        "0000000115530328"
+      ],
+      "life-span": {
+        "begin": "1987",
+        "end": "1994",
+        "ended": true
+      },
+      "name": "Blackbird",
+      "score": 77,
+      "sort-name": "Blackbird",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "French electronic music producer",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "19f307e1-1ccc-4249-b122-fa8690c481e2",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 76,
+      "sort-name": "Blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Blackbyrd",
+          "primary": null,
+          "sort-name": "Blackbyrd",
+          "type": null
+        }
+      ],
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "1f40c6e1-47ba-4e35-996f-fe6ee5840e62",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Los Angeles",
+        "sort-name": "Los Angeles",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "disambiguation": "Los Angeles avant-garde rapper",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "65d5b037-19ac-462d-a278-b9f460a96c87",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 76,
+      "sort-name": "Blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "murderblackbird",
+          "primary": null,
+          "sort-name": "murderblackbird",
+          "type": "Search hint",
+          "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e"
+        }
+      ],
+      "area": {
+        "id": "b4e9352c-8edf-4911-8fa3-e852afa30501",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Melbourne",
+        "sort-name": "Melbourne",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "disambiguation": "'murderblackbird' - Melbourne Brutal Post-Hardcore",
+      "id": "8ccedd81-fa5b-4ae1-9933-7838bbd5f6d5",
+      "life-span": {
+        "begin": "2026",
+        "ended": null
+      },
+      "name": "blackbird",
+      "score": 75,
+      "sort-name": "blackbird",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "known from Lost Wave",
+      "gender": "female",
+      "gender-id": "93452b5a-a947-30c8-934f-6a4056b151c2",
+      "id": "de1d1a88-16bd-4d57-bb7d-2860cb645647",
+      "life-span": {
+        "ended": null
+      },
+      "name": "blackbird",
+      "score": 75,
+      "sort-name": "blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "disambiguation": "Zimbabwean",
+      "id": "084b7f01-7c03-4e48-92b6-501ead1adfc8",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "US",
+      "disambiguation": "USA",
+      "id": "cc8da7a0-1b48-4a08-9111-330ab1b5b064",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird"
+    },
+    {
+      "disambiguation": "Manuel Kiparski",
+      "id": "55f84b51-2a5d-4024-aef7-37f09b31408b",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "disambiguation": "featured on Ephemera by Flup Volta",
+      "id": "a66b50a6-ec36-4ba3-887b-65d7a37bd3df",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird"
+    },
+    {
+      "area": {
+        "id": "8bf20491-b396-40a3-8368-523d8a46c39d",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Zweibrücken",
+        "sort-name": "Zweibrücken",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "disambiguation": "German Hard Rock Band",
+      "id": "83e97257-73dd-45b3-aa3e-3aa15c73d2fa",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "Vocal synth music artist",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "53ff42af-4fb7-4890-8d75-bbea05bffe46",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "106e0bec-b638-3b37-b731-f53d507dc00e",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Australia",
+        "sort-name": "Australia",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "AU",
+      "disambiguation": "Deathcore project from Australia",
+      "id": "0b3c336b-248d-47be-bed4-034f735c468e",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird",
+      "score": 75,
+      "sort-name": "Blackbird",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "en_US",
+          "name": "Charley Row",
+          "primary": null,
+          "sort-name": "Row, Charley",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        }
+      ],
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "1f40c6e1-47ba-4e35-996f-fe6ee5840e62",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Los Angeles",
+        "sort-name": "Los Angeles",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "disambiguation": "US vocalist Marley Munroe",
+      "gender": "female",
+      "gender-id": "93452b5a-a947-30c8-934f-6a4056b151c2",
+      "id": "5e779832-3109-419b-b713-9165809ac1cf",
+      "isnis": [
+        "0000000491410426"
+      ],
+      "life-span": {
+        "begin": "1985-01-18",
+        "ended": null
+      },
+      "name": "Lady Blackbird",
+      "score": 67,
+      "sort-name": "Lady Blackbird",
+      "tags": [
+        {
+          "count": 1,
+          "name": "jazz"
+        },
+        {
+          "count": 1,
+          "name": "house"
+        },
+        {
+          "count": 1,
+          "name": "deep house"
+        },
+        {
+          "count": 1,
+          "name": "vocal jazz"
+        },
+        {
+          "count": 1,
+          "name": "acid jazz"
+        },
+        {
+          "count": 1,
+          "name": "soul-jazz"
+        },
+        {
+          "count": 1,
+          "name": "nu-jazz"
+        },
+        {
+          "count": 1,
+          "name": "jazz house"
+        },
+        {
+          "count": 1,
+          "name": "soulful"
+        },
+        {
+          "count": 1,
+          "name": "vocal house"
+        },
+        {
+          "count": 1,
+          "name": "ny house"
+        }
+      ],
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "5c7576b7-b0aa-4216-862a-c3237a999bf2",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Santa Cruz",
+        "sort-name": "Santa Cruz",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "disambiguation": "folk punk band from Santa Cruz",
+      "id": "bac5dcc9-7da7-4274-be82-70e650b82290",
+      "life-span": {
+        "begin": "2004",
+        "ended": null
+      },
+      "name": "Blackbird Raum",
+      "score": 67,
+      "sort-name": "Blackbird Raum",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Zachary Mitchell",
+          "primary": null,
+          "sort-name": "Mitchell, Zachary",
+          "type": "Legal name",
+          "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf"
+        }
+      ],
+      "area": {
+        "id": "856cef35-bde5-403d-88ed-ef179c158d5f",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Kingston",
+        "sort-name": "Kingston",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "aba9088e-b794-438a-b6f9-1a70db5054c8",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird Belle",
+      "score": 65,
+      "sort-name": "Blackbird Belle",
+      "tags": [
+        {
+          "count": 1,
+          "name": "downtempo"
+        },
+        {
+          "count": 1,
+          "name": "chillwave"
+        },
+        {
+          "count": 1,
+          "name": "lo-fi"
+        },
+        {
+          "count": 1,
+          "name": "instrumental hip hop"
+        },
+        {
+          "count": 1,
+          "name": "instrumental"
+        },
+        {
+          "count": 1,
+          "name": "lo-fi hip hop"
+        },
+        {
+          "count": 1,
+          "name": "boom bap"
+        },
+        {
+          "count": 1,
+          "name": "hip hop"
+        }
+      ],
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United Kingdom",
+        "sort-name": "United Kingdom",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "GB",
+      "disambiguation": "UK folk band from Peterborough",
+      "id": "ddc68129-aef7-4a60-9496-4246631cbc8a",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Redwing Blackbird",
+      "score": 65,
+      "sort-name": "Redwing Blackbird",
+      "tags": [
+        {
+          "count": 1,
+          "name": "folk"
+        }
+      ],
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "area": {
+        "id": "9d5dd675-3cf4-4296-9e39-67865ebee758",
+        "life-span": {
+          "ended": null
+        },
+        "name": "England",
+        "sort-name": "England",
+        "type": "Subdivision",
+        "type-id": "fd3d44c5-80a1-3842-9745-2c4972d35afa"
+      },
+      "id": "09891992-4ca5-4b7a-acd2-f610d6aa42b1",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Project Blackbird",
+      "score": 64,
+      "sort-name": "Project Blackbird"
+    },
+    {
+      "area": {
+        "id": "cd5b5aa5-d185-46e9-ad9d-e7c0eb8bc4c3",
+        "life-span": {
+          "end": "2016-01-01",
+          "ended": true
+        },
+        "name": "Aquitaine",
+        "sort-name": "Aquitaine",
+        "type": "Subdivision",
+        "type-id": "fd3d44c5-80a1-3842-9745-2c4972d35afa"
+      },
+      "id": "c97066d5-376e-43de-aeee-6fe2117d7462",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Blackbird Hill",
+      "score": 64,
+      "sort-name": "Blackbird Hill",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "US",
+      "disambiguation": "US goth rock band from Denver, Colorado",
+      "id": "df19f922-3e7c-493a-9963-21a11570172d",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Redwing Blackbird",
+      "score": 64,
+      "sort-name": "Redwing Blackbird",
+      "tags": [
+        {
+          "count": 2,
+          "name": "gothic rock"
+        },
+        {
+          "count": 1,
+          "name": "coldwave"
+        },
+        {
+          "count": 1,
+          "name": "darkwave"
+        }
+      ],
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "US",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "c2d5865b-7d54-4300-8dd2-ab469ad57a6b",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Cody Blackbird",
+      "score": 64,
+      "sort-name": "Blackbird, Cody",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    }
+  ],
+  "count": 245,
+  "created": "2026-12-06T20:21:46.733Z",
+  "offset": 0
+}

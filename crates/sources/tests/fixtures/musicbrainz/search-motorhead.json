@@ -1,0 +1,807 @@
+{
+  "artists": [
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "The Wacken Family Choir Mix",
+          "primary": null,
+          "sort-name": "Wacken Family Choir Mix, The",
+          "type": null
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "ja",
+          "name": "モーターヘッド",
+          "primary": true,
+          "sort-name": "モーターヘッド",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Moterhead",
+          "primary": null,
+          "sort-name": "Moterhead",
+          "type": null
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Motorhead",
+          "primary": null,
+          "sort-name": "Motorhead",
+          "type": null
+        }
+      ],
+      "area": {
+        "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United Kingdom",
+        "sort-name": "United Kingdom",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "f03d09b3-39dc-4083-afd6-159e3f0d462f",
+        "life-span": {
+          "ended": null
+        },
+        "name": "London",
+        "sort-name": "London",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "GB",
+      "id": "57961a97-3796-4bf7-9f02-a985a8979ae9",
+      "isnis": [
+        "0000000109410653"
+      ],
+      "life-span": {
+        "begin": "1975-06",
+        "end": "2015-12-28",
+        "ended": true
+      },
+      "name": "Motörhead",
+      "score": 100,
+      "sort-name": "Motörhead",
+      "tags": [
+        {
+          "count": 9,
+          "name": "rock"
+        },
+        {
+          "count": -1,
+          "name": "70s"
+        },
+        {
+          "count": -1,
+          "name": "80s"
+        },
+        {
+          "count": 20,
+          "name": "heavy metal"
+        },
+        {
+          "count": -1,
+          "name": "90s"
+        },
+        {
+          "count": 8,
+          "name": "metal"
+        },
+        {
+          "count": 3,
+          "name": "british"
+        },
+        {
+          "count": -1,
+          "name": "uk"
+        },
+        {
+          "count": 15,
+          "name": "hard rock"
+        },
+        {
+          "count": 1,
+          "name": "nwobhm"
+        },
+        {
+          "count": 6,
+          "name": "speed metal"
+        },
+        {
+          "count": 0,
+          "name": "rock and roll"
+        },
+        {
+          "count": -1,
+          "name": "england"
+        },
+        {
+          "count": -1,
+          "name": "00s"
+        },
+        {
+          "count": -1,
+          "name": "classic pop and rock"
+        },
+        {
+          "count": -1,
+          "name": "british metal"
+        },
+        {
+          "count": 2,
+          "name": "gratuitous heavy metal umlaut"
+        },
+        {
+          "count": -1,
+          "name": "classic metal"
+        },
+        {
+          "count": 1,
+          "name": "new wave of british heavy metal"
+        },
+        {
+          "count": -1,
+          "name": "10s"
+        },
+        {
+          "count": 0,
+          "name": "classic heavy metal"
+        },
+        {
+          "count": 2,
+          "name": "rock'n roll"
+        },
+        {
+          "count": -2,
+          "name": "cotm candidate"
+        },
+        {
+          "count": -1,
+          "name": "reino unido"
+        }
+      ],
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Motorhead Sherwood",
+          "primary": null,
+          "sort-name": "Motorhead Sherwood",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Euclid James Sherwood",
+          "primary": null,
+          "sort-name": "Sherwood, Euclid James",
+          "type": "Legal name",
+          "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Jim Sherwood",
+          "primary": null,
+          "sort-name": "Sherwood, Jim",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        }
+      ],
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "US",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "02966404-7ae8-42d1-8bc8-d4bfdf261e91",
+      "isnis": [
+        "0000000372376982"
+      ],
+      "life-span": {
+        "begin": "1942-05-08",
+        "end": "2011-12-25",
+        "ended": true
+      },
+      "name": "Jim “Motorhead” Sherwood",
+      "score": 67,
+      "sort-name": "Sherwood, Jim “Motorhead”",
+      "tags": [
+        {
+          "count": 1,
+          "name": "classic pop and rock"
+        },
+        {
+          "count": 1,
+          "name": "rock"
+        },
+        {
+          "count": 1,
+          "name": "jazz"
+        }
+      ],
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "id": "228d5739-7069-4d7c-9122-c8bb60a57582",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Rotorhead",
+      "score": 24,
+      "sort-name": "Rotorhead"
+    },
+    {
+      "area": {
+        "id": "5b8a5ee5-0bb3-34cf-9a75-c27c44e341fc",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Belgium",
+        "sort-name": "Belgium",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "5b8a5ee5-0bb3-34cf-9a75-c27c44e341fc",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Belgium",
+        "sort-name": "Belgium",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "BE",
+      "id": "dc339bbd-0d74-48fe-96c8-a7ac85874b75",
+      "life-span": {
+        "begin": "2022",
+        "ended": null
+      },
+      "name": "Motörheat",
+      "score": 24,
+      "sort-name": "Motörheat",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "area": {
+        "id": "5b8a5ee5-0bb3-34cf-9a75-c27c44e341fc",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Belgium",
+        "sort-name": "Belgium",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "BE",
+      "disambiguation": "Belgian Motörhead tribute band",
+      "id": "998eee32-2cc7-49dd-bf36-c4e83f6b1a4c",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Motörheads",
+      "score": 24,
+      "sort-name": "Motörheads",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "id": "c40866fc-3157-49c4-82fa-556f22195b89",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Totorhead",
+      "score": 24,
+      "sort-name": "Totorhead",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "58d2816b-daf9-4fc5-962c-06967f14a5e5",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Austin",
+        "sort-name": "Austin",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "begin-area": {
+        "id": "58d2816b-daf9-4fc5-962c-06967f14a5e5",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Austin",
+        "sort-name": "Austin",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "disambiguation": "Motorhead tribute band with members of Agony Column and Ignitor",
+      "id": "d673ed72-d6bc-4a92-abac-6b102db49b46",
+      "life-span": {
+        "ended": null
+      },
+      "name": "MotorDead",
+      "score": 24,
+      "sort-name": "MotorDead",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "DnB artist Andrey Burtaev",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "1c8b6a01-931c-46b9-8324-eafc4511d0c6",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Motorheadz",
+      "score": 24,
+      "sort-name": "Motorheadz",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "ca11cc04-d693-4f35-9e39-74925548a429",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Jan Paul Moorhead",
+      "score": 24,
+      "sort-name": "Moorhead, Jan Paul",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "106e0bec-b638-3b37-b731-f53d507dc00e",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Australia",
+        "sort-name": "Australia",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "AU",
+      "disambiguation": "Australia",
+      "id": "251f0374-ac23-4c2c-b793-2a8c8b13babe",
+      "life-span": {
+        "begin": "2015",
+        "end": "2026",
+        "ended": true
+      },
+      "name": "MOTORHELL",
+      "score": 23,
+      "sort-name": "MOTORHELL",
+      "tags": [
+        {
+          "count": 1,
+          "name": "doom metal"
+        }
+      ],
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "id": "3fd9d411-a1fb-4a1e-88df-91c7d0062231",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Motorheidi",
+      "score": 23,
+      "sort-name": "Motorheidi"
+    },
+    {
+      "area": {
+        "id": "6a264f94-6ff1-30b1-9a81-41f7bfabd616",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Finland",
+        "sort-name": "Finland",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "6a264f94-6ff1-30b1-9a81-41f7bfabd616",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Finland",
+        "sort-name": "Finland",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "FI",
+      "id": "e40a6fe1-f2a7-4d1f-b7b5-1ec34070ef56",
+      "life-span": {
+        "begin": "2008",
+        "ended": null
+      },
+      "name": "Mötherhead",
+      "score": 23,
+      "sort-name": "Mötherhead",
+      "tags": [
+        {
+          "count": 1,
+          "name": "awesomename"
+        },
+        {
+          "count": 1,
+          "name": "empty artist"
+        },
+        {
+          "count": 1,
+          "name": "finland"
+        },
+        {
+          "count": 1,
+          "name": "finsk"
+        },
+        {
+          "count": 1,
+          "name": "ace of space perkele!!!!!!"
+        }
+      ],
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "Motörhead Coverband",
+      "id": "a9a6f7fa-2c22-4f17-8937-308b3156eadf",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Motörhell",
+      "score": 23,
+      "sort-name": "Motörhell",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "appears on an electronic/ambient/industrial/idm compilation",
+      "id": "68a48f6b-c89e-45bd-bee7-aa334dd4f3a5",
+      "life-span": {
+        "ended": null
+      },
+      "name": "DoorHead",
+      "score": 23,
+      "sort-name": "DoorHead"
+    },
+    {
+      "disambiguation": "vaporwave/fishvapour",
+      "id": "055087c7-fb69-4040-9862-3ffd4ca81cf1",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Moonhead",
+      "score": 23,
+      "sort-name": "Moonhead"
+    },
+    {
+      "id": "70c86ddb-dec3-4959-90cf-dd0de92c6a40",
+      "life-span": {
+        "ended": null
+      },
+      "name": "MotorRad",
+      "score": 23,
+      "sort-name": "MotorRad"
+    },
+    {
+      "area": {
+        "id": "c6500277-9a3d-349b-bf30-41afdbf42add",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Italy",
+        "sort-name": "Italy",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "IT",
+      "disambiguation": "Italian Pink Floyd cover band",
+      "id": "34b0c676-09d6-4818-84bc-71947b91f840",
+      "life-span": {
+        "ended": null
+      },
+      "name": "MoonHead",
+      "score": 23,
+      "sort-name": "MoonHead",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "id": "8815d83a-5d0f-4ae3-a944-336b89d49751",
+      "life-span": {
+        "ended": null
+      },
+      "name": "MotorRed",
+      "score": 23,
+      "sort-name": "MotorRed"
+    },
+    {
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "b656a19c-bc97-415b-b702-d3b12d58385a",
+        "life-span": {
+          "ended": null
+        },
+        "name": "San Angelo",
+        "sort-name": "San Angelo",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "disambiguation": "San Angelo, TX punk/experimental music",
+      "id": "3c77560d-f257-45c3-b253-80a64448c4ac",
+      "life-span": {
+        "ended": null
+      },
+      "name": "MoonHead",
+      "score": 23,
+      "sort-name": "MoonHead",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+    },
+    {
+      "disambiguation": "executive producer",
+      "id": "07453086-2242-4027-af3c-d102dfcc76a0",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Simon Moorhead",
+      "score": 22,
+      "sort-name": "Moorhead, Simon",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "74e50e58-5deb-4b99-93a2-decbb365c07f",
+        "life-span": {
+          "ended": null
+        },
+        "name": "New York",
+        "sort-name": "New York",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "332f8e7c-bef2-43df-bf4c-e79a7549be55",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Andrew Moorhead",
+      "score": 22,
+      "sort-name": "Moorhead, Andrew",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "area": {
+        "id": "e68879f9-bd95-41ff-96ba-c082ff37cc74",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Nashville",
+        "sort-name": "Nashville",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "e9a801d3-3645-48f9-9242-87563468da7a",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Austin Moorhead",
+      "score": 22,
+      "sort-name": "Moorhead, Austin",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "id": "2dbfc2ad-bcb1-4757-a864-5be4c7d22980",
+      "life-span": {
+        "ended": null
+      },
+      "name": "Hannah Moorhead",
+      "score": 22,
+      "sort-name": "Moorhead, Hannah",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": null,
+          "name": "Arthur Moorehead",
+          "primary": null,
+          "sort-name": "Moorehead, Arthur",
+          "type": null
+        }
+      ],
+      "area": {
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United States",
+        "sort-name": "United States",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "2bda1647-f64b-4277-acce-e9c1296d065e",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Des Moines",
+        "sort-name": "Des Moines",
+        "type": "City",
+        "type-id": "6fd8f29a-3d0a-32fc-980d-ea697b69da78"
+      },
+      "country": "US",
+      "disambiguation": "Executive Producer, production coordinator and record industry manager for Nonesuch Records",
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "7c270511-6f73-487e-8962-730bddc159e0",
+      "life-span": {
+        "begin": "1954",
+        "ended": null
+      },
+      "name": "Arthur Moorhead",
+      "score": 22,
+      "sort-name": "Moorhead, Arthur",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    },
+    {
+      "aliases": [
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "en",
+          "name": "James Muirhead",
+          "primary": null,
+          "sort-name": "Muirhead, James",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "en",
+          "name": "John Muirhead",
+          "primary": null,
+          "sort-name": "Muirhead, John",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "en",
+          "name": "John Morehead",
+          "primary": null,
+          "sort-name": "Morehead, John",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "en",
+          "name": "John Moorehead",
+          "primary": null,
+          "sort-name": "Moorehead, John",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        },
+        {
+          "begin-date": null,
+          "end-date": null,
+          "locale": "en",
+          "name": "John Moorhead",
+          "primary": true,
+          "sort-name": "Moorhead, John",
+          "type": "Artist name",
+          "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc"
+        }
+      ],
+      "area": {
+        "id": "390b05d4-11ec-3bce-a343-703a366b34a5",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Ireland",
+        "sort-name": "Ireland",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "begin-area": {
+        "id": "390b05d4-11ec-3bce-a343-703a366b34a5",
+        "life-span": {
+          "ended": null
+        },
+        "name": "Ireland",
+        "sort-name": "Ireland",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "country": "IE",
+      "disambiguation": "Irish fiddler and composer",
+      "end-area": {
+        "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+        "life-span": {
+          "ended": null
+        },
+        "name": "United Kingdom",
+        "sort-name": "United Kingdom",
+        "type": "Country",
+        "type-id": "06dd0ae4-8c74-30bb-b43d-95dcedf961de"
+      },
+      "gender": "male",
+      "gender-id": "36d3d30a-839d-3eda-8cb3-29be4384e4a9",
+      "id": "8b5fb15e-7d80-4985-b1ad-f21c0ccab86e",
+      "life-span": {
+        "begin": "1760",
+        "end": "1804",
+        "ended": true
+      },
+      "name": "John Moorhead",
+      "score": 22,
+      "sort-name": "Moorhead, John",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+    }
+  ],
+  "count": 43,
+  "created": "2026-12-06T20:21:41.212Z",
+  "offset": 0
+}
