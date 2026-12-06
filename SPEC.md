@@ -183,15 +183,53 @@ How the counts are made (`crates/core`, `summarize`):
 The rules live in `crates/core` as data plus one function and are retuned when popularity
 sources arrive (v3).
 
+How the rules apply in detail (`crates/core`, `verdict`; threshold `RED_MIN_RELEASES`):
+
+- Only **exact** matches can make it red. A near match stays amber however many releases or
+  wiki pages it has.
+- The release count and wiki flag are the merged ones of the match (§4.3): the highest count
+  of any source, a wiki page if any source has one. An unknown count is not a count.
+- The **deciding match** is the first red match in result order (exact first, then by release
+  count). When it has both, the reason uses the releases.
+- The verdict carries a machine-readable `rule`, so the UI never parses the reason:
+  `releases` or `wiki` (red), `exact` or `near` (amber), `none` (green), `no_sources` (see
+  §5.2).
+- **Reasons**, one line of English:
+
+  | Rule | Reason |
+  |---|---|
+  | `releases` | `Blackbird (GB, 1998–) has 12 releases` |
+  | `wiki` | `Blackbird (US, 1990–2001) has a Wikipedia page` |
+  | `exact` | `1 artist uses this name`, `2 artists use this name and 1 uses a similar one` |
+  | `near` | `2 artists use a similar name` |
+  | `none` | `No artist with this name or a close one` |
+  | `none`, a source missing | `No match on MusicBrainz; Discogs could not be checked` |
+  | `no_sources` | `MusicBrainz and Discogs could not be checked` |
+
+  The parentheses hold the country and the active years as far as known: `(GB, 1998–)`,
+  `(GB)`, `(1998–)`, `(–2001)`; with neither, they are left out.
+
 ### 5.2 Confidence
 
 If a source is unavailable, the verdict is still given, marked **lower confidence**, and names
 the sources it is based on ("Based on MusicBrainz only"). A green verdict with a missing source
 says so prominently (Q17).
 
+How it applies in detail:
+
+- `confidence` is `full` when every source answered, `partial` when at least one didn't. The
+  verdict lists `based_on` (answered) and `unavailable` (didn't); the reasons are in the
+  per-source summary (§4.3).
+- Only a green reason names the missing sources; a red or amber verdict stands on what was
+  found, and the page shows the lower confidence next to it.
+- **No source answered**: there is nothing to judge. The level stays `green` (there is no
+  fourth level), but `confidence` is `none` and `rule` is `no_sources`. The result page must
+  not show "Likely free" then; it says the name couldn't be checked and offers to retry.
+
 ### 5.3 Result page content
 
-1. The verdict, with a one-line reason ("*Blackbird* (UK, 1998–) has 12 releases").
+1. The verdict, with a one-line reason ("*Blackbird* (GB, 1998–) has 12 releases") and its
+   confidence.
 2. Counts: exact and near matches, per source.
 3. The list of matches, exact first, then by release count.
 4. Name variants, if amber or red (§6.2).
