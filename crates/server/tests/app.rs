@@ -8,7 +8,7 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
-use server::{Config, app};
+use server::{AppState, Config, app, cache::Cache};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -23,11 +23,17 @@ fn static_dir() -> TempDir {
     dir
 }
 
-fn router(static_dir: &Path) -> Router {
-    app(&Config {
-        static_dir: static_dir.to_path_buf(),
-        ..Config::default()
-    })
+async fn router(static_dir: &Path) -> Router {
+    let state = AppState {
+        cache: Cache::in_memory().await.unwrap(),
+    };
+    app(
+        &Config {
+            static_dir: static_dir.to_path_buf(),
+            ..Config::default()
+        },
+        state,
+    )
 }
 
 async fn get(router: Router, uri: &str) -> (StatusCode, Option<String>, String) {
@@ -51,7 +57,7 @@ async fn get(router: Router, uri: &str) -> (StatusCode, Option<String>, String) 
 #[tokio::test]
 async fn health_reports_ok_and_the_version() {
     let dir = static_dir();
-    let (status, content_type, body) = get(router(dir.path()), "/api/health").await;
+    let (status, content_type, body) = get(router(dir.path()).await, "/api/health").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(content_type.as_deref(), Some("application/json"));
@@ -62,14 +68,14 @@ async fn health_reports_ok_and_the_version() {
 
 #[tokio::test]
 async fn health_works_without_a_static_dir() {
-    let (status, _, _) = get(router(Path::new("does-not-exist")), "/api/health").await;
+    let (status, _, _) = get(router(Path::new("does-not-exist")).await, "/api/health").await;
     assert_eq!(status, StatusCode::OK);
 }
 
 #[tokio::test]
 async fn unknown_api_route_is_a_json_404_not_the_spa() {
     let dir = static_dir();
-    let (status, content_type, body) = get(router(dir.path()), "/api/nope").await;
+    let (status, content_type, body) = get(router(dir.path()).await, "/api/nope").await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(content_type.as_deref(), Some("application/json"));
@@ -79,7 +85,7 @@ async fn unknown_api_route_is_a_json_404_not_the_spa() {
 #[tokio::test]
 async fn root_serves_the_index() {
     let dir = static_dir();
-    let (status, _, body) = get(router(dir.path()), "/").await;
+    let (status, _, body) = get(router(dir.path()).await, "/").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, INDEX_HTML);
@@ -88,7 +94,7 @@ async fn root_serves_the_index() {
 #[tokio::test]
 async fn deep_link_serves_the_spa_index() {
     let dir = static_dir();
-    let (status, content_type, body) = get(router(dir.path()), "/check/Black%20Bird").await;
+    let (status, content_type, body) = get(router(dir.path()).await, "/check/Black%20Bird").await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(content_type.unwrap().starts_with("text/html"));
@@ -98,8 +104,24 @@ async fn deep_link_serves_the_spa_index() {
 #[tokio::test]
 async fn static_assets_are_served() {
     let dir = static_dir();
-    let (status, _, body) = get(router(dir.path()), "/_app/app.js").await;
+    let (status, _, body) = get(router(dir.path()).await, "/_app/app.js").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, "console.log(1);");
+}
+
+#[tokio::test]
+async fn app_state_creates_the_database_at_database_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let database_path = dir.path().join("data").join("cache.sqlite");
+    let config = Config::from_vars(|key| {
+        (key == "DATABASE_PATH").then(|| database_path.display().to_string())
+    })
+    .unwrap();
+
+    let state = AppState::open(&config).await.unwrap();
+
+    assert!(database_path.is_file());
+    let (status, _, _) = get(app(&config, state), "/api/health").await;
+    assert_eq!(status, StatusCode::OK);
 }

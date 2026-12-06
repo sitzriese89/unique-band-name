@@ -1,6 +1,6 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
-use server::{Config, app};
+use server::{AppState, Config, app};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -14,6 +14,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
+    let state = AppState::open(&config).await.map_err(|error| {
+        format!(
+            "cannot open the cache at {}: {error}",
+            config.database_path.display()
+        )
+    })?;
+    tracing::info!("cache at {}", config.database_path.display());
+
     // All interfaces, so the server is reachable inside a container.
     let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, config.port));
     let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -23,7 +31,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env!("CARGO_PKG_VERSION")
     );
 
-    axum::serve(listener, app(&config))
+    axum::serve(listener, app(&config, state))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

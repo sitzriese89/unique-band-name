@@ -1,0 +1,87 @@
+{
+  "area": {
+    "disambiguation": "",
+    "id": "3e08b2cd-69f3-317c-b1e4-e71be581839e",
+    "iso-3166-1-codes": [
+      "MX"
+    ],
+    "name": "Mexico",
+    "sort-name": "Mexico",
+    "type": null,
+    "type-id": null
+  },
+  "begin-area": null,
+  "country": "MX",
+  "disambiguation": "Mexican hard rock band",
+  "end-area": null,
+  "gender": null,
+  "gender-id": null,
+  "id": "dd98a978-4829-498d-a256-03e7c54beadd",
+  "ipis": [],
+  "isnis": [],
+  "life-span": {
+    "begin": "2011",
+    "end": null,
+    "ended": false
+  },
+  "name": "Blackbird",
+  "relations": [
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "social network",
+      "type-id": "99429741-f3f6-484b-84f8-23af51991770",
+      "url": {
+        "id": "a032693f-7e1d-4f32-81db-109010713f3e",
+        "resource": "https://twitter.com/blackbirdband_"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "social network",
+      "type-id": "99429741-f3f6-484b-84f8-23af51991770",
+      "url": {
+        "id": "f4f662c9-0ec2-4ae2-9629-6142e6d48f54",
+        "resource": "https://www.facebook.com/Blackbird.mx"
+      }
+    },
+    {
+      "attribute-ids": {},
+      "attribute-values": {},
+      "attributes": [],
+      "begin": null,
+      "direction": "forward",
+      "end": null,
+      "ended": false,
+      "source-credit": "",
+      "target-credit": "",
+      "target-type": "url",
+      "type": "youtube",
+      "type-id": "6a540e5b-58c6-4192-b6ba-dbc71ec8fcf0",
+      "url": {
+        "id": "289c24a1-342e-40ca-b273-c6427b5e96ed",
+        "resource": "https://www.youtube.com/channel/UCUuc_A5_msV6cRaTxNKk7ag"
+      }
+    }
+  ],
+  "sort-name": "Blackbird",
+  "type": "Group",
+  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+}

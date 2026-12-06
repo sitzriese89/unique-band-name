@@ -288,10 +288,15 @@ Anything else returns `400`.
 ### 8.1 Cache (Q10)
 
 - SQLite, keyed by **source + normalized key**, storing the source's candidates as JSON with a
-  timestamp. **TTL 7 days.**
+  timestamp. **TTL 7 days**: an entry is fresh while younger than 7 days, so exactly 7 days
+  after fetching it is a miss. A row that can't be decoded is a miss too.
 - Unavailable results are **not cached** (Q17).
 - The verdict is computed from the cached source results on every request, so retuned rules
   apply to old cache entries without a migration (ADR-4).
+- The file (`DATABASE_PATH`) is opened in WAL mode by the one server process (ADR-6); schema
+  migrations are embedded and run at startup. Expired rows stay until a new result for the
+  same source and key replaces them. The cache is disposable: deleting the file only costs
+  upstream calls.
 
 ### 8.2 Rate limits (Q15)
 
