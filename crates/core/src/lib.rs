@@ -6,6 +6,7 @@
 mod matching;
 mod name;
 mod source;
+mod verdict;
 
 pub use matching::{
     Match, MatchClass, MatchCounts, MatchSummary, NEAR_MAX_DISTANCE, SHORT_NAME_CHARS,
@@ -15,6 +16,7 @@ pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
+pub use verdict::{Confidence, RED_MIN_RELEASES, Verdict, VerdictLevel, VerdictRule, verdict};
 
 /// The version of the core crate, which is the version of the whole workspace.
 pub fn version() -> &'static str {

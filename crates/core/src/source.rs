@@ -34,6 +34,14 @@ impl SourceId {
             SourceId::Discogs => "discogs",
         }
     }
+
+    /// The source's name as people know it, for UI text, e.g. `MusicBrainz`.
+    pub const fn label(self) -> &'static str {
+        match self {
+            SourceId::MusicBrainz => "MusicBrainz",
+            SourceId::Discogs => "Discogs",
+        }
+    }
 }
 
 impl fmt::Display for SourceId {
@@ -199,6 +207,12 @@ mod tests {
             assert_eq!(serde_json::to_value(id).unwrap(), json!(s));
             assert_eq!(serde_json::from_value::<SourceId>(json!(s)).unwrap(), id);
         }
+    }
+
+    #[test]
+    fn source_id_has_a_label_for_ui_text() {
+        assert_eq!(SourceId::MusicBrainz.label(), "MusicBrainz");
+        assert_eq!(SourceId::Discogs.label(), "Discogs");
     }
 
     #[test]
