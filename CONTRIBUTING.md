@@ -37,8 +37,8 @@ The server reads its config from the environment (SPEC §8.3):
 | `PORT` | `8080` | Port to listen on (all interfaces). |
 | `STATIC_DIR` | `web/build` | The built frontend to serve. |
 | `DATABASE_PATH` | `./data/cache.sqlite` | The SQLite cache file; it and its directory are created if missing. |
-| `CONTACT_URL` | none | A URL where MusicBrainz and Discogs can reach the operator; goes into the User-Agent. Read by the sources once the check API is wired up (#8). |
-| `DISCOGS_TOKEN` | none | Discogs personal access token, a secret: never commit it. Without it Discogs reports itself unavailable ("not configured"). Read once the check API is wired up (#8). |
+| `CONTACT_URL` | the repository URL | A URL where MusicBrainz and Discogs can reach the operator; goes into the User-Agent. The server warns at startup when it is unset. |
+| `DISCOGS_TOKEN` | none | Discogs personal access token, a secret: never commit it. Without it Discogs reports itself unavailable ("not configured") and results are partial. |
 
 On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short path.
 

@@ -6,19 +6,28 @@
 //!
 //! [`app`] builds the whole router without binding a port, so tests can drive it directly.
 //! What it shares with the handlers is an [`AppState`], which [`AppState::open`] builds from
-//! the [`Config`].
+//! the [`Config`]. Tests build it with [`AppState::new`] from fake sources and an in-memory
+//! cache.
 
 pub mod cache;
+pub mod check;
 
+use std::fmt;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::SystemTime;
 
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
 use cache::{Cache, CacheError};
+use check::InFlight;
 use serde::Serialize;
+use sources::{Discogs, DiscogsConfig, MusicBrainz, MusicBrainzConfig, Source};
 use tower_http::services::{ServeDir, ServeFile};
 
 /// Server settings, read from the environment (SPEC §8.3).
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Its `Debug` output hides the Discogs token.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Config {
     /// TCP port to listen on (`PORT`, default 8080).
     pub port: u16,
@@ -27,12 +36,20 @@ pub struct Config {
     /// The SQLite cache file (`DATABASE_PATH`, default `./data/cache.sqlite`). The file and its
     /// directory are created if missing.
     pub database_path: PathBuf,
+    /// A URL where MusicBrainz and Discogs can reach the operator, for the User-Agent
+    /// (`CONTACT_URL`). `None` if unset: [`Config::contact_url`] falls back to the repository.
+    pub contact_url: Option<String>,
+    /// The Discogs personal access token (`DISCOGS_TOKEN`), a secret. `None` if unset: Discogs
+    /// then reports itself unavailable ("not configured").
+    pub discogs_token: Option<String>,
 }
 
 impl Config {
     pub const DEFAULT_PORT: u16 = 8080;
     pub const DEFAULT_STATIC_DIR: &str = "web/build";
     pub const DEFAULT_DATABASE_PATH: &str = "./data/cache.sqlite";
+    /// The contact URL when `CONTACT_URL` is unset: the project's repository.
+    pub const DEFAULT_CONTACT_URL: &str = env!("CARGO_PKG_REPOSITORY");
 
     /// Reads the config from the process environment.
     pub fn from_env() -> Result<Self, String> {
@@ -48,7 +65,12 @@ impl Config {
                 .map_err(|_| format!("PORT must be a port number, got {value:?}"))?,
             None => Self::DEFAULT_PORT,
         };
-        // An empty path variable counts as unset.
+        // An empty (or blank) variable counts as unset.
+        let text = |key: &str| -> Option<String> {
+            var(key)
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty())
+        };
         let path = |key: &str, default: &str| -> PathBuf {
             var(key)
                 .filter(|value| !value.is_empty())
@@ -59,7 +81,16 @@ impl Config {
             port,
             static_dir: path("STATIC_DIR", Self::DEFAULT_STATIC_DIR),
             database_path: path("DATABASE_PATH", Self::DEFAULT_DATABASE_PATH),
+            contact_url: text("CONTACT_URL"),
+            discogs_token: text("DISCOGS_TOKEN"),
         })
+    }
+
+    /// The contact URL for the User-Agent: `CONTACT_URL`, or [`Config::DEFAULT_CONTACT_URL`].
+    pub fn contact_url(&self) -> &str {
+        self.contact_url
+            .as_deref()
+            .unwrap_or(Self::DEFAULT_CONTACT_URL)
     }
 }
 
@@ -69,24 +100,120 @@ impl Default for Config {
             port: Self::DEFAULT_PORT,
             static_dir: Self::DEFAULT_STATIC_DIR.into(),
             database_path: Self::DEFAULT_DATABASE_PATH.into(),
+            contact_url: None,
+            discogs_token: None,
         }
     }
 }
 
+impl fmt::Debug for Config {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Config")
+            .field("port", &self.port)
+            .field("static_dir", &self.static_dir)
+            .field("database_path", &self.database_path)
+            .field("contact_url", &self.contact_url)
+            .field(
+                "discogs_token",
+                &self.discogs_token.as_ref().map(|_| "<redacted>"),
+            )
+            .finish()
+    }
+}
+
+/// The current time. Production uses [`SystemTime::now`]; tests move it to expire the cache.
+pub type Clock = Arc<dyn Fn() -> SystemTime + Send + Sync>;
+
 /// What the handlers share. Cheap to clone: every clone uses the same resources.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct AppState {
     /// The source results cache (SPEC §8.1).
     pub cache: Cache,
+    /// The sources a check asks, in the order the result lists them. Each is created once and
+    /// shared, so its upstream throttle is global.
+    pub sources: Vec<Arc<dyn Source>>,
+    /// The time source for cache freshness and `checked_at`.
+    pub clock: Clock,
+    /// The searches running right now, so one name isn't searched twice at once.
+    in_flight: Arc<InFlight>,
 }
 
 impl AppState {
+    /// A state with the given cache and sources and the system clock.
+    pub fn new(cache: Cache, sources: Vec<Arc<dyn Source>>) -> Self {
+        Self {
+            cache,
+            sources,
+            clock: Arc::new(SystemTime::now),
+            in_flight: Arc::default(),
+        }
+    }
+
+    /// The same state with another clock.
+    pub fn with_clock(self, clock: Clock) -> Self {
+        Self { clock, ..self }
+    }
+
     /// Opens what `config` names: the cache database at `database_path`, created and migrated
-    /// if needed.
-    pub async fn open(config: &Config) -> Result<Self, CacheError> {
-        Ok(Self {
-            cache: Cache::open(&config.database_path).await?,
-        })
+    /// if needed, and the real sources (MusicBrainz, then Discogs).
+    pub async fn open(config: &Config) -> Result<Self, OpenError> {
+        let cache = Cache::open(&config.database_path)
+            .await
+            .map_err(OpenError::Cache)?;
+        let contact_url = config.contact_url();
+        let musicbrainz = MusicBrainz::new(MusicBrainzConfig::new(contact_url))
+            .map_err(|error| OpenError::Source(error.to_string()))?;
+        let discogs = Discogs::new(DiscogsConfig::new(
+            contact_url,
+            config.discogs_token.clone(),
+        ))
+        .map_err(|error| OpenError::Source(error.to_string()))?;
+        Ok(Self::new(
+            cache,
+            vec![Arc::new(musicbrainz), Arc::new(discogs)],
+        ))
+    }
+
+    /// The current time, from [`AppState::clock`].
+    pub fn now(&self) -> SystemTime {
+        (self.clock)()
+    }
+}
+
+impl fmt::Debug for AppState {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let sources: Vec<_> = self.sources.iter().map(|source| source.id()).collect();
+        f.debug_struct("AppState")
+            .field("cache", &self.cache)
+            .field("sources", &sources)
+            .finish_non_exhaustive()
+    }
+}
+
+/// [`AppState::open`] failed.
+#[derive(Debug)]
+pub enum OpenError {
+    /// The cache database couldn't be opened.
+    Cache(CacheError),
+    /// A source's HTTP client couldn't be set up.
+    Source(String),
+}
+
+impl fmt::Display for OpenError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            OpenError::Cache(error) => write!(f, "cannot open the cache: {error}"),
+            OpenError::Source(error) => write!(f, "cannot set up the source clients: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for OpenError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            OpenError::Cache(error) => Some(error),
+            OpenError::Source(_) => None,
+        }
     }
 }
 
@@ -94,6 +221,7 @@ impl AppState {
 pub fn app(config: &Config, state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(health))
+        .route("/check", get(check::check))
         .fallback(api_not_found)
         .with_state(state);
 
@@ -119,15 +247,22 @@ async fn health() -> Json<Health> {
     })
 }
 
-/// Body of every API error response.
+/// Body of every API error response: a machine-readable code and an English message.
 #[derive(Debug, Serialize)]
 struct ApiError {
     error: &'static str,
+    message: String,
 }
 
 /// Unknown API routes are a JSON 404, never the SPA.
 async fn api_not_found() -> impl IntoResponse {
-    (StatusCode::NOT_FOUND, Json(ApiError { error: "not found" }))
+    (
+        StatusCode::NOT_FOUND,
+        Json(ApiError {
+            error: "not_found",
+            message: "no such API endpoint".to_owned(),
+        }),
+    )
 }
 
 #[cfg(test)]
@@ -165,6 +300,37 @@ mod tests {
     fn an_empty_database_path_means_the_default() {
         let config = Config::from_vars(vars(&[("DATABASE_PATH", "")])).unwrap();
         assert_eq!(config.database_path, PathBuf::from("./data/cache.sqlite"));
+    }
+
+    #[test]
+    fn config_reads_contact_url_and_discogs_token() {
+        let config = Config::from_vars(vars(&[
+            ("CONTACT_URL", "https://example.org/me"),
+            ("DISCOGS_TOKEN", " secret-token "),
+        ]))
+        .unwrap();
+        assert_eq!(config.contact_url(), "https://example.org/me");
+        assert_eq!(config.discogs_token.as_deref(), Some("secret-token"));
+    }
+
+    #[test]
+    fn contact_url_defaults_to_the_repository_and_blank_means_unset() {
+        let config =
+            Config::from_vars(vars(&[("CONTACT_URL", " "), ("DISCOGS_TOKEN", "")])).unwrap();
+        assert_eq!(config.contact_url, None);
+        assert_eq!(
+            config.contact_url(),
+            "https://github.com/sitzriese89/unique-band-name"
+        );
+        assert_eq!(config.discogs_token, None);
+    }
+
+    #[test]
+    fn config_debug_hides_the_discogs_token() {
+        let config = Config::from_vars(vars(&[("DISCOGS_TOKEN", "secret-token")])).unwrap();
+        let debug = format!("{config:?}");
+        assert!(!debug.contains("secret-token"), "{debug}");
+        assert!(debug.contains("<redacted>"), "{debug}");
     }
 
     #[test]

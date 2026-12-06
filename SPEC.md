@@ -281,6 +281,86 @@ at once.
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
 
+### 7.1 `GET /api/check`
+
+How a check runs (`crates/server`, `check`):
+
+- Every source is asked concurrently. A fresh cache entry (§8.1) is used as it is; otherwise
+  the source is searched and an available answer is stored. Then `summarize` and `verdict`
+  (`crates/core`) make the result.
+- A source that can't answer makes the result **partial**, never an error: still `200`, with
+  the source listed as unavailable and the verdict's `confidence` lowered (§5.2). With no
+  source available it is `200` with `confidence: "none"`.
+- A cache that can't be read or written is logged and treated as a miss: the check never
+  fails because of the cache.
+- Two checks of the same name at the same time search each source once: the second waits for
+  the first and takes its answer from the cache (single flight, per source and key).
+
+Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
+
+```json
+{
+  "query": "The Blackbird",
+  "key": "blackbird",
+  "verdict": {
+    "level": "red",
+    "rule": "releases",
+    "reason": "Blackbird (GB, 1998–) has 12 releases",
+    "confidence": "partial",
+    "based_on": ["musicbrainz"],
+    "unavailable": ["discogs"],
+    "deciding_match": 0
+  },
+  "summary": {
+    "sources": [
+      { "source": "musicbrainz", "status": "available", "exact": 1, "near": 1 },
+      { "source": "discogs", "status": "unavailable", "reason": "not_configured",
+        "message": "DISCOGS_TOKEN is not set" }
+    ],
+    "counts": { "exact": 1, "near": 1 },
+    "matches": [
+      {
+        "class": "exact", "name": "Blackbird", "sources": ["musicbrainz"],
+        "kind": "group", "country": "GB", "begin_year": 1998, "end_year": null,
+        "release_count": 12, "has_wiki": false,
+        "candidates": [
+          { "source": "musicbrainz", "source_id": "…", "name": "Blackbird",
+            "url": "https://musicbrainz.org/artist/…", "kind": "group", "country": "GB",
+            "begin_year": 1998, "end_year": null, "release_count": 12, "has_wiki": false,
+            "links": [] }
+        ]
+      },
+      { "class": "near", "name": "Blackbirds", "…": "…" }
+    ]
+  },
+  "checked_at": "2026-01-01T12:00:00Z",
+  "cached": false
+}
+```
+
+- `query` is the name as typed, trimmed; `key` its normalized key (§4.1), the cache key.
+- `verdict` is §5; `summary` is §4.3: per-source status and counts, overall counts (each
+  artist once), and the matches, exact first. Unknown facts are `null`.
+- `checked_at` (RFC 3339, UTC, whole seconds) is when the **oldest** source answer used was
+  fetched, so a result built from a 6-day-old cache entry says so. With no source available it
+  is the time of the check.
+- `cached` is `true` when at least one source is available and every available source's
+  answer came from the cache. Unavailable sources are never cached, so they are asked again
+  each time; for a source that isn't configured (Discogs without a token) that costs no
+  upstream call.
+- `variants` (§6.2) will be added for amber and red results.
+
+Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
+
+| Status | `error` | When |
+|---|---|---|
+| `400` | `missing_name` | No `name` parameter. |
+| `400` | `empty_name` | Nothing left after trimming. |
+| `400` | `name_too_long` | More than 100 characters. |
+| `400` | `nothing_to_compare` | No letters or digits (`!!!`). |
+| `400` | `bad_query` | A query string that can't be read (e.g. `name` twice). |
+| `404` | `not_found` | Any unknown `/api` path. |
+
 ---
 
 ## 8. Operations
@@ -310,6 +390,11 @@ Anything else returns `400`.
 Environment variables: `DISCOGS_TOKEN`, `DATABASE_PATH` (default `./data/cache.sqlite`),
 `PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent). Secrets are never
 committed; Fly secrets hold them in production.
+
+`CONTACT_URL` defaults to the project's repository URL, with a warning at startup: set it to a
+URL where MusicBrainz and Discogs can reach the operator. Without `DISCOGS_TOKEN` Discogs
+reports itself unavailable (`not_configured`) and results are partial. The token is never
+logged (the config's `Debug` output redacts it) and never sent to the browser.
 
 ---
 
