@@ -11,6 +11,7 @@
 
 pub mod cache;
 pub mod check;
+pub mod rate_limit;
 
 use std::fmt;
 use std::path::PathBuf;
@@ -20,6 +21,7 @@ use std::time::SystemTime;
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
 use cache::{Cache, CacheError};
 use check::InFlight;
+use rate_limit::RateLimiter;
 use serde::Serialize;
 use sources::{Discogs, DiscogsConfig, MusicBrainz, MusicBrainzConfig, Source};
 use tower_http::services::{ServeDir, ServeFile};
@@ -42,6 +44,14 @@ pub struct Config {
     /// The Discogs personal access token (`DISCOGS_TOKEN`), a secret. `None` if unset: Discogs
     /// then reports itself unavailable ("not configured").
     pub discogs_token: Option<String>,
+    /// Uncached checks a client IP may make per minute (`RATE_LIMIT_PER_MINUTE`, default
+    /// [`rate_limit::DEFAULT_PER_MINUTE`]; a positive integer). SPEC §8.2.
+    pub rate_limit_per_minute: u32,
+    /// Whether the client IP is read from the `Fly-Client-IP` header (`TRUST_FLY_CLIENT_IP`,
+    /// `true` or `false`). Only Fly's proxy sets it reliably: anywhere else a client could send
+    /// any address and dodge its limit. Defaults to `true` when `FLY_APP_NAME` is set (Fly sets
+    /// it on every machine), else `false`: then the TCP peer address is used.
+    pub trust_fly_client_ip: bool,
 }
 
 impl Config {
@@ -77,12 +87,36 @@ impl Config {
                 .unwrap_or_else(|| default.to_owned())
                 .into()
         };
+        let rate_limit_per_minute = match text("RATE_LIMIT_PER_MINUTE") {
+            Some(value) => value
+                .parse()
+                .ok()
+                .filter(|&limit: &u32| limit > 0)
+                .ok_or_else(|| {
+                    format!("RATE_LIMIT_PER_MINUTE must be a positive integer, got {value:?}")
+                })?,
+            None => rate_limit::DEFAULT_PER_MINUTE,
+        };
+        let trust_fly_client_ip = match text("TRUST_FLY_CLIENT_IP") {
+            Some(value) => match value.to_ascii_lowercase().as_str() {
+                "true" | "1" | "yes" => true,
+                "false" | "0" | "no" => false,
+                _ => {
+                    return Err(format!(
+                        "TRUST_FLY_CLIENT_IP must be true or false, got {value:?}"
+                    ));
+                }
+            },
+            None => text("FLY_APP_NAME").is_some(),
+        };
         Ok(Self {
             port,
             static_dir: path("STATIC_DIR", Self::DEFAULT_STATIC_DIR),
             database_path: path("DATABASE_PATH", Self::DEFAULT_DATABASE_PATH),
             contact_url: text("CONTACT_URL"),
             discogs_token: text("DISCOGS_TOKEN"),
+            rate_limit_per_minute,
+            trust_fly_client_ip,
         })
     }
 
@@ -102,6 +136,8 @@ impl Default for Config {
             database_path: Self::DEFAULT_DATABASE_PATH.into(),
             contact_url: None,
             discogs_token: None,
+            rate_limit_per_minute: rate_limit::DEFAULT_PER_MINUTE,
+            trust_fly_client_ip: false,
         }
     }
 }
@@ -117,6 +153,8 @@ impl fmt::Debug for Config {
                 "discogs_token",
                 &self.discogs_token.as_ref().map(|_| "<redacted>"),
             )
+            .field("rate_limit_per_minute", &self.rate_limit_per_minute)
+            .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish()
     }
 }
@@ -134,17 +172,24 @@ pub struct AppState {
     pub sources: Vec<Arc<dyn Source>>,
     /// The time source for cache freshness and `checked_at`.
     pub clock: Clock,
+    /// Each client's uncached checks in the last minute (SPEC §8.2).
+    pub rate_limiter: Arc<RateLimiter>,
+    /// Whether the client IP comes from `Fly-Client-IP` ([`Config::trust_fly_client_ip`]).
+    pub trust_fly_client_ip: bool,
     /// The searches running right now, so one name isn't searched twice at once.
     in_flight: Arc<InFlight>,
 }
 
 impl AppState {
-    /// A state with the given cache and sources and the system clock.
+    /// A state with the given cache and sources, the system clock, the default rate limit, and
+    /// client IPs from the TCP peer only.
     pub fn new(cache: Cache, sources: Vec<Arc<dyn Source>>) -> Self {
         Self {
             cache,
             sources,
             clock: Arc::new(SystemTime::now),
+            rate_limiter: Arc::default(),
+            trust_fly_client_ip: false,
             in_flight: Arc::default(),
         }
     }
@@ -152,6 +197,22 @@ impl AppState {
     /// The same state with another clock.
     pub fn with_clock(self, clock: Clock) -> Self {
         Self { clock, ..self }
+    }
+
+    /// The same state with a fresh limit of `per_minute` uncached checks per client.
+    pub fn with_rate_limit(self, per_minute: u32) -> Self {
+        Self {
+            rate_limiter: Arc::new(RateLimiter::new(per_minute)),
+            ..self
+        }
+    }
+
+    /// The same state, reading the client IP from `Fly-Client-IP` if `trust` is set.
+    pub fn with_trust_fly_client_ip(self, trust: bool) -> Self {
+        Self {
+            trust_fly_client_ip: trust,
+            ..self
+        }
     }
 
     /// Opens what `config` names: the cache database at `database_path`, created and migrated
@@ -168,10 +229,11 @@ impl AppState {
             config.discogs_token.clone(),
         ))
         .map_err(|error| OpenError::Source(error.to_string()))?;
-        Ok(Self::new(
-            cache,
-            vec![Arc::new(musicbrainz), Arc::new(discogs)],
-        ))
+        Ok(
+            Self::new(cache, vec![Arc::new(musicbrainz), Arc::new(discogs)])
+                .with_rate_limit(config.rate_limit_per_minute)
+                .with_trust_fly_client_ip(config.trust_fly_client_ip),
+        )
     }
 
     /// The current time, from [`AppState::clock`].
@@ -186,6 +248,8 @@ impl fmt::Debug for AppState {
         f.debug_struct("AppState")
             .field("cache", &self.cache)
             .field("sources", &sources)
+            .field("rate_limit_per_minute", &self.rate_limiter.per_minute())
+            .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish_non_exhaustive()
     }
 }
@@ -331,6 +395,40 @@ mod tests {
         let debug = format!("{config:?}");
         assert!(!debug.contains("secret-token"), "{debug}");
         assert!(debug.contains("<redacted>"), "{debug}");
+    }
+
+    #[test]
+    fn config_reads_the_rate_limit() {
+        assert_eq!(Config::default().rate_limit_per_minute, 20);
+        let config = Config::from_vars(vars(&[("RATE_LIMIT_PER_MINUTE", " 5 ")])).unwrap();
+        assert_eq!(config.rate_limit_per_minute, 5);
+        let config = Config::from_vars(vars(&[("RATE_LIMIT_PER_MINUTE", "")])).unwrap();
+        assert_eq!(config.rate_limit_per_minute, 20);
+        for bad in ["0", "-1", "many"] {
+            assert!(
+                Config::from_vars(vars(&[("RATE_LIMIT_PER_MINUTE", bad)])).is_err(),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn fly_client_ip_is_trusted_on_fly_or_when_told() {
+        let trust = |pairs: &[(&str, &str)]| {
+            Config::from_vars(vars(pairs))
+                .map(|config| config.trust_fly_client_ip)
+                .unwrap()
+        };
+        assert!(!trust(&[]));
+        assert!(trust(&[("FLY_APP_NAME", "unique-band-name")]));
+        assert!(!trust(&[("FLY_APP_NAME", "")]));
+        assert!(!trust(&[
+            ("FLY_APP_NAME", "unique-band-name"),
+            ("TRUST_FLY_CLIENT_IP", "false")
+        ]));
+        assert!(trust(&[("TRUST_FLY_CLIENT_IP", "TRUE")]));
+        assert!(trust(&[("TRUST_FLY_CLIENT_IP", "1")]));
+        assert!(Config::from_vars(vars(&[("TRUST_FLY_CLIENT_IP", "maybe")])).is_err());
     }
 
     #[test]

@@ -277,6 +277,10 @@ impl Source for Discogs {
         SourceId::Discogs
     }
 
+    fn is_configured(&self) -> bool {
+        self.auth.is_ok()
+    }
+
     async fn search(&self, name: &BandName) -> SourceOutcome {
         match self.try_search(name).await {
             Ok(candidates) => SourceOutcome::Available { candidates },

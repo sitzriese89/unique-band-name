@@ -221,6 +221,7 @@ async fn without_a_token_nothing_is_sent() {
         };
         let client = Discogs::new(config).unwrap();
         assert!(format!("{client:?}").contains("configured: false"));
+        assert!(!client.is_configured());
         let (reason, message) = unavailable(client.search(&band("Motörhead")).await);
         assert_eq!(reason, UnavailableReason::NotConfigured);
         assert!(message.contains("DISCOGS_TOKEN"), "{message}");
@@ -233,7 +234,9 @@ async fn the_token_is_not_in_debug_output() {
     let server = MockServer::start().await;
     let config = config(&server);
     assert!(!format!("{config:?}").contains(TOKEN));
-    assert!(!format!("{:?}", Discogs::new(config).unwrap()).contains(TOKEN));
+    let client = Discogs::new(config).unwrap();
+    assert!(!format!("{client:?}").contains(TOKEN));
+    assert!(client.is_configured());
 }
 
 #[tokio::test]
