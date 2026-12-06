@@ -36,6 +36,7 @@ The server reads its config from the environment (SPEC §8.3):
 |---|---|---|
 | `PORT` | `8080` | Port to listen on (all interfaces). |
 | `STATIC_DIR` | `web/build` | The built frontend to serve. |
+| `DATABASE_PATH` | `./data/cache.sqlite` | The SQLite cache file; it and its directory are created if missing. |
 
 On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short path.
 
