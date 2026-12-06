@@ -136,8 +136,16 @@ Each candidate is classified against the query:
 - **Exact**: same normalized key.
 - **Near**: not exact, and either the compact keys are equal, or the Levenshtein distance
   between the compact keys is at most 2 (`strsim`). For short names (compact key under 5
-  characters) the distance limit is 1, so that `Muse` doesn't match `Mute`, `Mule` and `Fuse`.
+  characters) only equal compact keys are near, so that `Muse` doesn't match `Mute`, `Mule`
+  and `Fuse` (each one edit away) while `AB BA` still matches `ABBA`.
 - **Other**: everything else the source search returned. Ignored in counts, not shown.
+
+How the rules apply in detail (`crates/core`, `classify`):
+
+- Lengths and distances count characters, not bytes (`møøt` has 4).
+- A pair is **short** when the shorter of the two compact keys is under 5 characters, so the
+  class is the same whichever name is the query: `Muse` and `Muses` are not near either way.
+- A candidate whose name has nothing to compare (empty key) is Other.
 
 ### 4.3 Counts
 
@@ -146,6 +154,19 @@ URL relation to the Discogs artist), the result reports:
 
 - the number of exact matches and of near matches;
 - each match with name, class, source(s), country, active years, type, release count and links.
+
+How the counts are made (`crates/core`, `summarize`):
+
+- Other candidates are dropped first, so they never count or join a match.
+- Within one source, candidates with the same source ID are one artist; the first is kept.
+- Across sources, a candidate whose links name another candidate in the result (by source and
+  source ID) is the same artist, whichever side carries the link, and transitively.
+- A match of several candidates keeps all of them (with their own URLs) and merges their
+  facts: the best class (exact if any is), the highest release count, a Wikipedia/Wikidata
+  page if any has one, and for name, type, country and years the first known value (the name
+  of an exact candidate first).
+- Per-source counts count that source's candidates by their own class; overall counts count
+  each match once by its merged class. Unavailable sources are listed with their reason.
 
 ---
 
@@ -229,10 +250,15 @@ Anything else returns `400`.
 ### 8.1 Cache (Q10)
 
 - SQLite, keyed by **source + normalized key**, storing the source's candidates as JSON with a
-  timestamp. **TTL 7 days.**
+  timestamp. **TTL 7 days**: an entry is fresh while younger than 7 days, so exactly 7 days
+  after fetching it is a miss. A row that can't be decoded is a miss too.
 - Unavailable results are **not cached** (Q17).
 - The verdict is computed from the cached source results on every request, so retuned rules
   apply to old cache entries without a migration (ADR-4).
+- The file (`DATABASE_PATH`) is opened in WAL mode by the one server process (ADR-6); schema
+  migrations are embedded and run at startup. Expired rows stay until a new result for the
+  same source and key replaces them. The cache is disposable: deleting the file only costs
+  upstream calls.
 
 ### 8.2 Rate limits (Q15)
 

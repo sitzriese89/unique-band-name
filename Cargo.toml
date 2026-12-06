@@ -9,10 +9,9 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/sitzriese89/unique-band-name"
 
 [workspace.dependencies]
-# Workspace crates. The core package is `ubn-core` (lib `ubn_core`): `core` would clash with
-# Rust's own. `sources = { path = "crates/sources" }` gets an entry once another crate uses it
-# (Cargo warns about unused workspace dependencies).
-ubn-core = { path = "crates/core" }
+# Workspace crates are listed alphabetically with the rest. The core package is `ubn-core`
+# (lib `ubn_core`): `core` would clash with Rust's own. `sources = { path = "crates/sources" }`
+# gets an entry once another crate uses it (Cargo warns about unused workspace dependencies).
 
 async-trait = "0.1.92"
 axum = "0.8.9"
@@ -22,11 +21,15 @@ proptest = "1.12.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query", "http2"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0.156"
+# SQLite only: runtime queries plus embedded migrations (`migrate!` needs `macros`), no TLS.
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite"] }
+strsim = "0.11.1"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
 tracing = "0.1"
 tracing-subscriber = "0.3.23"
+ubn-core = { path = "crates/core" }
 unicode-normalization = "0.1.26"
 wiremock = "0.6.5"
