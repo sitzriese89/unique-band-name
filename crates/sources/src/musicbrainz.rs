@@ -29,8 +29,23 @@
 //! - `/ws/2/release-group?artist=<mbid>&limit=1` → `release-group-count` → `release_count`;
 //! - `/ws/2/artist/<mbid>?inc=url-rels` → a `wikipedia` or `wikidata` relation → `has_wiki`;
 //!   a `discogs` relation → a [`SourceLink`] to the Discogs artist ID in `links`.
+//!
+//! # Retries
+//!
+//! MusicBrainz answers 503 when its server-wide budget is used up, whatever our own pace; a
+//! moment later the same request works. So every request (search and enrichment) that gets a
+//! 503 or 429 is retried, up to `retry_delays.len()` times (production: 2), after waiting the
+//! next delay (production: 1 s, then 2 s), or the `Retry-After` header instead when the answer
+//! has one (seconds or an HTTP date), capped at `max_retry_after` (production: 5 s). Each retry
+//! goes through the shared [`Throttle`] again like any request.
+//!
+//! One search may wait at most `retry_budget` (production: 6 s) for retries in all. Each retry
+//! is charged its delay, but at least the throttle interval, since the retry can't be sent
+//! sooner anyway. A retry that would overrun the budget isn't made, and the search is
+//! `Unavailable { RateLimited }`, as it is after the last retry. Other failures (timeouts,
+//! other HTTP errors, unreadable responses) are not retried.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
 use reqwest::StatusCode;
@@ -53,7 +68,7 @@ pub const MAX_ENRICHED: usize = 5;
 pub const SEARCH_LIMIT: u32 = 25;
 
 /// How the MusicBrainz client is set up. [`MusicBrainzConfig::new`] gives the production
-/// values; tests change `base_url`, `timeout` and `min_interval`.
+/// values; tests change `base_url`, `timeout`, `min_interval` and the retry delays.
 #[derive(Debug, Clone)]
 pub struct MusicBrainzConfig {
     /// The web service root, without a trailing slash: [`DEFAULT_BASE_URL`], or a mock server's
@@ -68,18 +83,61 @@ pub struct MusicBrainzConfig {
     /// The minimum time between two requests, across all searches. Default 1 s, the
     /// MusicBrainz limit: only tests lower it.
     pub min_interval: Duration,
+    /// How long to wait before each retry of a request answered 503 or 429: one entry per
+    /// retry, so its length is the most retries per request. Default 1 s, then 2 s. See
+    /// [Retries](self#retries).
+    pub retry_delays: Vec<Duration>,
+    /// The longest wait a `Retry-After` header can ask for; a longer one is cut to this.
+    /// Default 5 s.
+    pub max_retry_after: Duration,
+    /// The most time one search may spend waiting for retries, all requests together. Default
+    /// 6 s.
+    pub retry_budget: Duration,
 }
 
 impl MusicBrainzConfig {
-    /// The production setup: the real API, a 10 s timeout and one request per second.
+    /// The production setup: the real API, a 10 s timeout, one request per second, and up to
+    /// two retries per rate-limited request (after 1 s, then 2 s), 6 s of retries per search.
     pub fn new(contact_url: impl Into<String>) -> Self {
         Self {
             base_url: DEFAULT_BASE_URL.to_owned(),
             contact_url: contact_url.into(),
             timeout: Duration::from_secs(10),
             min_interval: Duration::from_secs(1),
+            retry_delays: vec![Duration::from_secs(1), Duration::from_secs(2)],
+            max_retry_after: Duration::from_secs(5),
+            retry_budget: Duration::from_secs(6),
         }
     }
+}
+
+/// When to retry a rate-limited request: the retry part of [`MusicBrainzConfig`].
+#[derive(Debug, Clone)]
+struct RetryPolicy {
+    delays: Vec<Duration>,
+    max_retry_after: Duration,
+    budget: Duration,
+}
+
+impl RetryPolicy {
+    /// How long to wait before retry number `retries_done + 1`, or `None` if there are no
+    /// retries left. `Retry-After`, when the answer had one, replaces the planned delay, capped.
+    fn delay(&self, retries_done: usize, retry_after: Option<Duration>) -> Option<Duration> {
+        let planned = *self.delays.get(retries_done)?;
+        Some(retry_after.map_or(planned, |asked| asked.min(self.max_retry_after)))
+    }
+}
+
+/// The wait a `Retry-After` header value asks for: whole seconds (`120`) or an HTTP date
+/// (`Wed, 21 Oct 2015 07:28:00 GMT`; a date already past means no wait). `None` if it's
+/// neither.
+fn parse_retry_after(value: &str, now: SystemTime) -> Option<Duration> {
+    let value = value.trim();
+    if let Ok(seconds) = value.parse::<u64>() {
+        return Some(Duration::from_secs(seconds));
+    }
+    let at = httpdate::parse_http_date(value).ok()?;
+    Some(at.duration_since(now).unwrap_or(Duration::ZERO))
 }
 
 /// The User-Agent sent to MusicBrainz: `UniqueBandName/<version> ( <contact_url> )`.
@@ -98,6 +156,7 @@ pub struct MusicBrainz {
     base_url: String,
     timeout: Duration,
     throttle: Throttle,
+    retry: RetryPolicy,
 }
 
 impl MusicBrainz {
@@ -112,10 +171,17 @@ impl MusicBrainz {
             base_url: config.base_url.trim_end_matches('/').to_owned(),
             timeout: config.timeout,
             throttle: Throttle::new(config.min_interval),
+            retry: RetryPolicy {
+                delays: config.retry_delays,
+                max_retry_after: config.max_retry_after,
+                budget: config.retry_budget,
+            },
         })
     }
 
     async fn try_search(&self, name: &BandName) -> Result<Vec<Candidate>, Failure> {
+        // What is left of the time this search may wait for retries.
+        let mut budget = self.retry.budget;
         let query = search_query(name);
         let limit = SEARCH_LIMIT.to_string();
         let found: SearchResponse = self
@@ -126,6 +192,7 @@ impl MusicBrainz {
                     ("limit", &limit),
                     ("fmt", "json"),
                 ],
+                &mut budget,
             )
             .await?;
         let mut candidates: Vec<Candidate> = found
@@ -140,13 +207,17 @@ impl MusicBrainz {
             .filter(|c| normalize(&c.name).is_some_and(|n| n.key() == key))
             .take(MAX_ENRICHED);
         for candidate in exact {
-            self.enrich(candidate).await?;
+            self.enrich(candidate, &mut budget).await?;
         }
         Ok(candidates)
     }
 
     /// Fills `release_count`, `has_wiki` and `links` of one exact match.
-    async fn enrich(&self, candidate: &mut Candidate) -> Result<(), Failure> {
+    async fn enrich(
+        &self,
+        candidate: &mut Candidate,
+        budget: &mut Duration,
+    ) -> Result<(), Failure> {
         let groups: ReleaseGroups = self
             .get(
                 "release-group",
@@ -155,6 +226,7 @@ impl MusicBrainz {
                     ("limit", "1"),
                     ("fmt", "json"),
                 ],
+                budget,
             )
             .await?;
         candidate.release_count = Some(groups.count);
@@ -163,6 +235,7 @@ impl MusicBrainz {
             .get(
                 &format!("artist/{}", candidate.source_id),
                 &[("inc", "url-rels"), ("fmt", "json")],
+                budget,
             )
             .await?;
         let mut has_wiki = false;
@@ -191,28 +264,66 @@ impl MusicBrainz {
         Ok(())
     }
 
-    /// One throttled GET of `<base_url>/<path>?<query>`, decoded from JSON.
+    /// One throttled GET of `<base_url>/<path>?<query>`, decoded from JSON. A 503 or 429 is
+    /// retried as the [module docs](self#retries) say, taking the waits from `budget`.
     async fn get<T: DeserializeOwned>(
         &self,
         path: &str,
         query: &[(&str, &str)],
+        budget: &mut Duration,
     ) -> Result<T, Failure> {
-        self.throttle.acquire().await;
         let url = format!("{}/{path}", self.base_url);
-        let response = self
-            .http
-            .get(&url)
-            .query(query)
-            .send()
-            .await
-            .map_err(|e| self.request_failure(&e))?;
+        let mut retries = 0;
+        let response = loop {
+            self.throttle.acquire().await;
+            let response = self
+                .http
+                .get(&url)
+                .query(query)
+                .send()
+                .await
+                .map_err(|e| self.request_failure(&e))?;
+            let status = response.status();
+            if status != StatusCode::SERVICE_UNAVAILABLE && status != StatusCode::TOO_MANY_REQUESTS
+            {
+                break response;
+            }
+            let retry_after = response
+                .headers()
+                .get(reqwest::header::RETRY_AFTER)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| parse_retry_after(value, SystemTime::now()));
+            drop(response);
+            // The retry can't start before the throttle's next slot, so it costs at least that.
+            let delay = self
+                .retry
+                .delay(retries, retry_after)
+                .filter(|delay| (*delay).max(self.throttle.interval()) <= *budget);
+            let Some(delay) = delay else {
+                let after = match retries {
+                    0 => String::new(),
+                    1 => ", still after 1 retry".to_owned(),
+                    n => format!(", still after {n} retries"),
+                };
+                return Err(Failure {
+                    reason: UnavailableReason::RateLimited,
+                    message: format!(
+                        "MusicBrainz is rate limiting us (HTTP {}{after})",
+                        status.as_u16()
+                    ),
+                });
+            };
+            *budget -= delay.max(self.throttle.interval());
+            retries += 1;
+            tracing::info!(
+                status = status.as_u16(),
+                retry = retries,
+                ?delay,
+                "MusicBrainz rate limited, retrying"
+            );
+            tokio::time::sleep(delay).await;
+        };
         let status = response.status();
-        if status == StatusCode::SERVICE_UNAVAILABLE || status == StatusCode::TOO_MANY_REQUESTS {
-            return Err(Failure {
-                reason: UnavailableReason::RateLimited,
-                message: format!("MusicBrainz is rate limiting us (HTTP {})", status.as_u16()),
-            });
-        }
         if !status.is_success() {
             return Err(Failure {
                 reason: UnavailableReason::Error,
@@ -449,5 +560,57 @@ mod tests {
         assert_eq!(config.base_url, DEFAULT_BASE_URL);
         assert_eq!(config.timeout, Duration::from_secs(10));
         assert_eq!(config.min_interval, Duration::from_secs(1));
+        assert_eq!(
+            config.retry_delays,
+            [Duration::from_secs(1), Duration::from_secs(2)]
+        );
+        assert_eq!(config.max_retry_after, Duration::from_secs(5));
+        assert_eq!(config.retry_budget, Duration::from_secs(6));
+    }
+
+    fn policy() -> RetryPolicy {
+        let config = MusicBrainzConfig::new("https://example.org");
+        RetryPolicy {
+            delays: config.retry_delays,
+            max_retry_after: config.max_retry_after,
+            budget: config.retry_budget,
+        }
+    }
+
+    #[test]
+    fn retries_back_off_then_stop() {
+        let policy = policy();
+        assert_eq!(policy.delay(0, None), Some(Duration::from_secs(1)));
+        assert_eq!(policy.delay(1, None), Some(Duration::from_secs(2)));
+        assert_eq!(policy.delay(2, None), None);
+    }
+
+    #[test]
+    fn retry_after_replaces_the_delay_up_to_the_cap() {
+        let policy = policy();
+        let secs = Duration::from_secs;
+        assert_eq!(policy.delay(0, Some(secs(3))), Some(secs(3)));
+        assert_eq!(policy.delay(1, Some(Duration::ZERO)), Some(Duration::ZERO));
+        assert_eq!(policy.delay(0, Some(secs(60))), Some(secs(5)));
+        assert_eq!(policy.delay(2, Some(secs(1))), None, "no retries left");
+    }
+
+    #[test]
+    fn retry_after_is_seconds_or_an_http_date() {
+        let now = httpdate::parse_http_date("Wed, 21 Oct 2015 07:28:00 GMT").unwrap();
+        assert_eq!(parse_retry_after("2", now), Some(Duration::from_secs(2)));
+        assert_eq!(parse_retry_after(" 0 ", now), Some(Duration::ZERO));
+        assert_eq!(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:03 GMT", now),
+            Some(Duration::from_secs(3))
+        );
+        assert_eq!(
+            parse_retry_after("Wed, 21 Oct 2015 07:27:00 GMT", now),
+            Some(Duration::ZERO),
+            "a date in the past"
+        );
+        assert_eq!(parse_retry_after("-1", now), None);
+        assert_eq!(parse_retry_after("soon", now), None);
+        assert_eq!(parse_retry_after("", now), None);
     }
 }

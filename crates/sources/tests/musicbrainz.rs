@@ -41,7 +41,8 @@ fn band(name: &str) -> BandName {
     BandName::parse(name).unwrap()
 }
 
-/// A client for the mock server, without the 1 s spacing so tests stay fast.
+/// A client for the mock server, without the 1 s spacing and with 10 ms retry delays so tests
+/// stay fast.
 fn client(server: &MockServer) -> MusicBrainz {
     MusicBrainz::new(config(server)).unwrap()
 }
@@ -51,6 +52,7 @@ fn config(server: &MockServer) -> MusicBrainzConfig {
         base_url: format!("{}/ws/2", server.uri()),
         timeout: Duration::from_secs(5),
         min_interval: Duration::ZERO,
+        retry_delays: vec![Duration::from_millis(10); 2],
         ..MusicBrainzConfig::new(CONTACT)
     }
 }
@@ -84,6 +86,38 @@ async fn mount_enrichment(server: &MockServer, mbid: &str) {
         .expect(1)
         .mount(server)
         .await;
+}
+
+/// Answers the requests to `url_path` with `responses` in turn (the last one again once they
+/// run out), noting when each request arrived in `arrivals`.
+async fn mount_sequence(
+    server: &MockServer,
+    url_path: &str,
+    responses: Vec<ResponseTemplate>,
+    arrivals: &Arc<Mutex<Vec<Instant>>>,
+) {
+    Mock::given(method("GET"))
+        .and(path(url_path))
+        .respond_with(Sequence {
+            responses,
+            arrivals: arrivals.clone(),
+        })
+        .mount(server)
+        .await;
+}
+
+struct Sequence {
+    responses: Vec<ResponseTemplate>,
+    arrivals: Arc<Mutex<Vec<Instant>>>,
+}
+
+impl Respond for Sequence {
+    fn respond(&self, _: &Request) -> ResponseTemplate {
+        let mut arrivals = self.arrivals.lock().unwrap();
+        arrivals.push(Instant::now());
+        let index = (arrivals.len() - 1).min(self.responses.len() - 1);
+        self.responses[index].clone()
+    }
 }
 
 fn candidates(outcome: SourceOutcome) -> Vec<Candidate> {
@@ -241,12 +275,72 @@ async fn the_query_is_sent_as_built() {
 }
 
 #[tokio::test]
-async fn a_503_means_rate_limited() {
+async fn a_503_is_retried_twice_then_means_rate_limited() {
     let server = MockServer::start().await;
-    mount_search(&server, ResponseTemplate::new(503)).await;
+    Mock::given(path("/ws/2/artist"))
+        .respond_with(ResponseTemplate::new(503))
+        .expect(3)
+        .mount(&server)
+        .await;
     let (reason, message) = unavailable(client(&server).search(&band("Motörhead")).await);
     assert_eq!(reason, UnavailableReason::RateLimited);
     assert!(message.contains("503"), "{message}");
+    assert!(message.contains("still after 2 retries"), "{message}");
+}
+
+#[tokio::test]
+async fn a_search_answered_503_then_200_is_available() {
+    let server = MockServer::start().await;
+    let arrivals = Arc::new(Mutex::new(Vec::new()));
+    let responses = vec![ResponseTemplate::new(503), json("search-motorhead.json")];
+    mount_sequence(&server, "/ws/2/artist", responses, &arrivals).await;
+    mount_enrichment(&server, MOTORHEAD).await;
+
+    let found = candidates(client(&server).search(&band("Motörhead")).await);
+
+    assert_eq!(found.len(), 25);
+    assert_eq!(found[0].release_count, Some(348));
+    assert_eq!(arrivals.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn a_429_is_retried_too() {
+    let server = MockServer::start().await;
+    let arrivals = Arc::new(Mutex::new(Vec::new()));
+    let responses = vec![
+        ResponseTemplate::new(429),
+        ResponseTemplate::new(200).set_body_string(r#"{"artists":[]}"#),
+    ];
+    mount_sequence(&server, "/ws/2/artist", responses, &arrivals).await;
+    assert_eq!(
+        client(&server).search(&band("Motörhead")).await,
+        SourceOutcome::Available { candidates: vec![] }
+    );
+    assert_eq!(arrivals.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn enrichment_answered_503_twice_then_200_is_available() {
+    let server = MockServer::start().await;
+    mount_search(&server, json("search-motorhead.json")).await;
+    let arrivals = Arc::new(Mutex::new(Vec::new()));
+    let responses = vec![
+        ResponseTemplate::new(503),
+        ResponseTemplate::new(503),
+        json(&format!("release-groups-{MOTORHEAD}.json")),
+    ];
+    mount_sequence(&server, "/ws/2/release-group", responses, &arrivals).await;
+    Mock::given(path(format!("/ws/2/artist/{MOTORHEAD}")))
+        .respond_with(json(&format!("artist-{MOTORHEAD}.json")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let found = candidates(client(&server).search(&band("Motörhead")).await);
+
+    assert_eq!(found[0].release_count, Some(348));
+    assert_eq!(found[0].has_wiki, Some(true));
+    assert_eq!(arrivals.lock().unwrap().len(), 3);
 }
 
 #[tokio::test]
@@ -256,6 +350,7 @@ async fn a_failed_enrichment_makes_the_whole_search_unavailable() {
     mount_search(&server, json("search-motorhead.json")).await;
     Mock::given(path("/ws/2/release-group"))
         .respond_with(ResponseTemplate::new(503))
+        .expect(3)
         .mount(&server)
         .await;
     let (reason, _) = unavailable(client(&server).search(&band("Motörhead")).await);
@@ -263,13 +358,122 @@ async fn a_failed_enrichment_makes_the_whole_search_unavailable() {
 }
 
 #[tokio::test]
-async fn a_slow_answer_is_a_timeout() {
+async fn retry_after_replaces_the_backoff() {
     let server = MockServer::start().await;
-    mount_search(
-        &server,
-        json("search-motorhead.json").set_delay(Duration::from_secs(5)),
-    )
-    .await;
+    let arrivals = Arc::new(Mutex::new(Vec::new()));
+    let responses = vec![
+        ResponseTemplate::new(503).insert_header("retry-after", "1"),
+        ResponseTemplate::new(200).set_body_string(r#"{"artists":[]}"#),
+    ];
+    mount_sequence(&server, "/ws/2/artist", responses, &arrivals).await;
+
+    candidates(client(&server).search(&band("Motörhead")).await);
+
+    let arrivals = arrivals.lock().unwrap();
+    let gap = arrivals[1] - arrivals[0];
+    // The backoff is 10 ms; `Retry-After: 1` asks for a second.
+    assert!(gap >= Duration::from_millis(950), "retried {gap:?} later");
+}
+
+#[tokio::test]
+async fn retry_after_is_capped() {
+    let server = MockServer::start().await;
+    let arrivals = Arc::new(Mutex::new(Vec::new()));
+    let responses = vec![
+        ResponseTemplate::new(503).insert_header("retry-after", "60"),
+        ResponseTemplate::new(200).set_body_string(r#"{"artists":[]}"#),
+    ];
+    mount_sequence(&server, "/ws/2/artist", responses, &arrivals).await;
+    let config = MusicBrainzConfig {
+        max_retry_after: Duration::from_millis(200),
+        ..config(&server)
+    };
+
+    candidates(
+        MusicBrainz::new(config)
+            .unwrap()
+            .search(&band("Motörhead"))
+            .await,
+    );
+
+    let arrivals = arrivals.lock().unwrap();
+    let gap = arrivals[1] - arrivals[0];
+    assert!(gap >= Duration::from_millis(190), "retried {gap:?} later");
+    assert!(gap < Duration::from_secs(5), "retried {gap:?} later");
+}
+
+#[tokio::test]
+async fn retries_wait_for_the_throttle() {
+    let server = MockServer::start().await;
+    let arrivals = Arc::new(Mutex::new(Vec::new()));
+    let responses = vec![
+        ResponseTemplate::new(503),
+        ResponseTemplate::new(200).set_body_string(r#"{"artists":[]}"#),
+    ];
+    mount_sequence(&server, "/ws/2/artist", responses, &arrivals).await;
+    let config = MusicBrainzConfig {
+        min_interval: Duration::from_millis(300),
+        retry_delays: vec![Duration::ZERO],
+        ..config(&server)
+    };
+
+    candidates(
+        MusicBrainz::new(config)
+            .unwrap()
+            .search(&band("Motörhead"))
+            .await,
+    );
+
+    let arrivals = arrivals.lock().unwrap();
+    let gap = arrivals[1] - arrivals[0];
+    // No backoff at all: only the throttle spaces the retry.
+    assert!(gap >= Duration::from_millis(280), "retried {gap:?} later");
+}
+
+#[tokio::test]
+async fn retries_stop_when_the_search_budget_is_spent() {
+    let server = MockServer::start().await;
+    Mock::given(path("/ws/2/artist"))
+        .respond_with(ResponseTemplate::new(503))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let config = MusicBrainzConfig {
+        retry_delays: vec![Duration::from_millis(100); 2],
+        retry_budget: Duration::from_millis(150),
+        ..config(&server)
+    };
+    let (reason, message) = unavailable(
+        MusicBrainz::new(config)
+            .unwrap()
+            .search(&band("Motörhead"))
+            .await,
+    );
+    assert_eq!(reason, UnavailableReason::RateLimited);
+    assert!(message.contains("still after 1 retry"), "{message}");
+}
+
+#[tokio::test]
+async fn other_http_errors_are_errors_and_not_retried() {
+    let server = MockServer::start().await;
+    Mock::given(path("/ws/2/artist"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let (reason, message) = unavailable(client(&server).search(&band("Motörhead")).await);
+    assert_eq!(reason, UnavailableReason::Error);
+    assert!(message.contains("500"), "{message}");
+}
+
+#[tokio::test]
+async fn a_slow_answer_is_a_timeout_and_not_retried() {
+    let server = MockServer::start().await;
+    Mock::given(path("/ws/2/artist"))
+        .respond_with(json("search-motorhead.json").set_delay(Duration::from_secs(5)))
+        .expect(1)
+        .mount(&server)
+        .await;
     let config = MusicBrainzConfig {
         timeout: Duration::from_millis(200),
         ..config(&server)
@@ -290,15 +494,6 @@ async fn malformed_json_is_an_error() {
     let (reason, message) = unavailable(client(&server).search(&band("Motörhead")).await);
     assert_eq!(reason, UnavailableReason::Error);
     assert!(message.contains("can't read"), "{message}");
-}
-
-#[tokio::test]
-async fn other_http_errors_are_errors() {
-    let server = MockServer::start().await;
-    mount_search(&server, ResponseTemplate::new(500)).await;
-    let (reason, message) = unavailable(client(&server).search(&band("Motörhead")).await);
-    assert_eq!(reason, UnavailableReason::Error);
-    assert!(message.contains("500"), "{message}");
 }
 
 #[tokio::test]
