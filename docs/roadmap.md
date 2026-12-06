@@ -58,7 +58,7 @@ Check a name against MusicBrainz and Discogs and get a traffic-light verdict, li
 | M1.9 Design tokens and home page | [#10][10] | M0.1 | Done (#27) |
 | M1.10 Result page | [#11][11] | M1.7, M1.9 | Open |
 | M1.11 Docker image and Fly.io deploy | [#12][12] | M0.1 | Done (#28) |
-| M1.12 Retry MusicBrainz 503s with a backoff | [#36][36] | M1.4, M1.7 | Open |
+| M1.12 Retry MusicBrainz 503s with a backoff | [#36][36] | M1.4, M1.7 | Done (#39) |
 | M1.13 Tune the near-match rule | [#37][37] | M1.2 | Open |
 
 Suggested waves: (1) M1.1, M1.9, M1.11 → (2) M1.2, M1.3, M1.4, M1.5, M1.6 → (3) M1.7 →
