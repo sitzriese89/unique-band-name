@@ -47,7 +47,7 @@ Check a name against MusicBrainz and Discogs and get a traffic-light verdict, li
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M1.1 Core domain types and name normalization | [#2][2] | M0.1 | Open |
+| M1.1 Core domain types and name normalization | [#2][2] | M0.1 | Done (#29) |
 | M1.2 Match classification and counts | [#3][3] | M1.1 | Open |
 | M1.3 Verdict rules and confidence | [#4][4] | M1.1 | Open |
 | M1.4 MusicBrainz client with global throttle | [#5][5] | M1.1 | Open |
