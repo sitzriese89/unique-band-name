@@ -1,0 +1,176 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 1,
+    "per_page": 25,
+    "items": 11,
+    "urls": {}
+  },
+  "results": [
+    {
+      "id": 295001,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/295001-Blackbird",
+      "title": "Blackbird",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/295001"
+    },
+    {
+      "id": 6932687,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/6932687-Blackbird-2",
+      "title": "Blackbird (2)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/6932687"
+    },
+    {
+      "id": 1132418,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/1132418-Black-Bird",
+      "title": "Black Bird",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/1132418"
+    },
+    {
+      "id": 1498230,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/1498230-Blackbird-3",
+      "title": "Blackbird (3)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/1498230"
+    },
+    {
+      "id": 3367109,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/3367109-Blackbird-13",
+      "title": "Blackbird (13)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/3367109"
+    },
+    {
+      "id": 2003611,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/2003611-Blackbirds",
+      "title": "Blackbirds",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/2003611"
+    },
+    {
+      "id": 4120987,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/4120987-Blackbird-7",
+      "title": "Blackbird (7)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/4120987"
+    },
+    {
+      "id": 5551204,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/5551204-Blackbird-21",
+      "title": "Blackbird (21)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/5551204"
+    },
+    {
+      "id": 812390,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/812390-Blackbird-UK",
+      "title": "Blackbird (UK)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/812390"
+    },
+    {
+      "id": 2277154,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/2277154-The-Blackbirds-2",
+      "title": "The Blackbirds (2)",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/2277154"
+    },
+    {
+      "id": 9014762,
+      "type": "artist",
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": null,
+      "master_url": null,
+      "uri": "/artist/9014762-Blackbyrd",
+      "title": "Blackbyrd",
+      "thumb": "",
+      "cover_image": "https://st.discogs.com/images/spacer.gif",
+      "resource_url": "https://api.discogs.com/artists/9014762"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 4127,
+    "per_page": 1,
+    "items": 4127,
+    "urls": {
+      "last": "https://api.discogs.com/artists/233658/releases?per_page=1&page=4127",
+      "next": "https://api.discogs.com/artists/233658/releases?per_page=1&page=2"
+    }
+  },
+  "releases": [
+    {
+      "id": 13427,
+      "title": "Motörhead",
+      "type": "master",
+      "main_release": 14427,
+      "artist": "Motörhead",
+      "role": "Main",
+      "resource_url": "https://api.discogs.com/masters/13427",
+      "year": 1977,
+      "thumb": ""
+    }
+  ]
+}

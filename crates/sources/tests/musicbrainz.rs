@@ -303,12 +303,22 @@ async fn other_http_errors_are_errors() {
 
 #[tokio::test]
 async fn an_unreachable_server_is_an_error() {
-    let server = MockServer::start().await;
-    let config = config(&server);
-    drop(server);
+    // A port nobody listens on. Not a dropped `MockServer`: wiremock pools those, so the
+    // request would reach another test's server.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let config = MusicBrainzConfig {
+        base_url: format!("http://127.0.0.1:{port}/ws/2"),
+        min_interval: Duration::ZERO,
+        ..MusicBrainzConfig::new(CONTACT)
+    };
     let client = MusicBrainz::new(config).unwrap();
-    let (reason, _) = unavailable(client.search(&band("Motörhead")).await);
+    let (reason, message) = unavailable(client.search(&band("Motörhead")).await);
     assert_eq!(reason, UnavailableReason::Error);
+    assert!(message.contains("request failed"), "{message}");
 }
 
 /// Answers with a fixture and notes when each request arrived.
