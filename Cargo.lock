@@ -1765,10 +1765,13 @@ dependencies = [
 name = "server"
 version = "0.1.0-dev"
 dependencies = [
+ "async-trait",
  "axum",
+ "futures-util",
  "http-body-util",
  "serde",
  "serde_json",
+ "sources",
  "sqlx",
  "tempfile",
  "tokio",

@@ -13,10 +13,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             config.static_dir.display()
         );
     }
+    if config.contact_url.is_none() {
+        tracing::warn!(
+            "CONTACT_URL is not set: the User-Agent names {} instead. Set it to a URL where \
+             MusicBrainz and Discogs can reach you.",
+            config.contact_url()
+        );
+    }
+    if config.discogs_token.is_none() {
+        tracing::warn!("DISCOGS_TOKEN is not set: Discogs reports itself unavailable.");
+    }
 
     let state = AppState::open(&config).await.map_err(|error| {
         format!(
-            "cannot open the cache at {}: {error}",
+            "cannot start (cache at {}): {error}",
             config.database_path.display()
         )
     })?;
