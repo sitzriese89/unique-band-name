@@ -62,7 +62,7 @@ RUN apt-get update \
 
 COPY --from=rust /usr/local/bin/server /usr/local/bin/server
 COPY --from=web /src/web/build /app/web
-COPY --chmod=0755 docker-entrypoint.sh/usr/local/bin/docker-entrypoint.sh
+COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 WORKDIR /app
 ENV PORT=8080 \
