@@ -113,6 +113,22 @@ Two names are compared by their **normalized key**:
 
 The **compact key** is the normalized key without spaces (`black bird` → `blackbird`).
 
+How the rules apply in detail (`crates/core`, `normalize`):
+
+- **Diacritics** are all combining marks: the name is decomposed (NFD), the marks are dropped
+  and the rest is recomposed. Letters without a decomposition stay (`ø`, `ß`, `æ`).
+- **`&` and `+`** become the word `and`, also without spaces around them
+  (`Simon&Garfunkel` → `simon and garfunkel`).
+- **Punctuation** means everything that is not a letter, a digit or whitespace, symbols
+  included. It is removed without leaving a space: `AC/DC` → `acdc`, `Guns N' Roses` →
+  `guns n roses`, `Ke$ha` → `keha`. Letters of every script stay.
+- **The leading `the`** is removed after punctuation and whitespace (rule 5), so
+  `The. Beatles` → `beatles`. It is not removed when nothing follows it or the next word is
+  `the` too: `The` → `the`, `The The` → `the the`. Those are real bands, and removing it
+  would leave nothing to check or make `The The` match `The`.
+- The result is recomposed (NFC) once more, so normalizing a key again changes nothing.
+- A name with no letters or digits (`!!!`) has an empty key and can't be checked (§7).
+
 ### 4.2 Classes
 
 Each candidate is classified against the query:
