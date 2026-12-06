@@ -3,9 +3,14 @@
 //! Nothing in this crate does IO, async or HTTP (ADR-2). It takes source results as plain data
 //! and returns classifications and verdicts, so everything here is unit-testable.
 
+mod matching;
 mod name;
 mod source;
 
+pub use matching::{
+    Match, MatchClass, MatchCounts, MatchSummary, NEAR_MAX_DISTANCE, SHORT_NAME_CHARS,
+    SHORT_NEAR_MAX_DISTANCE, SourceStatus, SourceSummary, classify, summarize,
+};
 pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
