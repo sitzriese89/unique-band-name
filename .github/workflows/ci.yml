@@ -117,6 +117,9 @@ jobs:
           test "$(docker exec ubn awk '/^Uid:/ {print $2}' /proc/1/status)" = 10001
           test "$(docker exec ubn stat -c %U /data)" = app
 
+          echo "Cache database: $(docker exec ubn stat -c '%n owned by %U' /data/cache.sqlite)"
+          test "$(docker exec ubn stat -c %U /data/cache.sqlite)" = app
+
           docker stop ubn >/dev/null
           test "$(docker inspect -f '{{.State.ExitCode}}' ubn)" = 0
 

@@ -5,10 +5,15 @@
 //! (ADR-1). The server orchestrates; it holds no matching rules (ADR-2).
 //!
 //! [`app`] builds the whole router without binding a port, so tests can drive it directly.
+//! What it shares with the handlers is an [`AppState`], which [`AppState::open`] builds from
+//! the [`Config`].
+
+pub mod cache;
 
 use std::path::PathBuf;
 
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
+use cache::{Cache, CacheError};
 use serde::Serialize;
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -19,11 +24,15 @@ pub struct Config {
     pub port: u16,
     /// Directory with the built frontend (`STATIC_DIR`, default `web/build`).
     pub static_dir: PathBuf,
+    /// The SQLite cache file (`DATABASE_PATH`, default `./data/cache.sqlite`). The file and its
+    /// directory are created if missing.
+    pub database_path: PathBuf,
 }
 
 impl Config {
     pub const DEFAULT_PORT: u16 = 8080;
     pub const DEFAULT_STATIC_DIR: &str = "web/build";
+    pub const DEFAULT_DATABASE_PATH: &str = "./data/cache.sqlite";
 
     /// Reads the config from the process environment.
     pub fn from_env() -> Result<Self, String> {
@@ -39,11 +48,18 @@ impl Config {
                 .map_err(|_| format!("PORT must be a port number, got {value:?}"))?,
             None => Self::DEFAULT_PORT,
         };
-        let static_dir = var("STATIC_DIR")
-            .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| Self::DEFAULT_STATIC_DIR.to_owned())
-            .into();
-        Ok(Self { port, static_dir })
+        // An empty path variable counts as unset.
+        let path = |key: &str, default: &str| -> PathBuf {
+            var(key)
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| default.to_owned())
+                .into()
+        };
+        Ok(Self {
+            port,
+            static_dir: path("STATIC_DIR", Self::DEFAULT_STATIC_DIR),
+            database_path: path("DATABASE_PATH", Self::DEFAULT_DATABASE_PATH),
+        })
     }
 }
 
@@ -52,15 +68,34 @@ impl Default for Config {
         Self {
             port: Self::DEFAULT_PORT,
             static_dir: Self::DEFAULT_STATIC_DIR.into(),
+            database_path: Self::DEFAULT_DATABASE_PATH.into(),
         }
     }
 }
 
+/// What the handlers share. Cheap to clone: every clone uses the same resources.
+#[derive(Debug, Clone)]
+pub struct AppState {
+    /// The source results cache (SPEC §8.1).
+    pub cache: Cache,
+}
+
+impl AppState {
+    /// Opens what `config` names: the cache database at `database_path`, created and migrated
+    /// if needed.
+    pub async fn open(config: &Config) -> Result<Self, CacheError> {
+        Ok(Self {
+            cache: Cache::open(&config.database_path).await?,
+        })
+    }
+}
+
 /// Builds the application router: the API under `/api`, the static frontend everywhere else.
-pub fn app(config: &Config) -> Router {
+pub fn app(config: &Config, state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(health))
-        .fallback(api_not_found);
+        .fallback(api_not_found)
+        .with_state(state);
 
     // Unknown paths outside `/api` get `index.html` with status 200, so the SPA's router can
     // handle deep links such as `/check/Black%20Bird`.
@@ -114,10 +149,22 @@ mod tests {
     }
 
     #[test]
-    fn config_reads_port_and_static_dir() {
-        let config = Config::from_vars(vars(&[("PORT", "3000"), ("STATIC_DIR", "dist")])).unwrap();
+    fn config_reads_port_static_dir_and_database_path() {
+        let config = Config::from_vars(vars(&[
+            ("PORT", "3000"),
+            ("STATIC_DIR", "dist"),
+            ("DATABASE_PATH", "/data/cache.sqlite"),
+        ]))
+        .unwrap();
         assert_eq!(config.port, 3000);
         assert_eq!(config.static_dir, PathBuf::from("dist"));
+        assert_eq!(config.database_path, PathBuf::from("/data/cache.sqlite"));
+    }
+
+    #[test]
+    fn an_empty_database_path_means_the_default() {
+        let config = Config::from_vars(vars(&[("DATABASE_PATH", "")])).unwrap();
+        assert_eq!(config.database_path, PathBuf::from("./data/cache.sqlite"));
     }
 
     #[test]
