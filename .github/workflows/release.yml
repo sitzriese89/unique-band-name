@@ -1,0 +1,50 @@
+name: Release
+
+# Pushing a tag v<version> deploys that commit to Fly.io, after checking that the tag matches
+# the workspace version and that CHANGELOG.md has a section for it. CONTRIBUTING.md#releasing
+# has the procedure and the one-time Fly setup.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# One deploy at a time, and never cancel one halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Version check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Self-test the release check
+        run: node --test scripts/check-release.test.mjs
+
+      - name: Tag, versions and changelog agree
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME"
+
+  deploy:
+    name: Deploy to Fly.io
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      # Fly's builders build the Dockerfile; fly.toml has the app, the volume and the checks.
+      # --ha=false keeps it to one machine (one SQLite writer, ADR-6).
+      - name: flyctl deploy
+        run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

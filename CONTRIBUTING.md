@@ -73,7 +73,19 @@ crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
+scripts/          release check (run by the release workflow)
+Dockerfile        the one image: built frontend + server (ADR-1)
+fly.toml          Fly.io app: one machine, volume at /data (ADR-6)
 ```
+
+To run the production image locally (needs Docker):
+
+```bash
+docker build -t unique-band-name .
+docker run --rm -p 8080:8080 unique-band-name    # http://localhost:8080
+```
+
+CI builds the image on every PR and smoke-tests `/api/health` and the SPA.
 
 ## Tests
 
@@ -91,6 +103,51 @@ docs/             roadmap, ideas, design notes
 - Finishes a roadmap item? Set its Status in [docs/roadmap.md](docs/roadmap.md) in the same PR.
 - By contributing you agree that your contribution is dual-licensed under the project's
   MIT and Apache-2.0 licenses.
+
+## Releasing
+
+A release is a version tag. Pushing `vX.Y.Z` runs `.github/workflows/release.yml`: it checks
+the tag against the repository (`scripts/check-release.mjs`) and then deploys that commit to
+Fly.io with `flyctl deploy --remote-only`. A tag whose version or changelog doesn't match is
+refused before anything is deployed.
+
+1. On a branch, set the version in both places, without the `-dev` suffix:
+   - `version` in `[workspace.package]` of the root `Cargo.toml` (then run `cargo check` so
+     `Cargo.lock` follows),
+   - `version` in `web/package.json`.
+2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and start a new,
+   empty `## [Unreleased]` above it.
+3. Check locally: `node scripts/check-release.mjs vX.Y.Z`. Open a PR and merge it.
+4. Tag the merge commit on `main` and push the tag:
+
+   ```bash
+   git switch main && git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+5. Watch the Release workflow, then open the site and `/api/health`, which reports the version.
+6. Afterwards, bump to the next `-dev` version (e.g. `0.2.0-dev`) in both files.
+
+If a release fails the check, delete the tag (`git push --delete origin vX.Y.Z`,
+`git tag -d vX.Y.Z`), fix the versions or changelog, and tag again.
+
+### One-time Fly.io setup
+
+The maintainer does this once by hand, with [flyctl](https://fly.io/docs/flyctl/install/)
+logged in. The app name and region in `fly.toml` are placeholders: use your own and update
+`fly.toml` to match.
+
+```bash
+fly apps create unique-band-name                      # or: fly launch --no-deploy
+fly volumes create ubn_data --size 1 --region fra     # the SQLite cache (ADR-6)
+fly secrets set DISCOGS_TOKEN=… CONTACT_URL=…         # never committed
+fly tokens create deploy --app unique-band-name       # a deploy token for CI
+```
+
+Store the deploy token as the repository secret `FLY_API_TOKEN` (Settings → Secrets and
+variables → Actions). Create only one volume: Fly starts one machine per volume, and the
+SQLite cache needs a single writer. `fly.toml` keeps that machine running (no auto-stop).
 
 ## Working with AI coding agents
 

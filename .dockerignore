@@ -1,0 +1,13 @@
+# Keep the build context small and free of local state; the image builds everything itself.
+.git/
+.github/
+.claude/
+target/
+**/node_modules/
+web/build/
+web/.svelte-kit/
+data/
+*.sqlite
+*.sqlite-*
+.env
+.env.*

@@ -1,0 +1,54 @@
+# Fly.io configuration (ADR-6): the Docker image in this repository on one machine, with a
+# volume at /data for the SQLite cache. The release workflow deploys it when a version tag is
+# pushed; CONTRIBUTING.md#releasing has the one-time setup (app, volume, secrets).
+#
+# `app` and `primary_region` are placeholders: change them to the app you create.
+
+app = "unique-band-name"
+primary_region = "fra"
+
+# The server shuts down gracefully on SIGINT.
+kill_signal = "SIGINT"
+kill_timeout = "10s"
+
+[build]
+dockerfile = "Dockerfile"
+
+[env]
+DATABASE_PATH = "/data/cache.sqlite"
+PORT = "8080"
+STATIC_DIR = "/app/web"
+# Secrets (DISCOGS_TOKEN, CONTACT_URL) are set with `fly secrets set`, never here.
+
+[http_service]
+internal_port = 8080
+force_https = true
+# Exactly one machine, always running. SQLite on a volume allows a single writer, and the
+# MusicBrainz limit of 1 request/s is kept in that one process (ADR-6, SPEC §8.2). Not stopping
+# it when idle avoids a cold start on the first check after a quiet spell; the cost of one
+# small machine is low. To trade that for a lower bill, set auto_stop_machines = "suspend"
+# and min_machines_running = 0.
+auto_stop_machines = "off"
+auto_start_machines = true
+min_machines_running = 1
+
+[http_service.concurrency]
+type = "requests"
+soft_limit = 200
+hard_limit = 250
+
+[[http_service.checks]]
+method = "GET"
+path = "/api/health"
+grace_period = "10s"
+interval = "30s"
+timeout = "5s"
+
+# One volume, so Fly runs at most one machine for this app (a machine needs its own volume).
+[mounts]
+source = "ubn_data"
+destination = "/data"
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "256mb"
