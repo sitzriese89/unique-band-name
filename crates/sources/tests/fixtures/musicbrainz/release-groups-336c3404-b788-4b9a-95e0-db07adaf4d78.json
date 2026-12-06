@@ -1,0 +1,16 @@
+{
+  "release-group-count": 5,
+  "release-group-offset": 0,
+  "release-groups": [
+    {
+      "disambiguation": "",
+      "first-release-date": "1988",
+      "id": "a78f47c4-930c-4970-8103-0635411a6d9c",
+      "primary-type": "Album",
+      "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+      "secondary-type-ids": [],
+      "secondary-types": [],
+      "title": "Blackbird"
+    }
+  ]
+}
