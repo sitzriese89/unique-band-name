@@ -1,1 +1,54 @@
 @import 'tailwindcss';
+
+/*
+ * Design tokens, defined once (SPEC §9). Every colour, font and display size a page uses comes
+ * from here; docs/design-tokens.md lists them with their contrast ratios. Tailwind turns each
+ * `--color-*` into `bg-*`, `text-*`, `border-*` …, each `--font-*` into `font-*` and each
+ * `--text-*` into `text-*`.
+ *
+ * Fonts are self-hosted from @fontsource packages (both SIL Open Font License 1.1), imported in
+ * src/routes/+layout.svelte.
+ */
+@theme {
+  /* Fonts: a condensed poster face for display type, a readable sans for everything else. */
+  --font-display: 'Anton', 'Impact', 'Arial Narrow Bold', sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces and text on the dark poster background. */
+  --color-ink: #0c0b10; /* page background */
+  --color-surface: #1a1822; /* cards, inputs */
+  --color-line: #3a3646; /* decorative dividers only */
+  --color-line-strong: #7a7488; /* borders of controls (≥ 3:1) */
+  --color-paper: #f6f1e7; /* body text */
+  --color-muted: #a9a3b5; /* secondary text */
+  --color-faint: #8a8496; /* tertiary and inactive text */
+  --color-accent: #ff4f9a; /* links, focus ring, the primary button */
+
+  /* Verdicts (SPEC §5.1). Never used alone: always with an icon and words (VerdictBadge). */
+  --color-verdict-green: #3ddc84; /* Likely free */
+  --color-verdict-amber: #ffb020; /* Used by small acts */
+  --color-verdict-red: #ff5b4f; /* Taken by a known band */
+
+  /* Display type scale, on top of Tailwind's default text-xs … text-9xl. */
+  --text-display: clamp(3.5rem, 14vw, 9rem);
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: 0.01em;
+  --text-headline: clamp(2rem, 7vw, 4rem);
+  --text-headline--line-height: 1;
+  --text-input: clamp(1.75rem, 6vw, 3rem);
+  --text-input--line-height: 1.1;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
