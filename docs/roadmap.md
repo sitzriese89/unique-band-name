@@ -52,7 +52,7 @@ Check a name against MusicBrainz and Discogs and get a traffic-light verdict, li
 | M1.3 Verdict rules and confidence | [#4][4] | M1.1 | Open |
 | M1.4 MusicBrainz client with global throttle | [#5][5] | M1.1 | Open |
 | M1.5 Discogs client | [#6][6] | M1.1 | Open |
-| M1.6 SQLite cache for source results | [#7][7] | M1.1 | Open |
+| M1.6 SQLite cache for source results | [#7][7] | M1.1 | Done (#31) |
 | M1.7 Check API | [#8][8] | M1.2, M1.3, M1.4, M1.5, M1.6 | Open |
 | M1.8 Per-IP rate limit for uncached checks | [#9][9] | M1.7 | Open |
 | M1.9 Design tokens and home page | [#10][10] | M0.1 | Done (#27) |
