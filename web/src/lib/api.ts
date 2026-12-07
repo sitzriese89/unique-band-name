@@ -51,7 +51,7 @@ export interface Candidate {
   followers: number | null;
   /** The source's popularity score, 0 to 100 (Spotify). */
   popularity: number | null;
-  /** Listeners (Last.fm). */
+  /** Listeners: Last.fm's on a Last.fm candidate, ListenBrainz's on a MusicBrainz one. */
   listeners: number | null;
   links: SourceLink[];
 }
@@ -76,6 +76,12 @@ export interface Match {
   end_year: number | null;
   release_count: number | null;
   has_wiki: boolean | null;
+  /** The highest followers or fans of any candidate (Spotify, Deezer); `null` if unknown. */
+  followers: number | null;
+  /** The highest listeners of any candidate (ListenBrainz, Last.fm); `null` if unknown. */
+  listeners: number | null;
+  /** The highest popularity score (0–100) of any candidate (Spotify); `null` if unknown. */
+  popularity: number | null;
   candidates: Candidate[];
 }
 
@@ -92,7 +98,8 @@ export interface MatchSummary {
 }
 
 /** Which rule decided the verdict (SPEC §5.1). The UI never parses the reason. */
-export type VerdictRule = 'releases' | 'wiki' | 'exact' | 'near' | 'none' | 'no_sources';
+export type VerdictRule =
+  'releases' | 'wiki' | 'popularity' | 'exact' | 'near' | 'none' | 'no_sources';
 
 /**
  * How many sources the verdict rests on (SPEC §5.2). With `none`, no source answered: the

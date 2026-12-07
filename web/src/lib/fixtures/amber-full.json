@@ -27,6 +27,9 @@
         "end_year": 2019,
         "release_count": 2,
         "has_wiki": false,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
         "candidates": [
           {
             "source": "musicbrainz",
@@ -72,6 +75,9 @@
         "end_year": null,
         "release_count": null,
         "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
         "candidates": [
           {
             "source": "musicbrainz",

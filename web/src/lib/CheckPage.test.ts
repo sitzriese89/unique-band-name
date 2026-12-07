@@ -105,6 +105,49 @@ describe('CheckPage with a result', () => {
     expect(sources).toHaveTextContent('Discogs 1 with the same name, 0 with a similar name');
   });
 
+  it('shows a popularity verdict with all five sources, optional ones not configured', async () => {
+    // As the server sends it with Spotify and Last.fm unconfigured (ADR-18): full confidence.
+    const red = fixtures.redFull;
+    const deezer = {
+      ...red.summary.matches[0],
+      class: 'exact' as const,
+      name: 'Blackbird',
+      sources: ['deezer' as const],
+      release_count: null,
+      has_wiki: null,
+      followers: 13_289,
+      candidates: [],
+    };
+    const result: CheckResult = {
+      ...red,
+      verdict: {
+        ...red.verdict,
+        rule: 'popularity',
+        reason: 'Blackbird has 13,289 fans on Deezer',
+        based_on: ['musicbrainz', 'discogs', 'deezer'],
+        deciding_match: 0,
+      },
+      summary: {
+        ...red.summary,
+        sources: [
+          ...red.summary.sources,
+          { source: 'spotify', status: 'unavailable', reason: 'not_configured', message: '' },
+          { source: 'lastfm', status: 'unavailable', reason: 'not_configured', message: '' },
+          { source: 'deezer', status: 'available', exact: 1, near: 0 },
+        ],
+        matches: [deezer, ...red.summary.matches],
+      },
+    };
+    showing(result);
+    expect(await screen.findByText('Taken by a known band')).toBeInTheDocument();
+    expect(screen.getByText('Blackbird has 13,289 fans on Deezer.')).toBeInTheDocument();
+    expect(screen.queryByTestId('partial-note')).not.toBeInTheDocument();
+    const sources = screen.getByRole('region', { name: 'Sources' });
+    expect(sources).toHaveTextContent('Deezer 1 with the same name, 0 with a similar name');
+    expect(sources).toHaveTextContent('Spotify Could not be checked: not configured');
+    expect(sources).toHaveTextContent('Last.fm Could not be checked: not configured');
+  });
+
   it('names the missing source of a partial verdict', async () => {
     showing(fixtures.greenPartial);
     expect(await screen.findByText('Likely free')).toBeInTheDocument();
