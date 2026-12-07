@@ -84,7 +84,7 @@ Spotify and Last.fm popularity in the matches and in the verdict.
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
 | M3.1 Spotify client | [#17][17] | M1.4 | Open |
-| M3.2 Last.fm client | [#18][18] | M1.4 | Open |
+| M3.2 Last.fm client | [#18][18] | M1.4 | Done (#54) |
 | M3.3 Popularity in the verdict | [#19][19] | M3.1, M3.2, M1.7 | Open |
 | M3.4 Popularity on the result page | [#20][20] | M3.3, M1.10 | Open |
 
