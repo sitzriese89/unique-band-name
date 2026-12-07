@@ -1,4 +1,4 @@
-//! Spotify artist search, for followers and popularity (SPEC §3.5, ADR-14).
+//! Spotify artist search, for followers and popularity (SPEC §3.6, ADR-15).
 //!
 //! One check costs one search request, plus a token request when the cached access token has
 //! run out (about once an hour). Both go through one [`Throttle`], by default one request per

@@ -130,6 +130,22 @@ timeout, rate-limited).
   Error 29 ("rate limit exceeded") and HTTP 429 are `rate_limited`; every other error body,
   HTTP error or unreadable answer is `error`, with Last.fm's message. Nothing is retried.
 
+### 3.6 Spotify
+
+- Artist search (`/v1/search?type=artist&limit=10`) with the name as typed. Every result is a
+  candidate with its **followers** and **popularity** (0–100), straight from the search: no
+  enrichment requests. No type, country, years or release count.
+- Needs the client ID and secret of a Spotify app (server-side secrets `SPOTIFY_CLIENT_ID` and
+  `SPOTIFY_CLIENT_SECRET`; wired into the server in M3.3). Without both, Spotify is
+  `not_configured` and nothing is sent. The client-credentials access token is fetched once
+  and cached (an hour), renewed a minute before it expires and once after a `401`.
+- Spotify publishes no fixed limit, only a rolling 30-second window: one request per 250 ms,
+  globally. A `429` holds back every Spotify request until its `Retry-After` has passed; a
+  check waits up to 5 s for that, and is `rate_limited` if the wait is longer. The request
+  that got the `429` is retried once.
+- Development-mode apps created since February 2026 get artists without followers and
+  popularity (ADR-15): Spotify then still lists the candidates, with no numbers.
+
 ---
 
 ## 4. Matching (Q3, Q12)
@@ -539,8 +555,8 @@ Errors before the stream (JSON, `400`):
   (`TRUST_FLY_CLIENT_IP`, on by default when `FLY_APP_NAME` is set, i.e. on Fly), else the
   TCP peer address. Anywhere but behind Fly's proxy a client could send any header value, so
   the header is ignored unless trusted. IPv6 addresses count per `/64`.
-- Outgoing: the MusicBrainz throttle (1/s, global), Discogs (60/min, global) and Last.fm
-  (1/s, global).
+- Outgoing: the MusicBrainz throttle (1/s, global), Discogs (60/min, global), Last.fm
+  (1/s, global) and Spotify (4/s, global, and its `Retry-After` after a `429`; §3.6).
 
 ### 8.3 Configuration
 

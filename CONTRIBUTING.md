@@ -168,6 +168,28 @@ The Last.fm fixtures in the repository are **hand-written** to the documented re
 files: delete that README and update the assertions in `crates/sources/tests/lastfm.rs`. The
 `error-*.json` files stay hand-written.
 
+#### Spotify
+
+The Spotify search needs the client ID and secret of a Spotify app (free, from the
+[developer dashboard](https://developer.spotify.com/dashboard)):
+
+```bash
+# the names the tests use (Motörhead, Blackbird)
+SPOTIFY_CLIENT_ID=… SPOTIFY_CLIENT_SECRET=… cargo run -p sources --example record_spotify
+# or other names
+SPOTIFY_CLIENT_ID=… SPOTIFY_CLIENT_SECRET=… cargo run -p sources --example record_spotify -- "Some Band"
+```
+
+The script fetches one access token with the client-credentials flow, then sends the client's
+artist search for each name, one request every 2 seconds, and writes `search-<name>.json`. The
+token response is never saved (`token.json` stays hand-written), and the script replaces any
+occurrence of the token, client ID or secret in a response before saving. Check the diff for
+them anyway.
+
+The Spotify fixtures in the repository are **hand-written** to the documented response shapes
+(see `crates/sources/tests/fixtures/spotify/README.md`). A development-mode app created since
+February 2026 gets no `followers` or `popularity`: record with an app that does (ADR-15).
+
 ## Pull requests
 
 - One topic per PR, with a short description of what and why.
