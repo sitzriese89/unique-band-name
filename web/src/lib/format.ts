@@ -67,3 +67,17 @@ export function checkedWhen(checkedAt: Date, now: Date): string {
   }
   return 'just now';
 }
+
+/** An API message as a sentence: capital first letter, full stop at the end. */
+export function sentence(text: string): string {
+  const trimmed = text.trim();
+  const capital = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  return /[.!?]$/.test(capital) ? capital : `${capital}.`;
+}
+
+/** A rate-limited check, with the seconds left to wait (`null` if the server didn't say). */
+export function rateLimitMessage(waitLeft: number | null): string {
+  if (waitLeft === null) return 'Too many new checks — try again in a minute.';
+  if (waitLeft === 0) return 'Too many new checks — you can try again now.';
+  return `Too many new checks — try again in ${waitLeft} s.`;
+}

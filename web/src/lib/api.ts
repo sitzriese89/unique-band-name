@@ -160,7 +160,8 @@ export async function getCheck(name: string, fetchFn: typeof fetch = fetch): Pro
   return (await response.json()) as CheckResult;
 }
 
-async function apiError(response: Response, what: string): Promise<ApiError> {
+/** The {@link ApiError} for a response with an error status, from its JSON body if it has one. */
+export async function apiError(response: Response, what: string): Promise<ApiError> {
   let body: Partial<ApiErrorBody> = {};
   try {
     body = (await response.json()) as Partial<ApiErrorBody>;

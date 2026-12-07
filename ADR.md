@@ -23,6 +23,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 10 | [Variants are fixed spelling rules, and "The" stays one of them](#adr-10-variants-are-fixed-spelling-rules-and-the-stays-one-of-them) | Accepted |
 | 11 | [Compare streams per-name results and never refuses the whole request](#adr-11-compare-streams-per-name-results-and-never-refuses-the-whole-request) | Accepted |
 | 12 | [Variants come with every check result and are checked one click at a time](#adr-12-variants-come-with-every-check-result-and-are-checked-one-click-at-a-time) | Accepted |
+| 13 | [The compare page reads its stream with fetch, not EventSource](#adr-13-the-compare-page-reads-its-stream-with-fetch-not-eventsource) | Accepted |
 
 ---
 
@@ -239,3 +240,24 @@ one rate-limit slot per click, and a `429` stays local to the chip instead of re
 page. The "The" variant has the input's key, so its inline verdict always equals the page's
 (ADR-10); it is still listed, unmarked. Variants aren't cached in the result: they are cheap
 to generate on every request, including cached ones.
+
+## ADR-13: The compare page reads its stream with fetch, not EventSource
+
+**Context.** The compare page (SPEC §6.3) reads the `GET /api/compare` event stream (ADR-11).
+The browser's `EventSource` is the usual client, but it can't see a response's status or body:
+a `400` (too many names, an invalid one) arrives as a bare `error` event without the server's
+message. It also reconnects on its own when a stream ends or breaks, and a reconnect is a new
+compare: every name is checked again, and uncached ones take rate-limit slots again.
+
+**Decision.** `web/src/lib/compare.ts` reads the stream with `fetch` and a small parser of the
+`text/event-stream` format (events, data lines, comments, any line ending; `id` and `retry` are
+ignored). A `400` becomes an `ApiError` with the server's message, as for `/api/check`. The
+stream is never reconnected: a stream that breaks before `done` is an error, the cards that
+arrived stay, and the page offers to start again. Stopping aborts the request. The page takes
+the stream as a function (`open(names, handlers) → close`), so component tests send events one
+by one without a network. A card whose name failed retries with `GET /api/check`, for that name
+only.
+
+**Consequences.** The page can say why the server refused the names, and a broken connection
+never costs a second round of checks behind the user's back. The cost is about 40 lines of
+parser with their own tests, where `EventSource` would be built in.
