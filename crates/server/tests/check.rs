@@ -203,6 +203,7 @@ async fn all_sources_ok_gives_the_verdict_and_counts() {
             "based_on": ["musicbrainz", "discogs"],
             "unavailable": [],
             "deciding_match": 0,
+            "deciding_metric": null,
         })
     );
     assert_eq!(
@@ -243,6 +244,26 @@ async fn the_response_has_exactly_the_documented_fields() {
             "summary",
             "variants",
             "verdict"
+        ]
+    );
+    let mut keys: Vec<_> = body["verdict"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        [
+            "based_on",
+            "confidence",
+            "deciding_match",
+            "deciding_metric",
+            "level",
+            "reason",
+            "rule",
+            "unavailable"
         ]
     );
 }

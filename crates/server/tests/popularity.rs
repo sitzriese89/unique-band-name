@@ -302,6 +302,7 @@ async fn all_sources_are_wired_and_listeners_decide_the_verdict() {
             "based_on": ["musicbrainz", "discogs", "deezer"],
             "unavailable": [],
             "deciding_match": 0,
+            "deciding_metric": "listenbrainz_listeners",
         })
     );
     let sources: Vec<_> = body["summary"]["sources"]

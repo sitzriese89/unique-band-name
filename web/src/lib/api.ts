@@ -118,7 +118,21 @@ export interface Verdict {
   unavailable: SourceId[];
   /** Index into `summary.matches` of the match that made it red. */
   deciding_match: number | null;
+  /** With rule `popularity`, which number of the deciding match made it red; else `null`. */
+  deciding_metric: PopularityMetric | null;
 }
+
+/**
+ * A popularity number of one source (SPEC §5.1), each judged against its own threshold:
+ * ListenBrainz listeners (on a MusicBrainz candidate), Spotify followers, Deezer fans, Last.fm
+ * listeners, Spotify's 0–100 popularity score.
+ */
+export type PopularityMetric =
+  | 'listenbrainz_listeners'
+  | 'spotify_followers'
+  | 'deezer_fans'
+  | 'lastfm_listeners'
+  | 'spotify_popularity';
 
 /** Body of a successful `GET /api/check?name=…`. */
 export interface CheckResult {

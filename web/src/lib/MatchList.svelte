@@ -1,12 +1,12 @@
 <!--
   The matches of a check, in the order the API gives them (exact first, then by release count).
   Each source link shows that source's own popularity numbers, labelled with where they come
-  from; with the `popularity` rule the number the reason names is marked. Long lists show the
-  first few and a button for the rest (SPEC §5.3).
+  from; with the `popularity` rule the number that decided (`deciding_metric`) is marked. Long
+  lists show the first few and a button for the rest (SPEC §5.3).
 -->
 <script lang="ts">
   import type { Match, Verdict } from './api';
-  import { SOURCE_NAMES, decidesVerdict, popularityNumbers, releases, years } from './format';
+  import { SOURCE_NAMES, decidingNumber, popularityNumbers, releases, years } from './format';
 
   let {
     matches,
@@ -14,7 +14,7 @@
     initial = 10,
   }: {
     matches: Match[];
-    /** The verdict: which match decided it (`deciding_match`), and by what (`rule`, `reason`). */
+    /** The verdict: which match decided it (`deciding_match`), and by what number. */
     verdict: Verdict;
     /** How many to show before "Show all". */
     initial?: number;
@@ -22,6 +22,7 @@
 
   let expanded = $state(false);
   const shown = $derived(expanded ? matches : matches.slice(0, initial));
+  const decider = $derived(decidingNumber(verdict, matches[verdict.deciding_match ?? -1] ?? null));
 
   function facts(match: Match): string[] {
     return [match.country, years(match), releases(match.release_count)].filter(
@@ -92,8 +93,8 @@
               {SOURCE_NAMES[candidate.source]}
             </a>
             <!-- eslint-enable svelte/no-navigation-without-resolve -->
-            {#each numbers as number (number.label)}
-              {#if deciding && decidesVerdict(number, verdict)}
+            {#each numbers as number (number.metric)}
+              {#if deciding && decider?.candidate === c && decider.number.metric === number.metric}
                 <span
                   class="rounded-sm border border-verdict-red px-1.5 font-semibold text-paper"
                   data-testid="deciding-number"

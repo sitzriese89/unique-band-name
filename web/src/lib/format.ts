@@ -3,6 +3,7 @@ import type {
   Candidate,
   Match,
   MatchSummary,
+  PopularityMetric,
   SourceId,
   SourceSummary,
   UnavailableReason,
@@ -93,7 +94,7 @@ export function rateLimitMessage(waitLeft: number | null): string {
   return `Too many new checks — try again in ${waitLeft} s.`;
 }
 
-/** `185037` → `185,037`, as the verdict reason writes it. */
+/** `185037` → `185,037`. */
 export function thousands(n: number): string {
   return n.toLocaleString('en-US');
 }
@@ -104,10 +105,10 @@ function counted(n: number, one: string, many: string): string {
 
 /** One popularity number of a candidate, in words, with the source it comes from. */
 export interface PopularityNumber {
-  /** For the page: `185,037 listeners on ListenBrainz`, `Spotify popularity 62 of 100`. */
+  metric: PopularityMetric;
+  value: number;
+  /** `185,037 listeners on ListenBrainz`, `Spotify popularity 62 of 100`. */
   label: string;
-  /** As the verdict reason words it after "has": `185,037 listeners on ListenBrainz`. */
-  fact: string;
 }
 
 /**
@@ -117,23 +118,27 @@ export interface PopularityNumber {
  */
 export function popularityNumbers(candidate: Candidate): PopularityNumber[] {
   const numbers: PopularityNumber[] = [];
-  const add = (label: string, fact = label) => numbers.push({ label, fact });
+  const add = (metric: PopularityMetric, value: number | null, label: (n: number) => string) => {
+    if (value !== null) numbers.push({ metric, value, label: label(value) });
+  };
   const { followers, listeners, popularity } = candidate;
   switch (candidate.source) {
     case 'musicbrainz':
-      if (listeners !== null) add(`${counted(listeners, 'listener', 'listeners')} on ListenBrainz`);
+      add('listenbrainz_listeners', listeners, (n) => `${listenersOf(n)} on ListenBrainz`);
       break;
     case 'lastfm':
-      if (listeners !== null) add(`${counted(listeners, 'listener', 'listeners')} on Last.fm`);
+      add('lastfm_listeners', listeners, (n) => `${listenersOf(n)} on Last.fm`);
       break;
     case 'deezer':
-      if (followers !== null) add(`${counted(followers, 'fan', 'fans')} on Deezer`);
+      add('deezer_fans', followers, (n) => `${counted(n, 'fan', 'fans')} on Deezer`);
       break;
     case 'spotify':
-      if (followers !== null) add(`${counted(followers, 'follower', 'followers')} on Spotify`);
-      if (popularity !== null) {
-        add(`Spotify popularity ${popularity} of 100`, `a Spotify popularity of ${popularity}`);
-      }
+      add(
+        'spotify_followers',
+        followers,
+        (n) => `${counted(n, 'follower', 'followers')} on Spotify`,
+      );
+      add('spotify_popularity', popularity, (n) => `Spotify popularity ${n} of 100`);
       break;
     case 'discogs':
       break;
@@ -141,27 +146,32 @@ export function popularityNumbers(candidate: Candidate): PopularityNumber[] {
   return numbers;
 }
 
-/**
- * Whether `number` is the one a `popularity` verdict names. The server says which match decided
- * (`deciding_match`) but not which of its numbers, so this looks for the number's own words at
- * the end of the reason (`… has 185,037 listeners on ListenBrainz`). Display only: it judges
- * nothing.
- */
-export function decidesVerdict(number: PopularityNumber, verdict: Verdict): boolean {
-  return verdict.rule === 'popularity' && verdict.reason.endsWith(` has ${number.fact}`);
+function listenersOf(n: number): string {
+  return counted(n, 'listener', 'listeners');
+}
+
+/** Where the number that decided a `popularity` verdict is: which candidate, and its number. */
+export interface DecidingNumber {
+  /** Index into the deciding match's `candidates`. */
+  candidate: number;
+  number: PopularityNumber;
 }
 
 /**
- * The number a `popularity` verdict names, from its deciding match; `null` for any other rule,
- * or if none of the match's numbers is the one in the reason.
+ * The number that made a `popularity` verdict red: in its deciding match, the candidate's number
+ * of the verdict's `deciding_metric`, the highest if several candidates have one (as the server
+ * picks it, SPEC §5.1). `null` for any other rule.
  */
-export function decidingNumber(verdict: Verdict, match: Match | null): PopularityNumber | null {
-  if (verdict.rule !== 'popularity' || match === null) return null;
-  for (const candidate of match.candidates) {
-    const found = popularityNumbers(candidate).find((n) => decidesVerdict(n, verdict));
-    if (found) return found;
+export function decidingNumber(verdict: Verdict, match: Match | null): DecidingNumber | null {
+  if (verdict.deciding_metric === null || match === null) return null;
+  let found: DecidingNumber | null = null;
+  for (const [i, candidate] of match.candidates.entries()) {
+    for (const number of popularityNumbers(candidate)) {
+      if (number.metric !== verdict.deciding_metric) continue;
+      if (found === null || number.value > found.number.value) found = { candidate: i, number };
+    }
   }
-  return null;
+  return found;
 }
 
 /** The sources that found at least one match, in the server's order. */

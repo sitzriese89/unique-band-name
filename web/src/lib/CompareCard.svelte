@@ -183,7 +183,7 @@
         {#if topFacts.length > 0}({topFacts.join(', ')}){/if}
         {#if topNumber}
           <span class="block font-semibold text-paper" data-testid="top-number">
-            {topNumber.label}
+            {topNumber.number.label}
           </span>
         {/if}
       </p>

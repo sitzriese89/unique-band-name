@@ -32,15 +32,21 @@ pub const RED_MIN_SPOTIFY_POPULARITY: u8 = 50;
 /// (SPEC §5.1, ADR-18). Sources don't count alike (Deezer fans are not Spotify followers, and
 /// Last.fm has many times the users of ListenBrainz), so every number is judged against its
 /// own source's threshold, never against another's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+///
+/// JSON: `"listenbrainz_listeners"`, `"spotify_followers"`, `"deezer_fans"`,
+/// `"lastfm_listeners"`, `"spotify_popularity"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PopularityMetric {
     /// ListenBrainz unique listeners, on a MusicBrainz candidate.
+    #[serde(rename = "listenbrainz_listeners")]
     ListenBrainzListeners,
     /// Spotify followers.
     SpotifyFollowers,
     /// Deezer fans.
     DeezerFans,
     /// Last.fm listeners: one page per name, shared by every artist of that name.
+    #[serde(rename = "lastfm_listeners")]
     LastFmListeners,
     /// Spotify's popularity score, 0 to 100.
     SpotifyPopularity,
@@ -153,7 +159,7 @@ pub enum Confidence {
 /// ```json
 /// { "level": "red", "rule": "releases", "reason": "Blackbird (GB, 1998–) has 12 releases",
 ///   "confidence": "partial", "based_on": ["musicbrainz"], "unavailable": ["discogs"],
-///   "deciding_match": 0 }
+///   "deciding_match": 0, "deciding_metric": null }
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Verdict {
@@ -169,6 +175,9 @@ pub struct Verdict {
     pub unavailable: Vec<SourceId>,
     /// For a red verdict, the index in [`MatchSummary::matches`] of the match that decided it.
     pub deciding_match: Option<usize>,
+    /// With rule [`VerdictRule::Popularity`], which of the deciding match's numbers made it
+    /// red: the highest of that metric among its candidates. `None` for every other rule.
+    pub deciding_metric: Option<PopularityMetric>,
 }
 
 /// Computes the verdict for a summary (SPEC §5.1, §5.2, ADR-18).
@@ -214,6 +223,10 @@ pub fn verdict(summary: &MatchSummary) -> Verdict {
         .filter(|(_, m)| m.class == MatchClass::Exact)
         .find_map(|(i, m)| red_fact(m).map(|fact| (i, m, fact)));
 
+    let deciding_metric = match red {
+        Some((_, _, RedFact::Popularity(metric, _))) => Some(metric),
+        _ => None,
+    };
     let (level, rule, reason, deciding_match) = if let Some((i, m, fact)) = red {
         let (rule, text) = match fact {
             RedFact::Releases(n) => (VerdictRule::Releases, format!("has {n} releases")),
@@ -260,6 +273,7 @@ pub fn verdict(summary: &MatchSummary) -> Verdict {
         based_on,
         unavailable,
         deciding_match,
+        deciding_metric,
     }
 }
 
@@ -803,6 +817,60 @@ mod tests {
     }
 
     #[test]
+    fn the_deciding_metric_is_the_one_in_the_reason() {
+        let metric = |m: Match| verdict(&summary(vec![m])).deciding_metric;
+        let blackbird = || exact("Blackbird", None, None);
+        assert_eq!(
+            metric(with(blackbird(), lb(1_622))),
+            Some(PopularityMetric::ListenBrainzListeners)
+        );
+        assert_eq!(
+            metric(with(blackbird(), deezer(17_628))),
+            Some(PopularityMetric::DeezerFans)
+        );
+        assert_eq!(
+            metric(with(blackbird(), spotify(Some(30_000), Some(70)))),
+            Some(PopularityMetric::SpotifyFollowers)
+        );
+        assert_eq!(
+            metric(with(blackbird(), spotify(None, Some(50)))),
+            Some(PopularityMetric::SpotifyPopularity)
+        );
+        // ListenBrainz below its threshold: Last.fm decides.
+        assert_eq!(
+            metric(with(with(blackbird(), lb(194)), lastfm(41_873))),
+            Some(PopularityMetric::LastFmListeners)
+        );
+    }
+
+    #[test]
+    fn the_deciding_metric_is_none_for_other_rules() {
+        let metric = |m: Vec<Match>| verdict(&summary(m)).deciding_metric;
+        // Releases and a wiki page go before a number high enough to decide.
+        assert_eq!(
+            metric(vec![with(exact("Motörhead", Some(120), None), lb(185_037))]),
+            None
+        );
+        assert_eq!(
+            metric(vec![with(
+                exact("Motörhead", None, Some(true)),
+                lb(185_037)
+            )]),
+            None
+        );
+        // Amber with numbers under the thresholds, a popular near match, and green.
+        assert_eq!(
+            metric(vec![with(exact("Blackbird", None, None), deezer(1_181))]),
+            None
+        );
+        assert_eq!(
+            metric(vec![with(near("Metalica", None), deezer(8_199_028))]),
+            None
+        );
+        assert_eq!(metric(vec![]), None);
+    }
+
+    #[test]
     fn the_deciding_match_can_be_a_popular_one_after_others() {
         let v = verdict(&summary(vec![
             exact("Blackbird", Some(2), None),
@@ -1053,6 +1121,7 @@ mod tests {
                 "based_on": ["musicbrainz"],
                 "unavailable": ["discogs"],
                 "deciding_match": 0,
+                "deciding_metric": null,
             })
         );
         assert_eq!(
@@ -1088,6 +1157,33 @@ mod tests {
         ] {
             assert_eq!(serde_json::to_value(r).unwrap(), json!(s));
         }
+        for (m, s) in [
+            (
+                PopularityMetric::ListenBrainzListeners,
+                "listenbrainz_listeners",
+            ),
+            (PopularityMetric::SpotifyFollowers, "spotify_followers"),
+            (PopularityMetric::DeezerFans, "deezer_fans"),
+            (PopularityMetric::LastFmListeners, "lastfm_listeners"),
+            (PopularityMetric::SpotifyPopularity, "spotify_popularity"),
+        ] {
+            assert_eq!(serde_json::to_value(m).unwrap(), json!(s));
+            assert_eq!(
+                serde_json::from_value::<PopularityMetric>(json!(s)).unwrap(),
+                m
+            );
+        }
+    }
+
+    #[test]
+    fn a_popularity_verdict_names_its_metric_in_json() {
+        let v = verdict(&summary(vec![with(
+            exact("Motörhead", None, None),
+            deezer(1_124_498),
+        )]));
+        let value = serde_json::to_value(&v).unwrap();
+        assert_eq!(value["deciding_match"], json!(0));
+        assert_eq!(value["deciding_metric"], json!("deezer_fans"));
     }
 
     // --- Properties ---

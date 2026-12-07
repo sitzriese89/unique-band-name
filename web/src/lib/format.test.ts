@@ -58,26 +58,37 @@ describe('popularityNumbers', () => {
 describe('decidingNumber', () => {
   const { redPopularity, redFull } = fixtures;
   const match = (r: typeof redFull) => r.summary.matches[r.verdict.deciding_match!];
+  const base = match(redPopularity).candidates[0];
 
-  it('is the number the reason of a popularity verdict names', () => {
-    expect(decidingNumber(redPopularity.verdict, match(redPopularity))?.label).toBe(
+  it("is the deciding match's number of the verdict's metric", () => {
+    const found = decidingNumber(redPopularity.verdict, match(redPopularity));
+    expect(found?.candidate).toBe(0);
+    expect(found?.number.label).toBe('1,124,499 fans on Deezer');
+  });
+
+  it('finds the metric among several numbers, the highest of its kind', () => {
+    const m = {
+      ...match(redPopularity),
+      candidates: [
+        { ...base, source: 'spotify', followers: 900, popularity: 55 },
+        { ...base, source: 'spotify', followers: 30_000, popularity: 62 },
+        { ...base, source: 'deezer', followers: 2_000_000 },
+      ] as Candidate[],
+    };
+    const verdict = { ...redPopularity.verdict, deciding_metric: 'spotify_popularity' as const };
+    const found = decidingNumber(verdict, m);
+    expect(found?.candidate).toBe(1);
+    expect(found?.number.label).toBe('Spotify popularity 62 of 100');
+  });
+
+  it('never reads the reason', () => {
+    const verdict = { ...redPopularity.verdict, reason: 'anything at all' };
+    expect(decidingNumber(verdict, match(redPopularity))?.number.label).toBe(
       '1,124,499 fans on Deezer',
     );
   });
 
-  it('matches the Spotify popularity score by its own words', () => {
-    const spotify = { ...match(redPopularity), candidates: [] as Candidate[] };
-    spotify.candidates = [
-      { ...match(redPopularity).candidates[0], source: 'spotify', followers: 900, popularity: 62 },
-    ];
-    const verdict = {
-      ...redPopularity.verdict,
-      reason: 'Motörhead has a Spotify popularity of 62',
-    };
-    expect(decidingNumber(verdict, spotify)?.label).toBe('Spotify popularity 62 of 100');
-  });
-
-  it('is none for any other rule, even with numbers', () => {
+  it('is none without a deciding metric, even with numbers', () => {
     expect(decidingNumber(redFull.verdict, match(redFull))).toBeNull();
     expect(decidingNumber(redPopularity.verdict, null)).toBeNull();
   });

@@ -8,7 +8,8 @@
     "confidence": "full",
     "based_on": ["musicbrainz", "discogs", "deezer"],
     "unavailable": [],
-    "deciding_match": 1
+    "deciding_match": 1,
+    "deciding_metric": null
   },
   "summary": {
     "sources": [
