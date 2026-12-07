@@ -298,9 +298,12 @@ Anything else returns `400`.
 
 How a check runs (`crates/server`, `check`):
 
-- Every source is asked concurrently. A fresh cache entry (§8.1) is used as it is; otherwise
-  the source is searched and an available answer is stored. Then `summarize` and `verdict`
-  (`crates/core`) make the result.
+- First every source's cache entry is looked up. A fresh one (§8.1) is used as it is; the
+  other sources are searched concurrently and an available answer is stored. Then `summarize`
+  and `verdict` (`crates/core`) make the result.
+- A check that needs a search of a configured source is **uncached** and counts against the
+  client's rate limit (§8.2) before anything is sent upstream; with the limit spent it is
+  refused with `429`.
 - A source that can't answer makes the result **partial**, never an error: still `200`, with
   the source listed as unavailable and the verdict's `confidence` lowered (§5.2). With no
   source available it is `200` with `confidence: "none"`.
@@ -373,6 +376,7 @@ Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 | `400` | `nothing_to_compare` | No letters or digits (`!!!`). |
 | `400` | `bad_query` | A query string that can't be read (e.g. `name` twice). |
 | `404` | `not_found` | Any unknown `/api` path. |
+| `429` | `rate_limited` | The client's uncached checks for the minute are spent (§8.2). `Retry-After` gives the seconds until the next one is allowed. |
 
 ---
 
@@ -393,15 +397,32 @@ Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 
 ### 8.2 Rate limits (Q15)
 
-- Per client IP: **20 uncached checks per minute**; cached checks are free. Exceeding it
-  returns `429` with `Retry-After`. Behind Fly's proxy the client IP comes from
-  `Fly-Client-IP`.
+- Per client IP: **20 uncached checks per minute** (`RATE_LIMIT_PER_MINUTE`); cached checks
+  are free. Exceeding it returns `429` with `Retry-After` (whole seconds) and the JSON error
+  `rate_limited` (§7.1).
+- **Uncached** means the check would send a request upstream: after the cache lookup, at
+  least one configured source has no fresh entry (a cache read error counts as a miss). A
+  check answered entirely from the cache is free, and so is re-asking a source that isn't
+  configured (Discogs without a token), because that sends nothing; each source says so
+  itself (`Source::is_configured`). A source that is configured but was unavailable last time
+  is asked again, so that check counts. The slot is taken before any search; a refused check
+  searches nothing.
+- The window slides: a client may make at most 20 uncached checks in any 60 seconds, and
+  `Retry-After` is the time until its oldest one leaves the window. The counts are kept in
+  memory on the one machine (ADR-6) and lost on restart; clients idle for a minute are
+  dropped. `/api/health` and static files are never limited.
+- The client IP is the `Fly-Client-IP` header when the server trusts it
+  (`TRUST_FLY_CLIENT_IP`, on by default when `FLY_APP_NAME` is set, i.e. on Fly), else the
+  TCP peer address. Anywhere but behind Fly's proxy a client could send any header value, so
+  the header is ignored unless trusted. IPv6 addresses count per `/64`.
 - Outgoing: the MusicBrainz throttle (1/s, global) and Discogs (60/min, global).
 
 ### 8.3 Configuration
 
 Environment variables: `DISCOGS_TOKEN`, `DATABASE_PATH` (default `./data/cache.sqlite`),
-`PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent). Secrets are never
+`PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20), `TRUST_FLY_CLIENT_IP`
+(`true` or `false`: take the client IP from `Fly-Client-IP`; default `true` when
+`FLY_APP_NAME` is set, else `false`; §8.2). Secrets are never
 committed; Fly secrets hold them in production.
 
 `CONTACT_URL` defaults to the project's repository URL, with a warning at startup: set it to a

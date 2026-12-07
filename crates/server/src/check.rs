@@ -1,9 +1,14 @@
 //! `GET /api/check?name=<name>` (SPEC §7): one name against every source, with the verdict.
 //!
-//! For each source, concurrently: a fresh cache entry is used as it is; otherwise the source is
-//! searched and an available answer is stored (SPEC §8.1). Then `ubn_core` summarizes the
-//! outcomes and gives the verdict (ADR-2): this module holds no matching rules.
+//! First every source's cache entry is looked up. A fresh one is used as it is; for the others
+//! the source is searched, concurrently, and an available answer is stored (SPEC §8.1). Then
+//! `ubn_core` summarizes the outcomes and gives the verdict (ADR-2): this module holds no
+//! matching rules.
 //!
+//! - A check that would search a configured source is **uncached** and takes one slot of the
+//!   client's rate limit before anything is sent upstream (SPEC §8.2, [`crate::rate_limit`]).
+//!   With none left it is refused (`429`). A check answered by the cache alone is free, and so
+//!   is asking a source that isn't configured (Discogs without a token): that sends nothing.
 //! - An unavailable source makes the result partial, never an error: the response is still
 //!   `200`, and the verdict's `confidence` says how much it rests on. With no source available
 //!   it is `none`.
@@ -13,13 +18,16 @@
 //!   the first, then finds its answer in the cache (single flight, per source and key).
 
 use std::collections::HashMap;
+use std::convert::Infallible;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::Json;
 use axum::extract::rejection::QueryRejection;
-use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::extract::{ConnectInfo, FromRequestParts, Query, State};
+use axum::http::request::Parts;
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
@@ -29,6 +37,7 @@ use ubn_core::{
     verdict,
 };
 
+use crate::rate_limit::client_key;
 use crate::{ApiError, AppState};
 
 /// Body of a successful `GET /api/check` (SPEC §7).
@@ -59,10 +68,26 @@ pub(crate) struct CheckParams {
     name: Option<String>,
 }
 
-/// `GET /api/check?name=<name>`: `200` with a [`CheckResult`], or `400` with an [`ApiError`]
-/// when the name is missing or invalid.
+/// The TCP peer of a request, if the server was started with connect info
+/// (`into_make_service_with_connect_info`) or a test set `MockConnectInfo`.
+pub(crate) struct Peer(Option<SocketAddr>);
+
+impl<S: Send + Sync> FromRequestParts<S> for Peer {
+    type Rejection = Infallible;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Infallible> {
+        let info = ConnectInfo::<SocketAddr>::from_request_parts(parts, state).await;
+        Ok(Peer(info.ok().map(|ConnectInfo(peer)| peer)))
+    }
+}
+
+/// `GET /api/check?name=<name>`: `200` with a [`CheckResult`], `400` with an [`ApiError`]
+/// when the name is missing or invalid, or `429` when the client's limit of uncached checks
+/// is spent.
 pub(crate) async fn check(
     State(state): State<AppState>,
+    headers: HeaderMap,
+    Peer(peer): Peer,
     params: Result<Query<CheckParams>, QueryRejection>,
 ) -> Response {
     let input = match params {
@@ -83,21 +108,104 @@ pub(crate) async fn check(
             return bad_request(code, error.to_string());
         }
     };
-    Json(run(&state, &name).await).into_response()
+    let client = client_key(&headers, peer, state.trust_fly_client_ip);
+    match run(&state, &name, client).await {
+        Ok(result) => Json(result).into_response(),
+        Err(limited) => limited.into_response(),
+    }
 }
 
 fn bad_request(error: &'static str, message: String) -> Response {
     (StatusCode::BAD_REQUEST, Json(ApiError { error, message })).into_response()
 }
 
-/// Checks `name` against every source of `state`, through the cache.
-pub async fn run(state: &AppState, name: &BandName) -> CheckResult {
+/// A check refused because its client has spent its uncached checks for now (SPEC §8.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RateLimited {
+    /// How long until the client may make an uncached check again.
+    pub retry_after: Duration,
+}
+
+impl RateLimited {
+    /// [`RateLimited::retry_after`] in whole seconds, rounded up, at least 1.
+    pub fn retry_after_secs(&self) -> u64 {
+        self.retry_after
+            .as_secs()
+            .saturating_add(u64::from(self.retry_after.subsec_nanos() > 0))
+            .max(1)
+    }
+}
+
+/// `429` with `Retry-After` (seconds) and an [`ApiError`] `rate_limited`.
+impl IntoResponse for RateLimited {
+    fn into_response(self) -> Response {
+        let secs = self.retry_after_secs();
+        let message = format!(
+            "Too many new checks from your address. Names already checked still work; try a \
+             new one again in {secs} second{}.",
+            if secs == 1 { "" } else { "s" }
+        );
+        (
+            StatusCode::TOO_MANY_REQUESTS,
+            [(header::RETRY_AFTER, HeaderValue::from(secs))],
+            Json(ApiError {
+                error: "rate_limited",
+                message,
+            }),
+        )
+            .into_response()
+    }
+}
+
+/// Checks `name` against every source of `state`, through the cache, for `client` (the key
+/// from [`client_key`]). If that needs a source search and `client` has no uncached check
+/// left, nothing is searched and the check is [`RateLimited`].
+pub async fn run(
+    state: &AppState,
+    name: &BandName,
+    client: IpAddr,
+) -> Result<CheckResult, RateLimited> {
     let now = state.now();
+    let key = name.normalized();
+    let cached = join_all(
+        state
+            .sources
+            .iter()
+            .map(|source| from_cache(state, source.id(), key, now)),
+    )
+    .await;
+    // Uncached: some source that would send a request upstream has no fresh entry. A cache
+    // error counts as a miss here too.
+    let uncached = state
+        .sources
+        .iter()
+        .zip(&cached)
+        .any(|(source, cached)| cached.is_none() && source.is_configured());
+    if uncached {
+        state
+            .rate_limiter
+            .acquire(client, now)
+            .map_err(|retry_after| {
+                tracing::info!(
+                    key = key.key(),
+                    retry_after = ?retry_after,
+                    "refused an uncached check: rate limit"
+                );
+                RateLimited { retry_after }
+            })?;
+    }
+
     let answers = join_all(
         state
             .sources
             .iter()
-            .map(|source| answer(state, source.as_ref(), name, now)),
+            .zip(cached)
+            .map(|(source, cached)| async move {
+                match cached {
+                    Some(answer) => answer,
+                    None => search(state, source.as_ref(), name, now).await,
+                }
+            }),
     )
     .await;
 
@@ -125,14 +233,14 @@ pub async fn run(state: &AppState, name: &BandName) -> CheckResult {
         cached,
         "checked"
     );
-    CheckResult {
+    Ok(CheckResult {
         query: name.as_str().to_owned(),
         key: name.normalized().key().to_owned(),
         verdict,
         summary,
         checked_at: rfc3339(checked_at),
         cached,
-    }
+    })
 }
 
 /// What one source contributed to a check.
@@ -144,14 +252,11 @@ struct Answer {
     from_cache: bool,
 }
 
-/// `source`'s answer for `name`: from the cache if fresh at `now`, else from the source (and
-/// then stored).
-async fn answer(state: &AppState, source: &dyn Source, name: &BandName, now: SystemTime) -> Answer {
+/// `source`'s answer for `name`, which had no fresh cache entry at `now`: from the source (and
+/// then stored), or from the cache if a concurrent search of the same name just stored it.
+async fn search(state: &AppState, source: &dyn Source, name: &BandName, now: SystemTime) -> Answer {
     let id = source.id();
     let key = name.normalized();
-    if let Some(answer) = from_cache(state, id, key, now).await {
-        return answer;
-    }
     // One search per source and key at a time. Whoever waited here finds the answer of the
     // search it waited for in the cache (unless that source was unavailable).
     let _flight = state.in_flight.enter(id, key.key()).await;

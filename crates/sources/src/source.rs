@@ -39,4 +39,12 @@ pub trait Source: Send + Sync {
     /// Searches the source for artists called `name` (and names close to it) and returns them,
     /// or why the source couldn't answer. See the trait docs for the contract.
     async fn search(&self, name: &BandName) -> SourceOutcome;
+
+    /// Whether [`search`](Source::search) can reach the source at all. `false` when it lacks
+    /// required configuration (Discogs without a token): every search is then
+    /// `Unavailable { NotConfigured }` and sends nothing upstream, so the server doesn't count
+    /// it against a client's rate limit (SPEC §8.2). Defaults to `true`.
+    fn is_configured(&self) -> bool {
+        true
+    }
 }

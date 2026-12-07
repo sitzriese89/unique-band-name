@@ -31,6 +31,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
     })?;
     tracing::info!("cache at {}", config.database_path.display());
+    tracing::info!(
+        "rate limit: {} uncached checks per client IP per minute; client IP from {}",
+        config.rate_limit_per_minute,
+        if config.trust_fly_client_ip {
+            "Fly-Client-IP, else the peer address"
+        } else {
+            "the peer address (TRUST_FLY_CLIENT_IP is off)"
+        }
+    );
 
     // All interfaces, so the server is reachable inside a container.
     let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, config.port));
@@ -41,7 +50,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env!("CARGO_PKG_VERSION")
     );
 
-    axum::serve(listener, app(&config, state))
+    // With the peer address, which the rate limit falls back to without `Fly-Client-IP`.
+    let service = app(&config, state).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, service)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })
