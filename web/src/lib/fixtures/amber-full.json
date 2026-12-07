@@ -39,6 +39,9 @@
             "end_year": 2019,
             "release_count": 1,
             "has_wiki": false,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": [{ "source": "discogs", "source_id": "4821733" }]
           },
           {
@@ -52,6 +55,9 @@
             "end_year": null,
             "release_count": 2,
             "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": []
           }
         ]
@@ -78,6 +84,9 @@
             "end_year": null,
             "release_count": null,
             "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": []
           }
         ]

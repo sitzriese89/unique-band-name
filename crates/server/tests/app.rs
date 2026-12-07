@@ -122,7 +122,11 @@ async fn app_state_creates_the_database_at_database_path() {
     assert!(database_path.is_file());
     // The real sources, created once, in the order results list them.
     let ids: Vec<_> = state.sources.iter().map(|source| source.id()).collect();
-    assert_eq!(ids, ubn_core::SourceId::ALL);
+    // Spotify and Last.fm join when M3.3 (#19) wires them in.
+    assert_eq!(
+        ids,
+        [ubn_core::SourceId::MusicBrainz, ubn_core::SourceId::Discogs]
+    );
     let (status, _, _) = get(app(&config, state), "/api/health").await;
     assert_eq!(status, StatusCode::OK);
 }

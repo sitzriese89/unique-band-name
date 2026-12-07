@@ -39,6 +39,9 @@
             "end_year": 2015,
             "release_count": 1,
             "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": []
           }
         ]
@@ -65,6 +68,9 @@
             "end_year": null,
             "release_count": 9,
             "has_wiki": true,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": [{ "source": "discogs", "source_id": "123456" }]
           },
           {
@@ -78,6 +84,9 @@
             "end_year": null,
             "release_count": 12,
             "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": []
           }
         ]
@@ -104,6 +113,9 @@
             "end_year": 2001,
             "release_count": null,
             "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
             "links": []
           }
         ]

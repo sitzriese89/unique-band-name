@@ -69,6 +69,9 @@ impl Source for Fake {
                 end_year: None,
                 release_count: Some(3),
                 has_wiki: None,
+                followers: None,
+                popularity: None,
+                listeners: None,
                 links: vec![],
             }],
         }

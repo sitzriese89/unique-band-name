@@ -21,17 +21,30 @@ pub enum SourceId {
     /// Discogs database search (SPEC §3.3).
     #[serde(rename = "discogs")]
     Discogs,
+    /// Spotify artist search, for followers and popularity (SPEC §3.1, M3).
+    #[serde(rename = "spotify")]
+    Spotify,
+    /// Last.fm artist search, for listener counts (SPEC §3.1, M3).
+    #[serde(rename = "lastfm")]
+    LastFm,
 }
 
 impl SourceId {
     /// Every source, in display order.
-    pub const ALL: [SourceId; 2] = [SourceId::MusicBrainz, SourceId::Discogs];
+    pub const ALL: [SourceId; 4] = [
+        SourceId::MusicBrainz,
+        SourceId::Discogs,
+        SourceId::Spotify,
+        SourceId::LastFm,
+    ];
 
     /// The stable lowercase identifier, e.g. `musicbrainz`.
     pub const fn as_str(self) -> &'static str {
         match self {
             SourceId::MusicBrainz => "musicbrainz",
             SourceId::Discogs => "discogs",
+            SourceId::Spotify => "spotify",
+            SourceId::LastFm => "lastfm",
         }
     }
 
@@ -40,6 +53,8 @@ impl SourceId {
         match self {
             SourceId::MusicBrainz => "MusicBrainz",
             SourceId::Discogs => "Discogs",
+            SourceId::Spotify => "Spotify",
+            SourceId::LastFm => "Last.fm",
         }
     }
 }
@@ -127,6 +142,15 @@ pub struct Candidate {
     /// not asked or the source can't tell.
     #[serde(default)]
     pub has_wiki: Option<bool>,
+    /// Followers on the source (Spotify). `None` when the source doesn't count them.
+    #[serde(default)]
+    pub followers: Option<u64>,
+    /// The source's own popularity score, 0 to 100 (Spotify). `None` when it has none.
+    #[serde(default)]
+    pub popularity: Option<u8>,
+    /// Listeners on the source (Last.fm). `None` when the source doesn't count them.
+    #[serde(default)]
+    pub listeners: Option<u64>,
     /// The same artist in other sources, for deduplication across sources.
     #[serde(default)]
     pub links: Vec<SourceLink>,
@@ -188,6 +212,9 @@ mod tests {
             end_year: Some(2015),
             release_count: Some(120),
             has_wiki: Some(true),
+            followers: None,
+            popularity: None,
+            listeners: None,
             links: vec![SourceLink {
                 source: SourceId::Discogs,
                 source_id: "3878".into(),
@@ -200,6 +227,8 @@ mod tests {
         for (id, s) in [
             (SourceId::MusicBrainz, "musicbrainz"),
             (SourceId::Discogs, "discogs"),
+            (SourceId::Spotify, "spotify"),
+            (SourceId::LastFm, "lastfm"),
         ] {
             assert_eq!(id.as_str(), s);
             assert_eq!(id.to_string(), s);
@@ -213,6 +242,8 @@ mod tests {
     fn source_id_has_a_label_for_ui_text() {
         assert_eq!(SourceId::MusicBrainz.label(), "MusicBrainz");
         assert_eq!(SourceId::Discogs.label(), "Discogs");
+        assert_eq!(SourceId::Spotify.label(), "Spotify");
+        assert_eq!(SourceId::LastFm.label(), "Last.fm");
     }
 
     #[test]
@@ -221,13 +252,13 @@ mod tests {
             "MusicBrainz".parse::<SourceId>(),
             Err(UnknownSource("MusicBrainz".into()))
         );
-        assert!(serde_json::from_value::<SourceId>(json!("spotify")).is_err());
+        assert!(serde_json::from_value::<SourceId>(json!("deezer")).is_err());
     }
 
     #[test]
     fn all_lists_every_source_once() {
         let strings: Vec<_> = SourceId::ALL.iter().map(|s| s.as_str()).collect();
-        assert_eq!(strings, ["musicbrainz", "discogs"]);
+        assert_eq!(strings, ["musicbrainz", "discogs", "spotify", "lastfm"]);
     }
 
     #[test]
@@ -252,6 +283,9 @@ mod tests {
                 "end_year": 2015,
                 "release_count": 120,
                 "has_wiki": true,
+                "followers": null,
+                "popularity": null,
+                "listeners": null,
                 "links": [{ "source": "discogs", "source_id": "3878" }],
             })
         );
@@ -273,6 +307,7 @@ mod tests {
         assert_eq!(c.end_year, None);
         assert_eq!(c.release_count, None);
         assert_eq!(c.has_wiki, None);
+        assert_eq!((c.followers, c.popularity, c.listeners), (None, None, None));
         assert!(c.links.is_empty());
     }
 

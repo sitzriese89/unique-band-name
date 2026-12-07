@@ -107,7 +107,8 @@ real external APIs (§7).
 
 Each source returns, for one query, a list of **candidates**: source, source ID, name, link,
 and whatever it knows of type (group/person), country, active years, release count and
-Wikipedia/Wikidata presence. Or it returns an **unavailable** marker with a reason (error,
+Wikipedia/Wikidata presence, and popularity: followers and a 0–100 popularity score (Spotify),
+or listeners (Last.fm). Or it returns an **unavailable** marker with a reason (error,
 timeout, rate-limited).
 
 ---
