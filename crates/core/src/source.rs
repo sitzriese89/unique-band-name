@@ -53,6 +53,14 @@ impl SourceId {
         }
     }
 
+    /// Whether the source is optional: it adds popularity numbers only and needs credentials
+    /// the operator may choose not to have (Spotify, Last.fm). An optional source that is not
+    /// configured doesn't lower a verdict's confidence (SPEC §5.2, ADR-18). The others are the
+    /// existence sources (MusicBrainz, Discogs) and Deezer, which needs no configuration.
+    pub const fn is_optional(self) -> bool {
+        matches!(self, SourceId::Spotify | SourceId::LastFm)
+    }
+
     /// The source's name as people know it, for UI text, e.g. `MusicBrainz`.
     pub const fn label(self) -> &'static str {
         match self {
@@ -155,7 +163,9 @@ pub struct Candidate {
     /// The source's own popularity score, 0 to 100 (Spotify). `None` when it has none.
     #[serde(default)]
     pub popularity: Option<u8>,
-    /// Listeners on the source (Last.fm). `None` when the source doesn't count them.
+    /// Listeners: Last.fm's listener count on a Last.fm candidate, ListenBrainz's unique
+    /// listeners on a MusicBrainz candidate (filled by the server, SPEC §3.7). `None` when
+    /// unknown.
     #[serde(default)]
     pub listeners: Option<u64>,
     /// The same artist in other sources, for deduplication across sources.
@@ -253,6 +263,15 @@ mod tests {
         assert_eq!(SourceId::Spotify.label(), "Spotify");
         assert_eq!(SourceId::LastFm.label(), "Last.fm");
         assert_eq!(SourceId::Deezer.label(), "Deezer");
+    }
+
+    #[test]
+    fn only_spotify_and_lastfm_are_optional() {
+        let optional: Vec<_> = SourceId::ALL
+            .into_iter()
+            .filter(|s| s.is_optional())
+            .collect();
+        assert_eq!(optional, [SourceId::Spotify, SourceId::LastFm]);
     }
 
     #[test]

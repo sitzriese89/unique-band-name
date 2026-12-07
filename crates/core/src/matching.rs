@@ -195,6 +195,18 @@ pub struct Match {
     /// `true` if any candidate has a Wikipedia/Wikidata page, `false` if none has and at
     /// least one source said so, `None` if no source knows.
     pub has_wiki: Option<bool>,
+    /// The highest follower or fan count any candidate reports (Spotify followers, Deezer
+    /// fans). `None` when no candidate has one: unknown, never zero. The numbers of each source
+    /// are on its candidates; the verdict reads those, since sources don't count alike.
+    #[serde(default)]
+    pub followers: Option<u64>,
+    /// The highest listener count any candidate reports (ListenBrainz on a MusicBrainz
+    /// candidate, Last.fm). As `followers`.
+    #[serde(default)]
+    pub listeners: Option<u64>,
+    /// The highest popularity score (0 to 100) any candidate reports (Spotify). As `followers`.
+    #[serde(default)]
+    pub popularity: Option<u8>,
     /// The candidates as the sources returned them (with their URLs and links), in the order
     /// the outcomes were given. At most one per source artist.
     pub candidates: Vec<Candidate>,
@@ -345,6 +357,9 @@ fn merge<'a>(members: impl Iterator<Item = (&'a Candidate, MatchClass)>) -> Matc
         end_year: candidates.iter().find_map(|c| c.end_year),
         release_count: candidates.iter().filter_map(|c| c.release_count).max(),
         has_wiki,
+        followers: candidates.iter().filter_map(|c| c.followers).max(),
+        listeners: candidates.iter().filter_map(|c| c.listeners).max(),
+        popularity: candidates.iter().filter_map(|c| c.popularity).max(),
         candidates,
     }
 }
@@ -762,6 +777,50 @@ mod tests {
     }
 
     #[test]
+    fn merged_popularity_takes_the_highest_known_numbers() {
+        let mut a = link(mb("mbid", "Motörhead"), SourceId::Discogs, "42");
+        a.listeners = Some(185_037);
+        let mut b = link(
+            candidate(
+                SourceId::LastFm,
+                "https://www.last.fm/music/Mot%C3%B6rhead",
+                "Motörhead",
+            ),
+            SourceId::MusicBrainz,
+            "mbid",
+        );
+        b.listeners = Some(1_873_420);
+        let mut c = dc("42", "Motörhead");
+        c.followers = Some(10);
+        let s = summary(
+            "Motörhead",
+            vec![
+                (SourceId::MusicBrainz, available(vec![a])),
+                (SourceId::Discogs, available(vec![c])),
+                (SourceId::LastFm, available(vec![b])),
+            ],
+        );
+        assert_eq!(s.matches.len(), 1);
+        let m = &s.matches[0];
+        assert_eq!(m.listeners, Some(1_873_420));
+        assert_eq!(m.followers, Some(10));
+        // Unknown stays unknown: never zero.
+        assert_eq!(m.popularity, None);
+        // Each source's own number stays on its candidate.
+        assert_eq!(m.candidates[0].listeners, Some(185_037));
+    }
+
+    #[test]
+    fn popularity_is_unknown_when_no_candidate_has_it() {
+        let s = summary(
+            "Blackbird",
+            vec![(SourceId::MusicBrainz, available(vec![mb("1", "Blackbird")]))],
+        );
+        let m = &s.matches[0];
+        assert_eq!((m.followers, m.listeners, m.popularity), (None, None, None));
+    }
+
+    #[test]
     fn wiki_is_false_only_if_someone_said_so() {
         let mut a = mb("1", "Blackbird");
         a.has_wiki = Some(false);
@@ -903,6 +962,9 @@ mod tests {
                     "end_year": null,
                     "release_count": 12,
                     "has_wiki": true,
+                    "followers": null,
+                    "listeners": null,
+                    "popularity": null,
                     "candidates": [serde_json::to_value(&c).unwrap()],
                 }],
             })
