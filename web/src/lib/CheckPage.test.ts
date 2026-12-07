@@ -36,7 +36,8 @@ describe('CheckPage while loading', () => {
   it('shows the name and that it is checking, and announces it', async () => {
     renderPage(() => new Promise(() => {}), 'AC/DC');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('AC/DC');
-    expect(screen.getByText('Checking MusicBrainz and Discogs…')).toBeInTheDocument();
+    // No source list: which sources run is the server's choice.
+    expect(screen.getByText('Checking the music databases…')).toBeInTheDocument();
     expect(screen.getByTestId('announcement')).toHaveTextContent('Checking AC/DC…');
   });
 
@@ -103,49 +104,120 @@ describe('CheckPage with a result', () => {
     const sources = await screen.findByRole('region', { name: 'Sources' });
     expect(sources).toHaveTextContent('MusicBrainz 2 with the same name, 1 with a similar name');
     expect(sources).toHaveTextContent('Discogs 1 with the same name, 0 with a similar name');
+    expect(sources).toHaveTextContent('Deezer 1 with the same name, 0 with a similar name');
   });
 
-  it('shows a popularity verdict with all five sources, optional ones not configured', async () => {
-    // As the server sends it with Spotify and Last.fm unconfigured (ADR-18): full confidence.
-    const red = fixtures.redFull;
-    const deezer = {
-      ...red.summary.matches[0],
-      class: 'exact' as const,
-      name: 'Blackbird',
-      sources: ['deezer' as const],
-      release_count: null,
-      has_wiki: null,
-      followers: 13_289,
-      candidates: [],
-    };
-    const result: CheckResult = {
-      ...red,
-      verdict: {
-        ...red.verdict,
-        rule: 'popularity',
-        reason: 'Blackbird has 13,289 fans on Deezer',
-        based_on: ['musicbrainz', 'discogs', 'deezer'],
-        deciding_match: 0,
-      },
-      summary: {
-        ...red.summary,
-        sources: [
-          ...red.summary.sources,
-          { source: 'spotify', status: 'unavailable', reason: 'not_configured', message: '' },
-          { source: 'lastfm', status: 'unavailable', reason: 'not_configured', message: '' },
-          { source: 'deezer', status: 'available', exact: 1, near: 0 },
-        ],
-        matches: [deezer, ...red.summary.matches],
-      },
-    };
-    showing(result);
+  it('names the sources that found matches in the counts', async () => {
+    showing(fixtures.redFull);
+    expect(await screen.findByTestId('counts')).toHaveTextContent(
+      '3 artists with the same name, 1 with a similar name, found on MusicBrainz, Discogs and Deezer.',
+    );
+  });
+
+  it('leaves sources that found nothing out of the counts', async () => {
+    showing(fixtures.amberFull);
+    // Deezer answered with no match.
+    expect(await screen.findByTestId('counts')).toHaveTextContent(
+      '1 artist with the same name, 1 with a similar name, found on MusicBrainz, Discogs, Spotify and Last.fm.',
+    );
+  });
+
+  it("shows each candidate's numbers with the source they come from", async () => {
+    showing(fixtures.amberFull);
+    await screen.findByText('Used by small acts');
+    const [first, second] = within(matchList()).getAllByRole('listitem');
+    const numbers = (item: HTMLElement) =>
+      within(item)
+        .queryAllByTestId('number')
+        .map((n) => n.textContent?.trim());
+    // A MusicBrainz candidate's listeners are ListenBrainz's; Last.fm's are its own.
+    expect(numbers(first)).toEqual(['27 listeners on ListenBrainz', '312 listeners on Last.fm']);
+    expect(numbers(second)).toEqual(['1,250 followers on Spotify', 'Spotify popularity 9 of 100']);
+    // Each number stays next to the link of its source.
+    const lastfm = within(first).getByRole('link', { name: /on Last\.fm/ }).parentElement!;
+    expect(lastfm).toHaveTextContent('Last.fm 312 listeners on Last.fm');
+    // Not red by popularity: no number is marked.
+    expect(screen.queryByTestId('deciding-number')).not.toBeInTheDocument();
+  });
+
+  it('shows Deezer fans and credits ListenBrainz', async () => {
+    showing(fixtures.redFull);
+    await screen.findByText('Taken by a known band');
+    const items = within(matchList()).getAllByRole('listitem');
+    expect(items[1]).toHaveTextContent('183 listeners on ListenBrainz');
+    expect(items[2]).toHaveTextContent('Deezer 1,181 fans on Deezer');
+    expect(items[3]).not.toHaveTextContent(/listeners|fans|followers/);
+    expect(screen.getByRole('region', { name: 'Sources' })).toHaveTextContent(
+      'Listener counts from ListenBrainz',
+    );
+    // Red by releases: the match is marked, none of its numbers.
+    expect(screen.queryByTestId('deciding-number')).not.toBeInTheDocument();
+  });
+
+  it('marks the number that decides a popularity verdict', async () => {
+    showing(fixtures.redPopularity);
     expect(await screen.findByText('Taken by a known band')).toBeInTheDocument();
-    expect(screen.getByText('Blackbird has 13,289 fans on Deezer.')).toBeInTheDocument();
+    expect(screen.getByText('Motörhead has 1,124,499 fans on Deezer.')).toBeInTheDocument();
+    const deciding = screen.getByText('Decides the verdict').closest('li')!;
+    expect(within(deciding).getByRole('link', { name: /on Deezer/ })).toBeInTheDocument();
+    const number = within(deciding).getByTestId('deciding-number');
+    expect(number).toHaveTextContent('1,124,499 fans on Deezer');
+    expect(number).toHaveTextContent('(decides the verdict)');
+    expect(screen.getAllByTestId('deciding-number')).toHaveLength(1);
+  });
+
+  it('shows unconfigured optional sources quietly, not as failures', async () => {
+    // As the maintainer runs the server: Spotify and Last.fm not configured, full confidence.
+    showing(fixtures.redFull);
+    await screen.findByText('Taken by a known band');
     expect(screen.queryByTestId('partial-note')).not.toBeInTheDocument();
     const sources = screen.getByRole('region', { name: 'Sources' });
-    expect(sources).toHaveTextContent('Deezer 1 with the same name, 0 with a similar name');
-    expect(sources).toHaveTextContent('Spotify Could not be checked: not configured');
-    expect(sources).toHaveTextContent('Last.fm Could not be checked: not configured');
+    expect(within(sources).queryByRole('heading', { name: 'Spotify' })).not.toBeInTheDocument();
+    expect(within(sources).queryByRole('heading', { name: 'Last.fm' })).not.toBeInTheDocument();
+    expect(sources).not.toHaveTextContent('Could not be checked');
+    expect(screen.getByTestId('not-used')).toHaveTextContent(
+      'Not used: Spotify and Last.fm (not set up on this server).',
+    );
+  });
+
+  it('still shows a configured optional source that failed', async () => {
+    const amber = fixtures.amberFull;
+    showing({
+      ...amber,
+      verdict: {
+        ...amber.verdict,
+        confidence: 'partial',
+        based_on: ['musicbrainz', 'discogs', 'lastfm', 'deezer'],
+        unavailable: ['spotify'],
+      },
+      summary: {
+        ...amber.summary,
+        sources: amber.summary.sources.map((s) =>
+          s.source === 'spotify'
+            ? { source: 'spotify', status: 'unavailable', reason: 'timeout', message: 'timed out' }
+            : s,
+        ),
+      },
+    });
+    await screen.findByText('Used by small acts');
+    expect(screen.getByRole('region', { name: 'Sources' })).toHaveTextContent(
+      'Spotify Could not be checked: timed out',
+    );
+    expect(screen.queryByTestId('not-used')).not.toBeInTheDocument();
+    expect(screen.getByTestId('partial-note')).toHaveTextContent('Spotify could not be checked');
+  });
+
+  it('shows the failed and unused sources of a partial popularity verdict apart', async () => {
+    showing(fixtures.redPopularity);
+    await screen.findByText('Taken by a known band');
+    expect(screen.getByTestId('partial-note')).toHaveTextContent(
+      'Based on Spotify and Deezer only — MusicBrainz and Discogs could not be checked.',
+    );
+    const sources = screen.getByRole('region', { name: 'Sources' });
+    expect(sources).toHaveTextContent('MusicBrainz Could not be checked: rate limited');
+    expect(sources).toHaveTextContent('Discogs Could not be checked: error');
+    expect(screen.getByTestId('not-used')).toHaveTextContent('Not used: Last.fm');
+    expect(screen.getByTestId('counts')).toHaveTextContent('found on Spotify and Deezer.');
   });
 
   it('names the missing source of a partial verdict', async () => {

@@ -1,19 +1,21 @@
 <!--
   The matches of a check, in the order the API gives them (exact first, then by release count).
-  Long lists show the first few and a button for the rest (SPEC §5.3).
+  Each source link shows that source's own popularity numbers, labelled with where they come
+  from; with the `popularity` rule the number the reason names is marked. Long lists show the
+  first few and a button for the rest (SPEC §5.3).
 -->
 <script lang="ts">
-  import type { Match } from './api';
-  import { SOURCE_NAMES, releases, years } from './format';
+  import type { Match, Verdict } from './api';
+  import { SOURCE_NAMES, decidesVerdict, popularityNumbers, releases, years } from './format';
 
   let {
     matches,
-    decidingMatch = null,
+    verdict,
     initial = 10,
   }: {
     matches: Match[];
-    /** Index of the match that made the verdict red. */
-    decidingMatch?: number | null;
+    /** The verdict: which match decided it (`deciding_match`), and by what (`rule`, `reason`). */
+    verdict: Verdict;
     /** How many to show before "Show all". */
     initial?: number;
   } = $props();
@@ -30,10 +32,11 @@
 
 <ol class="flex flex-col gap-3" id="match-list">
   {#each shown as match, i (i)}
+    {@const deciding = i === verdict.deciding_match}
     <li
       class={[
         'rounded-sm border bg-surface px-4 py-3',
-        i === decidingMatch ? 'border-verdict-red' : 'border-line-strong',
+        deciding ? 'border-verdict-red' : 'border-line-strong',
       ]}
     >
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -46,7 +49,7 @@
         >
           {match.class === 'exact' ? 'Same name' : 'Similar name'}
         </span>
-        {#if i === decidingMatch}
+        {#if deciding}
           <span class="text-xs font-semibold tracking-wide text-verdict-red uppercase">
             Decides the verdict
           </span>
@@ -73,20 +76,35 @@
           </span>
         {/if}
       </p>
-      <p class="mt-2 flex flex-wrap gap-x-4 text-sm">
-        {#each match.candidates as candidate (candidate.url)}
-          <!-- The artist's page on the source: an external URL, not a route to resolve(). -->
-          <!-- eslint-disable svelte/no-navigation-without-resolve -->
-          <a
-            href={candidate.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${candidate.name} on ${SOURCE_NAMES[candidate.source]} (opens in a new tab)`}
-            class="font-medium text-accent underline underline-offset-2 hover:text-paper"
-          >
-            {SOURCE_NAMES[candidate.source]}
-          </a>
-          <!-- eslint-enable svelte/no-navigation-without-resolve -->
+      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {#each match.candidates as candidate, c (c)}
+          {@const numbers = popularityNumbers(candidate)}
+          <span class="inline-flex flex-wrap items-baseline gap-x-1.5" data-testid="candidate">
+            <!-- The artist's page on the source: an external URL, not a route to resolve(). -->
+            <!-- eslint-disable svelte/no-navigation-without-resolve -->
+            <a
+              href={candidate.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${candidate.name} on ${SOURCE_NAMES[candidate.source]} (opens in a new tab)`}
+              class="font-medium text-accent underline underline-offset-2 hover:text-paper"
+            >
+              {SOURCE_NAMES[candidate.source]}
+            </a>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
+            {#each numbers as number (number.label)}
+              {#if deciding && decidesVerdict(number, verdict)}
+                <span
+                  class="rounded-sm border border-verdict-red px-1.5 font-semibold text-paper"
+                  data-testid="deciding-number"
+                >
+                  {number.label}<span class="sr-only"> (decides the verdict)</span>
+                </span>
+              {:else}
+                <span class="text-muted" data-testid="number">{number.label}</span>
+              {/if}
+            {/each}
+          </span>
         {/each}
       </p>
     </li>

@@ -1,5 +1,13 @@
 // Words for the facts of a check result. Display only: no matching or verdict rules here.
-import type { Match, SourceId, UnavailableReason, Verdict } from './api';
+import type {
+  Candidate,
+  Match,
+  MatchSummary,
+  SourceId,
+  SourceSummary,
+  UnavailableReason,
+  Verdict,
+} from './api';
 
 /** The name of a source, as people know it. */
 export const SOURCE_NAMES: Record<SourceId, string> = {
@@ -83,4 +91,95 @@ export function rateLimitMessage(waitLeft: number | null): string {
   if (waitLeft === null) return 'Too many new checks — try again in a minute.';
   if (waitLeft === 0) return 'Too many new checks — you can try again now.';
   return `Too many new checks — try again in ${waitLeft} s.`;
+}
+
+/** `185037` → `185,037`, as the verdict reason writes it. */
+export function thousands(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
+function counted(n: number, one: string, many: string): string {
+  return `${thousands(n)} ${n === 1 ? one : many}`;
+}
+
+/** One popularity number of a candidate, in words, with the source it comes from. */
+export interface PopularityNumber {
+  /** For the page: `185,037 listeners on ListenBrainz`, `Spotify popularity 62 of 100`. */
+  label: string;
+  /** As the verdict reason words it after "has": `185,037 listeners on ListenBrainz`. */
+  fact: string;
+}
+
+/**
+ * The popularity numbers of one candidate, each with the source it comes from (SPEC §3.4,
+ * §5.3): ListenBrainz listeners on a MusicBrainz candidate, Last.fm listeners, Deezer fans,
+ * Spotify followers and popularity. Numbers are never combined or compared across sources.
+ */
+export function popularityNumbers(candidate: Candidate): PopularityNumber[] {
+  const numbers: PopularityNumber[] = [];
+  const add = (label: string, fact = label) => numbers.push({ label, fact });
+  const { followers, listeners, popularity } = candidate;
+  switch (candidate.source) {
+    case 'musicbrainz':
+      if (listeners !== null) add(`${counted(listeners, 'listener', 'listeners')} on ListenBrainz`);
+      break;
+    case 'lastfm':
+      if (listeners !== null) add(`${counted(listeners, 'listener', 'listeners')} on Last.fm`);
+      break;
+    case 'deezer':
+      if (followers !== null) add(`${counted(followers, 'fan', 'fans')} on Deezer`);
+      break;
+    case 'spotify':
+      if (followers !== null) add(`${counted(followers, 'follower', 'followers')} on Spotify`);
+      if (popularity !== null) {
+        add(`Spotify popularity ${popularity} of 100`, `a Spotify popularity of ${popularity}`);
+      }
+      break;
+    case 'discogs':
+      break;
+  }
+  return numbers;
+}
+
+/**
+ * Whether `number` is the one a `popularity` verdict names. The server says which match decided
+ * (`deciding_match`) but not which of its numbers, so this looks for the number's own words at
+ * the end of the reason (`… has 185,037 listeners on ListenBrainz`). Display only: it judges
+ * nothing.
+ */
+export function decidesVerdict(number: PopularityNumber, verdict: Verdict): boolean {
+  return verdict.rule === 'popularity' && verdict.reason.endsWith(` has ${number.fact}`);
+}
+
+/**
+ * The number a `popularity` verdict names, from its deciding match; `null` for any other rule,
+ * or if none of the match's numbers is the one in the reason.
+ */
+export function decidingNumber(verdict: Verdict, match: Match | null): PopularityNumber | null {
+  if (verdict.rule !== 'popularity' || match === null) return null;
+  for (const candidate of match.candidates) {
+    const found = popularityNumbers(candidate).find((n) => decidesVerdict(n, verdict));
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The sources that found at least one match, in the server's order. */
+export function contributingSources(summary: MatchSummary): SourceId[] {
+  return summary.sources
+    .filter((s) => s.status === 'available' && s.exact + s.near > 0)
+    .map((s) => s.source);
+}
+
+/**
+ * An optional source the server runs without (Spotify or Last.fm without credentials): not
+ * configured, and not one the verdict counts as missing (SPEC §5.2). That isn't a failure, so
+ * the page shows it quietly.
+ */
+export function notUsed(source: SourceSummary, verdict: Verdict): boolean {
+  return (
+    source.status === 'unavailable' &&
+    source.reason === 'not_configured' &&
+    !verdict.unavailable.includes(source.source)
+  );
 }

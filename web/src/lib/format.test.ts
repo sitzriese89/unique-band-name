@@ -1,6 +1,102 @@
 import { describe, expect, it } from 'vitest';
 import { fixtures } from './fixtures';
-import { checkedWhen, joinWords, partialNote, releases, years } from './format';
+import type { Candidate, SourceId } from './api';
+import {
+  checkedWhen,
+  decidingNumber,
+  joinWords,
+  notUsed,
+  partialNote,
+  popularityNumbers,
+  releases,
+  years,
+} from './format';
+
+describe('popularityNumbers', () => {
+  const candidate = (source: SourceId, numbers: Partial<Candidate>): Candidate => ({
+    ...fixtures.amberFull.summary.matches[0].candidates[0],
+    source,
+    followers: null,
+    popularity: null,
+    listeners: null,
+    ...numbers,
+  });
+  const labels = (c: Candidate) => popularityNumbers(c).map((n) => n.label);
+
+  it('labels each number with the source it comes from', () => {
+    expect(labels(candidate('musicbrainz', { listeners: 185_037 }))).toEqual([
+      '185,037 listeners on ListenBrainz',
+    ]);
+    expect(labels(candidate('lastfm', { listeners: 1_873_420 }))).toEqual([
+      '1,873,420 listeners on Last.fm',
+    ]);
+    expect(labels(candidate('deezer', { followers: 1_124_498 }))).toEqual([
+      '1,124,498 fans on Deezer',
+    ]);
+    expect(labels(candidate('spotify', { followers: 30_000, popularity: 62 }))).toEqual([
+      '30,000 followers on Spotify',
+      'Spotify popularity 62 of 100',
+    ]);
+  });
+
+  it('says one listener, fan or follower', () => {
+    expect(labels(candidate('musicbrainz', { listeners: 1 }))).toEqual([
+      '1 listener on ListenBrainz',
+    ]);
+    expect(labels(candidate('deezer', { followers: 1 }))).toEqual(['1 fan on Deezer']);
+    expect(labels(candidate('spotify', { followers: 0 }))).toEqual(['0 followers on Spotify']);
+  });
+
+  it('shows nothing unknown, and no number in a field the source does not fill', () => {
+    expect(labels(candidate('musicbrainz', {}))).toEqual([]);
+    expect(labels(candidate('musicbrainz', { followers: 500 }))).toEqual([]);
+    expect(labels(candidate('deezer', { listeners: 500 }))).toEqual([]);
+    expect(labels(candidate('discogs', { followers: 5, listeners: 5, popularity: 5 }))).toEqual([]);
+  });
+});
+
+describe('decidingNumber', () => {
+  const { redPopularity, redFull } = fixtures;
+  const match = (r: typeof redFull) => r.summary.matches[r.verdict.deciding_match!];
+
+  it('is the number the reason of a popularity verdict names', () => {
+    expect(decidingNumber(redPopularity.verdict, match(redPopularity))?.label).toBe(
+      '1,124,499 fans on Deezer',
+    );
+  });
+
+  it('matches the Spotify popularity score by its own words', () => {
+    const spotify = { ...match(redPopularity), candidates: [] as Candidate[] };
+    spotify.candidates = [
+      { ...match(redPopularity).candidates[0], source: 'spotify', followers: 900, popularity: 62 },
+    ];
+    const verdict = {
+      ...redPopularity.verdict,
+      reason: 'Motörhead has a Spotify popularity of 62',
+    };
+    expect(decidingNumber(verdict, spotify)?.label).toBe('Spotify popularity 62 of 100');
+  });
+
+  it('is none for any other rule, even with numbers', () => {
+    expect(decidingNumber(redFull.verdict, match(redFull))).toBeNull();
+    expect(decidingNumber(redPopularity.verdict, null)).toBeNull();
+  });
+});
+
+describe('notUsed', () => {
+  it('is an optional source that is not configured and not counted as missing', () => {
+    const { verdict, summary } = fixtures.redFull;
+    expect(summary.sources.filter((s) => notUsed(s, verdict)).map((s) => s.source)).toEqual([
+      'spotify',
+      'lastfm',
+    ]);
+  });
+
+  it('is not a source without configuration the verdict counts as missing (Discogs)', () => {
+    const { verdict, summary } = fixtures.greenPartial;
+    expect(summary.sources.some((s) => notUsed(s, verdict))).toBe(false);
+  });
+});
 
 describe('years', () => {
   it.each([

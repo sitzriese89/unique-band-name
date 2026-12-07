@@ -6,16 +6,47 @@
     "rule": "releases",
     "reason": "Blackbird (GB, 1998–) has 12 releases",
     "confidence": "full",
-    "based_on": ["musicbrainz", "discogs"],
+    "based_on": ["musicbrainz", "discogs", "deezer"],
     "unavailable": [],
     "deciding_match": 1
   },
   "summary": {
     "sources": [
-      { "source": "musicbrainz", "status": "available", "exact": 2, "near": 1 },
-      { "source": "discogs", "status": "available", "exact": 1, "near": 0 }
+      {
+        "source": "musicbrainz",
+        "status": "available",
+        "exact": 2,
+        "near": 1
+      },
+      {
+        "source": "discogs",
+        "status": "available",
+        "exact": 1,
+        "near": 0
+      },
+      {
+        "source": "spotify",
+        "status": "unavailable",
+        "reason": "not_configured",
+        "message": "SPOTIFY_CLIENT_ID is not set"
+      },
+      {
+        "source": "lastfm",
+        "status": "unavailable",
+        "reason": "not_configured",
+        "message": "LASTFM_API_KEY is not set"
+      },
+      {
+        "source": "deezer",
+        "status": "available",
+        "exact": 1,
+        "near": 0
+      }
     ],
-    "counts": { "exact": 2, "near": 1 },
+    "counts": {
+      "exact": 3,
+      "near": 1
+    },
     "matches": [
       {
         "class": "exact",
@@ -28,7 +59,7 @@
         "release_count": 1,
         "has_wiki": null,
         "followers": null,
-        "listeners": null,
+        "listeners": 17,
         "popularity": null,
         "candidates": [
           {
@@ -44,7 +75,7 @@
             "has_wiki": null,
             "followers": null,
             "popularity": null,
-            "listeners": null,
+            "listeners": 17,
             "links": []
           }
         ]
@@ -60,7 +91,7 @@
         "release_count": 12,
         "has_wiki": true,
         "followers": null,
-        "listeners": null,
+        "listeners": 183,
         "popularity": null,
         "candidates": [
           {
@@ -76,8 +107,13 @@
             "has_wiki": true,
             "followers": null,
             "popularity": null,
-            "listeners": null,
-            "links": [{ "source": "discogs", "source_id": "123456" }]
+            "listeners": 183,
+            "links": [
+              {
+                "source": "discogs",
+                "source_id": "123456"
+              }
+            ]
           },
           {
             "source": "discogs",
@@ -94,6 +130,38 @@
             "popularity": null,
             "listeners": null,
             "links": []
+          }
+        ]
+      },
+      {
+        "class": "exact",
+        "name": "Blackbird",
+        "sources": ["deezer"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": 1181,
+        "listeners": null,
+        "popularity": null,
+        "candidates": [
+          {
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": 1181,
+            "popularity": null,
+            "listeners": null,
+            "links": [],
+            "source": "deezer",
+            "source_id": "1347614",
+            "name": "Blackbird",
+            "url": "https://www.deezer.com/artist/1347614"
           }
         ]
       },
