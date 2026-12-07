@@ -170,6 +170,9 @@ async fn search_results_become_candidates_and_the_exact_match_is_enriched() {
             end_year: Some(2015),
             release_count: Some(348),
             has_wiki: Some(true),
+            followers: None,
+            popularity: None,
+            listeners: None,
             links: vec![SourceLink {
                 source: SourceId::Discogs,
                 source_id: "233658".into(),

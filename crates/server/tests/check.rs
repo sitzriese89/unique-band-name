@@ -76,6 +76,9 @@ fn candidate(source: SourceId, id: &str, name: &str, releases: Option<u32>) -> C
         end_year: None,
         release_count: releases,
         has_wiki: None,
+        followers: None,
+        popularity: None,
+        listeners: None,
         links: vec![],
     }
 }

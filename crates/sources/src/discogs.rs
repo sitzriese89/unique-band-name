@@ -343,6 +343,9 @@ impl SearchResult {
             end_year: None,
             release_count: None,
             has_wiki: None,
+            followers: None,
+            popularity: None,
+            listeners: None,
             links: Vec::new(),
         }
     }

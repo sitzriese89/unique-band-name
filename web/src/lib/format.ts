@@ -5,6 +5,8 @@ import type { Match, SourceId, UnavailableReason, Verdict } from './api';
 export const SOURCE_NAMES: Record<SourceId, string> = {
   musicbrainz: 'MusicBrainz',
   discogs: 'Discogs',
+  spotify: 'Spotify',
+  lastfm: 'Last.fm',
 };
 
 /** Why a source couldn't answer, in words. */

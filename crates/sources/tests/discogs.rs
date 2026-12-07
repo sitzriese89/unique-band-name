@@ -121,6 +121,9 @@ async fn search_results_become_candidates_and_the_exact_match_is_enriched() {
             end_year: None,
             release_count: Some(4127),
             has_wiki: None,
+            followers: None,
+            popularity: None,
+            listeners: None,
             links: vec![],
         }
     );
