@@ -76,6 +76,9 @@
     return () => clearInterval(timer);
   });
 
+  // A retry before the wait is over would only be refused again.
+  const waiting = $derived(rateLimited && waitLeft !== null && waitLeft > 0);
+
   function sentence(text: string): string {
     const trimmed = text.trim();
     const capital = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
@@ -165,8 +168,17 @@
         <h2 class="font-display text-3xl tracking-wide text-verdict-red uppercase">
           {rateLimited ? 'Slow down' : 'Something went wrong'}
         </h2>
-        <p class="text-xl text-paper" data-testid="failure">{failure}</p>
-        <button type="button" onclick={retry} class={button}>Try again</button>
+        <p id="failure" class="text-xl text-paper" data-testid="failure">{failure}</p>
+        <!-- Disabled while a rate limit counts down; the failure text says how long. -->
+        <button
+          type="button"
+          onclick={retry}
+          disabled={waiting}
+          aria-describedby={waiting ? 'failure' : undefined}
+          class={[button, 'disabled:cursor-not-allowed disabled:opacity-50']}
+        >
+          Try again
+        </button>
       {/if}
     </section>
   {:else}

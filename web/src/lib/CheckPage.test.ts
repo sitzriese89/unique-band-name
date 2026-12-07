@@ -189,12 +189,30 @@ describe('CheckPage with an error', () => {
     expect(screen.getByTestId('failure')).toHaveTextContent(
       'Too many new checks — try again in 30 s.',
     );
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAccessibleDescription('Too many new checks — try again in 30 s.');
+
     await vi.advanceTimersByTimeAsync(3000);
     expect(screen.getByTestId('failure')).toHaveTextContent('try again in 27 s.');
+    expect(retry).toBeDisabled();
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await vi.advanceTimersByTimeAsync(27_000);
+    expect(screen.getByTestId('failure')).toHaveTextContent('you can try again now.');
+    expect(retry).toBeEnabled();
+    expect(retry).not.toHaveAccessibleDescription();
+
+    await fireEvent.click(retry);
     expect(load).toHaveBeenCalledTimes(2);
     await vi.waitFor(() => expect(screen.getByText('Taken by a known band')).toBeInTheDocument());
+  });
+
+  it('allows a retry right away after too many checks without a Retry-After', async () => {
+    renderPage(() => Promise.reject(new ApiError(429, 'rate_limited', 'too many checks', null)));
+    expect(await screen.findByTestId('failure')).toHaveTextContent(
+      'Too many new checks — try again in a minute.',
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
   });
 
   it('offers a retry when the server cannot be reached', async () => {
