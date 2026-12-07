@@ -307,6 +307,14 @@ Results stream through one Server-Sent Events request (`/api/compare`, §7.2). C
 appear at once. Names that differ only in spelling (same normalized key) are one name, and
 each uncached name counts toward the rate limit like a single check (§8.2, ADR-11).
 
+The page has five name fields; submitting them goes to the shareable URL
+`/compare?names=a,b,c` (a name can't contain a comma). Each card shows the verdict, the counts,
+the top match (the one that decided the verdict, else the first) and a link to the full result.
+A name whose check didn't finish gets an error card: a rate-limited one counts down until it
+can be retried, and "Try again" checks that name alone with `/api/check`. A `400` shows the
+server's message; a stream that breaks keeps the cards that arrived and is never reconnected on
+its own (ADR-13).
+
 ### 6.4 Pages
 
 - `/`: name input, short explanation, link to compare.

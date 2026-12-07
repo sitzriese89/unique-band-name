@@ -1,5 +1,5 @@
 // ---- GET /api/compare (SPEC §7.2, ADR-11) -----------------------------------------------
-// The stream of per-name results, read with `fetch` rather than `EventSource` (ADR-12): a `400`
+// The stream of per-name results, read with `fetch` rather than `EventSource` (ADR-13): a `400`
 // before the stream keeps its JSON message, and a stream that breaks is not reconnected (which
 // would check every name again).
 import { apiError, type CheckResult } from './api';
