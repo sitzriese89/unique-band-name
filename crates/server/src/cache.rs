@@ -8,6 +8,12 @@
 //! The current time is a parameter of [`Cache::get_fresh`] and [`Cache::put`], so callers use
 //! one timestamp per request and tests control expiry.
 //!
+//! Deezer's results are never stored ([`is_cached`]). ListenBrainz listener counts have a
+//! table of their own, one row per MusicBrainz artist ([`Cache::get_listener_counts`],
+//! [`Cache::put_listener_counts`]), with the same [`TTL`]: the MusicBrainz results are stored
+//! as the search returned them, without counts, so a ListenBrainz outage is never frozen
+//! into them for a week (ADR-16, ADR-18).
+//!
 //! # Storage
 //!
 //! The file is opened in WAL mode: readers never block the writer or each other, and SQLite
@@ -17,6 +23,7 @@
 //! for a cache. One machine is the only writer (ADR-6). Migrations in `migrations/` are
 //! embedded in the binary and run on open.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -30,6 +37,12 @@ use ubn_core::{Candidate, NormalizedName, SourceId, SourceOutcome};
 /// How long a cached source result stays fresh (SPEC §8.1). An entry is fresh while it is
 /// younger than this: exactly 7 days after it was fetched it is a miss.
 pub const TTL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+
+/// Whether `source`'s results are cached. Deezer's never are: its API terms allow no local
+/// copy of its content (ADR-17, ADR-18), so Deezer is asked on every check.
+pub const fn is_cached(source: SourceId) -> bool {
+    !matches!(source, SourceId::Deezer)
+}
 
 /// A fresh cached result: the candidates a source returned, and when it returned them.
 #[derive(Debug, Clone, PartialEq)]
@@ -145,7 +158,8 @@ impl Cache {
     }
 
     /// Stores what `source` answered for `name` at `now`, replacing any earlier entry.
-    /// An unavailable outcome is not stored (SPEC §8.1) and leaves an earlier entry alone.
+    /// An unavailable outcome is not stored (SPEC §8.1) and leaves an earlier entry alone, and
+    /// neither is anything of a source that is never cached ([`is_cached`]).
     pub async fn put(
         &self,
         source: SourceId,
@@ -153,7 +167,7 @@ impl Cache {
         outcome: &SourceOutcome,
         now: SystemTime,
     ) -> Result<(), CacheError> {
-        let Some(candidates) = outcome.candidates() else {
+        let Some(candidates) = outcome.candidates().filter(|_| is_cached(source)) else {
             return Ok(());
         };
         let json = serde_json::to_string(candidates).map_err(CacheError::Encode)?;
@@ -169,6 +183,71 @@ impl Cache {
         .bind(unix_seconds(now))
         .execute(&self.pool)
         .await?;
+        Ok(())
+    }
+
+    /// The fresh ListenBrainz listener counts (at `now`) among `mbids` (lower case): `Some`
+    /// count, or `None` when ListenBrainz said it has no data on the artist. IDs without a
+    /// fresh entry are not in the map; an undecodable row is a miss.
+    pub async fn get_listener_counts(
+        &self,
+        mbids: &[String],
+        now: SystemTime,
+    ) -> Result<HashMap<String, Option<u64>>, CacheError> {
+        let mut found = HashMap::new();
+        if mbids.is_empty() {
+            return Ok(found);
+        }
+        let placeholders = vec!["?"; mbids.len()].join(", ");
+        let sql = format!(
+            "SELECT mbid, listeners, fetched_at FROM listener_counts WHERE mbid IN ({placeholders})"
+        );
+        // Only `?` placeholders are formatted in; the IDs are bound.
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql));
+        for mbid in mbids {
+            query = query.bind(mbid);
+        }
+        let oldest_fresh = unix_seconds(now).saturating_sub(TTL.as_secs() as i64);
+        for row in query.fetch_all(&self.pool).await? {
+            let decoded = (
+                row.try_get::<String, _>("mbid"),
+                row.try_get::<Option<i64>, _>("listeners"),
+                row.try_get::<i64, _>("fetched_at"),
+            );
+            match decoded {
+                (Ok(mbid), Ok(listeners), Ok(fetched_at)) if fetched_at > oldest_fresh => {
+                    let listeners = listeners.and_then(|n| u64::try_from(n).ok());
+                    found.insert(mbid, listeners);
+                }
+                (Ok(_), Ok(_), Ok(_)) => {}
+                _ => tracing::warn!("unreadable listener count row, ignored"),
+            }
+        }
+        Ok(found)
+    }
+
+    /// Stores ListenBrainz's answer for `counts` (MBID in lower case → listeners, `None` for
+    /// no data), fetched at `now`, replacing older entries. Only call it when ListenBrainz
+    /// answered.
+    pub async fn put_listener_counts(
+        &self,
+        counts: &HashMap<String, Option<u64>>,
+        now: SystemTime,
+    ) -> Result<(), CacheError> {
+        let mut tx = self.pool.begin().await?;
+        for (mbid, listeners) in counts {
+            sqlx::query(
+                "INSERT INTO listener_counts (mbid, listeners, fetched_at) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (mbid)
+                 DO UPDATE SET listeners = excluded.listeners, fetched_at = excluded.fetched_at",
+            )
+            .bind(mbid)
+            .bind(listeners.map(|n| i64::try_from(n).unwrap_or(i64::MAX)))
+            .bind(unix_seconds(now))
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 }
@@ -601,5 +680,92 @@ mod tests {
             .unwrap();
         assert_eq!(journal, "wal");
         reopened.pool.close().await;
+    }
+
+    fn ids(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|id| (*id).to_owned()).collect()
+    }
+
+    #[tokio::test]
+    async fn deezer_results_are_never_stored() {
+        assert!(!is_cached(SourceId::Deezer));
+        for source in [
+            SourceId::MusicBrainz,
+            SourceId::Discogs,
+            SourceId::Spotify,
+            SourceId::LastFm,
+        ] {
+            assert!(is_cached(source), "{source}");
+        }
+        let cache = cache().await;
+        let key = name("Blackbird");
+        let outcome = available(vec![candidate(SourceId::Deezer, "1", "Blackbird")]);
+        cache
+            .put(SourceId::Deezer, &key, &outcome, t0())
+            .await
+            .unwrap();
+        let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM source_results")
+            .fetch_one(&cache.pool)
+            .await
+            .unwrap();
+        assert_eq!(rows, 0);
+        assert_eq!(
+            cache.get_fresh(SourceId::Deezer, &key, t0()).await.unwrap(),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn listener_counts_are_stored_per_artist_with_no_data_too() {
+        let cache = cache().await;
+        let none = cache
+            .get_listener_counts(&ids(&["a", "b"]), t0())
+            .await
+            .unwrap();
+        assert!(none.is_empty());
+        let counts = HashMap::from([("a".to_owned(), Some(185_037)), ("b".to_owned(), None)]);
+        cache.put_listener_counts(&counts, t0()).await.unwrap();
+
+        let got = cache
+            .get_listener_counts(&ids(&["a", "b", "c"]), t0() + Duration::from_secs(60))
+            .await
+            .unwrap();
+        assert_eq!(got, counts);
+        // Nothing asked, nothing read.
+        assert!(
+            cache
+                .get_listener_counts(&[], t0())
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[tokio::test]
+    async fn listener_counts_expire_after_the_ttl_and_are_replaced() {
+        let cache = cache().await;
+        let first = HashMap::from([("a".to_owned(), Some(10))]);
+        cache.put_listener_counts(&first, t0()).await.unwrap();
+        let just_fresh = t0() + TTL - Duration::from_secs(1);
+        let got = cache
+            .get_listener_counts(&ids(&["a"]), just_fresh)
+            .await
+            .unwrap();
+        assert_eq!(got, first);
+        let expired = cache
+            .get_listener_counts(&ids(&["a"]), t0() + TTL)
+            .await
+            .unwrap();
+        assert!(expired.is_empty());
+        let second = HashMap::from([("a".to_owned(), Some(12))]);
+        cache
+            .put_listener_counts(&second, t0() + TTL)
+            .await
+            .unwrap();
+        let got = cache
+            .get_listener_counts(&ids(&["a"]), t0() + TTL)
+            .await
+            .unwrap();
+        assert_eq!(got, second);
     }
 }

@@ -24,12 +24,16 @@ use cache::{Cache, CacheError};
 use check::InFlight;
 use rate_limit::RateLimiter;
 use serde::Serialize;
-use sources::{Discogs, DiscogsConfig, MusicBrainz, MusicBrainzConfig, Source};
+use sources::{
+    Deezer, DeezerConfig, Discogs, DiscogsConfig, LastFm, LastFmConfig, ListenBrainz,
+    ListenBrainzConfig, ListenerCounts, MusicBrainz, MusicBrainzConfig, Source, Spotify,
+    SpotifyConfig,
+};
 use tower_http::services::{ServeDir, ServeFile};
 
 /// Server settings, read from the environment (SPEC §8.3).
 ///
-/// Its `Debug` output hides the Discogs token.
+/// Its `Debug` output hides the Discogs token, the Spotify credentials and the Last.fm key.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Config {
     /// TCP port to listen on (`PORT`, default 8080).
@@ -45,6 +49,15 @@ pub struct Config {
     /// The Discogs personal access token (`DISCOGS_TOKEN`), a secret. `None` if unset: Discogs
     /// then reports itself unavailable ("not configured").
     pub discogs_token: Option<String>,
+    /// The Spotify app's client ID (`SPOTIFY_CLIENT_ID`). Spotify is configured only with both
+    /// the ID and the secret; without them it reports itself `not_configured`, which doesn't
+    /// lower a verdict's confidence (it is optional, ADR-18).
+    pub spotify_client_id: Option<String>,
+    /// The Spotify app's client secret (`SPOTIFY_CLIENT_SECRET`), a secret.
+    pub spotify_client_secret: Option<String>,
+    /// The Last.fm API key (`LASTFM_API_KEY`), a secret. `None` if unset: Last.fm reports
+    /// itself `not_configured`, which doesn't lower a verdict's confidence (ADR-18).
+    pub lastfm_api_key: Option<String>,
     /// Uncached checks a client IP may make per minute (`RATE_LIMIT_PER_MINUTE`, default
     /// [`rate_limit::DEFAULT_PER_MINUTE`]; a positive integer). SPEC §8.2.
     pub rate_limit_per_minute: u32,
@@ -116,6 +129,9 @@ impl Config {
             database_path: path("DATABASE_PATH", Self::DEFAULT_DATABASE_PATH),
             contact_url: text("CONTACT_URL"),
             discogs_token: text("DISCOGS_TOKEN"),
+            spotify_client_id: text("SPOTIFY_CLIENT_ID"),
+            spotify_client_secret: text("SPOTIFY_CLIENT_SECRET"),
+            lastfm_api_key: text("LASTFM_API_KEY"),
             rate_limit_per_minute,
             trust_fly_client_ip,
         })
@@ -137,6 +153,9 @@ impl Default for Config {
             database_path: Self::DEFAULT_DATABASE_PATH.into(),
             contact_url: None,
             discogs_token: None,
+            spotify_client_id: None,
+            spotify_client_secret: None,
+            lastfm_api_key: None,
             rate_limit_per_minute: rate_limit::DEFAULT_PER_MINUTE,
             trust_fly_client_ip: false,
         }
@@ -150,14 +169,22 @@ impl fmt::Debug for Config {
             .field("static_dir", &self.static_dir)
             .field("database_path", &self.database_path)
             .field("contact_url", &self.contact_url)
+            .field("discogs_token", &redacted(&self.discogs_token))
+            .field("spotify_client_id", &redacted(&self.spotify_client_id))
             .field(
-                "discogs_token",
-                &self.discogs_token.as_ref().map(|_| "<redacted>"),
+                "spotify_client_secret",
+                &redacted(&self.spotify_client_secret),
             )
+            .field("lastfm_api_key", &redacted(&self.lastfm_api_key))
             .field("rate_limit_per_minute", &self.rate_limit_per_minute)
             .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish()
     }
+}
+
+/// `Some("<redacted>")` for a set secret, `None` for an unset one.
+fn redacted(secret: &Option<String>) -> Option<&'static str> {
+    secret.as_ref().map(|_| "<redacted>")
 }
 
 /// The current time. Production uses [`SystemTime::now`]; tests move it to expire the cache.
@@ -171,6 +198,9 @@ pub struct AppState {
     /// The sources a check asks, in the order the result lists them. Each is created once and
     /// shared, so its upstream throttle is global.
     pub sources: Vec<Arc<dyn Source>>,
+    /// ListenBrainz, for the listener counts of the MusicBrainz candidates (SPEC §3.7). `None`:
+    /// no counts are asked for.
+    pub listenbrainz: Option<Arc<dyn ListenerCounts>>,
     /// The time source for cache freshness and `checked_at`.
     pub clock: Clock,
     /// Each client's uncached checks in the last minute (SPEC §8.2).
@@ -188,10 +218,19 @@ impl AppState {
         Self {
             cache,
             sources,
+            listenbrainz: None,
             clock: Arc::new(SystemTime::now),
             rate_limiter: Arc::default(),
             trust_fly_client_ip: false,
             in_flight: Arc::default(),
+        }
+    }
+
+    /// The same state, asking `listenbrainz` for the listener counts of MusicBrainz candidates.
+    pub fn with_listenbrainz(self, listenbrainz: Arc<dyn ListenerCounts>) -> Self {
+        Self {
+            listenbrainz: Some(listenbrainz),
+            ..self
         }
     }
 
@@ -217,24 +256,46 @@ impl AppState {
     }
 
     /// Opens what `config` names: the cache database at `database_path`, created and migrated
-    /// if needed, and the real sources (MusicBrainz, then Discogs).
+    /// if needed, and the real sources (MusicBrainz, Discogs, Spotify, Last.fm, Deezer, in
+    /// the order of `SourceId::ALL`) with ListenBrainz for listener counts. Sources without
+    /// their credentials are there too and report themselves `not_configured`.
     pub async fn open(config: &Config) -> Result<Self, OpenError> {
         let cache = Cache::open(&config.database_path)
             .await
             .map_err(OpenError::Cache)?;
         let contact_url = config.contact_url();
-        let musicbrainz = MusicBrainz::new(MusicBrainzConfig::new(contact_url))
-            .map_err(|error| OpenError::Source(error.to_string()))?;
+
+        let musicbrainz =
+            MusicBrainz::new(MusicBrainzConfig::new(contact_url)).map_err(source_error)?;
         let discogs = Discogs::new(DiscogsConfig::new(
             contact_url,
             config.discogs_token.clone(),
         ))
-        .map_err(|error| OpenError::Source(error.to_string()))?;
-        Ok(
-            Self::new(cache, vec![Arc::new(musicbrainz), Arc::new(discogs)])
-                .with_rate_limit(config.rate_limit_per_minute)
-                .with_trust_fly_client_ip(config.trust_fly_client_ip),
-        )
+        .map_err(source_error)?;
+        let spotify = Spotify::new(SpotifyConfig::new(
+            config.spotify_client_id.clone(),
+            config.spotify_client_secret.clone(),
+        ))
+        .map_err(source_error)?;
+        let lastfm = LastFm::new(LastFmConfig::new(
+            contact_url,
+            config.lastfm_api_key.clone(),
+        ))
+        .map_err(source_error)?;
+        let deezer = Deezer::new(DeezerConfig::new(contact_url)).map_err(source_error)?;
+        let listenbrainz =
+            ListenBrainz::new(ListenBrainzConfig::new(contact_url)).map_err(source_error)?;
+        let sources: Vec<Arc<dyn Source>> = vec![
+            Arc::new(musicbrainz),
+            Arc::new(discogs),
+            Arc::new(spotify),
+            Arc::new(lastfm),
+            Arc::new(deezer),
+        ];
+        Ok(Self::new(cache, sources)
+            .with_listenbrainz(Arc::new(listenbrainz))
+            .with_rate_limit(config.rate_limit_per_minute)
+            .with_trust_fly_client_ip(config.trust_fly_client_ip))
     }
 
     /// The current time, from [`AppState::clock`].
@@ -249,10 +310,16 @@ impl fmt::Debug for AppState {
         f.debug_struct("AppState")
             .field("cache", &self.cache)
             .field("sources", &sources)
+            .field("listenbrainz", &self.listenbrainz.is_some())
             .field("rate_limit_per_minute", &self.rate_limiter.per_minute())
             .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish_non_exhaustive()
     }
+}
+
+/// A source's HTTP client couldn't be set up.
+fn source_error(error: impl fmt::Display) -> OpenError {
+    OpenError::Source(error.to_string())
 }
 
 /// [`AppState::open`] failed.
@@ -397,6 +464,34 @@ mod tests {
         let debug = format!("{config:?}");
         assert!(!debug.contains("secret-token"), "{debug}");
         assert!(debug.contains("<redacted>"), "{debug}");
+    }
+
+    #[test]
+    fn config_reads_the_spotify_and_lastfm_credentials() {
+        let config = Config::from_vars(vars(&[
+            ("SPOTIFY_CLIENT_ID", " spotify-id "),
+            ("SPOTIFY_CLIENT_SECRET", "spotify-secret"),
+            ("LASTFM_API_KEY", "lastfm-key"),
+        ]))
+        .unwrap();
+        assert_eq!(config.spotify_client_id.as_deref(), Some("spotify-id"));
+        assert_eq!(
+            config.spotify_client_secret.as_deref(),
+            Some("spotify-secret")
+        );
+        assert_eq!(config.lastfm_api_key.as_deref(), Some("lastfm-key"));
+        let debug = format!("{config:?}");
+        for secret in ["spotify-id", "spotify-secret", "lastfm-key"] {
+            assert!(!debug.contains(secret), "{debug}");
+        }
+
+        let blank = Config::from_vars(vars(&[
+            ("SPOTIFY_CLIENT_ID", ""),
+            ("SPOTIFY_CLIENT_SECRET", " "),
+            ("LASTFM_API_KEY", ""),
+        ]))
+        .unwrap();
+        assert_eq!(blank, Config::default());
     }
 
     #[test]

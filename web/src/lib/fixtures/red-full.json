@@ -27,6 +27,9 @@
         "end_year": 2015,
         "release_count": 1,
         "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
         "candidates": [
           {
             "source": "musicbrainz",
@@ -56,6 +59,9 @@
         "end_year": null,
         "release_count": 12,
         "has_wiki": true,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
         "candidates": [
           {
             "source": "musicbrainz",
@@ -101,6 +107,9 @@
         "end_year": 2001,
         "release_count": null,
         "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
         "candidates": [
           {
             "source": "musicbrainz",

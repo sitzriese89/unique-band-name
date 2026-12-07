@@ -19,7 +19,11 @@ pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
 pub use variants::{MAX_VARIANTS, SUFFIXES, variants};
-pub use verdict::{Confidence, RED_MIN_RELEASES, Verdict, VerdictLevel, VerdictRule, verdict};
+pub use verdict::{
+    Confidence, PopularityMetric, RED_MIN_DEEZER_FANS, RED_MIN_LASTFM_LISTENERS,
+    RED_MIN_LISTENBRAINZ_LISTENERS, RED_MIN_RELEASES, RED_MIN_SPOTIFY_FOLLOWERS,
+    RED_MIN_SPOTIFY_POPULARITY, Verdict, VerdictLevel, VerdictRule, verdict,
+};
 
 /// The version of the core crate, which is the version of the whole workspace.
 pub fn version() -> &'static str {

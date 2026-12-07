@@ -6,7 +6,9 @@
 use std::time::{Duration, Instant};
 
 use sources::listenbrainz::{ArtistPopularity, MAX_BATCH, set_listeners, user_agent};
-use sources::{ListenBrainz, ListenBrainzConfig, MusicBrainz, MusicBrainzConfig, Source};
+use sources::{
+    ListenBrainz, ListenBrainzConfig, ListenerCounts, MusicBrainz, MusicBrainzConfig, Source,
+};
 use ubn_core::{BandName, Candidate, SourceId, SourceOutcome, UnavailableReason};
 use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -117,6 +119,20 @@ async fn artists_without_data_are_left_out() {
 
     // Jim "Motorhead" Sherwood: both counts null in the answer.
     assert!(!counts.contains_key("02966404-7ae8-42d1-8bc8-d4bfdf261e91"));
+    assert_eq!(counts.len(), 8);
+    assert_eq!(counts[MOTORHEAD_MBID].listeners, Some(185_037));
+}
+
+#[tokio::test]
+async fn the_listener_counts_trait_asks_the_same_as_popularity() {
+    let server = MockServer::start().await;
+    mount(&server, json("popularity-motorhead.json")).await;
+    let mbids = search_mbids("motorhead");
+
+    let counts = ListenerCounts::listener_counts(&client(&server), &mbids)
+        .await
+        .unwrap();
+
     assert_eq!(counts.len(), 8);
     assert_eq!(counts[MOTORHEAD_MBID].listeners, Some(185_037));
 }

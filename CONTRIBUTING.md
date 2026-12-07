@@ -41,6 +41,8 @@ is git-ignored; variables already set in the environment win over it.
 | `DATABASE_PATH` | `./data/cache.sqlite` | The SQLite cache file; it and its directory are created if missing. |
 | `CONTACT_URL` | the repository URL | A URL where MusicBrainz and Discogs can reach the operator; goes into the User-Agent. The server warns at startup when it is unset. |
 | `DISCOGS_TOKEN` | none | Discogs personal access token, a secret: never commit it. Without it Discogs reports itself unavailable ("not configured") and results are partial. |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | none | A Spotify app's credentials (developer.spotify.com/dashboard), secrets. Without both Spotify is not used; results are not partial (it is optional, ADR-18). |
+| `LASTFM_API_KEY` | none | A Last.fm API key (last.fm/api/account/create), a secret. Without it Last.fm is not used; results are not partial. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Uncached checks a client IP may make per minute, a positive integer; more get `429` (SPEC §8.2). Cached checks are free. |
 | `TRUST_FLY_CLIENT_IP` | `true` on Fly (`FLY_APP_NAME` set), else `false` | Take the client IP for the rate limit from the `Fly-Client-IP` header instead of the TCP peer. Only turn it on behind Fly's proxy: elsewhere clients could fake the header. |
 

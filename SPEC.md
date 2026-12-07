@@ -136,7 +136,7 @@ returns an **unavailable** marker with a reason (error, timeout, rate-limited).
   candidate with its **followers** and **popularity** (0–100), straight from the search: no
   enrichment requests. No type, country, years or release count.
 - Needs the client ID and secret of a Spotify app (server-side secrets `SPOTIFY_CLIENT_ID` and
-  `SPOTIFY_CLIENT_SECRET`; wired into the server in M3.3). Without both, Spotify is
+  `SPOTIFY_CLIENT_SECRET`). Without both, Spotify is
   `not_configured` and nothing is sent. The client-credentials access token is fetched once
   and cached (an hour), renewed a minute before it expires and once after a `401`.
 - Spotify publishes no fixed limit, only a rolling 30-second window: one request per 250 ms,
@@ -271,23 +271,39 @@ How the counts are made (`crates/core`, `summarize`):
 
 | Verdict | Rule |
 |---|---|
-| **Red**: taken by a known band | At least one exact match with **3 or more releases** in MusicBrainz or Discogs, or with a Wikipedia/Wikidata link. |
+| **Red**: taken by a known band | At least one exact match with **3 or more releases** in MusicBrainz or Discogs, a Wikipedia/Wikidata link, or a **popularity number at its source's threshold** (below). |
 | **Amber**: used by small acts | Not red, and at least one exact or near match. |
 | **Green**: likely free | No exact or near matches. |
 
-The rules live in `crates/core` as data plus one function and are retuned when popularity
-sources arrive (v3).
+The rules live in `crates/core` as data plus one function (ADR-5, ADR-18).
+
+Popularity thresholds (ADR-18; `PopularityMetric`, `RED_MIN_*`), each number judged only
+against its own source's threshold:
+
+| Number | Red from |
+|---|---|
+| ListenBrainz listeners (on a MusicBrainz candidate) | 1,000 |
+| Spotify followers | 25,000 |
+| Deezer fans | 5,000 |
+| Last.fm listeners | 20,000 |
+| Spotify popularity (0–100) | 50 |
 
 How the rules apply in detail (`crates/core`, `verdict`; threshold `RED_MIN_RELEASES`):
 
-- Only **exact** matches can make it red. A near match stays amber however many releases or
-  wiki pages it has.
+- Only **exact** matches can make it red. A near match stays amber however many releases,
+  wiki pages, listeners or fans it has.
 - The release count and wiki flag are the merged ones of the match (§4.3): the highest count
   of any source, a wiki page if any source has one. An unknown count is not a count.
+- A popularity number counts only from the source that fills it: `listeners` of a
+  MusicBrainz candidate (ListenBrainz) or a Last.fm one, `followers` of a Spotify candidate
+  (followers) or a Deezer one (fans), `popularity` of a Spotify one. An unknown number is
+  unknown, never zero; numbers only ever make a verdict redder, never greener. How many
+  artists match doesn't make it red.
 - The **deciding match** is the first red match in result order (exact first, then by release
-  count). When it has both, the reason uses the releases.
+  count). Within it, releases go first, then the wiki page, then popularity in the order of
+  the table above, with the highest number of that kind among the match's candidates.
 - The verdict carries a machine-readable `rule`, so the UI never parses the reason:
-  `releases` or `wiki` (red), `exact` or `near` (amber), `none` (green), `no_sources` (see
+  `releases`, `wiki` or `popularity` (red), `exact` or `near` (amber), `none` (green), `no_sources` (see
   §5.2).
 - **Reasons**, one line of English:
 
@@ -295,6 +311,7 @@ How the rules apply in detail (`crates/core`, `verdict`; threshold `RED_MIN_RELE
   |---|---|
   | `releases` | `Blackbird (GB, 1998–) has 12 releases` |
   | `wiki` | `Blackbird (US, 1990–2001) has a Wikipedia page` |
+  | `popularity` | `Motörhead (GB, 1975–2015) has 185,037 listeners on ListenBrainz`, `Motörhead has 1,124,498 fans on Deezer`, `… has 30,000 followers on Spotify`, `… has 41,873 listeners on Last.fm`, `… has a Spotify popularity of 62` |
   | `exact` | `1 artist uses this name`, `2 artists use this name and 1 uses a similar one` |
   | `near` | `2 artists use a similar name` |
   | `none` | `No artist with this name or a close one` |
@@ -315,6 +332,10 @@ How it applies in detail:
 - `confidence` is `full` when every source answered, `partial` when at least one didn't. The
   verdict lists `based_on` (answered) and `unavailable` (didn't); the reasons are in the
   per-source summary (§4.3).
+- **Optional sources** (Spotify, Last.fm) that are not configured are in neither list and
+  don't lower the confidence: the operator chose to run without them (ADR-18). Configured and
+  failing, they count like any source. Discogs without a token and a failing Deezer do make
+  the result partial.
 - Only a green reason names the missing sources; a red or amber verdict stands on what was
   found, and the page shows the lower confidence next to it.
 - **No source answered**: there is nothing to judge. The level stays `green` (there is no
@@ -414,11 +435,14 @@ Anything else returns `400`.
 How a check runs (`crates/server`, `check`):
 
 - First every source's cache entry is looked up. A fresh one (§8.1) is used as it is; the
-  other sources are searched concurrently and an available answer is stored. Then `summarize`
-  and `verdict` (`crates/core`) make the result.
-- A check that needs a search of a configured source is **uncached** and counts against the
-  client's rate limit (§8.2) before anything is sent upstream; with the limit spent it is
-  refused with `429`.
+  other sources are searched concurrently and an available answer is stored. **Deezer is never
+  cached**: it is searched on every check. The MusicBrainz candidates then get their
+  ListenBrainz listener counts (§3.7), from their own cache entries or from ListenBrainz, after
+  the MusicBrainz answer is stored. Then `summarize` and `verdict` (`crates/core`) make the
+  result.
+- A check that needs a search of a configured, cached source is **uncached** and counts
+  against the client's rate limit (§8.2) before anything is sent upstream; with the limit
+  spent it is refused with `429`. Deezer's search and ListenBrainz's counts don't count.
 - A source that can't answer makes the result **partial**, never an error: still `200`, with
   the source listed as unavailable and the verdict's `confidence` lowered (§5.2). With no
   source available it is `200` with `confidence: "none"`.
@@ -454,11 +478,12 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
         "class": "exact", "name": "Blackbird", "sources": ["musicbrainz"],
         "kind": "group", "country": "GB", "begin_year": 1998, "end_year": null,
         "release_count": 12, "has_wiki": false,
+        "followers": null, "listeners": 183, "popularity": null,
         "candidates": [
           { "source": "musicbrainz", "source_id": "…", "name": "Blackbird",
             "url": "https://musicbrainz.org/artist/…", "kind": "group", "country": "GB",
             "begin_year": 1998, "end_year": null, "release_count": 12, "has_wiki": false,
-            "links": [] }
+            "followers": null, "popularity": null, "listeners": 183, "links": [] }
         ]
       },
       { "class": "near", "name": "Blackbirds", "…": "…" }
@@ -473,11 +498,16 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
 - `query` is the name as typed, trimmed; `key` its normalized key (§4.1), the cache key.
 - `verdict` is §5; `summary` is §4.3: per-source status and counts, overall counts (each
   artist once), and the matches, exact first. Unknown facts are `null`.
+- A match's `followers`, `listeners` and `popularity` are the highest of its candidates
+  (`null` when none knows), as `release_count`; each candidate keeps its own source's number
+  (`listeners` of a MusicBrainz candidate are ListenBrainz's).
+- `summary.sources` lists every source the server runs, Spotify and Last.fm too when they
+  aren't configured (`not_configured`).
 - `checked_at` (RFC 3339, UTC, whole seconds) is when the **oldest** source answer used was
   fetched, so a result built from a 6-day-old cache entry says so. With no source available it
   is the time of the check.
-- `cached` is `true` when at least one source is available and every available source's
-  answer came from the cache. Unavailable sources are never cached, so they are asked again
+- `cached` is `true` when at least one cached source is available and every available cached
+  source's answer came from the cache; Deezer, never cached, is left out. Unavailable sources are never cached, so they are asked again
   each time; for a source that isn't configured (Discogs without a token) that costs no
   upstream call.
 - `variants` (§6.2) is always present: for an amber or red verdict, the variants of `query`
@@ -566,6 +596,10 @@ Errors before the stream (JSON, `400`):
   timestamp. **TTL 7 days**: an entry is fresh while younger than 7 days, so exactly 7 days
   after fetching it is a miss. A row that can't be decoded is a miss too.
 - Unavailable results are **not cached** (Q17).
+- **Deezer's results are never cached** (its API terms allow no local copy, ADR-17, ADR-18).
+- **ListenBrainz listener counts** have a table of their own, keyed by MBID, with the same
+  7-day TTL, written only when ListenBrainz answered (an artist it has no data on is stored as
+  such). The MusicBrainz entry never holds counts, so a ListenBrainz outage is never cached.
 - The verdict is computed from the cached source results on every request, so retuned rules
   apply to old cache entries without a migration (ADR-4).
 - The file (`DATABASE_PATH`) is opened in WAL mode by the one server process (ADR-6); schema
@@ -582,7 +616,9 @@ Errors before the stream (JSON, `400`):
 - **Uncached** means the check would send a request upstream: after the cache lookup, at
   least one configured source has no fresh entry (a cache read error counts as a miss). A
   check answered entirely from the cache is free, and so is re-asking a source that isn't
-  configured (Discogs without a token), because that sends nothing; each source says so
+  configured (Discogs without a token), because that sends nothing, and so are Deezer's search
+  and ListenBrainz's counts on a cached check: each is one request through its own global
+  throttle (ADR-18); each source says so
   itself (`Source::is_configured`). A source that is configured but was unavailable last time
   is asked again, so that check counts. The slot is taken before any search; a refused check
   searches nothing.
@@ -601,7 +637,8 @@ Errors before the stream (JSON, `400`):
 
 ### 8.3 Configuration
 
-Environment variables: `DISCOGS_TOKEN`, `DATABASE_PATH` (default `./data/cache.sqlite`),
+Environment variables: `DISCOGS_TOKEN`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`,
+`LASTFM_API_KEY`, `DATABASE_PATH` (default `./data/cache.sqlite`),
 `PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20), `TRUST_FLY_CLIENT_IP`
 (`true` or `false`: take the client IP from `Fly-Client-IP`; default `true` when
 `FLY_APP_NAME` is set, else `false`; §8.2). For local runs the server also reads a `.env`
@@ -611,8 +648,11 @@ committed (`.env` is git-ignored); Fly secrets hold them in production.
 
 `CONTACT_URL` defaults to the project's repository URL, with a warning at startup: set it to a
 URL where MusicBrainz and Discogs can reach the operator. Without `DISCOGS_TOKEN` Discogs
-reports itself unavailable (`not_configured`) and results are partial. The token is never
-logged (the config's `Debug` output redacts it) and never sent to the browser.
+reports itself unavailable (`not_configured`) and results are partial. Without both Spotify
+variables, or without `LASTFM_API_KEY`, that source is `not_configured` too, but results are
+not partial (optional sources, §5.2). MusicBrainz, ListenBrainz and Deezer need no key. The
+tokens, secrets and keys are never logged (the config's `Debug` output redacts them) and never
+sent to the browser.
 
 ---
 

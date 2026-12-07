@@ -18,7 +18,7 @@ dockerfile = "Dockerfile"
 DATABASE_PATH = "/data/cache.sqlite"
 PORT = "8080"
 STATIC_DIR = "/app/web"
-# Secrets (DISCOGS_TOKEN, CONTACT_URL) are set with `fly secrets set`, never here.
+# Secrets (DISCOGS_TOKEN, SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, LASTFM_API_KEY, CONTACT_URL) are set with `fly secrets set`, never here.
 # The rate limit reads the client IP from Fly-Client-IP, as Fly sets FLY_APP_NAME
 # (TRUST_FLY_CLIENT_IP defaults to true then; SPEC §8.2).
 

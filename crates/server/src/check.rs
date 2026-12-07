@@ -1,14 +1,21 @@
 //! `GET /api/check?name=<name>` (SPEC §7): one name against every source, with the verdict.
 //!
 //! First every source's cache entry is looked up. A fresh one is used as it is; for the others
-//! the source is searched, concurrently, and an available answer is stored (SPEC §8.1). Then
-//! `ubn_core` summarizes the outcomes and gives the verdict (ADR-2): this module holds no
-//! matching rules.
+//! the source is searched, concurrently, and an available answer is stored (SPEC §8.1). Deezer
+//! is never cached ([`is_cached`]): it is searched on every check. The MusicBrainz
+//! candidates then get their ListenBrainz listener counts, from a cache of their own or from
+//! ListenBrainz ([`AppState::listenbrainz`]), after the MusicBrainz answer is stored, so the
+//! stored answer never holds counts (ADR-16, ADR-18). Then `ubn_core` summarizes the outcomes
+//! and gives the verdict (ADR-2): this module holds no matching rules.
 //!
-//! - A check that would search a configured source is **uncached** and takes one slot of the
-//!   client's rate limit before anything is sent upstream (SPEC §8.2, [`crate::rate_limit`]).
-//!   With none left it is refused (`429`). A check answered by the cache alone is free, and so
-//!   is asking a source that isn't configured (Discogs without a token): that sends nothing.
+//! - A check that would search a configured, cached source is **uncached** and takes one slot
+//!   of the client's rate limit before anything is sent upstream (SPEC §8.2,
+//!   [`crate::rate_limit`]). With none left it is refused (`429`). A check answered by the
+//!   cache alone is free, and so is asking a source that isn't configured (Discogs without a
+//!   token): that sends nothing. Deezer's search and ListenBrainz's counts don't count either:
+//!   each is one request through its own global throttle (ADR-18).
+//! - ListenBrainz failing leaves the counts unknown and MusicBrainz available; its counts are
+//!   stored only when it answered.
 //! - An unavailable source makes the result partial, never an error: the response is still
 //!   `200`, and the verdict's `confidence` says how much it rests on. With no source available
 //!   it is `none`.
@@ -37,6 +44,7 @@ use ubn_core::{
     VerdictLevel, summarize, variants, verdict,
 };
 
+use crate::cache::is_cached;
 use crate::rate_limit::client_key;
 use crate::{ApiError, AppState};
 
@@ -54,10 +62,11 @@ pub struct CheckResult {
     /// When the data is from, RFC 3339 in UTC to the second: the oldest answer used (a cached
     /// one can be up to 7 days old). With no source available, the time of the check.
     pub checked_at: String,
-    /// `true` when at least one source is available and every available source's answer came
-    /// from the cache. `false` when any available answer is new, and when no source was
-    /// available. Unavailable sources are never cached, so they were asked again; for a source
-    /// that isn't configured (Discogs without a token) that costs no upstream call.
+    /// `true` when at least one cached source is available and every available cached source's
+    /// answer came from the cache. `false` when any such answer is new, and when none was
+    /// available. Deezer is never cached and doesn't count here. Unavailable sources are never
+    /// cached, so they were asked again; for a source that isn't configured (Discogs without a
+    /// token) that costs no upstream call.
     pub cached: bool,
     /// Close alternatives to suggest (SPEC §6.2), from [`ubn_core::variants`], for an amber or
     /// red verdict; empty for a green one (also when no source answered). Listing them costs
@@ -180,20 +189,19 @@ pub async fn run(
 ) -> Result<CheckResult, RateLimited> {
     let now = state.now();
     let key = name.normalized();
-    let cached = join_all(
-        state
-            .sources
-            .iter()
-            .map(|source| from_cache(state, source.id(), key, now)),
-    )
+    let cached = join_all(state.sources.iter().map(|source| async move {
+        if is_cached(source.id()) {
+            from_cache(state, source.id(), key, now).await
+        } else {
+            None
+        }
+    }))
     .await;
-    // Uncached: some source that would send a request upstream has no fresh entry. A cache
-    // error counts as a miss here too.
-    let uncached = state
-        .sources
-        .iter()
-        .zip(&cached)
-        .any(|(source, cached)| cached.is_none() && source.is_configured());
+    // Uncached: some cached source that would send a request upstream has no fresh entry. A
+    // cache error counts as a miss here too. Deezer, never cached, doesn't count (ADR-18).
+    let uncached = state.sources.iter().zip(&cached).any(|(source, cached)| {
+        cached.is_none() && source.is_configured() && is_cached(source.id())
+    });
     if uncached {
         state
             .rate_limiter
@@ -214,10 +222,14 @@ pub async fn run(
             .iter()
             .zip(cached)
             .map(|(source, cached)| async move {
-                match cached {
+                let mut answer = match cached {
                     Some(answer) => answer,
                     None => search(state, source.as_ref(), name, now).await,
+                };
+                if answer.source == SourceId::MusicBrainz {
+                    add_listeners(state, &mut answer.outcome, now).await;
                 }
+                answer
             }),
     )
     .await;
@@ -231,7 +243,11 @@ pub async fn run(
         .map(|answer| answer.at)
         .min()
         .unwrap_or(now);
-    let cached = !available.is_empty() && available.iter().all(|answer| answer.from_cache);
+    let cacheable: Vec<&&Answer> = available
+        .iter()
+        .filter(|answer| is_cached(answer.source))
+        .collect();
+    let cached = !cacheable.is_empty() && cacheable.iter().all(|answer| answer.from_cache);
 
     let outcomes: Vec<(SourceId, SourceOutcome)> = answers
         .into_iter()
@@ -278,6 +294,16 @@ struct Answer {
 async fn search(state: &AppState, source: &dyn Source, name: &BandName, now: SystemTime) -> Answer {
     let id = source.id();
     let key = name.normalized();
+    if !is_cached(id) {
+        // Nothing to share with a concurrent search: each check asks on its own.
+        let outcome = source.search(name).await;
+        return Answer {
+            source: id,
+            outcome,
+            at: state.now(),
+            from_cache: false,
+        };
+    }
     // One search per source and key at a time. Whoever waited here finds the answer of the
     // search it waited for in the cache (unless that source was unavailable).
     let _flight = state.in_flight.enter(id, key.key()).await;
@@ -294,6 +320,73 @@ async fn search(state: &AppState, source: &dyn Source, name: &BandName, now: Sys
         outcome,
         at,
         from_cache: false,
+    }
+}
+
+/// Sets the ListenBrainz listener counts on the MusicBrainz candidates of `outcome` (SPEC
+/// §3.7): from the cache where it has a fresh count (or knows ListenBrainz has none), the rest
+/// from ListenBrainz in one request. What ListenBrainz answers is stored; when it fails (the
+/// client logs why), those counts stay unknown and nothing is stored. A cache error is logged
+/// and counts as a miss. Without [`AppState::listenbrainz`] nothing changes.
+async fn add_listeners(state: &AppState, outcome: &mut SourceOutcome, now: SystemTime) {
+    let Some(listenbrainz) = &state.listenbrainz else {
+        return;
+    };
+    let SourceOutcome::Available { candidates } = outcome else {
+        return;
+    };
+    let mut mbids: Vec<String> = Vec::new();
+    for candidate in candidates
+        .iter()
+        .filter(|c| c.source == SourceId::MusicBrainz)
+    {
+        let mbid = candidate.source_id.to_ascii_lowercase();
+        if !mbids.contains(&mbid) {
+            mbids.push(mbid);
+        }
+    }
+    if mbids.is_empty() {
+        return;
+    }
+    let mut known = state
+        .cache
+        .get_listener_counts(&mbids, now)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "cannot read the listener counts, asking ListenBrainz");
+            HashMap::new()
+        });
+    let missing: Vec<String> = mbids
+        .into_iter()
+        .filter(|mbid| !known.contains_key(mbid))
+        .collect();
+    if !missing.is_empty()
+        && let Ok(counts) = listenbrainz.listener_counts(&missing).await
+    {
+        // Every ID asked for is answered: with its count, or with none.
+        let answered: HashMap<String, Option<u64>> = missing
+            .into_iter()
+            .map(|mbid| {
+                let listeners = counts.get(&mbid).and_then(|p| p.listeners);
+                (mbid, listeners)
+            })
+            .collect();
+        if let Err(error) = state
+            .cache
+            .put_listener_counts(&answered, state.now())
+            .await
+        {
+            tracing::warn!(%error, "cannot store the listener counts");
+        }
+        known.extend(answered);
+    }
+    for candidate in candidates
+        .iter_mut()
+        .filter(|c| c.source == SourceId::MusicBrainz)
+    {
+        if let Some(&Some(listeners)) = known.get(&candidate.source_id.to_ascii_lowercase()) {
+            candidate.listeners = Some(listeners);
+        }
     }
 }
 

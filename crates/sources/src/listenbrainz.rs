@@ -304,6 +304,30 @@ impl ListenBrainz {
     }
 }
 
+/// Listener counts by MusicBrainz ID: what the server needs of ListenBrainz (ADR-16, ADR-18).
+///
+/// [`ListenBrainz`] implements it; server tests inject fakes, as they do for
+/// [`Source`](crate::Source)s. Like [`ListenBrainz::popularity`], it returns the artists it
+/// has data on, keyed by MBID in lower case, or why it couldn't answer (already logged).
+#[async_trait::async_trait]
+pub trait ListenerCounts: Send + Sync {
+    /// The popularity of the artists with these MusicBrainz IDs.
+    async fn listener_counts(
+        &self,
+        mbids: &[String],
+    ) -> Result<HashMap<String, ArtistPopularity>, ListenBrainzError>;
+}
+
+#[async_trait::async_trait]
+impl ListenerCounts for ListenBrainz {
+    async fn listener_counts(
+        &self,
+        mbids: &[String],
+    ) -> Result<HashMap<String, ArtistPopularity>, ListenBrainzError> {
+        self.popularity(mbids.iter().map(String::as_str)).await
+    }
+}
+
 /// Sets `listeners` on every MusicBrainz candidate that `counts` (from
 /// [`ListenBrainz::popularity`]) has a listener count for. Other candidates, and MusicBrainz
 /// candidates without a count, are left as they were.

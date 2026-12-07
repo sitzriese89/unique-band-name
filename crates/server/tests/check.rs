@@ -247,6 +247,36 @@ async fn the_response_has_exactly_the_documented_fields() {
     );
 }
 
+#[tokio::test]
+async fn a_match_has_exactly_the_documented_fields() {
+    let body = all_ok().await.check("Blackbird").await;
+    let first = &body["summary"]["matches"][0];
+    let mut keys: Vec<_> = first.as_object().unwrap().keys().cloned().collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        [
+            "begin_year",
+            "candidates",
+            "class",
+            "country",
+            "end_year",
+            "followers",
+            "has_wiki",
+            "kind",
+            "listeners",
+            "name",
+            "popularity",
+            "release_count",
+            "sources",
+        ]
+    );
+    // Unknown popularity is null, never zero.
+    assert_eq!(first["followers"], Value::Null);
+    assert_eq!(first["listeners"], Value::Null);
+    assert_eq!(first["popularity"], Value::Null);
+}
+
 /// The variants core generates for `name`, as the API lists them.
 fn core_variants(name: &str) -> Value {
     let name = BandName::parse(name).unwrap();
