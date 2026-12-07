@@ -30,6 +30,17 @@ mod tests {
 
     #[test]
     fn version_is_the_workspace_version() {
-        assert_eq!(version(), "0.1.0-dev");
+        // Read from the root manifest, so the test doesn't need changing at every release.
+        let manifest = include_str!("../../../Cargo.toml");
+        let workspace = manifest
+            .split("[workspace.package]")
+            .nth(1)
+            .and_then(|rest| rest.split("\n[").next())
+            .expect("a [workspace.package] table");
+        let expected = format!("version = \"{}\"", version());
+        assert!(
+            workspace.lines().any(|line| line.trim() == expected),
+            "{expected} not in [workspace.package]"
+        );
     }
 }
