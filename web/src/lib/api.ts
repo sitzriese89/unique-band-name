@@ -20,7 +20,7 @@ export async function getHealth(fetchFn: typeof fetch = fetch): Promise<Health> 
 // Unknown facts are `null`, never missing.
 
 /** A music database the server asks. */
-export type SourceId = 'musicbrainz' | 'discogs' | 'spotify' | 'lastfm';
+export type SourceId = 'musicbrainz' | 'discogs' | 'spotify' | 'lastfm' | 'deezer';
 
 /** Group, person or other, as a source reports it. */
 export type ArtistKind = 'person' | 'group' | 'other';
@@ -47,7 +47,7 @@ export interface Candidate {
   end_year: number | null;
   release_count: number | null;
   has_wiki: boolean | null;
-  /** Followers (Spotify). */
+  /** Followers or fans (Spotify followers, Deezer fans). */
   followers: number | null;
   /** The source's popularity score, 0 to 100 (Spotify). */
   popularity: number | null;

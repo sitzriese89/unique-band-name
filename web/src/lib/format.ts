@@ -7,6 +7,7 @@ export const SOURCE_NAMES: Record<SourceId, string> = {
   discogs: 'Discogs',
   spotify: 'Spotify',
   lastfm: 'Last.fm',
+  deezer: 'Deezer',
 };
 
 /** Why a source couldn't answer, in words. */

@@ -4,6 +4,7 @@
 //! into `ubn_core` types. No matching or verdict rules here (ADR-2). Tests use recorded fixtures
 //! served by `wiremock`, never the real APIs (ADR-8).
 
+pub mod deezer;
 pub mod discogs;
 pub mod lastfm;
 pub mod musicbrainz;
@@ -11,6 +12,7 @@ mod source;
 pub mod spotify;
 mod throttle;
 
+pub use deezer::{Deezer, DeezerConfig};
 pub use discogs::{Discogs, DiscogsConfig};
 pub use lastfm::{LastFm, LastFmConfig};
 pub use musicbrainz::{MusicBrainz, MusicBrainzConfig};
