@@ -20,6 +20,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Accepted |
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
 | 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
+| 10 | [Variants are fixed spelling rules, and "The" stays one of them](#adr-10-variants-are-fixed-spelling-rules-and-the-stays-one-of-them) | Accepted |
 
 ---
 
@@ -161,3 +162,29 @@ at 96% recall; on the held-out pairs, written after the rule, 87% / 96% (Levensh
 100%). Still wrong: one added or removed letter can make another word (`Cream`/`Scream`,
 `Train`/`Strain`), which no edit-distance rule can tell apart, and stylised spellings with
 unrelated letters (`Plvcebo`, `Ratiohead`) and `Led Zeplin` (2 typos at 9 letters) are missed.
+
+## ADR-10: Variants are fixed spelling rules, and "The" stays one of them
+
+**Context.** M2.1 (#13) generates the alternatives shown for a taken name (SPEC §6.2): with or
+without "The", plural or singular, and suffixes, at most 8, never the input and no duplicates
+by normalized key. Normalization drops a leading "the" (SPEC §4.1), so `The Blackbird` has
+the same key as `Blackbird`, yet the issue asks for exactly that variant. Plurals are one typo
+from the name, so they are near matches of it (ADR-9).
+
+**Decision.** `ubn_core::variants(&BandName) -> Vec<BandName>`: valid names the server can
+check as they are. Fixed rules in a fixed order, no word lists or randomness: (1) toggle a
+leading "The", (2) the last word in the other number by English spelling rules, only when it
+ends in a lowercase ASCII letter, (3) drop a suffix the name already ends with, then add each
+suffix from one table (`SUFFIXES`: Band, Collective, Club, Project, Society, Experience).
+Added words follow the name's case (all lowercase, several all-caps words, else Title case).
+Candidates too long to be valid names are dropped. "The input" means the same normalized key
+*with* its leading "the" (`spelling_key`), so the "The" toggle survives; every other pair of
+variants differs in its normalized key.
+
+**Consequences.** The list is deterministic and cheap, and the first entries are the most
+natural rewordings. The two most natural ones are the least useful to check: the "The"
+variant gets the same verdict as the input (same key, served from the cache), and a plural
+usually finds the input's own matches as near matches. The suffixes are what actually escapes
+a taken name. M2.2 may want to mark or reorder these. English-only spelling rules give odd
+forms now and then (`Chaos` → `Chao`); names that end in digits, punctuation, other scripts
+or all-caps words get no number variant.

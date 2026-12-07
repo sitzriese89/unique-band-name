@@ -276,6 +276,23 @@ or singular, and suffixes such as "Band", "Collective" and "Club". The list is s
 and generated in `crates/core`. Variants are **checked only when clicked**, so they don't
 trigger a burst of API calls.
 
+The rules, in the order the variants are listed (ADR-10):
+
+1. A leading "The" removed, or one added (`Blackbird` → `The Blackbird`, `The Strokes` →
+   `Strokes`). This variant has the same normalized key as the name (§4.1), so it checks the
+   same.
+2. The last word in the other number by English spelling (`Blackbirds`, `The Stroke`,
+   `Kisses`, `Firefly`), only if it ends in a lowercase ASCII letter: not for `ABBA`,
+   `R.E.M.`, `Blink-182` or other scripts.
+3. If the name ends with a suffix from the table, the name without it. Then the name with
+   each suffix in table order: Band, Collective, Club, Project, Society, Experience (replacing
+   a suffix it already has).
+
+Added words are lowercase if the name is all lowercase, uppercase if it is several all-caps
+words, and Title case otherwise. A variant is left out if it would be longer than 100
+characters, if it is the name itself (same normalized key and the same leading "the"), or if
+an earlier variant has its normalized key. The first 8 are kept.
+
 ### 6.3 Compare (Q11, Q14)
 
 `/compare` takes **up to 5 names**. Each name gets a card that fills in as its check finishes.

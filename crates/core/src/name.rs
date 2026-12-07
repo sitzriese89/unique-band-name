@@ -45,6 +45,37 @@ impl NormalizedName {
 ///
 /// Does not check length: that is input validation, see [`BandName::parse`].
 pub fn normalize(name: &str) -> Option<NormalizedName> {
+    let cleaned = clean(name);
+
+    // 5. Whitespace collapsed and trimmed.
+    let mut words: Vec<&str> = cleaned.split_whitespace().collect();
+
+    // 4. A leading `the` removed.
+    if words.len() >= 2 && words[0] == "the" && words[1] != "the" {
+        words.remove(0);
+    }
+
+    if words.is_empty() {
+        return None;
+    }
+    Some(NormalizedName {
+        key: words.join(" "),
+        compact: words.concat(),
+    })
+}
+
+/// The normalized key without rule 4: a leading `the` is kept. Tells apart spellings that
+/// [`normalize`] treats as one name (`The Blackbird` / `Blackbird`), so that variants can
+/// offer the other one. `None` when nothing comparable is left.
+pub(crate) fn spelling_key(name: &str) -> Option<String> {
+    let cleaned = clean(name);
+    let words: Vec<&str> = cleaned.split_whitespace().collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+/// Rules 1, 2, 3 and 5 of [`normalize`], up to collapsing whitespace, which the callers do
+/// when they split the result into words.
+fn clean(name: &str) -> String {
     // 1. NFKC, then lowercase.
     let lower = name.nfkc().collect::<String>().to_lowercase();
 
@@ -68,23 +99,7 @@ pub fn normalize(name: &str) -> Option<NormalizedName> {
 
     // Removing punctuation can bring together characters that compose (Hangul jamo `ᄀ.ᅡ` →
     // `가`). Recompose, so that normalizing a key again changes nothing.
-    let cleaned: String = cleaned.nfc().collect();
-
-    // 5. Whitespace collapsed and trimmed.
-    let mut words: Vec<&str> = cleaned.split_whitespace().collect();
-
-    // 4. A leading `the` removed.
-    if words.len() >= 2 && words[0] == "the" && words[1] != "the" {
-        words.remove(0);
-    }
-
-    if words.is_empty() {
-        return None;
-    }
-    Some(NormalizedName {
-        key: words.join(" "),
-        compact: words.concat(),
-    })
+    cleaned.nfc().collect()
 }
 
 /// Why a name can't be checked (SPEC §7). The server answers all of these with `400`.
@@ -289,6 +304,20 @@ mod tests {
     }
 
     #[test]
+    fn spelling_key_keeps_a_leading_the() {
+        assert_eq!(
+            spelling_key("The Blackbird").as_deref(),
+            Some("the blackbird")
+        );
+        assert_eq!(
+            spelling_key("the  BLACKBIRD!").as_deref(),
+            Some("the blackbird")
+        );
+        assert_eq!(spelling_key("Blackbird").as_deref(), Some("blackbird"));
+        assert_eq!(spelling_key("!!!"), None);
+    }
+
+    #[test]
     fn same_band_written_differently_gets_the_same_key() {
         assert_eq!(key("The Blackbird"), key("blackbird"));
         assert_eq!(key("MOTÖRHEAD"), key("Motorhead"));
@@ -387,6 +416,18 @@ mod tests {
                 prop_assert!(n.key().chars().all(|c| c == ' ' || !c.is_whitespace()));
                 prop_assert!(!n.compact().chars().any(char::is_whitespace));
                 prop_assert_eq!(n.compact(), n.key().replace(' ', ""));
+            }
+        }
+
+        #[test]
+        fn spelling_key_is_the_key_with_a_leading_the_at_most(name in any::<String>()) {
+            let spelling = spelling_key(&name);
+            prop_assert_eq!(spelling.is_some(), normalize(&name).is_some());
+            if let (Some(spelling), Some(n)) = (spelling, normalize(&name)) {
+                prop_assert!(
+                    spelling == n.key() || spelling == format!("the {}", n.key()),
+                    "{:?} / {:?}", spelling, n.key()
+                );
             }
         }
 
