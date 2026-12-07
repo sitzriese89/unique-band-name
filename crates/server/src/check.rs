@@ -33,8 +33,8 @@ use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
 use sources::Source;
 use ubn_core::{
-    BandName, MatchSummary, NameError, NormalizedName, SourceId, SourceOutcome, Verdict, summarize,
-    verdict,
+    BandName, MatchSummary, NameError, NormalizedName, SourceId, SourceOutcome, Verdict,
+    VerdictLevel, summarize, variants, verdict,
 };
 
 use crate::rate_limit::client_key;
@@ -59,7 +59,10 @@ pub struct CheckResult {
     /// available. Unavailable sources are never cached, so they were asked again; for a source
     /// that isn't configured (Discogs without a token) that costs no upstream call.
     pub cached: bool,
-    // `variants` (SPEC §6.2) joins here with M2.2.
+    /// Close alternatives to suggest (SPEC §6.2), from [`ubn_core::variants`], for an amber or
+    /// red verdict; empty for a green one (also when no source answered). Listing them costs
+    /// nothing: none is checked until the user asks (ADR-7).
+    pub variants: Vec<String>,
 }
 
 /// The query string of `GET /api/check`.
@@ -243,6 +246,13 @@ pub async fn run(
         cached,
         "checked"
     );
+    let variants = match verdict.level {
+        VerdictLevel::Green => Vec::new(),
+        VerdictLevel::Amber | VerdictLevel::Red => variants(name)
+            .iter()
+            .map(|variant| variant.as_str().to_owned())
+            .collect(),
+    };
     Ok(CheckResult {
         query: name.as_str().to_owned(),
         key: name.normalized().key().to_owned(),
@@ -250,6 +260,7 @@ pub async fn run(
         summary,
         checked_at: rfc3339(checked_at),
         cached,
+        variants,
     })
 }
 

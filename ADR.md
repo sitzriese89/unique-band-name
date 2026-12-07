@@ -22,6 +22,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
 | 10 | [Variants are fixed spelling rules, and "The" stays one of them](#adr-10-variants-are-fixed-spelling-rules-and-the-stays-one-of-them) | Accepted |
 | 11 | [Compare streams per-name results and never refuses the whole request](#adr-11-compare-streams-per-name-results-and-never-refuses-the-whole-request) | Accepted |
+| 12 | [Variants come with every check result and are checked one click at a time](#adr-12-variants-come-with-every-check-result-and-are-checked-one-click-at-a-time) | Accepted |
 
 ---
 
@@ -214,3 +215,27 @@ arrive in completion order, so the page matches them to names by `index`. Separa
 one failing check from breaking the stream, and checks that finish after a disconnect fill the
 cache, so a reload is instant; their rate-limit slots were taken either way. Names can't
 contain commas.
+
+## ADR-12: Variants come with every check result and are checked one click at a time
+
+**Context.** M2.2 (#14) shows the variants of a taken name on the result page (SPEC §6.2).
+ADR-7 lists them only for amber or red results and checks them only when clicked. The list
+comes from `ubn_core::variants` (ADR-10). Each uncached check takes one of the client's 20
+uncached checks a minute (SPEC §8.2).
+
+**Decision.** `CheckResult` (`/api/check`, and so each compare result) always has a
+`variants` array of names: the variants of the query as typed for an amber or red verdict,
+and empty for a green one, including one no source answered. Always present, so clients need
+no "missing" case; the server only calls `ubn_core::variants` and decides nothing else. The
+result page lists them as chips under the verdict. A click runs the same `GET /api/check` as
+the page, once, and shows that variant's own verdict badge and reason inline; a variant with
+a verdict isn't checked again, while a failed check, a `429` (inline, with the
+`Retry-After` seconds) or a "no source answered" result is retried by the next click. Each
+chip links to the variant's full result page. With `confidence: "none"` the list isn't shown,
+since nothing about the name itself is known.
+
+**Consequences.** Listing variants costs nothing upstream; a curious visitor spends at most
+one rate-limit slot per click, and a `429` stays local to the chip instead of replacing the
+page. The "The" variant has the input's key, so its inline verdict always equals the page's
+(ADR-10); it is still listed, unmarked. Variants aren't cached in the result: they are cheap
+to generate on every request, including cached ones.
