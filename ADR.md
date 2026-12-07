@@ -21,6 +21,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
 | 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
 | 10 | [Variants are fixed spelling rules, and "The" stays one of them](#adr-10-variants-are-fixed-spelling-rules-and-the-stays-one-of-them) | Accepted |
+| 11 | [Compare streams per-name results and never refuses the whole request](#adr-11-compare-streams-per-name-results-and-never-refuses-the-whole-request) | Accepted |
 
 ---
 
@@ -188,3 +189,28 @@ usually finds the input's own matches as near matches. The suffixes are what act
 a taken name. M2.2 may want to mark or reorder these. English-only spelling rules give odd
 forms now and then (`Chaos` → `Chao`); names that end in digits, punctuation, other scripts
 or all-caps words get no number variant.
+## ADR-11: Compare streams per-name results and never refuses the whole request
+
+**Context.** `GET /api/compare` (SPEC §7.2) checks up to 5 names in one request (ADR-7). Some
+are cached and answer at once, others take seconds behind the MusicBrainz throttle; any name
+can be refused by the per-IP limit, and a check can fail. The compare page (M2.4) has to show
+each name as it finishes and still make sense when some don't.
+
+**Decision.** One Server-Sent Events response, built with `axum::response::sse` and no new
+dependency. The request is validated as a whole first (names split at commas, deduplicated by
+normalized key, at most 5 different names): anything invalid is a `400` before the stream
+starts. Then each name runs the same `check::run` as `/api/check`, all at once in their own
+tasks, and sends one `result` event when it finishes: `index`, `query`, `key`, and either the
+`CheckResult` or an error in the API error shape (`rate_limited` with `retry_after`, or
+`internal`). A `done` event with the count closes the stream. The rate limit applies per
+uncached name, exactly as for single checks; the request is never refused up front with `429`,
+even when the client has no budget left. A client that disconnects doesn't cancel running
+checks.
+
+**Consequences.** Compare costs what the same names checked one by one would, and needs no
+rules of its own. With the budget spent, the cached names still show and the others say when
+to retry, instead of a bare `429`; the cost is a short stream that may search nothing. Events
+arrive in completion order, so the page matches them to names by `index`. Separate tasks keep
+one failing check from breaking the stream, and checks that finish after a disconnect fill the
+cache, so a reload is instant; their rate-limit slots were taken either way. Names can't
+contain commas.

@@ -296,8 +296,9 @@ an earlier variant has its normalized key. The first 8 are kept.
 ### 6.3 Compare (Q11, Q14)
 
 `/compare` takes **up to 5 names**. Each name gets a card that fills in as its check finishes.
-Results stream through one Server-Sent Events request (`/api/compare`). Cached names appear
-at once.
+Results stream through one Server-Sent Events request (`/api/compare`, §7.2). Cached names
+appear at once. Names that differ only in spelling (same normalized key) are one name, and
+each uncached name counts toward the rate limit like a single check (§8.2, ADR-11).
 
 ### 6.4 Pages
 
@@ -313,7 +314,7 @@ at once.
 |---|---|
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, variants (if amber/red), `checked_at`, `cached`. |
-| `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (same shape as `/api/check`), then `done`. Max 5 names. |
+| `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -402,6 +403,65 @@ Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 | `404` | `not_found` | Any unknown `/api` path. |
 | `429` | `rate_limited` | The client's uncached checks for the minute are spent (§8.2). `Retry-After` gives the seconds until the next one is allowed. |
 
+### 7.2 `GET /api/compare`
+
+`GET /api/compare?names=Blackbird,Weezer,Some%20New%20Name` checks up to 5 names, each exactly
+as `GET /api/check` would (§7.1), and streams the results as Server-Sent Events (ADR-11).
+
+The request is validated as a whole before the stream starts:
+
+- `names` is split at commas, each entry trimmed; blank entries are skipped. A name can't
+  contain a comma.
+- Entries with the same normalized key (`Blackbird`, `the BLACKBIRD!`) are one name, checked
+  once under the spelling that came first.
+- More than 5 different names, no names, or any invalid name is a `400` with the JSON error
+  below. Nothing is checked then.
+
+Then the response is `200` with `Content-Type: text/event-stream`. All names are checked at
+once, and each sends one `result` event as soon as its check finishes, so cached names come
+first and the order is not the order of the request. After the last one comes a `done`
+event. While checks run, a comment line (`:`) is sent every 15 seconds to keep the
+connection open.
+
+```text
+event: result
+data: {"index":1,"query":"Weezer","key":"weezer","result":{"query":"Weezer","key":"weezer","verdict":{…},"summary":{…},"checked_at":"2026-01-01T12:00:00Z","cached":true}}
+
+event: result
+data: {"index":2,"query":"Some New Name","key":"some new name","error":"rate_limited","message":"Too many new checks from your address. …","retry_after":42}
+
+event: result
+data: {"index":0,"query":"Blackbird","key":"blackbird","result":{…}}
+
+event: done
+data: {"count":3}
+```
+
+- Every `result` event has `index` (the name's position in the request, from 0, after blank
+  entries and duplicates are removed), `query` (the name as typed, trimmed) and `key` (its
+  normalized key). Then either `result`, a `CheckResult` exactly as `GET /api/check` returns
+  it, or an error in the API error shape: `error` and `message`, plus `retry_after` (whole
+  seconds) for `rate_limited`.
+- Per-name errors: `rate_limited` when the name is uncached and the client's limit is spent
+  (§8.2); `internal` when its check failed unexpectedly. The other names still stream. A
+  source that can't answer is a partial result, as in §7.1, not an error.
+- `done` carries `count`, the number of `result` events, one per name. It is always the last
+  event; the server then closes the stream.
+- Rate limit: each uncached name takes one slot, as one `/api/check` would; cached names are
+  free. The request itself is never refused with `429`: with the limit spent, cached names
+  still stream their results and the others are `rate_limited`.
+- If the client disconnects, checks already running finish and fill the cache.
+
+Errors before the stream (JSON, `400`):
+
+| `error` | When |
+|---|---|
+| `missing_names` | No `names` parameter. |
+| `empty_names` | Only blank entries. |
+| `too_many_names` | More than 5 different names. |
+| `name_too_long`, `nothing_to_compare` | An entry is invalid (§7.1); the message quotes it. |
+| `bad_query` | A query string that can't be read (e.g. `names` twice). |
+
 ---
 
 ## 8. Operations
@@ -423,7 +483,8 @@ Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 
 - Per client IP: **20 uncached checks per minute** (`RATE_LIMIT_PER_MINUTE`); cached checks
   are free. Exceeding it returns `429` with `Retry-After` (whole seconds) and the JSON error
-  `rate_limited` (§7.1).
+  `rate_limited` (§7.1). In a compare, each name counts as one check and a refused name is a
+  `rate_limited` result in the stream (§7.2).
 - **Uncached** means the check would send a request upstream: after the cache lookup, at
   least one configured source has no fresh entry (a cache read error counts as a miss). A
   check answered entirely from the cache is free, and so is re-asking a source that isn't

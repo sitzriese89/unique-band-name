@@ -11,6 +11,7 @@
 
 pub mod cache;
 pub mod check;
+pub mod compare;
 pub mod rate_limit;
 
 use std::fmt;
@@ -286,6 +287,7 @@ pub fn app(config: &Config, state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(health))
         .route("/check", get(check::check))
+        .route("/compare", get(compare::compare))
         .fallback(api_not_found)
         .with_state(state);
 
