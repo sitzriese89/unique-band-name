@@ -146,6 +146,28 @@ The Discogs fixtures in the repository are **hand-written** to the documented re
 (see `crates/sources/tests/fixtures/discogs/README.md`). The first recording replaces them:
 delete that README and update the assertions in `crates/sources/tests/discogs.rs`.
 
+#### Last.fm
+
+The Last.fm search needs an [API key](https://www.last.fm/api/account/create) (free with a
+Last.fm account):
+
+```bash
+# the names the tests use (Motörhead, Blackbird)
+LASTFM_API_KEY=… CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_lastfm
+# or other names
+LASTFM_API_KEY=… CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_lastfm -- "Some Band"
+```
+
+The script sends the client's request (`artist.search`), one every 2 seconds, and writes
+`search-<name>.json`. Last.fm wants the key in the query string, so the script never prints a
+URL, and replaces any occurrence of the key in a response before saving. Check the diff for it
+anyway. An answer with a Last.fm error body is reported and not saved.
+
+The Last.fm fixtures in the repository are **hand-written** to the documented response shapes
+(see `crates/sources/tests/fixtures/lastfm/README.md`). The first recording replaces the search
+files: delete that README and update the assertions in `crates/sources/tests/lastfm.rs`. The
+`error-*.json` files stay hand-written.
+
 ## Pull requests
 
 - One topic per PR, with a short description of what and why.

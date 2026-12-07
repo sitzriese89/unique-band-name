@@ -5,11 +5,13 @@
 //! served by `wiremock`, never the real APIs (ADR-8).
 
 pub mod discogs;
+pub mod lastfm;
 pub mod musicbrainz;
 mod source;
 mod throttle;
 
 pub use discogs::{Discogs, DiscogsConfig};
+pub use lastfm::{LastFm, LastFmConfig};
 pub use musicbrainz::{MusicBrainz, MusicBrainzConfig};
 pub use source::Source;
 pub use throttle::Throttle;
