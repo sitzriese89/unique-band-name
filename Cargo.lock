@@ -1763,7 +1763,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "async-trait",
  "axum",
@@ -1873,7 +1873,7 @@ dependencies = [
 
 [[package]]
 name = "sources"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "async-trait",
  "httpdate",
@@ -2422,7 +2422,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "ubn-core"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "proptest",
  "serde",
