@@ -1,0 +1,4 @@
+{
+  "code": 400,
+  "error": "artist_mbid not-an-mbid is not valid."
+}

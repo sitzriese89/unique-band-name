@@ -71,7 +71,7 @@ real external APIs (§7).
 | Phase | Sources | Gives |
 |---|---|---|
 | v1 | MusicBrainz, Discogs | Existence: which artists use the name, plus country, years, type and release counts. |
-| v3 | Spotify, Last.fm | Popularity: followers and listeners. The verdict rules are tuned again then. |
+| v3 | Spotify, Last.fm, Deezer, ListenBrainz | Popularity: followers, fans and listeners. The verdict rules are tuned again then. |
 | v4 | Bandcamp, social handles, domains | Availability: is the name free where a band needs it online. These rely on scraping or probing, so they break first. |
 | Later | Trademark registers (USPTO, EUIPO) | Possibly an automated source. Until then, links only (§5.4). |
 
@@ -108,8 +108,8 @@ real external APIs (§7).
 Each source returns, for one query, a list of **candidates**: source, source ID, name, link,
 and whatever it knows of type (group/person), country, active years, release count and
 Wikipedia/Wikidata presence, and popularity: followers and a 0–100 popularity score (Spotify),
-fans (Deezer, in the same field as followers), or listeners (Last.fm). Or it returns an
-**unavailable** marker with a reason (error, timeout, rate-limited).
+fans (Deezer, in the same field as followers), or listeners (Last.fm, ListenBrainz). Or it
+returns an **unavailable** marker with a reason (error, timeout, rate-limited).
 
 ### 3.5 Last.fm
 
@@ -145,6 +145,28 @@ fans (Deezer, in the same field as followers), or listeners (Last.fm). Or it ret
   that got the `429` is retried once.
 - Development-mode apps created since February 2026 get artists without followers and
   popularity (ADR-15): Spotify then still lists the candidates, with no numbers.
+
+### 3.7 ListenBrainz
+
+- Listener counts for MusicBrainz artists, by MBID, no key:
+  `POST https://api.listenbrainz.org/1/popularity/artist` with `{"artist_mbids": [...]}`, up
+  to 100 per request. Each artist's `total_user_count` (unique listeners) becomes the
+  MusicBrainz candidate's **listeners**; the listen count (`total_listen_count`) is read too
+  but not used yet. An artist ListenBrainz has no data on (both counts `null`) keeps
+  `listeners` unknown; that is not an error.
+- Not a source of its own: it can't search by name. The server asks it after the MusicBrainz
+  search, for every MusicBrainz candidate, in one request (ADR-16). IDs that aren't MBIDs are
+  not sent: ListenBrainz refuses the whole batch for one.
+- **It never costs the MusicBrainz result.** When ListenBrainz fails (error, timeout, rate
+  limit), the failure is logged and the MusicBrainz candidates stay as they are, without
+  listener counts; MusicBrainz is still `available`. Nothing is retried, except once after a
+  short `429`.
+- At most **1 request per second**, globally, through its own throttle (it is another host
+  than MusicBrainz, with its own limits), with the MusicBrainz `User-Agent`. Every answer
+  carries `X-RateLimit-Remaining` and `X-RateLimit-Reset-In`: when none remain, or after a
+  `429`, nothing is sent until the window resets (`Reset-In`, else `Retry-After`, else 10 s).
+  A call waits up to 2 s for that and fails as `rate_limited` if the wait is longer. Requests
+  time out after 5 s.
 
 ### 3.8 Deezer
 
@@ -575,6 +597,7 @@ Errors before the stream (JSON, `400`):
 - Outgoing: the MusicBrainz throttle (1/s, global), Discogs (60/min, global), Last.fm
   (1/s, global) and Spotify (4/s, global, and its `Retry-After` after a `429`; §3.6).
   Deezer: 4/s, global (§3.8).
+  ListenBrainz: 1/s, global, holding back while its rate-limit window is used up (§3.7).
 
 ### 8.3 Configuration
 

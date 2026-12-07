@@ -26,6 +26,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 13 | [The compare page reads its stream with fetch, not EventSource](#adr-13-the-compare-page-reads-its-stream-with-fetch-not-eventsource) | Accepted |
 | 14 | [Last.fm artists are identified by their page URL and linked by MBID](#adr-14-lastfm-artists-are-identified-by-their-page-url-and-linked-by-mbid) | Accepted |
 | 15 | [Spotify popularity comes from the search alone, and a 429 holds back every request](#adr-15-spotify-popularity-comes-from-the-search-alone-and-a-429-holds-back-every-request) | Accepted |
+| 16 | [ListenBrainz listener counts are a separate step after the MusicBrainz search](#adr-16-listenbrainz-listener-counts-are-a-separate-step-after-the-musicbrainz-search) | Accepted |
 | 17 | [Deezer fans come from its keyless search, one request per 250 ms](#adr-17-deezer-fans-come-from-its-keyless-search-one-request-per-250-ms) | Accepted |
 
 ---
@@ -316,6 +317,37 @@ name exist but gives no numbers: the verdict rules (M3.3) must treat missing pop
 unknown, and the operator needs an app with access to the fields (an older app or extended
 quota) for popularity to show. A long `Retry-After` makes Spotify `rate_limited` for every
 check until it passes; results are partial meanwhile, as for any unavailable source.
+
+## ADR-16: ListenBrainz listener counts are a separate step after the MusicBrainz search
+
+**Context.** Spotify gives new development-mode apps no followers or popularity (ADR-15), and
+Last.fm needs a key. ListenBrainz (MetaBrainz) gives each artist's unique listeners and listen
+count by MusicBrainz ID, in batches, with no key (SPEC §3.7). It can't search by name, so it
+can only add numbers to the MusicBrainz candidates. It runs on another host with its own rate
+limit (sent as `X-RateLimit-*` headers). Two places could attach the numbers: inside the
+MusicBrainz client's enrichment of exact matches, or as a step of its own after the search.
+MusicBrainz enrichment follows the `Source` contract that an incomplete result is
+`Unavailable` (so the cache never keeps a half-enriched result for a week), but a ListenBrainz
+failure must never make MusicBrainz unavailable.
+
+**Decision.** A separate `ListenBrainz` client in `crates/sources`, not a `Source`, with one
+batch method: `popularity(mbids)` returns the counts per MBID, leaving out artists it has no
+data on, or a `ListenBrainzError` (logged by the client). `fill_listeners` and
+`set_listeners` put `total_user_count` into `listeners` of the MusicBrainz candidates. The
+server (M3.3) calls it after the MusicBrainz outcome, with the IDs of **every** MusicBrainz
+candidate, not just the exact matches: a search has at most 25, so it is one request either
+way, and choosing matches would be a matching rule in the server. The client has its own 1/s
+throttle and honours ListenBrainz's rate-limit window; the MusicBrainz client is unchanged.
+
+**Consequences.** The MusicBrainz client keeps its simple contract and its 1/s budget, and a
+ListenBrainz failure only leaves `listeners` unknown. The server gets one more step to wire.
+Its caching needs care: if the counts were merged into the MusicBrainz outcome before caching
+it, a check during a ListenBrainz outage would cache the result without counts for a week
+(SPEC §8.1). So M3.3 should keep them apart: cache the MusicBrainz outcome as it comes from the
+search, and apply the counts after the cache lookup, either fetched fresh on each check (one
+request, but then a cached check is no longer free of upstream calls) or from a cache entry of
+their own, written only when ListenBrainz answered. The listen count is read but not part of
+`Candidate`; it can be added if the verdict rules want it.
 
 ## ADR-17: Deezer fans come from its keyless search, one request per 250 ms
 
