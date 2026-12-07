@@ -26,6 +26,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 13 | [The compare page reads its stream with fetch, not EventSource](#adr-13-the-compare-page-reads-its-stream-with-fetch-not-eventsource) | Accepted |
 | 14 | [Last.fm artists are identified by their page URL and linked by MBID](#adr-14-lastfm-artists-are-identified-by-their-page-url-and-linked-by-mbid) | Accepted |
 | 15 | [Spotify popularity comes from the search alone, and a 429 holds back every request](#adr-15-spotify-popularity-comes-from-the-search-alone-and-a-429-holds-back-every-request) | Accepted |
+| 17 | [Deezer fans come from its keyless search, one request per 250 ms](#adr-17-deezer-fans-come-from-its-keyless-search-one-request-per-250-ms) | Accepted |
 
 ---
 
@@ -315,3 +316,37 @@ name exist but gives no numbers: the verdict rules (M3.3) must treat missing pop
 unknown, and the operator needs an app with access to the fields (an older app or extended
 quota) for popularity to show. A long `Retry-After` makes Spotify `rate_limited` for every
 check until it passes; results are partial meanwhile, as for any unavailable source.
+
+## ADR-17: Deezer fans come from its keyless search, one request per 250 ms
+
+**Context.** M3 needs a popularity number for most checks, but Spotify gives new
+development-mode apps no followers or popularity (ADR-15) and no Last.fm key is available.
+Deezer's public API needs no key: `search/artist` returns each artist's ID, name, page link and
+fan count (`nb_fan`). It reports errors as a JSON body (`{"error": {"type", "message", "code"}}`),
+usually with HTTP 200; code 4 means the quota is used up. Its open documentation sits behind a
+developer login and states no rate limit; the commonly reported limit is 50 requests per 5 s.
+Deezer's search matches loosely, and Deezer keeps many near-empty artist pages that share a
+name (a search for Blackbird gives six exact "Blackbird"s, most with fewer than 60 fans).
+
+Deezer's API Terms of Use (developers.deezer.com/termsofuse, last updated 27 October 2026)
+bear on a public site: access is granted to applications Deezer approves, for non-commercial
+use only (no revenue from ads, subscriptions or similar), within the limits Deezer sets; the
+developer must not "make any local copy of any Content" or "extract Content in order to make a
+separate database", where Content includes metadata; and Content must not be used with AI
+systems.
+
+**Decision.** One search request per check, `limit=25`, and every result is a candidate: the
+Deezer artist ID as `source_id`, the page link as `url`, the fan count in `followers` (whose
+meaning widens to "followers or fans"). No enrichment and no links to other sources, since
+Deezer gives no foreign IDs. Requests are spaced 250 ms apart by a shared throttle (20 per
+5 s, under half the reported limit). Code 4 and HTTP 429 are `rate_limited`; every other error
+body is `error` with Deezer's message. Nothing is retried. The client sends the project's
+descriptive User-Agent.
+
+**Consequences.** Deezer fills the popularity gap without secrets, and a check costs one request.
+Same-named Deezer pages each count as an exact match of their own with tiny fan counts, so the
+verdict rules (M3.3) should weigh Deezer by fans rather than by how many Deezer artists match.
+Before Deezer is wired into the server (M3.3), the operator should register the site as a
+Deezer application and accept the terms, and decide whether caching Deezer results for 7 days
+(SPEC §8.1) is acceptable under the "no local copy" clause, or ask Deezer; the site must stay
+free of revenue for as long as it uses Deezer.

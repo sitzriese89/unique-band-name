@@ -108,8 +108,8 @@ real external APIs (§7).
 Each source returns, for one query, a list of **candidates**: source, source ID, name, link,
 and whatever it knows of type (group/person), country, active years, release count and
 Wikipedia/Wikidata presence, and popularity: followers and a 0–100 popularity score (Spotify),
-or listeners (Last.fm). Or it returns an **unavailable** marker with a reason (error,
-timeout, rate-limited).
+fans (Deezer, in the same field as followers), or listeners (Last.fm). Or it returns an
+**unavailable** marker with a reason (error, timeout, rate-limited).
 
 ### 3.5 Last.fm
 
@@ -145,6 +145,23 @@ timeout, rate-limited).
   that got the `429` is retried once.
 - Development-mode apps created since February 2026 get artists without followers and
   popularity (ADR-15): Spotify then still lists the candidates, with no numbers.
+
+### 3.8 Deezer
+
+- Artist search (`https://api.deezer.com/search/artist?q=…&limit=25`) with the name as typed.
+  No key: the source is always configured. Every result is a candidate with its **fans**
+  (`nb_fan`, in `followers`), straight from the search: one request per check, no enrichment.
+  No type, country, years, release count or links to other sources.
+- Each candidate's ID is the Deezer artist ID, its link the artist's Deezer page. Deezer
+  matches loosely (related acts come back too) and often has several artists with the same
+  name, many of them near-empty pages with a handful of fans: each is a candidate of its own
+  (ADR-17).
+- Deezer's open documentation states no rate limit; the commonly reported one is 50 requests
+  per 5 s. The server keeps to **one request per 250 ms** (20 per 5 s), globally, through a
+  shared throttle.
+- Errors come as a JSON body (`{"error": {"type": …, "message": …, "code": 4}}`), usually with
+  HTTP 200. Code 4 (quota exceeded) and HTTP 429 are `rate_limited`; every other error body,
+  HTTP error or unreadable answer is `error`, with Deezer's message. Nothing is retried.
 
 ---
 
@@ -557,6 +574,7 @@ Errors before the stream (JSON, `400`):
   the header is ignored unless trusted. IPv6 addresses count per `/64`.
 - Outgoing: the MusicBrainz throttle (1/s, global), Discogs (60/min, global), Last.fm
   (1/s, global) and Spotify (4/s, global, and its `Retry-After` after a `429`; §3.6).
+  Deezer: 4/s, global (§3.8).
 
 ### 8.3 Configuration
 
