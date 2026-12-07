@@ -1,0 +1,19 @@
+{
+  "results": {
+    "opensearch:Query": {
+      "#text": "",
+      "role": "request",
+      "searchTerms": "Qxzv Plorp",
+      "startPage": "1"
+    },
+    "opensearch:totalResults": "0",
+    "opensearch:startIndex": "0",
+    "opensearch:itemsPerPage": "30",
+    "artistmatches": {
+      "artist": []
+    },
+    "@attr": {
+      "for": "Qxzv Plorp"
+    }
+  }
+}

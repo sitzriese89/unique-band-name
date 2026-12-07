@@ -1,0 +1,104 @@
+{
+  "results": {
+    "opensearch:Query": {
+      "#text": "",
+      "role": "request",
+      "searchTerms": "Blackbird",
+      "startPage": "1"
+    },
+    "opensearch:totalResults": "1876",
+    "opensearch:startIndex": "0",
+    "opensearch:itemsPerPage": "30",
+    "artistmatches": {
+      "artist": [
+        {
+          "name": "Blackbird",
+          "listeners": "41873",
+          "mbid": "dd98a978-4829-498d-a256-03e7c54beadd",
+          "url": "https://www.last.fm/music/Blackbird",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Blackbirds",
+          "listeners": "6210",
+          "mbid": "",
+          "url": "https://www.last.fm/music/Blackbirds",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Black Bird",
+          "listeners": "2033",
+          "mbid": "",
+          "url": "https://www.last.fm/music/Black+Bird",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "eighth blackbird",
+          "listeners": "30562",
+          "mbid": "a4c6f0bb-67d7-4d27-bb53-1b4931b6ffac",
+          "url": "https://www.last.fm/music/eighth+blackbird",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "The Blackbirds",
+          "listeners": "1875",
+          "mbid": "",
+          "url": "https://www.last.fm/music/The+Blackbirds",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Blackbird Blackbird",
+          "listeners": "51344",
+          "mbid": "46e32991-1e7b-4575-9206-8e6519c97c14",
+          "url": "https://www.last.fm/music/Blackbird+Blackbird",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        }
+      ]
+    },
+    "@attr": {
+      "for": "Blackbird"
+    }
+  }
+}

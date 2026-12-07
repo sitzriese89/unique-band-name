@@ -1,0 +1,104 @@
+{
+  "results": {
+    "opensearch:Query": {
+      "#text": "",
+      "role": "request",
+      "searchTerms": "Motörhead",
+      "startPage": "1"
+    },
+    "opensearch:totalResults": "112",
+    "opensearch:startIndex": "0",
+    "opensearch:itemsPerPage": "30",
+    "artistmatches": {
+      "artist": [
+        {
+          "name": "Motörhead",
+          "listeners": "1873420",
+          "mbid": "57961a97-3796-4bf7-9f02-a985a8979ae9",
+          "url": "https://www.last.fm/music/Mot%C3%B6rhead",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Motorhead",
+          "listeners": "98211",
+          "mbid": "",
+          "url": "https://www.last.fm/music/Motorhead",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Motörheads",
+          "listeners": "1204",
+          "mbid": "998eee32-2cc7-49dd-bf36-c4e83f6b1a4c",
+          "url": "https://www.last.fm/music/Mot%C3%B6rheads",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Motörhead & Girlschool",
+          "listeners": "25877",
+          "mbid": "",
+          "url": "https://www.last.fm/music/Mot%C3%B6rhead+&+Girlschool",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Motorheadache",
+          "listeners": "312",
+          "mbid": "",
+          "url": "https://www.last.fm/music/Motorheadache",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        },
+        {
+          "name": "Lemmy",
+          "listeners": "154390",
+          "mbid": "",
+          "url": "https://www.last.fm/music/Lemmy",
+          "streamable": "0",
+          "image": [
+            { "#text": "", "size": "small" },
+            { "#text": "", "size": "medium" },
+            { "#text": "", "size": "large" },
+            { "#text": "", "size": "extralarge" },
+            { "#text": "", "size": "mega" }
+          ]
+        }
+      ]
+    },
+    "@attr": {
+      "for": "Motörhead"
+    }
+  }
+}
