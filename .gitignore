@@ -12,6 +12,7 @@ node_modules/
 *.sqlite-*
 .env
 .env.*
+!.env.example
 
 # Editors and OS
 .idea/

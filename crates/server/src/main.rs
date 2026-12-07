@@ -4,7 +4,15 @@ use server::{AppState, Config, app};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // A local `.env` (in the working directory or a parent) fills in the variables the
+    // environment doesn't set; variables already set win. Production has none (SPEC §8.3).
+    let dotenv = dotenvy::dotenv();
     tracing_subscriber::fmt().init();
+    match dotenv {
+        Ok(path) => tracing::info!("loaded settings from {}", path.display()),
+        Err(error) if error.not_found() => {}
+        Err(error) => return Err(format!("cannot read .env: {error}").into()),
+    }
 
     let config = Config::from_env()?;
     if !config.static_dir.join("index.html").is_file() {
