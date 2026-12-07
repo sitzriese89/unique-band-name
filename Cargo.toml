@@ -14,6 +14,8 @@ repository = "https://github.com/sitzriese89/unique-band-name"
 
 async-trait = "0.1.92"
 axum = "0.8.9"
+# Loads a local `.env` at server start; already in the tree through sqlx.
+dotenvy = "0.15.7"
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 http-body-util = "0.1.5"
 # Parses `Retry-After` HTTP-dates (MusicBrainz retries); already in the tree through hyper.

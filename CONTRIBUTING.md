@@ -30,7 +30,9 @@ Open http://localhost:5173. To run the server alone, as in production, build the
 first: `pnpm --dir web build`, then `cargo run -p server` serves the page on
 http://localhost:8080, with every non-`/api` path falling back to `index.html`.
 
-The server reads its config from the environment (SPEC §8.3):
+The server reads its config from the environment (SPEC §8.3). For local runs, put the values
+in a `.env` file at the repository root: copy `.env.example` to `.env` and fill it in. `.env`
+is git-ignored; variables already set in the environment win over it.
 
 | Variable | Default | Meaning |
 |---|---|---|

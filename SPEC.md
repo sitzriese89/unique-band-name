@@ -429,8 +429,10 @@ Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 Environment variables: `DISCOGS_TOKEN`, `DATABASE_PATH` (default `./data/cache.sqlite`),
 `PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20), `TRUST_FLY_CLIENT_IP`
 (`true` or `false`: take the client IP from `Fly-Client-IP`; default `true` when
-`FLY_APP_NAME` is set, else `false`; §8.2). Secrets are never
-committed; Fly secrets hold them in production.
+`FLY_APP_NAME` is set, else `false`; §8.2). For local runs the server also reads a `.env`
+file from the working directory or a parent, if there is one: variables already set in the
+environment win, and an unreadable `.env` stops the server at startup. Secrets are never
+committed (`.env` is git-ignored); Fly secrets hold them in production.
 
 `CONTACT_URL` defaults to the project's repository URL, with a warning at startup: set it to a
 URL where MusicBrainz and Discogs can reach the operator. Without `DISCOGS_TOKEN` Discogs
