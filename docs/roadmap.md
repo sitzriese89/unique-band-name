@@ -85,10 +85,16 @@ Spotify and Last.fm popularity in the matches and in the verdict.
 |---|---|---|---|
 | M3.1 Spotify client | [#17][17] | M1.4 | Done (#55) |
 | M3.2 Last.fm client | [#18][18] | M1.4 | Done (#54) |
-| M3.3 Popularity in the verdict | [#19][19] | M3.1, M3.2, M1.7 | Open |
+| M3.3 Popularity in the verdict | [#19][19] | M3.1, M3.2, M3.5, M3.6, M1.7 | Open |
 | M3.4 Popularity on the result page | [#20][20] | M3.3, M1.10 | Open |
+| M3.5 ListenBrainz listener counts | [#56][56] | M1.4 | Open |
+| M3.6 Deezer client | [#57][57] | M1.4 | Open |
 
-Suggested waves: (1) M3.1, M3.2 → (2) M3.3 → (3) M3.4.
+Suggested waves: (1) M3.1, M3.2 → (1b) M3.5, M3.6 → (2) M3.3 → (3) M3.4.
+
+M3.5 and M3.6 were added after M3.1 found that Spotify no longer gives new development-mode
+apps followers or popularity (February 2026, ADR-15), and Last.fm keys were unavailable: both
+new sources need no key. M3.3 builds the verdict on whichever numbers a check has.
 
 ## M4 · Online availability (v0.4.0)
 
@@ -129,3 +135,5 @@ Suggested waves: (1) M4.1 → (2) M4.2, M4.3 → (3) M4.4.
 [24]: https://github.com/sitzriese89/unique-band-name/issues/24
 [36]: https://github.com/sitzriese89/unique-band-name/issues/36
 [37]: https://github.com/sitzriese89/unique-band-name/issues/37
+[56]: https://github.com/sitzriese89/unique-band-name/issues/56
+[57]: https://github.com/sitzriese89/unique-band-name/issues/57
