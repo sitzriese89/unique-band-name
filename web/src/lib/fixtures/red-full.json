@@ -1,0 +1,115 @@
+{
+  "query": "The Blackbird",
+  "key": "blackbird",
+  "verdict": {
+    "level": "red",
+    "rule": "releases",
+    "reason": "Blackbird (GB, 1998–) has 12 releases",
+    "confidence": "full",
+    "based_on": ["musicbrainz", "discogs"],
+    "unavailable": [],
+    "deciding_match": 1
+  },
+  "summary": {
+    "sources": [
+      { "source": "musicbrainz", "status": "available", "exact": 2, "near": 1 },
+      { "source": "discogs", "status": "available", "exact": 1, "near": 0 }
+    ],
+    "counts": { "exact": 2, "near": 1 },
+    "matches": [
+      {
+        "class": "exact",
+        "name": "Blackbird",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "US",
+        "begin_year": 1975,
+        "end_year": 2015,
+        "release_count": 1,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "0c8d2f3e-4a5b-4c6d-9e7f-8a9b0c1d2e3f",
+            "name": "Blackbird",
+            "url": "https://musicbrainz.org/artist/0c8d2f3e-4a5b-4c6d-9e7f-8a9b0c1d2e3f",
+            "kind": "group",
+            "country": "US",
+            "begin_year": 1975,
+            "end_year": 2015,
+            "release_count": 1,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "exact",
+        "name": "Blackbird",
+        "sources": ["musicbrainz", "discogs"],
+        "kind": "group",
+        "country": "GB",
+        "begin_year": 1998,
+        "end_year": null,
+        "release_count": 12,
+        "has_wiki": true,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+            "name": "Blackbird",
+            "url": "https://musicbrainz.org/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+            "kind": "group",
+            "country": "GB",
+            "begin_year": 1998,
+            "end_year": null,
+            "release_count": 9,
+            "has_wiki": true,
+            "links": [{ "source": "discogs", "source_id": "123456" }]
+          },
+          {
+            "source": "discogs",
+            "source_id": "123456",
+            "name": "Blackbird (2)",
+            "url": "https://www.discogs.com/artist/123456",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": 12,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Blackbirds",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "FI",
+        "begin_year": null,
+        "end_year": 2001,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "7d6e5f4a-3b2c-4d1e-8f0a-9b8c7d6e5f4a",
+            "name": "Blackbirds",
+            "url": "https://musicbrainz.org/artist/7d6e5f4a-3b2c-4d1e-8f0a-9b8c7d6e5f4a",
+            "kind": "group",
+            "country": "FI",
+            "begin_year": null,
+            "end_year": 2001,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      }
+    ]
+  },
+  "checked_at": "2026-12-06T11:00:00Z",
+  "cached": true
+}

@@ -1,0 +1,393 @@
+{
+  "query": "Metallica",
+  "key": "metallica",
+  "verdict": {
+    "level": "red",
+    "rule": "releases",
+    "reason": "Metallica (US, 1981–) has 1119 releases",
+    "confidence": "partial",
+    "based_on": ["musicbrainz"],
+    "unavailable": ["discogs"],
+    "deciding_match": 0
+  },
+  "summary": {
+    "sources": [
+      { "source": "musicbrainz", "status": "available", "exact": 1, "near": 13 },
+      {
+        "source": "discogs",
+        "status": "unavailable",
+        "reason": "not_configured",
+        "message": "DISCOGS_TOKEN is not set"
+      }
+    ],
+    "counts": { "exact": 1, "near": 13 },
+    "matches": [
+      {
+        "class": "exact",
+        "name": "Metallica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "US",
+        "begin_year": 1981,
+        "end_year": null,
+        "release_count": 1119,
+        "has_wiki": true,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+            "name": "Metallica",
+            "url": "https://musicbrainz.org/artist/65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+            "kind": "group",
+            "country": "US",
+            "begin_year": 1981,
+            "end_year": null,
+            "release_count": 1119,
+            "has_wiki": true,
+            "links": [{ "source": "discogs", "source_id": "18839" }]
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Beatallica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "US",
+        "begin_year": 2001,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "8602561b-caa1-4ef7-9501-a4159b3a41c3",
+            "name": "Beatallica",
+            "url": "https://musicbrainz.org/artist/8602561b-caa1-4ef7-9501-a4159b3a41c3",
+            "kind": "group",
+            "country": "US",
+            "begin_year": 2001,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Meatallica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "BE",
+        "begin_year": 2021,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "06866a25-dc9a-4ad3-b37d-425d9fda7f4c",
+            "name": "Meatallica",
+            "url": "https://musicbrainz.org/artist/06866a25-dc9a-4ad3-b37d-425d9fda7f4c",
+            "kind": "group",
+            "country": "BE",
+            "begin_year": 2021,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Medallica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "GB",
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "a834f953-f9b4-4493-91c3-1433929e80f6",
+            "name": "Medallica",
+            "url": "https://musicbrainz.org/artist/a834f953-f9b4-4493-91c3-1433929e80f6",
+            "kind": "group",
+            "country": "GB",
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Mentallica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": null,
+        "begin_year": 1996,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "35609fbe-3d9e-4446-b62b-9202b20c3b54",
+            "name": "Mentallica",
+            "url": "https://musicbrainz.org/artist/35609fbe-3d9e-4446-b62b-9202b20c3b54",
+            "kind": "group",
+            "country": null,
+            "begin_year": 1996,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Metalica",
+        "sources": ["musicbrainz"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "d0b71526-b9cc-47f0-b006-3782a8575a13",
+            "name": "Metalica",
+            "url": "https://musicbrainz.org/artist/d0b71526-b9cc-47f0-b006-3782a8575a13",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Metalican",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": null,
+        "begin_year": 2016,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "5d886288-6834-48f0-840d-d3c9576b7975",
+            "name": "Metalican",
+            "url": "https://musicbrainz.org/artist/5d886288-6834-48f0-840d-d3c9576b7975",
+            "kind": "group",
+            "country": null,
+            "begin_year": 2016,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Metallic Ass",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "ID",
+        "begin_year": 2008,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "743626a4-514a-4b1b-aaf6-c15a3bbb58d5",
+            "name": "Metallic Ass",
+            "url": "https://musicbrainz.org/artist/743626a4-514a-4b1b-aaf6-c15a3bbb58d5",
+            "kind": "group",
+            "country": "ID",
+            "begin_year": 2008,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Metallica 2",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "CL",
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "3cc58f89-767e-4926-9ac4-160b8e280cd4",
+            "name": "Metallica 2",
+            "url": "https://musicbrainz.org/artist/3cc58f89-767e-4926-9ac4-160b8e280cd4",
+            "kind": "group",
+            "country": "CL",
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Metelica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "SK",
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "6fdf9e2e-ee62-4b96-9105-db81af26cda4",
+            "name": "Metelica",
+            "url": "https://musicbrainz.org/artist/6fdf9e2e-ee62-4b96-9105-db81af26cda4",
+            "kind": "group",
+            "country": "SK",
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "MntallicA",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "507bc4ac-459b-4c68-96bc-65c9d8ad85a7",
+            "name": "MntallicA",
+            "url": "https://musicbrainz.org/artist/507bc4ac-459b-4c68-96bc-65c9d8ad85a7",
+            "kind": "group",
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Motallica",
+        "sources": ["musicbrainz"],
+        "kind": "group",
+        "country": "JP",
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "682471f7-01f3-42a7-9dd4-bb08d7fd5239",
+            "name": "Motallica",
+            "url": "https://musicbrainz.org/artist/682471f7-01f3-42a7-9dd4-bb08d7fd5239",
+            "kind": "group",
+            "country": "JP",
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Retallica",
+        "sources": ["musicbrainz"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "6bab2f26-98be-4340-87b4-78f794405a82",
+            "name": "Retallica",
+            "url": "https://musicbrainz.org/artist/6bab2f26-98be-4340-87b4-78f794405a82",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "zMetallica",
+        "sources": ["musicbrainz"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "candidates": [
+          {
+            "source": "musicbrainz",
+            "source_id": "dd31daf8-649d-4c8c-92cd-c68ef3c9bbb8",
+            "name": "zMetallica",
+            "url": "https://musicbrainz.org/artist/dd31daf8-649d-4c8c-92cd-c68ef3c9bbb8",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "links": []
+          }
+        ]
+      }
+    ]
+  },
+  "checked_at": "2026-12-06T21:37:35Z",
+  "cached": false
+}

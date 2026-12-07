@@ -1,0 +1,33 @@
+{
+  "query": "Blackbird",
+  "key": "blackbird",
+  "verdict": {
+    "level": "green",
+    "rule": "no_sources",
+    "reason": "MusicBrainz and Discogs could not be checked",
+    "confidence": "none",
+    "based_on": [],
+    "unavailable": ["musicbrainz", "discogs"],
+    "deciding_match": null
+  },
+  "summary": {
+    "sources": [
+      {
+        "source": "musicbrainz",
+        "status": "unavailable",
+        "reason": "rate_limited",
+        "message": "MusicBrainz is rate limiting us (HTTP 503)"
+      },
+      {
+        "source": "discogs",
+        "status": "unavailable",
+        "reason": "not_configured",
+        "message": "DISCOGS_TOKEN is not set"
+      }
+    ],
+    "counts": { "exact": 0, "near": 0 },
+    "matches": []
+  },
+  "checked_at": "2026-12-06T21:37:31Z",
+  "cached": false
+}

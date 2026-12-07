@@ -1,0 +1,28 @@
+{
+  "query": "Zorblaxian Quintet",
+  "key": "zorblaxian quintet",
+  "verdict": {
+    "level": "green",
+    "rule": "none",
+    "reason": "No match on MusicBrainz; Discogs could not be checked",
+    "confidence": "partial",
+    "based_on": ["musicbrainz"],
+    "unavailable": ["discogs"],
+    "deciding_match": null
+  },
+  "summary": {
+    "sources": [
+      { "source": "musicbrainz", "status": "available", "exact": 0, "near": 0 },
+      {
+        "source": "discogs",
+        "status": "unavailable",
+        "reason": "not_configured",
+        "message": "DISCOGS_TOKEN is not set"
+      }
+    ],
+    "counts": { "exact": 0, "near": 0 },
+    "matches": []
+  },
+  "checked_at": "2026-12-06T21:37:35Z",
+  "cached": false
+}
