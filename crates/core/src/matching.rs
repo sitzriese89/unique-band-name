@@ -15,7 +15,7 @@ use crate::source::{ArtistKind, Candidate, SourceId, SourceOutcome, UnavailableR
 pub enum MatchClass {
     /// Same normalized key.
     Exact,
-    /// Not exact, but the compact keys are equal or a few edits apart.
+    /// Not exact, but the compact keys are equal or a typo or two apart.
     Near,
     /// Anything else. Never part of a [`MatchSummary`].
     Other,
@@ -24,24 +24,31 @@ pub enum MatchClass {
 /// Compact keys shorter than this many characters are "short" (SPEC §4.2).
 pub const SHORT_NAME_CHARS: usize = 5;
 
-/// The most edits (Levenshtein, in characters) between compact keys for a near match.
-pub const NEAR_MAX_DISTANCE: usize = 2;
+/// Compact keys with at least this many characters are "long" (SPEC §4.2).
+pub const LONG_NAME_CHARS: usize = 10;
 
-/// The most edits for a near match when the shorter compact key is short. `0`: short names
+/// The most typos ([`typo_distance`]) between compact keys for a near match.
+pub const NEAR_MAX_TYPOS: usize = 1;
+
+/// The most typos for a near match when the shorter compact key is long.
+pub const LONG_NEAR_MAX_TYPOS: usize = 2;
+
+/// The most typos for a near match when the shorter compact key is short. `0`: short names
 /// are near only when they differ in spaces alone, so `Muse` doesn't match `Mute`.
-pub const SHORT_NEAR_MAX_DISTANCE: usize = 0;
+pub const SHORT_NEAR_MAX_TYPOS: usize = 0;
 
 /// Classifies a candidate's name against the query (SPEC §4.2).
 ///
 /// - **Exact**: the normalized keys are equal.
-/// - **Near**: not exact, and the compact keys are at most [`NEAR_MAX_DISTANCE`] edits apart
-///   (Levenshtein, counted in characters). If the shorter compact key has fewer than
-///   [`SHORT_NAME_CHARS`] characters the limit is [`SHORT_NEAR_MAX_DISTANCE`], so short names
-///   are near only when they differ in spaces (`ABBA` / `AB BA`), not by a letter (`Muse` /
-///   `Mute`).
+/// - **Near**: not exact, and the compact keys are at most [`NEAR_MAX_TYPOS`] typos apart
+///   ([`typo_distance`]). The limit depends on the shorter compact key, in characters: under
+///   [`SHORT_NAME_CHARS`] it is [`SHORT_NEAR_MAX_TYPOS`], so short names are near only when
+///   they differ in spaces (`ABBA` / `AB BA`), not by a letter (`Muse` / `Mute`); from
+///   [`LONG_NAME_CHARS`] it is [`LONG_NEAR_MAX_TYPOS`].
 /// - **Other**: everything else.
 ///
-/// Judging "short" on the shorter key makes the result the same whichever name is the query.
+/// Judging the length on the shorter key makes the result the same whichever name is the
+/// query.
 pub fn classify(query: &NormalizedName, candidate: &NormalizedName) -> MatchClass {
     if query.key() == candidate.key() {
         return MatchClass::Exact;
@@ -49,16 +56,68 @@ pub fn classify(query: &NormalizedName, candidate: &NormalizedName) -> MatchClas
     let (a, b) = (query.compact(), candidate.compact());
     let shorter = a.chars().count().min(b.chars().count());
     let limit = if shorter < SHORT_NAME_CHARS {
-        SHORT_NEAR_MAX_DISTANCE
+        SHORT_NEAR_MAX_TYPOS
+    } else if shorter < LONG_NAME_CHARS {
+        NEAR_MAX_TYPOS
     } else {
-        NEAR_MAX_DISTANCE
+        LONG_NEAR_MAX_TYPOS
     };
-    // `strsim::levenshtein` compares `char`s, not bytes.
-    if strsim::levenshtein(a, b) <= limit {
+    if typo_distance(a, b) <= limit {
         MatchClass::Near
     } else {
         MatchClass::Other
     }
+}
+
+/// The number of typos between two strings, counted in characters (SPEC §4.2).
+///
+/// One typo is a character added or missing, two neighbouring characters swapped, or a
+/// character replaced by a similar one ([`similar`]). Replacing a character by an unrelated
+/// one counts as two: `Motörhead` / `Motörheads` is one typo, `Motörhead` / `Rotorhead` two.
+///
+/// This is the optimal string alignment distance (restricted Damerau-Levenshtein: no
+/// character is edited twice) with that weight for replacements. Symmetric, and `0` only for
+/// equal strings.
+pub fn typo_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    // Rows `i - 2`, `i - 1` and `i` of the table: `row[j]` is the distance between the first
+    // `i` characters of `a` and the first `j` of `b`.
+    let mut before: Vec<usize> = vec![0; b.len() + 1];
+    let mut previous: Vec<usize> = (0..=b.len()).collect();
+    let mut current: Vec<usize> = vec![0; b.len() + 1];
+    for i in 1..=a.len() {
+        current[0] = i;
+        for j in 1..=b.len() {
+            let (x, y) = (a[i - 1], b[j - 1]);
+            let replace = if x == y {
+                0
+            } else if similar(x, y) {
+                1
+            } else {
+                2
+            };
+            let mut distance = (previous[j] + 1)
+                .min(current[j - 1] + 1)
+                .min(previous[j - 1] + replace);
+            if i > 1 && j > 1 && x == b[j - 2] && a[i - 2] == y {
+                distance = distance.min(before[j - 2] + 1);
+            }
+            current[j] = distance;
+        }
+        std::mem::swap(&mut before, &mut previous);
+        std::mem::swap(&mut previous, &mut current);
+    }
+    previous[b.len()]
+}
+
+/// Whether replacing one of two different characters by the other is a single typo: both
+/// vowels (`y` included), both of `c`, `k`, `q`, or both of `s`, `z`.
+fn similar(x: char, y: char) -> bool {
+    const GROUPS: [&str; 3] = ["aeiouy", "ckq", "sz"];
+    GROUPS
+        .iter()
+        .any(|group| group.contains(x) && group.contains(y))
 }
 
 /// A number of exact and of near matches.
@@ -385,19 +444,67 @@ mod tests {
     fn equal_compact_keys_are_near() {
         assert_eq!(class("Blackbird", "Black Bird"), MatchClass::Near);
         assert_eq!(class("Black Bird", "Blackbird"), MatchClass::Near);
+        // Punctuation goes before the keys are made, so this one is even exact.
+        assert_eq!(class("Blackbird", "Black-bird"), MatchClass::Exact);
     }
 
     #[test]
-    fn up_to_two_edits_are_near() {
+    fn one_typo_is_near() {
+        // A letter added or missing.
         assert_eq!(class("Blackbird", "Blackbirds"), MatchClass::Near);
         assert_eq!(class("Blackbird", "Black Birds"), MatchClass::Near);
-        assert_eq!(class("Blackbird", "Blakbirds"), MatchClass::Near);
-        assert_eq!(class("Blackbird", "Blakbirdz"), MatchClass::Near);
+        assert_eq!(class("Motörhead", "Motörheads"), MatchClass::Near);
+        assert_eq!(class("Motörhead", "Motorheadz"), MatchClass::Near);
+        assert_eq!(class("Metallica", "Metalica"), MatchClass::Near);
+        assert_eq!(class("Weezer", "Weezers"), MatchClass::Near);
+        // Two neighbouring letters swapped.
+        assert_eq!(class("Coldplay", "Coldpaly"), MatchClass::Near);
+        assert_eq!(class("Nickelback", "Nickleback"), MatchClass::Near);
+        // A letter replaced by a similar one: vowels (with y), c/k/q, s/z.
+        assert_eq!(class("Weezer", "Weazer"), MatchClass::Near);
+        assert_eq!(class("Blackbird", "Blackbyrd"), MatchClass::Near);
+        assert_eq!(class("Metallica", "Metallika"), MatchClass::Near);
+        assert_eq!(class("Kraftwerk", "Craftwerk"), MatchClass::Near);
+        assert_eq!(class("Iraq", "Irak"), MatchClass::Other, "short");
+        assert_eq!(class("Motörheads", "Motörheadz"), MatchClass::Near);
     }
 
     #[test]
-    fn three_edits_are_other() {
-        assert_eq!(class("Blackbird", "Blakbirdzz"), MatchClass::Other);
+    fn an_unrelated_replacement_counts_as_two_typos() {
+        assert_eq!(class("Motörhead", "DoorHead"), MatchClass::Other);
+        assert_eq!(class("Motörhead", "MOTORHELL"), MatchClass::Other);
+        assert_eq!(class("Motörhead", "Rotorhead"), MatchClass::Other);
+        assert_eq!(class("Weezer", "Geezer"), MatchClass::Other);
+        assert_eq!(class("Oasis", "Basis"), MatchClass::Other);
+        assert_eq!(class("Slayer", "Player"), MatchClass::Other);
+        assert_eq!(class("Muses", "Mutes"), MatchClass::Other);
+        assert_eq!(class("Coldplay", "Roleplay"), MatchClass::Other);
+        assert_eq!(class("Coldplay", "Cosplay"), MatchClass::Other);
+    }
+
+    #[test]
+    fn two_typos_are_near_only_from_ten_characters() {
+        // `blackbird` has 9 characters: one typo at most.
+        assert_eq!(class("Blackbird", "Blakbirds"), MatchClass::Other);
+        assert_eq!(class("Blackbird", "Blackbeard"), MatchClass::Other);
+        // `nickelback` has 10: two typos.
+        assert_eq!(class("Nickelback", "Nicklebacks"), MatchClass::Near);
+        assert_eq!(
+            class("Smashing Pumpkins", "Smashin Pumpkin"),
+            MatchClass::Near
+        );
+        assert_eq!(class("Arctic Monkeys", "Artic Monkey"), MatchClass::Near);
+        // Judged on the shorter key, so the same whichever is the query.
+        assert_eq!(class("Blackbirds", "Blakbird"), MatchClass::Other);
+        assert_eq!(class("Blakbird", "Blackbirds"), MatchClass::Other);
+    }
+
+    #[test]
+    fn three_typos_are_other() {
+        assert_eq!(
+            class("Smashing Pumpkins", "Smashin Pumpkn"),
+            MatchClass::Other
+        );
         assert_eq!(class("Blackbird", "Bluebird"), MatchClass::Other);
     }
 
@@ -406,6 +513,7 @@ mod tests {
         assert_eq!(class("Muse", "Mute"), MatchClass::Other);
         assert_eq!(class("Muse", "Mule"), MatchClass::Other);
         assert_eq!(class("Muse", "Fuse"), MatchClass::Other);
+        assert_eq!(class("Muse", "Mose"), MatchClass::Other);
         assert_eq!(class("ABBA", "AB BA"), MatchClass::Near);
     }
 
@@ -414,21 +522,48 @@ mod tests {
         // `muse` has 4 characters, so the pair is short whichever is the query.
         assert_eq!(class("Muse", "Muses"), MatchClass::Other);
         assert_eq!(class("Muses", "Muse"), MatchClass::Other);
-        // Both 5 characters: the normal limit.
-        assert_eq!(class("Muses", "Mutes"), MatchClass::Near);
+        // Both 5 characters: one typo.
+        assert_eq!(class("Muses", "Mases"), MatchClass::Near);
     }
 
     #[test]
     fn lengths_and_distances_count_characters_not_bytes() {
         // `møøt` is 4 characters but 6 bytes: still short.
-        assert_eq!(class("Møøt", "Møøn"), MatchClass::Other);
-        // `ð` is 2 bytes; two changed characters are 2 edits, not 4.
-        assert_eq!(class("Blackbirdd", "Blackbirðð"), MatchClass::Near);
+        assert_eq!(class("Møøt", "Møøts"), MatchClass::Other);
+        // `ð` is 2 bytes; one added character is one typo, not two.
+        assert_eq!(class("Blackbird", "Blackbirdð"), MatchClass::Near);
+        // `blackbirð` is 9 characters but 10 bytes: one typo at most.
+        assert_eq!(class("Blackbirð", "Blackbirðss"), MatchClass::Other);
+        // `blackbirðð` is 10 characters: two typos.
+        assert_eq!(class("Blackbirðð", "Blackbirððss"), MatchClass::Near);
     }
 
     #[test]
     fn unrelated_names_are_other() {
         assert_eq!(class("Blackbird", "Radiohead"), MatchClass::Other);
+    }
+
+    // --- typo_distance ---
+
+    #[test]
+    fn typo_distance_counts_typos() {
+        assert_eq!(typo_distance("", ""), 0);
+        assert_eq!(typo_distance("", "abc"), 3);
+        assert_eq!(typo_distance("blackbird", "blackbird"), 0);
+        // Added, missing, swapped.
+        assert_eq!(typo_distance("blackbird", "blackbirds"), 1);
+        assert_eq!(typo_distance("metallica", "metalica"), 1);
+        assert_eq!(typo_distance("coldplay", "coldpaly"), 1);
+        // Similar replacements.
+        assert_eq!(typo_distance("weezer", "weazer"), 1);
+        assert_eq!(typo_distance("blackbird", "blackbyrd"), 1);
+        assert_eq!(typo_distance("kraftwerk", "craftwerq"), 2);
+        assert_eq!(typo_distance("motorheads", "motorheadz"), 1);
+        // Unrelated replacements count twice.
+        assert_eq!(typo_distance("weezer", "geezer"), 2);
+        assert_eq!(typo_distance("motorhead", "motorhell"), 4);
+        assert_eq!(typo_distance("ab", "ba"), 1);
+        assert_eq!(typo_distance("ab", "cd"), 4);
     }
 
     // --- summarize ---
@@ -786,6 +921,17 @@ mod tests {
             if let (Some(a), Some(b)) = (normalize(&a), normalize(&b)) {
                 prop_assert_eq!(classify(&a, &b), classify(&b, &a));
             }
+        }
+
+        #[test]
+        fn typo_distance_is_symmetric(a in "[a-eyzsk ]{0,10}", b in "[a-eyzsk ]{0,10}") {
+            prop_assert_eq!(typo_distance(&a, &b), typo_distance(&b, &a));
+        }
+
+        #[test]
+        fn typo_distance_is_zero_only_for_equal_strings(a in "[a-eyzsk]{0,10}", b in "[a-eyzsk]{0,10}") {
+            prop_assert_eq!(typo_distance(&a, &a), 0);
+            prop_assert_eq!(typo_distance(&a, &b) == 0, a == b);
         }
 
         #[test]

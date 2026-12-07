@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 use sources::musicbrainz::user_agent;
 use sources::{MusicBrainz, MusicBrainzConfig, Source};
 use ubn_core::{
-    ArtistKind, BandName, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason,
+    ArtistKind, BandName, Candidate, MatchClass, SourceId, SourceLink, SourceOutcome,
+    UnavailableReason, summarize,
 };
 use wiremock::matchers::{header, method, path, query_param};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
@@ -234,6 +235,45 @@ async fn only_the_first_five_exact_matches_are_enriched() {
     let eighth = find(&found, "a4c6f0bb-67d7-4d27-bb53-1b4931b6ffac");
     assert_eq!(eighth.release_count, None);
     // The `expect(1)` on each enrichment mock is checked when the server drops.
+}
+
+/// The near-match rule (SPEC §4.2) over the recorded searches: the near matches are the
+/// typos of the name, not the names that only look alike (`DoorHead`, `MOTORHELL`,
+/// `Rotorhead`).
+#[tokio::test]
+async fn near_matches_in_the_recorded_searches() {
+    for (query, search, enriched, near) in [
+        (
+            "Motörhead",
+            "search-motorhead.json",
+            &[MOTORHEAD][..],
+            &["Motorheadz", "Motörheads"][..],
+        ),
+        (
+            "Blackbird",
+            "search-blackbird.json",
+            &BLACKBIRDS[..],
+            &[][..],
+        ),
+    ] {
+        let server = MockServer::start().await;
+        mount_search(&server, json(search)).await;
+        for mbid in enriched {
+            mount_enrichment(&server, mbid).await;
+        }
+        let name = band(query);
+        let outcome = client(&server).search(&name).await;
+
+        let summary = summarize(name.normalized(), &[(SourceId::MusicBrainz, outcome)]);
+        let mut found: Vec<_> = summary
+            .matches
+            .iter()
+            .filter(|m| m.class == MatchClass::Near)
+            .map(|m| m.name.as_str())
+            .collect();
+        found.sort_unstable();
+        assert_eq!(found, near, "{query}");
+    }
 }
 
 #[tokio::test]

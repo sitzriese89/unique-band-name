@@ -19,6 +19,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Accepted |
 | 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Accepted |
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
+| 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
 
 ---
 
@@ -134,3 +135,29 @@ property tests. The server is tested with fake sources.
 **Consequences.** CI is fast and stable and needs no secrets. Fixtures can drift from the real
 APIs, so re-recording them is part of touching a source client, and a manual smoke check
 against the live API happens before each release.
+
+## ADR-9: Near matches are typos, not look-alikes
+
+**Context.** Near matches were compact keys at most 2 edits apart (Levenshtein). For
+medium-length names that let in names that only look alike: in the live run for #8, Motörhead
+got 16 near matches, among them `DoorHead` and `MOTORHELL`, and amber verdicts and match lists
+filled with unrelated bands. The evaluation in
+[#37](https://github.com/sitzriese89/unique-band-name/issues/37#issuecomment-7465503811)
+compared five rules on the recorded MusicBrainz fixtures, 11 live searches (not committed),
+133 hand-labelled pairs and 48 held-out pairs.
+
+**Decision.** Rule G, a "typo distance" (SPEC §4.2): near when the compact keys are at most 1
+typo apart, or 2 when the shorter key has 10 or more characters; short keys (under 5) still
+need equal compact keys. A typo is a letter added or missing, two neighbouring letters
+swapped, or a letter replaced by a similar one (vowel for vowel with `y`, `c`/`k`/`q`,
+`s`/`z`); any other replacement counts as 2. It is a weighted optimal string alignment
+distance, about 30 lines in `crates/core`, with no dependency. Voicing pairs (`d`/`t`, `b`/`p`,
+`g`/`k`, `f`/`v`) are left out: they would add `Ratiohead` but also `Heart`/`Heard`.
+
+**Consequences.** Near matches are what a band would actually confuse: plurals, doubled or
+swapped letters, vowel slips. Rhymes and different words drop out: Motörhead 16 → 2 near
+matches, Coldplay 15 → 1, Weezer 17 → 3. On the labelled pairs precision rose from 70% to 99%
+at 96% recall; on the held-out pairs, written after the rule, 87% / 96% (Levenshtein: 70% /
+100%). Still wrong: one added or removed letter can make another word (`Cream`/`Scream`,
+`Train`/`Strain`), which no edit-distance rule can tell apart, and stylised spellings with
+unrelated letters (`Plvcebo`, `Ratiohead`) and `Led Zeplin` (2 typos at 9 letters) are missed.

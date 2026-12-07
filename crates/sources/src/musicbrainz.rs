@@ -13,9 +13,10 @@
 //! - `alias:"<name>"^2`: artists known under it as an alias;
 //! - `artist:"<key>"`: the normalized key as a phrase (`Simon & Garfunkel` → `simon and
 //!   garfunkel`, `The Beatles` → `beatles`);
-//! - `artist:<compact>~N`: the compact key as one fuzzy term, with the edit distance of a near
-//!   match (2, or 1 under 5 characters). It finds one-word names spelled with or without a space
-//!   or a typo away: `Black Bird` finds `Blackbird`, `Muse` finds `Mute`.
+//! - `artist:<compact>~N`: the compact key as one fuzzy term, at edit distance 2 (1 under 5
+//!   characters), wide enough for every near match (at most 2 typos). It finds one-word names
+//!   spelled with or without a space or a typo away: `Black Bird` finds `Blackbird`, `Muse`
+//!   finds `Mute`.
 //!
 //! Not found: a multi-word name from a one-word query (`Blackbird` doesn't find `Black Bird`),
 //! since the index splits names into words. The results (up to [`SEARCH_LIMIT`], best first)

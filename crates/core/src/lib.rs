@@ -9,8 +9,9 @@ mod source;
 mod verdict;
 
 pub use matching::{
-    Match, MatchClass, MatchCounts, MatchSummary, NEAR_MAX_DISTANCE, SHORT_NAME_CHARS,
-    SHORT_NEAR_MAX_DISTANCE, SourceStatus, SourceSummary, classify, summarize,
+    LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,
+    NEAR_MAX_TYPOS, SHORT_NAME_CHARS, SHORT_NEAR_MAX_TYPOS, SourceStatus, SourceSummary, classify,
+    summarize, typo_distance,
 };
 pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
 pub use source::{
