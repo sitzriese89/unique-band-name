@@ -119,6 +119,11 @@ export interface CheckResult {
   checked_at: string;
   /** Every available source's answer came from the cache. */
   cached: boolean;
+  /**
+   * Close alternatives to the name (SPEC §6.2), at most 8, for an amber or red verdict; empty
+   * for a green one. None of them has been checked: check one only when the user asks (ADR-7).
+   */
+  variants: string[];
 }
 
 /** Body of an API error response. */

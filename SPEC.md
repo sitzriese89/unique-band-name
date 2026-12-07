@@ -276,6 +276,13 @@ or singular, and suffixes such as "Band", "Collective" and "Club". The list is s
 and generated in `crates/core`. Variants are **checked only when clicked**, so they don't
 trigger a burst of API calls.
 
+On the result page (ADR-12) each variant is a chip under "Try a variant", in the order below.
+A click checks that one variant with `GET /api/check` and shows its own verdict next to it,
+without leaving the page; a checked variant isn't checked again, but a failed one (including
+`429`, which says how long to wait) or one no source could answer is retried by the next
+click. Each chip also links to the variant's full result page (`/check/<slug>`). The list is
+not shown when no source answered (§5.2).
+
 The rules, in the order the variants are listed (ADR-10):
 
 1. A leading "The" removed, or one added (`Blackbird` → `The Blackbird`, `The Strokes` →
@@ -375,7 +382,8 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
     ]
   },
   "checked_at": "2026-01-01T12:00:00Z",
-  "cached": false
+  "cached": false,
+  "variants": ["Blackbird", "The Blackbirds", "The Blackbird Band", "…"]
 }
 ```
 
@@ -389,7 +397,10 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
   answer came from the cache. Unavailable sources are never cached, so they are asked again
   each time; for a source that isn't configured (Discogs without a token) that costs no
   upstream call.
-- `variants` (§6.2) will be added for amber and red results.
+- `variants` (§6.2) is always present: for an amber or red verdict, the variants of `query`
+  (as typed, so `The Blackbird` and `blackbird` get differently spelled lists), at most 8,
+  from `ubn_core::variants`; for a green one, also with `confidence: "none"`, an empty array.
+  None of them has been checked: listing them costs no upstream call.
 
 Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 

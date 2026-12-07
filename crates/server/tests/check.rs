@@ -232,8 +232,84 @@ async fn the_response_has_exactly_the_documented_fields() {
     keys.sort();
     assert_eq!(
         keys,
-        ["cached", "checked_at", "key", "query", "summary", "verdict"]
+        [
+            "cached",
+            "checked_at",
+            "key",
+            "query",
+            "summary",
+            "variants",
+            "verdict"
+        ]
     );
+}
+
+/// The variants core generates for `name`, as the API lists them.
+fn core_variants(name: &str) -> Value {
+    let name = BandName::parse(name).unwrap();
+    json!(
+        ubn_core::variants(&name)
+            .iter()
+            .map(BandName::as_str)
+            .collect::<Vec<_>>()
+    )
+}
+
+#[tokio::test]
+async fn a_red_result_lists_the_variants_of_the_name_as_typed() {
+    let h = all_ok().await;
+    let body = h.check("The%20Blackbird").await;
+    assert_eq!(body["verdict"]["level"], "red");
+    assert_eq!(body["variants"], core_variants("The Blackbird"));
+    let variants = body["variants"].as_array().unwrap();
+    assert_eq!(variants[0], "Blackbird");
+    assert!(
+        variants.contains(&json!("The Blackbird Band")),
+        "{variants:?}"
+    );
+    // Listing them searched nothing: only the name itself was checked.
+    assert_eq!((h.mb.calls(), h.discogs.calls()), (1, 1));
+
+    // Another spelling of the same key, from the cache, gets its own spelling's variants.
+    let body = h.check("blackbird").await;
+    assert_eq!(body["cached"], true);
+    assert_eq!(body["variants"], core_variants("blackbird"));
+    assert_eq!(body["variants"][0], "the blackbird");
+}
+
+#[tokio::test]
+async fn an_amber_result_lists_variants() {
+    let h = Harness::new(
+        Fake::new(SourceId::MusicBrainz, available(vec![])),
+        Fake::new(SourceId::Discogs, blackbirds_discogs()),
+    )
+    .await;
+    let body = h.check("Blackbird").await;
+    assert_eq!(body["verdict"]["level"], "amber");
+    assert_eq!(body["variants"], core_variants("Blackbird"));
+    assert!(!body["variants"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_green_result_has_an_empty_variant_list() {
+    let h = Harness::new(
+        Fake::new(SourceId::MusicBrainz, available(vec![])),
+        Fake::new(SourceId::Discogs, available(vec![])),
+    )
+    .await;
+    let body = h.check("Blackbird").await;
+    assert_eq!(body["verdict"]["level"], "green");
+    assert_eq!(body["variants"], json!([]));
+
+    // Also when nothing could be checked (green with no confidence).
+    let h = Harness::new(
+        Fake::new(SourceId::MusicBrainz, unavailable(UnavailableReason::Error)),
+        Fake::new(SourceId::Discogs, unavailable(UnavailableReason::Timeout)),
+    )
+    .await;
+    let body = h.check("Blackbird").await;
+    assert_eq!(body["verdict"]["confidence"], "none");
+    assert_eq!(body["variants"], json!([]));
 }
 
 #[tokio::test]
