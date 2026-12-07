@@ -207,6 +207,23 @@ fixtures in the repository are recorded; the `error-*.json` files are hand-writt
 `crates/sources/tests/fixtures/deezer/README.md`). Fan counts change, so update the assertions
 in `crates/sources/tests/deezer.rs` after re-recording.
 
+#### ListenBrainz
+
+ListenBrainz needs no key. It is asked about the artists of a MusicBrainz search, so record
+the MusicBrainz searches first:
+
+```bash
+# the names the tests use (Motörhead, Blackbird)
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_listenbrainz
+# or other names (their MusicBrainz search must be recorded)
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_listenbrainz -- "Some Band"
+```
+
+For each name the script reads `musicbrainz/search-<name>.json`, sends one
+`POST /1/popularity/artist` with the MBIDs of all its artists, as the server does (ADR-16), one
+request every 2 seconds, and writes `listenbrainz/popularity-<name>.json`. `error-400.json`
+stays as it is (see `crates/sources/tests/fixtures/listenbrainz/README.md`).
+
 ## Pull requests
 
 - One topic per PR, with a short description of what and why.
