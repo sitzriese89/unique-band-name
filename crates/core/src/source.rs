@@ -27,15 +27,19 @@ pub enum SourceId {
     /// Last.fm artist search, for listener counts (SPEC §3.1, M3).
     #[serde(rename = "lastfm")]
     LastFm,
+    /// Deezer artist search, for fan counts (SPEC §3.8, M3).
+    #[serde(rename = "deezer")]
+    Deezer,
 }
 
 impl SourceId {
     /// Every source, in display order.
-    pub const ALL: [SourceId; 4] = [
+    pub const ALL: [SourceId; 5] = [
         SourceId::MusicBrainz,
         SourceId::Discogs,
         SourceId::Spotify,
         SourceId::LastFm,
+        SourceId::Deezer,
     ];
 
     /// The stable lowercase identifier, e.g. `musicbrainz`.
@@ -45,6 +49,7 @@ impl SourceId {
             SourceId::Discogs => "discogs",
             SourceId::Spotify => "spotify",
             SourceId::LastFm => "lastfm",
+            SourceId::Deezer => "deezer",
         }
     }
 
@@ -55,6 +60,7 @@ impl SourceId {
             SourceId::Discogs => "Discogs",
             SourceId::Spotify => "Spotify",
             SourceId::LastFm => "Last.fm",
+            SourceId::Deezer => "Deezer",
         }
     }
 }
@@ -142,7 +148,8 @@ pub struct Candidate {
     /// not asked or the source can't tell.
     #[serde(default)]
     pub has_wiki: Option<bool>,
-    /// Followers on the source (Spotify). `None` when the source doesn't count them.
+    /// Followers or fans on the source (Spotify followers, Deezer fans). `None` when the source
+    /// doesn't count them.
     #[serde(default)]
     pub followers: Option<u64>,
     /// The source's own popularity score, 0 to 100 (Spotify). `None` when it has none.
@@ -229,6 +236,7 @@ mod tests {
             (SourceId::Discogs, "discogs"),
             (SourceId::Spotify, "spotify"),
             (SourceId::LastFm, "lastfm"),
+            (SourceId::Deezer, "deezer"),
         ] {
             assert_eq!(id.as_str(), s);
             assert_eq!(id.to_string(), s);
@@ -244,6 +252,7 @@ mod tests {
         assert_eq!(SourceId::Discogs.label(), "Discogs");
         assert_eq!(SourceId::Spotify.label(), "Spotify");
         assert_eq!(SourceId::LastFm.label(), "Last.fm");
+        assert_eq!(SourceId::Deezer.label(), "Deezer");
     }
 
     #[test]
@@ -252,13 +261,16 @@ mod tests {
             "MusicBrainz".parse::<SourceId>(),
             Err(UnknownSource("MusicBrainz".into()))
         );
-        assert!(serde_json::from_value::<SourceId>(json!("deezer")).is_err());
+        assert!(serde_json::from_value::<SourceId>(json!("bandcamp")).is_err());
     }
 
     #[test]
     fn all_lists_every_source_once() {
         let strings: Vec<_> = SourceId::ALL.iter().map(|s| s.as_str()).collect();
-        assert_eq!(strings, ["musicbrainz", "discogs", "spotify", "lastfm"]);
+        assert_eq!(
+            strings,
+            ["musicbrainz", "discogs", "spotify", "lastfm", "deezer"]
+        );
     }
 
     #[test]

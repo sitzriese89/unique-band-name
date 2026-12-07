@@ -190,6 +190,23 @@ The Spotify fixtures in the repository are **hand-written** to the documented re
 (see `crates/sources/tests/fixtures/spotify/README.md`). A development-mode app created since
 February 2026 gets no `followers` or `popularity`: record with an app that does (ADR-15).
 
+#### Deezer
+
+The Deezer search needs no key:
+
+```bash
+# the names the tests use (Motörhead, Blackbird, and Qxzv Plorp for no results)
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_deezer
+# or other names
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_deezer -- "Some Band"
+```
+
+The script sends the client's request (`search/artist`), one every 2 seconds, and writes
+`search-<name>.json`. An answer with a Deezer error body is reported and not saved. The search
+fixtures in the repository are recorded; the `error-*.json` files are hand-written (see
+`crates/sources/tests/fixtures/deezer/README.md`). Fan counts change, so update the assertions
+in `crates/sources/tests/deezer.rs` after re-recording.
+
 ## Pull requests
 
 - One topic per PR, with a short description of what and why.
