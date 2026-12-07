@@ -1,6 +1,7 @@
 <script lang="ts">
   import NameForm from '#lib/NameForm.svelte';
   import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
 </script>
 
 <svelte:head>
@@ -21,8 +22,12 @@
   </div>
 
   <p class="mt-8 text-base">
-    <span class="text-faint">
-      Compare names <span class="text-sm">(coming soon)</span>
-    </span>
+    <a
+      href={resolve('/compare')}
+      class="font-medium text-accent underline underline-offset-2 hover:text-paper"
+    >
+      Compare names
+    </a>
+    <span class="text-muted">— up to five side by side.</span>
   </p>
 </main>
