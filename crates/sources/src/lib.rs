@@ -7,6 +7,7 @@
 pub mod deezer;
 pub mod discogs;
 pub mod lastfm;
+pub mod listenbrainz;
 pub mod musicbrainz;
 mod source;
 pub mod spotify;
@@ -15,6 +16,7 @@ mod throttle;
 pub use deezer::{Deezer, DeezerConfig};
 pub use discogs::{Discogs, DiscogsConfig};
 pub use lastfm::{LastFm, LastFmConfig};
+pub use listenbrainz::{ListenBrainz, ListenBrainzConfig};
 pub use musicbrainz::{MusicBrainz, MusicBrainzConfig};
 pub use source::Source;
 pub use spotify::{Spotify, SpotifyConfig};
