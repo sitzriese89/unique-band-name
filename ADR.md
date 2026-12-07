@@ -15,7 +15,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 2 | [Pure core, one crate per source, a thin server](#adr-2-pure-core-one-crate-per-source-a-thin-server) | Accepted |
 | 3 | [Sources roll out in phases; MusicBrainz and Discogs first](#adr-3-sources-roll-out-in-phases-musicbrainz-and-discogs-first) | Accepted |
 | 4 | [Cache raw source results, not verdicts](#adr-4-cache-raw-source-results-not-verdicts) | Accepted |
-| 5 | [A traffic-light verdict from release counts until popularity data exists](#adr-5-a-traffic-light-verdict-from-release-counts-until-popularity-data-exists) | Accepted |
+| 5 | [A traffic-light verdict from release counts until popularity data exists](#adr-5-a-traffic-light-verdict-from-release-counts-until-popularity-data-exists) | Superseded in part by ADR-18 |
 | 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Accepted |
 | 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Accepted |
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
@@ -28,6 +28,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 15 | [Spotify popularity comes from the search alone, and a 429 holds back every request](#adr-15-spotify-popularity-comes-from-the-search-alone-and-a-429-holds-back-every-request) | Accepted |
 | 16 | [ListenBrainz listener counts are a separate step after the MusicBrainz search](#adr-16-listenbrainz-listener-counts-are-a-separate-step-after-the-musicbrainz-search) | Accepted |
 | 17 | [Deezer fans come from its keyless search, one request per 250 ms](#adr-17-deezer-fans-come-from-its-keyless-search-one-request-per-250-ms) | Accepted |
+| 18 | [Popularity makes an exact match red, by each source's own threshold](#adr-18-popularity-makes-an-exact-match-red-by-each-sources-own-threshold) | Accepted |
 
 ---
 
@@ -382,3 +383,83 @@ Before Deezer is wired into the server (M3.3), the operator should register the 
 Deezer application and accept the terms, and decide whether caching Deezer results for 7 days
 (SPEC §8.1) is acceptable under the "no local copy" clause, or ask Deezer; the site must stay
 free of revenue for as long as it uses Deezer.
+
+## ADR-18: Popularity makes an exact match red, by each source's own threshold
+
+Supersedes ADR-5's red rule (the rest of ADR-5 stands). Settles the open points of ADR-14,
+ADR-15, ADR-16 and ADR-17 on how the server runs the M3 sources.
+
+**Context.** M3 brings popularity numbers: Spotify followers and a 0–100 score, Deezer fans,
+Last.fm listeners, and ListenBrainz listeners on the MusicBrainz artists (SPEC §3.5–3.8). In
+practice the maintainer's Spotify app gets no numbers (ADR-15) and there is no Last.fm key, so
+ListenBrainz and Deezer carry the numbers. The sources don't count alike. In the recorded
+fixtures Motörhead has 185,037 ListenBrainz listeners, 1,124,498 Deezer fans and 1,873,420
+Last.fm listeners; eighth blackbird (a Grammy-winning ensemble) has 689 on ListenBrainz and
+30,562 on Last.fm; Blackbird Blackbird 57,814 and 51,344. The 17 MusicBrainz "Blackbird"s have
+at most 194 ListenBrainz listeners; Deezer's six exact "Blackbird" pages have 5 to 1,181 fans;
+Last.fm's one "Blackbird" page has 41,873, shared by every act of that name (ADR-14). Missing
+numbers are common (ListenBrainz has no data on many artists, Spotify gives none). ADR-5's
+rules (3 releases, a wiki page) make prolific obscure acts red and miss famous acts with few
+releases and no wiki link; they also miss acts that only Deezer or Spotify know.
+
+Deezer's terms forbid a local copy of its content (ADR-17), and the maintainer decided Deezer
+is never cached. Only Spotify and Last.fm need credentials the operator may not have; until
+now any unconfigured source (Discogs without a token) made every result `partial`.
+
+**Decision.**
+
+- **Red rule.** An exact match is a known band if it has 3 or more releases, a
+  Wikipedia/Wikidata page, or a popularity number at or over its source's own threshold:
+
+  | Number | Red from | Why there |
+  |---|---|---|
+  | ListenBrainz listeners (MusicBrainz candidate) | 1,000 | Small user base: Lady Blackbird 1,622, Blackbird Raum 4,455, Motörhead 185,037; small acts stay under 200. |
+  | Spotify followers | 25,000 | Spotify's user base is several times Deezer's; a band with that many followers is known beyond its town. |
+  | Deezer fans | 5,000 | Above the near-empty same-named pages (up to 1,181 for "Blackbird"), below Blackbird Blackbird (13,289) and Di-rect (17,628). |
+  | Last.fm listeners | 20,000 | Many more users than ListenBrainz, and one page collects every act of a name, so a small act's page needs margin. |
+  | Spotify popularity | 50 | The middle of Spotify's relative score: an act many people stream right now. |
+
+  Each number is judged against its own source's threshold only (`PopularityMetric` in
+  `crates/core`): Deezer fans are never compared with Spotify followers, and a number in a
+  field the source doesn't fill is ignored. Within a match the order is releases, wiki, then
+  ListenBrainz, Spotify followers, Deezer, Last.fm, Spotify popularity (counts tied to one
+  artist before shared pages and relative scores), with the highest number of that kind among
+  the match's candidates. The reason names it: "Motörhead (GB, 1975–2015) has 185,037
+  listeners on ListenBrainz", "Motörhead has 1,124,498 fans on Deezer". The rule is
+  `popularity`.
+- **Monotone.** Numbers only add a way to red. Unknown is unknown, never zero, and a small
+  number never undoes releases or a wiki page; amber and green never look at numbers, and
+  near matches stay amber however popular (ADR-9). How many pages match never decides: six
+  tiny Deezer "Blackbird"s are amber, one Deezer page with 5,000 fans is red.
+- **Match numbers.** A match carries the highest `followers`, `listeners` and
+  `popularity` of its candidates, like `release_count`, for the page (#20); each source's own
+  number stays on its candidate, and that is what the verdict reads.
+- **Optional sources.** Spotify and Last.fm are optional (`SourceId::is_optional`): when
+  they are `not_configured` they are left out of `based_on` and `unavailable` and don't
+  lower the confidence. They still appear in the per-source summary. When they are configured
+  and fail, they count like any source: partial. Discogs stays a required source (it is one of
+  the two existence sources), and Deezer, which needs no configuration, counts when it fails:
+  its fans are the numbers most checks rely on, so a verdict without them is less certain.
+- **Deezer is never cached.** It is searched on every check, also when every other source
+  comes from the cache, and its results are never written. `cached` in the result only looks
+  at the cached sources.
+- **ListenBrainz counts are cached apart**, one row per MBID for 7 days, written only when
+  ListenBrainz answered ("no data" is an answer and is stored too). The MusicBrainz result is
+  stored as the search returned it, and the counts are applied after the cache lookup, before
+  `summarize`. Only artists without a fresh count are asked for, in one request. A failure
+  leaves `listeners` unknown and MusicBrainz available, and is asked again on the next check.
+- **Rate limit.** A check still counts against the per-IP limit (SPEC §8.2) only when a cached
+  source must be searched. Deezer's search and a ListenBrainz refill don't count: each is one
+  request through a global throttle (Deezer 4/s, ListenBrainz 1/s), and counting them would
+  make every check "uncached" and break "names already checked still work".
+
+**Consequences.** Acts the old rules missed (few releases, no wiki link, or only on Deezer)
+can now be red, with a reason that names the number. Results without Spotify and Last.fm
+credentials are `full`, not `partial`. A cached check now makes one Deezer request (and a
+ListenBrainz request when counts are missing or stale), so it is no longer free of upstream
+calls and waits for Deezer: under a burst of cached checks Deezer's throttle queues them at 4/s,
+and during a ListenBrainz outage every check of an uncached artist waits for ListenBrainz's
+timeout. The thresholds come from a handful of recorded names and should be revisited with
+more data; the ListenBrainz one rests on the smallest user base, so it will move as
+ListenBrainz grows. Deezer's many same-named pages still raise the amber count ("6 artists use
+this name"). Prolific obscure acts stay red by releases: numbers never lower a verdict.
