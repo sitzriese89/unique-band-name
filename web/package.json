@@ -1,6 +1,6 @@
 {
   "name": "unique-band-name-web",
-  "version": "0.2.0-dev",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",

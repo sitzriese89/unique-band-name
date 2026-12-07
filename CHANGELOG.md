@@ -7,6 +7,27 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+Suggest variants of a taken name, and compare up to five names side by side.
+
+### Added
+
+- Name variants: for a name that is taken or needs caution, the result page lists up to 8
+  close alternatives under "Try a variant": with or without "The", singular or plural, and
+  suffixes such as "Band", "Collective" and "Club". Nothing is checked until you click one;
+  a click checks that variant in place and shows its own verdict, and each variant links to
+  its full result (ADR-10, ADR-12).
+- `GET /api/check` returns `variants`: the variants for an amber or red verdict, empty for a
+  green one.
+- Compare page at `/compare?names=a,b,c`: up to five names side by side, with a card per name
+  that fills in as its check finishes (verdict, counts, top match, link to the full result),
+  and a shareable URL. A name that couldn't be checked gets its own error card with a retry;
+  a rate-limited one counts down first. The home page links to it.
+- Compare API, `GET /api/compare?names=…`: one Server-Sent Events stream with a `result`
+  event per name as it finishes, then `done`. Spellings of the same name are checked once,
+  and each uncached name counts toward the rate limit like a single check (ADR-11).
+
 ## [0.1.0] - 2026-12-07
 
 The first live site: check a band name against MusicBrainz and Discogs and get a
