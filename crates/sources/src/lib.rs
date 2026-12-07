@@ -8,10 +8,12 @@ pub mod discogs;
 pub mod lastfm;
 pub mod musicbrainz;
 mod source;
+pub mod spotify;
 mod throttle;
 
 pub use discogs::{Discogs, DiscogsConfig};
 pub use lastfm::{LastFm, LastFmConfig};
 pub use musicbrainz::{MusicBrainz, MusicBrainzConfig};
 pub use source::Source;
+pub use spotify::{Spotify, SpotifyConfig};
 pub use throttle::Throttle;

@@ -1,0 +1,60 @@
+{
+  "artists": {
+    "href": "https://api.spotify.com/v1/search?offset=0&limit=10&query=Mot%C3%B6rhead&type=artist",
+    "items": [
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/8JOvyaS4lV6lDmRA0kI8Ek" },
+        "followers": { "href": null, "total": 3104522 },
+        "genres": ["hard rock", "heavy metal", "speed metal"],
+        "href": "https://api.spotify.com/v1/artists/8JOvyaS4lV6lDmRA0kI8Ek",
+        "id": "8JOvyaS4lV6lDmRA0kI8Ek",
+        "images": [],
+        "name": "Motörhead",
+        "popularity": 68,
+        "type": "artist",
+        "uri": "spotify:artist:8JOvyaS4lV6lDmRA0kI8Ek"
+      },
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/XbiAYR51s6PDmO2yKFJZvK" },
+        "followers": { "href": null, "total": 412 },
+        "genres": [],
+        "href": "https://api.spotify.com/v1/artists/XbiAYR51s6PDmO2yKFJZvK",
+        "id": "XbiAYR51s6PDmO2yKFJZvK",
+        "images": [],
+        "name": "Motörhead Tribute",
+        "popularity": 4,
+        "type": "artist",
+        "uri": "spotify:artist:XbiAYR51s6PDmO2yKFJZvK"
+      },
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/1KWvK0vskzcR5WBfWSQ9SQ" },
+        "followers": { "href": null, "total": 88 },
+        "genres": [],
+        "href": "https://api.spotify.com/v1/artists/1KWvK0vskzcR5WBfWSQ9SQ",
+        "id": "1KWvK0vskzcR5WBfWSQ9SQ",
+        "images": [],
+        "name": "Motörheadache",
+        "popularity": 1,
+        "type": "artist",
+        "uri": "spotify:artist:1KWvK0vskzcR5WBfWSQ9SQ"
+      },
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/CJMqEI7HVkqGkuW8IpDBxk" },
+        "followers": { "href": null, "total": 51234 },
+        "genres": ["hard rock"],
+        "href": "https://api.spotify.com/v1/artists/CJMqEI7HVkqGkuW8IpDBxk",
+        "id": "CJMqEI7HVkqGkuW8IpDBxk",
+        "images": [],
+        "name": "Lemmy",
+        "popularity": 31,
+        "type": "artist",
+        "uri": "spotify:artist:CJMqEI7HVkqGkuW8IpDBxk"
+      }
+    ],
+    "limit": 10,
+    "next": null,
+    "offset": 0,
+    "previous": null,
+    "total": 4
+  }
+}
