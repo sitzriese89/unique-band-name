@@ -24,6 +24,8 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 11 | [Compare streams per-name results and never refuses the whole request](#adr-11-compare-streams-per-name-results-and-never-refuses-the-whole-request) | Accepted |
 | 12 | [Variants come with every check result and are checked one click at a time](#adr-12-variants-come-with-every-check-result-and-are-checked-one-click-at-a-time) | Accepted |
 | 13 | [The compare page reads its stream with fetch, not EventSource](#adr-13-the-compare-page-reads-its-stream-with-fetch-not-eventsource) | Accepted |
+| 14 | [Last.fm artists are identified by their page URL and linked by MBID](#adr-14-lastfm-artists-are-identified-by-their-page-url-and-linked-by-mbid) | Accepted |
+| 15 | [Spotify popularity comes from the search alone, and a 429 holds back every request](#adr-15-spotify-popularity-comes-from-the-search-alone-and-a-429-holds-back-every-request) | Accepted |
 
 ---
 
@@ -283,3 +285,33 @@ own, so a misspelt duplicate page can add an exact match, and one page's listene
 to several artists with the same name: the verdict rules (M3.3) should weigh Last.fm with
 that in mind. Two Last.fm pages with the same MBID both link to one MusicBrainz artist and
 merge through it. The URL as ID is long, but it is also the link the result page shows.
+
+## ADR-15: Spotify popularity comes from the search alone, and a 429 holds back every request
+
+**Context.** M3 adds Spotify followers and popularity to the matches (SPEC §3.6). Spotify's
+Web API needs an access token from the client-credentials flow, valid for an hour. Its artist
+search already carries each artist's `followers.total` and `popularity`, so no enrichment
+requests are needed, unlike MusicBrainz and Discogs. Spotify publishes no fixed rate limit,
+only a rolling 30-second window, and answers `429` with `Retry-After` (seconds) when it is
+used up. In February 2026 Spotify restricted *development mode*: apps created since then get
+artists without `followers` and `popularity`, and a search may return at most 10 results.
+Spotify postponed the change for existing development-mode apps; apps with extended quota are
+not affected.
+
+**Decision.** One search request per check, `limit=10`, and every result is a candidate with
+the followers and popularity the search gives; missing fields are `None`, not an error. The
+token is cached in the client, shared by its clones (the lock is held while fetching, so
+concurrent checks fetch it once), renewed 60 s before expiry and once after a `401`. Requests
+are spaced 250 ms apart by the shared throttle (ADR-7's spirit: spare the upstream). A `429`
+sets a shared "nothing before" time from its `Retry-After`: until then, a check waits if the
+rest of the wait is at most 5 s and is `rate_limited` at once if it is longer, so a long
+`Retry-After` costs neither Spotify requests nor a hanging result page. The check that got the
+`429` retries once.
+
+**Consequences.** A Spotify check is one request (two when the token is renewed), and
+followers and popularity come for every candidate, not just the first exact matches. With a
+development-mode app created since February 2026, Spotify still says whether artists by the
+name exist but gives no numbers: the verdict rules (M3.3) must treat missing popularity as
+unknown, and the operator needs an app with access to the fields (an older app or extended
+quota) for popularity to show. A long `Retry-After` makes Spotify `rate_limited` for every
+check until it passes; results are partial meanwhile, as for any unavailable source.

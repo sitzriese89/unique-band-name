@@ -1,0 +1,73 @@
+{
+  "artists": {
+    "href": "https://api.spotify.com/v1/search?offset=0&limit=10&query=Blackbird&type=artist",
+    "items": [
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/x0KJu5ZmbhAe1GsHJBEYMp" },
+        "followers": { "href": null, "total": 18342 },
+        "genres": ["indie rock"],
+        "href": "https://api.spotify.com/v1/artists/x0KJu5ZmbhAe1GsHJBEYMp",
+        "id": "x0KJu5ZmbhAe1GsHJBEYMp",
+        "images": [],
+        "name": "Blackbird",
+        "popularity": 29,
+        "type": "artist",
+        "uri": "spotify:artist:x0KJu5ZmbhAe1GsHJBEYMp"
+      },
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/Zs7hlm3OyuWO5M9ukQ497Y" },
+        "followers": { "href": null, "total": 1207 },
+        "genres": [],
+        "href": "https://api.spotify.com/v1/artists/Zs7hlm3OyuWO5M9ukQ497Y",
+        "id": "Zs7hlm3OyuWO5M9ukQ497Y",
+        "images": [],
+        "name": "Blackbird",
+        "popularity": 12,
+        "type": "artist",
+        "uri": "spotify:artist:Zs7hlm3OyuWO5M9ukQ497Y"
+      },
+      null,
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/Wfzzj7bSBfyn4EE4kANymm" },
+        "followers": { "href": null, "total": 563 },
+        "genres": [],
+        "href": "https://api.spotify.com/v1/artists/Wfzzj7bSBfyn4EE4kANymm",
+        "id": "Wfzzj7bSBfyn4EE4kANymm",
+        "images": [],
+        "name": "Black Bird",
+        "popularity": 7,
+        "type": "artist",
+        "uri": "spotify:artist:Wfzzj7bSBfyn4EE4kANymm"
+      },
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/uVc3wLKO0E2DZhn60PvJAu" },
+        "followers": { "href": null, "total": 0 },
+        "genres": [],
+        "href": "https://api.spotify.com/v1/artists/uVc3wLKO0E2DZhn60PvJAu",
+        "id": "uVc3wLKO0E2DZhn60PvJAu",
+        "images": [],
+        "name": "Blackbirds",
+        "popularity": 0,
+        "type": "artist",
+        "uri": "spotify:artist:uVc3wLKO0E2DZhn60PvJAu"
+      },
+      {
+        "external_urls": { "spotify": "https://open.spotify.com/artist/EwO4TQMvamBY4DnpVKxDPR" },
+        "followers": { "href": null, "total": 2210 },
+        "genres": ["soul"],
+        "href": "https://api.spotify.com/v1/artists/EwO4TQMvamBY4DnpVKxDPR",
+        "id": "EwO4TQMvamBY4DnpVKxDPR",
+        "images": [],
+        "name": "The Blackbirds",
+        "popularity": 15,
+        "type": "artist",
+        "uri": "spotify:artist:EwO4TQMvamBY4DnpVKxDPR"
+      }
+    ],
+    "limit": 10,
+    "next": null,
+    "offset": 0,
+    "previous": null,
+    "total": 6
+  }
+}
