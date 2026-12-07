@@ -70,7 +70,7 @@ Suggest variants of a taken name, and compare up to 5 names side by side.
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M2.1 Name variant generator | [#13][13] | M1.1 | Open |
+| M2.1 Name variant generator | [#13][13] | M1.1 | Done (#47) |
 | M2.2 Variants on the result page | [#14][14] | M2.1, M1.10 | Open |
 | M2.3 Compare endpoint (SSE) | [#15][15] | M1.7 | Open |
 | M2.4 Compare page | [#16][16] | M2.3, M1.10 | Open |

@@ -6,6 +6,7 @@
 mod matching;
 mod name;
 mod source;
+mod variants;
 mod verdict;
 
 pub use matching::{
@@ -17,6 +18,7 @@ pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
+pub use variants::{MAX_VARIANTS, SUFFIXES, variants};
 pub use verdict::{Confidence, RED_MIN_RELEASES, Verdict, VerdictLevel, VerdictRule, verdict};
 
 /// The version of the core crate, which is the version of the whole workspace.
