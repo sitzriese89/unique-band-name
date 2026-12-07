@@ -138,7 +138,8 @@
             ></span>
           {/each}
         </span>
-        {view.again ? 'Checking again…' : 'Checking MusicBrainz and Discogs…'}
+        <!-- No source list here: which sources run is the server's choice (SPEC §5.2). -->
+        {view.again ? 'Checking again…' : 'Checking the music databases…'}
       </p>
       <p class="text-muted">A name nobody has checked lately can take up to 15 seconds.</p>
     </section>

@@ -8,14 +8,28 @@
     "confidence": "full",
     "based_on": ["musicbrainz", "discogs"],
     "unavailable": [],
-    "deciding_match": null
+    "deciding_match": null,
+    "deciding_metric": null
   },
   "summary": {
     "sources": [
-      { "source": "musicbrainz", "status": "available", "exact": 0, "near": 0 },
-      { "source": "discogs", "status": "available", "exact": 0, "near": 0 }
+      {
+        "source": "musicbrainz",
+        "status": "available",
+        "exact": 0,
+        "near": 0
+      },
+      {
+        "source": "discogs",
+        "status": "available",
+        "exact": 0,
+        "near": 0
+      }
     ],
-    "counts": { "exact": 0, "near": 0 },
+    "counts": {
+      "exact": 0,
+      "near": 0
+    },
     "matches": []
   },
   "checked_at": "2026-12-03T12:00:00Z",

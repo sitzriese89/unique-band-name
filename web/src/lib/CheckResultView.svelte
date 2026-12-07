@@ -7,7 +7,15 @@
 <script lang="ts">
   import { getCheck, type CheckResult } from './api';
   import CopyLink from './CopyLink.svelte';
-  import { SOURCE_NAMES, UNAVAILABLE_REASONS, checkedWhen, partialNote } from './format';
+  import {
+    SOURCE_NAMES,
+    UNAVAILABLE_REASONS,
+    checkedWhen,
+    contributingSources,
+    joinWords,
+    notUsed,
+    partialNote,
+  } from './format';
   import MatchList from './MatchList.svelte';
   import VariantList from './VariantList.svelte';
   import VerdictBadge from './VerdictBadge.svelte';
@@ -36,6 +44,16 @@
   const note = $derived(partialNote(verdict));
   const checkedAt = $derived(new Date(result.checked_at));
   const counts = $derived(result.summary.counts);
+  const foundOn = $derived(contributingSources(result.summary));
+  // Optional sources the server runs without are no failure: listed quietly, apart (§5.3).
+  const usedSources = $derived(result.summary.sources.filter((s) => !notUsed(s, verdict)));
+  const unusedSources = $derived(result.summary.sources.filter((s) => notUsed(s, verdict)));
+  // ListenBrainz isn't a source of its own: credit it where its listener counts show.
+  const listenBrainz = $derived(
+    result.summary.matches.some((m) =>
+      m.candidates.some((c) => c.source === 'musicbrainz' && c.listeners !== null),
+    ),
+  );
 
   const button =
     'rounded-sm border-2 border-line-strong px-4 py-2 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent';
@@ -132,13 +150,16 @@
     Sources
   </h2>
   <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-    {#each result.summary.sources as source (source.source)}
+    {#each usedSources as source (source.source)}
       <li class="rounded-sm border border-line-strong bg-surface px-4 py-3">
         <h3 class="font-semibold text-paper">{SOURCE_NAMES[source.source]}</h3>
         {#if source.status === 'available'}
           <p class="text-muted">
             {source.exact} with the same name, {source.near} with a similar name
           </p>
+          {#if source.source === 'musicbrainz' && listenBrainz}
+            <p class="text-sm text-faint">Listener counts from ListenBrainz</p>
+          {/if}
         {:else}
           <p class="text-muted">
             Could not be checked: {UNAVAILABLE_REASONS[source.reason]}
@@ -147,6 +168,11 @@
       </li>
     {/each}
   </ul>
+  {#if unusedSources.length > 0}
+    <p class="mt-3 text-sm text-faint" data-testid="not-used">
+      Not used: {joinWords(unusedSources.map((s) => SOURCE_NAMES[s.source]))} (not set up on this server).
+    </p>
+  {/if}
 </section>
 
 {#if !unchecked}
@@ -157,11 +183,12 @@
     {#if result.summary.matches.length === 0}
       <p class="mt-2 text-muted">No matches found.</p>
     {:else}
-      <p class="mt-2 mb-4 text-muted">
+      <p class="mt-2 mb-4 text-muted" data-testid="counts">
         {counts.exact}
-        {counts.exact === 1 ? 'artist' : 'artists'} with the same name, {counts.near} with a similar name.
+        {counts.exact === 1 ? 'artist' : 'artists'} with the same name, {counts.near} with a similar name{#if foundOn.length > 0},
+          found on {joinWords(foundOn.map((s) => SOURCE_NAMES[s]))}{/if}.
       </p>
-      <MatchList matches={result.summary.matches} decidingMatch={verdict.deciding_match} />
+      <MatchList matches={result.summary.matches} {verdict} />
     {/if}
   </section>
 {/if}

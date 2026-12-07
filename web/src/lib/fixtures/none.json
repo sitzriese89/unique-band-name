@@ -8,7 +8,8 @@
     "confidence": "none",
     "based_on": [],
     "unavailable": ["musicbrainz", "discogs"],
-    "deciding_match": null
+    "deciding_match": null,
+    "deciding_metric": null
   },
   "summary": {
     "sources": [
@@ -25,7 +26,10 @@
         "message": "DISCOGS_TOKEN is not set"
       }
     ],
-    "counts": { "exact": 0, "near": 0 },
+    "counts": {
+      "exact": 0,
+      "near": 0
+    },
     "matches": []
   },
   "checked_at": "2026-12-06T21:37:31Z",

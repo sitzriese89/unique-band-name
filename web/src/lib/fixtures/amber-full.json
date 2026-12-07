@@ -6,21 +6,53 @@
     "rule": "exact",
     "reason": "1 artist uses this name and 1 uses a similar one",
     "confidence": "full",
-    "based_on": ["musicbrainz", "discogs"],
+    "based_on": ["musicbrainz", "discogs", "spotify", "lastfm", "deezer"],
     "unavailable": [],
-    "deciding_match": null
+    "deciding_match": null,
+    "deciding_metric": null
   },
   "summary": {
     "sources": [
-      { "source": "musicbrainz", "status": "available", "exact": 1, "near": 1 },
-      { "source": "discogs", "status": "available", "exact": 1, "near": 0 }
+      {
+        "source": "musicbrainz",
+        "status": "available",
+        "exact": 1,
+        "near": 0
+      },
+      {
+        "source": "discogs",
+        "status": "available",
+        "exact": 1,
+        "near": 0
+      },
+      {
+        "source": "spotify",
+        "status": "available",
+        "exact": 0,
+        "near": 1
+      },
+      {
+        "source": "lastfm",
+        "status": "available",
+        "exact": 1,
+        "near": 0
+      },
+      {
+        "source": "deezer",
+        "status": "available",
+        "exact": 0,
+        "near": 0
+      }
     ],
-    "counts": { "exact": 1, "near": 1 },
+    "counts": {
+      "exact": 1,
+      "near": 1
+    },
     "matches": [
       {
         "class": "exact",
         "name": "Velvet Lanterns",
-        "sources": ["musicbrainz", "discogs"],
+        "sources": ["musicbrainz", "discogs", "lastfm"],
         "kind": "group",
         "country": "SE",
         "begin_year": 2014,
@@ -28,7 +60,7 @@
         "release_count": 2,
         "has_wiki": false,
         "followers": null,
-        "listeners": null,
+        "listeners": 312,
         "popularity": null,
         "candidates": [
           {
@@ -44,8 +76,13 @@
             "has_wiki": false,
             "followers": null,
             "popularity": null,
-            "listeners": null,
-            "links": [{ "source": "discogs", "source_id": "4821733" }]
+            "listeners": 27,
+            "links": [
+              {
+                "source": "discogs",
+                "source_id": "4821733"
+              }
+            ]
           },
           {
             "source": "discogs",
@@ -62,29 +99,9 @@
             "popularity": null,
             "listeners": null,
             "links": []
-          }
-        ]
-      },
-      {
-        "class": "near",
-        "name": "The Velvet Lantern",
-        "sources": ["musicbrainz"],
-        "kind": "person",
-        "country": null,
-        "begin_year": null,
-        "end_year": null,
-        "release_count": null,
-        "has_wiki": null,
-        "followers": null,
-        "listeners": null,
-        "popularity": null,
-        "candidates": [
+          },
           {
-            "source": "musicbrainz",
-            "source_id": "9a0b7c6d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
-            "name": "The Velvet Lantern",
-            "url": "https://musicbrainz.org/artist/9a0b7c6d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
-            "kind": "person",
+            "kind": null,
             "country": null,
             "begin_year": null,
             "end_year": null,
@@ -92,8 +109,49 @@
             "has_wiki": null,
             "followers": null,
             "popularity": null,
+            "listeners": 312,
+            "links": [
+              {
+                "source": "musicbrainz",
+                "source_id": "3f1c2a8e-5b7d-4e2a-9c61-0d8e7f6a5b41"
+              }
+            ],
+            "source": "lastfm",
+            "source_id": "https://www.last.fm/music/Velvet+Lanterns",
+            "name": "Velvet Lanterns",
+            "url": "https://www.last.fm/music/Velvet+Lanterns"
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "The Velvet Lantern",
+        "sources": ["spotify"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": 1250,
+        "listeners": null,
+        "popularity": 9,
+        "candidates": [
+          {
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": 1250,
+            "popularity": 9,
             "listeners": null,
-            "links": []
+            "links": [],
+            "source": "spotify",
+            "source_id": "4kQ8XvT2mN7pR1sLw9YbZc",
+            "name": "The Velvet Lantern",
+            "url": "https://open.spotify.com/artist/4kQ8XvT2mN7pR1sLw9YbZc"
           }
         ]
       }

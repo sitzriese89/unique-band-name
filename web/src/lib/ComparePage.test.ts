@@ -125,6 +125,17 @@ describe('ComparePage', () => {
     expect(within(card(redFull.query)).getByTestId('top-match')).toHaveTextContent(
       `Top match: ${decider.name}`,
     );
+    // Red by releases: no number is shown as the deciding one.
+    expect(within(card(redFull.query)).queryByTestId('top-number')).not.toBeInTheDocument();
+  });
+
+  it('shows the number that made the top match red by popularity', async () => {
+    const { redPopularity } = fixtures;
+    const { stream } = renderPage([redPopularity.query]);
+    await stream.result(checked(0, redPopularity));
+    const top = within(card(redPopularity.query)).getByTestId('top-match');
+    expect(top).toHaveTextContent('Top match: Motörhead');
+    expect(within(top).getByTestId('top-number')).toHaveTextContent('1,124,499 fans on Deezer');
   });
 
   it('links each card to the full result of its name', async () => {

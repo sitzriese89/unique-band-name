@@ -304,7 +304,10 @@ How the rules apply in detail (`crates/core`, `verdict`; threshold `RED_MIN_RELE
   the table above, with the highest number of that kind among the match's candidates.
 - The verdict carries a machine-readable `rule`, so the UI never parses the reason:
   `releases`, `wiki` or `popularity` (red), `exact` or `near` (amber), `none` (green), `no_sources` (see
-  §5.2).
+  §5.2). With `popularity` it also names the number that decided, `deciding_metric`:
+  `listenbrainz_listeners`, `spotify_followers`, `deezer_fans`, `lastfm_listeners` or
+  `spotify_popularity` (`null` for every other rule). The number itself is the highest of that
+  kind among the deciding match's candidates.
 - **Reasons**, one line of English:
 
   | Rule | Reason |
@@ -344,12 +347,26 @@ How it applies in detail:
 
 ### 5.3 Result page content
 
-1. The verdict, with a one-line reason ("*Blackbird* (GB, 1998–) has 12 releases") and its
-   confidence.
-2. Counts: exact and near matches, per source.
-3. The list of matches, exact first, then by release count.
+1. The verdict, with a one-line reason ("*Blackbird* (GB, 1998–) has 12 releases",
+   "Motörhead has 1,124,499 fans on Deezer") and its confidence.
+2. Counts: exact and near matches, per source, and overall with the sources that found them
+   ("3 artists with the same name, 1 with a similar name, found on MusicBrainz, Discogs and
+   Deezer"). A MusicBrainz result with listener counts credits ListenBrainz. An optional source
+   that is not configured (in neither `based_on` nor `unavailable`, §5.2) is no failure: it
+   gets no card, only a quiet line ("Not used: Last.fm (not set up on this server)"). Every
+   other unavailable source, an optional one that is configured and failed too, shows "Could
+   not be checked" with its reason.
+3. The list of matches, exact first, then by release count. Each source link carries that
+   candidate's own popularity numbers, in words with their source: "185,037 listeners on
+   ListenBrainz" (a MusicBrainz candidate), "41,873 listeners on Last.fm", "1,124,498 fans on
+   Deezer", "30,000 followers on Spotify", "Spotify popularity 62 of 100". Numbers are never
+   added up or compared across sources. The deciding match is marked; with rule `popularity`
+   so is the number that decided (`deciding_metric`, §5.1). The page never reads the reason.
 4. Name variants, if amber or red (§6.2).
 5. Disclaimer and trademark links (§5.4).
+
+While the check runs, the page says "Checking the music databases…" without naming them: which
+sources run is the server's choice.
 
 ### 5.4 Disclaimer
 
@@ -405,7 +422,8 @@ each uncached name counts toward the rate limit like a single check (§8.2, ADR-
 
 The page has five name fields; submitting them goes to the shareable URL
 `/compare?names=a,b,c` (a name can't contain a comma). Each card shows the verdict, the counts,
-the top match (the one that decided the verdict, else the first) and a link to the full result.
+the top match (the one that decided the verdict, else the first; with rule `popularity`, with
+the number that decided it) and a link to the full result.
 A name whose check didn't finish gets an error card: a rate-limited one counts down until it
 can be retried, and "Try again" checks that name alone with `/api/check`. A `400` shows the
 server's message; a stream that breaks keeps the cards that arrived and is never reconnected on
@@ -464,7 +482,8 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
     "confidence": "partial",
     "based_on": ["musicbrainz"],
     "unavailable": ["discogs"],
-    "deciding_match": 0
+    "deciding_match": 0,
+    "deciding_metric": null
   },
   "summary": {
     "sources": [
@@ -498,6 +517,10 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
 - `query` is the name as typed, trimmed; `key` its normalized key (§4.1), the cache key.
 - `verdict` is §5; `summary` is §4.3: per-source status and counts, overall counts (each
   artist once), and the matches, exact first. Unknown facts are `null`.
+- `verdict.deciding_match` is the index in `summary.matches` of the match that made it red
+  (`null` unless red); `verdict.deciding_metric` (§5.1) says which of its numbers did, for rule
+  `popularity` only. The verdict is computed per request, never cached, so every answer has
+  both.
 - A match's `followers`, `listeners` and `popularity` are the highest of its candidates
   (`null` when none knows), as `release_count`; each candidate keeps its own source's number
   (`listeners` of a MusicBrainz candidate are ListenBrainz's).

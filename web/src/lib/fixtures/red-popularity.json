@@ -1,0 +1,226 @@
+{
+  "query": "Motörhead",
+  "key": "motorhead",
+  "verdict": {
+    "level": "red",
+    "rule": "popularity",
+    "reason": "Motörhead has 1,124,499 fans on Deezer",
+    "confidence": "partial",
+    "based_on": ["spotify", "deezer"],
+    "unavailable": ["musicbrainz", "discogs"],
+    "deciding_match": 3,
+    "deciding_metric": "deezer_fans"
+  },
+  "summary": {
+    "sources": [
+      {
+        "source": "musicbrainz",
+        "status": "unavailable",
+        "reason": "rate_limited",
+        "message": "MusicBrainz is rate limiting us (HTTP 503, still after 2 retries)"
+      },
+      {
+        "source": "discogs",
+        "status": "unavailable",
+        "reason": "error",
+        "message": "Discogs answered HTTP 404"
+      },
+      {
+        "source": "spotify",
+        "status": "available",
+        "exact": 3,
+        "near": 1
+      },
+      {
+        "source": "lastfm",
+        "status": "unavailable",
+        "reason": "not_configured",
+        "message": "LASTFM_API_KEY is not set"
+      },
+      {
+        "source": "deezer",
+        "status": "available",
+        "exact": 1,
+        "near": 0
+      }
+    ],
+    "counts": {
+      "exact": 4,
+      "near": 1
+    },
+    "matches": [
+      {
+        "class": "exact",
+        "name": "Motörhead",
+        "sources": ["spotify"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
+        "candidates": [
+          {
+            "source": "spotify",
+            "source_id": "0pcLbSnonAzEp1IEHyWWpY",
+            "name": "Motörhead",
+            "url": "https://open.spotify.com/artist/0pcLbSnonAzEp1IEHyWWpY",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "exact",
+        "name": "Motörhead",
+        "sources": ["spotify"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
+        "candidates": [
+          {
+            "source": "spotify",
+            "source_id": "1DFr97A9HnbV3SKTJFu62M",
+            "name": "Motörhead",
+            "url": "https://open.spotify.com/artist/1DFr97A9HnbV3SKTJFu62M",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "exact",
+        "name": "Motörhead",
+        "sources": ["spotify"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
+        "candidates": [
+          {
+            "source": "spotify",
+            "source_id": "50P9T9Xb2VAa1jNQNWkGRj",
+            "name": "Motörhead",
+            "url": "https://open.spotify.com/artist/50P9T9Xb2VAa1jNQNWkGRj",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "exact",
+        "name": "Motörhead",
+        "sources": ["deezer"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": 1124499,
+        "listeners": null,
+        "popularity": null,
+        "candidates": [
+          {
+            "source": "deezer",
+            "source_id": "2996",
+            "name": "Motörhead",
+            "url": "https://www.deezer.com/artist/2996",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": 1124499,
+            "popularity": null,
+            "listeners": null,
+            "links": []
+          }
+        ]
+      },
+      {
+        "class": "near",
+        "name": "Motorheadz",
+        "sources": ["spotify"],
+        "kind": null,
+        "country": null,
+        "begin_year": null,
+        "end_year": null,
+        "release_count": null,
+        "has_wiki": null,
+        "followers": null,
+        "listeners": null,
+        "popularity": null,
+        "candidates": [
+          {
+            "source": "spotify",
+            "source_id": "1hMwb0PsYPkuKFx8rF2D7b",
+            "name": "Motorheadz",
+            "url": "https://open.spotify.com/artist/1hMwb0PsYPkuKFx8rF2D7b",
+            "kind": null,
+            "country": null,
+            "begin_year": null,
+            "end_year": null,
+            "release_count": null,
+            "has_wiki": null,
+            "followers": null,
+            "popularity": null,
+            "listeners": null,
+            "links": []
+          }
+        ]
+      }
+    ]
+  },
+  "checked_at": "2026-12-07T16:30:09Z",
+  "cached": false,
+  "variants": [
+    "The Motörhead",
+    "Motörheads",
+    "Motörhead Band",
+    "Motörhead Collective",
+    "Motörhead Club",
+    "Motörhead Project",
+    "Motörhead Society",
+    "Motörhead Experience"
+  ]
+}

@@ -6,7 +6,14 @@
 <script lang="ts">
   import { ApiError, type CheckResult } from './api';
   import type { CompareEvent } from './compare';
-  import { partialNote, rateLimitMessage, releases, sentence, years } from './format';
+  import {
+    decidingNumber,
+    partialNote,
+    rateLimitMessage,
+    releases,
+    sentence,
+    years,
+  } from './format';
   import { resolve } from '$app/paths';
   import { checkSlug } from './paths';
   import VerdictBadge from './VerdictBadge.svelte';
@@ -98,6 +105,11 @@
       : [],
   );
 
+  // With the `popularity` rule, the number that made the top match red.
+  const topNumber = $derived(
+    view.kind === 'checked' ? decidingNumber(view.result.verdict, top) : null,
+  );
+
   const id = $props.id();
 
   const button =
@@ -169,6 +181,11 @@
       <p class="text-sm text-muted" data-testid="top-match">
         Top match: <span class="font-semibold text-paper">{top.name}</span>
         {#if topFacts.length > 0}({topFacts.join(', ')}){/if}
+        {#if topNumber}
+          <span class="block font-semibold text-paper" data-testid="top-number">
+            {topNumber.number.label}
+          </span>
+        {/if}
       </p>
     {/if}
   {/if}

@@ -1,5 +1,14 @@
 // Words for the facts of a check result. Display only: no matching or verdict rules here.
-import type { Match, SourceId, UnavailableReason, Verdict } from './api';
+import type {
+  Candidate,
+  Match,
+  MatchSummary,
+  PopularityMetric,
+  SourceId,
+  SourceSummary,
+  UnavailableReason,
+  Verdict,
+} from './api';
 
 /** The name of a source, as people know it. */
 export const SOURCE_NAMES: Record<SourceId, string> = {
@@ -83,4 +92,104 @@ export function rateLimitMessage(waitLeft: number | null): string {
   if (waitLeft === null) return 'Too many new checks — try again in a minute.';
   if (waitLeft === 0) return 'Too many new checks — you can try again now.';
   return `Too many new checks — try again in ${waitLeft} s.`;
+}
+
+/** `185037` → `185,037`. */
+export function thousands(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
+function counted(n: number, one: string, many: string): string {
+  return `${thousands(n)} ${n === 1 ? one : many}`;
+}
+
+/** One popularity number of a candidate, in words, with the source it comes from. */
+export interface PopularityNumber {
+  metric: PopularityMetric;
+  value: number;
+  /** `185,037 listeners on ListenBrainz`, `Spotify popularity 62 of 100`. */
+  label: string;
+}
+
+/**
+ * The popularity numbers of one candidate, each with the source it comes from (SPEC §3.4,
+ * §5.3): ListenBrainz listeners on a MusicBrainz candidate, Last.fm listeners, Deezer fans,
+ * Spotify followers and popularity. Numbers are never combined or compared across sources.
+ */
+export function popularityNumbers(candidate: Candidate): PopularityNumber[] {
+  const numbers: PopularityNumber[] = [];
+  const add = (metric: PopularityMetric, value: number | null, label: (n: number) => string) => {
+    if (value !== null) numbers.push({ metric, value, label: label(value) });
+  };
+  const { followers, listeners, popularity } = candidate;
+  switch (candidate.source) {
+    case 'musicbrainz':
+      add('listenbrainz_listeners', listeners, (n) => `${listenersOf(n)} on ListenBrainz`);
+      break;
+    case 'lastfm':
+      add('lastfm_listeners', listeners, (n) => `${listenersOf(n)} on Last.fm`);
+      break;
+    case 'deezer':
+      add('deezer_fans', followers, (n) => `${counted(n, 'fan', 'fans')} on Deezer`);
+      break;
+    case 'spotify':
+      add(
+        'spotify_followers',
+        followers,
+        (n) => `${counted(n, 'follower', 'followers')} on Spotify`,
+      );
+      add('spotify_popularity', popularity, (n) => `Spotify popularity ${n} of 100`);
+      break;
+    case 'discogs':
+      break;
+  }
+  return numbers;
+}
+
+function listenersOf(n: number): string {
+  return counted(n, 'listener', 'listeners');
+}
+
+/** Where the number that decided a `popularity` verdict is: which candidate, and its number. */
+export interface DecidingNumber {
+  /** Index into the deciding match's `candidates`. */
+  candidate: number;
+  number: PopularityNumber;
+}
+
+/**
+ * The number that made a `popularity` verdict red: in its deciding match, the candidate's number
+ * of the verdict's `deciding_metric`, the highest if several candidates have one (as the server
+ * picks it, SPEC §5.1). `null` for any other rule.
+ */
+export function decidingNumber(verdict: Verdict, match: Match | null): DecidingNumber | null {
+  if (verdict.deciding_metric === null || match === null) return null;
+  let found: DecidingNumber | null = null;
+  for (const [i, candidate] of match.candidates.entries()) {
+    for (const number of popularityNumbers(candidate)) {
+      if (number.metric !== verdict.deciding_metric) continue;
+      if (found === null || number.value > found.number.value) found = { candidate: i, number };
+    }
+  }
+  return found;
+}
+
+/** The sources that found at least one match, in the server's order. */
+export function contributingSources(summary: MatchSummary): SourceId[] {
+  return summary.sources
+    .filter((s) => s.status === 'available' && s.exact + s.near > 0)
+    .map((s) => s.source);
+}
+
+/**
+ * An optional source the server runs without (Spotify or Last.fm without credentials): not
+ * configured, and not one the verdict counts as missing (SPEC §5.2). That isn't a failure, so
+ * the page shows it quietly.
+ */
+export function notUsed(source: SourceSummary, verdict: Verdict): boolean {
+  return (
+    source.status === 'unavailable' &&
+    source.reason === 'not_configured' &&
+    !verdict.unavailable.includes(source.source)
+  );
 }

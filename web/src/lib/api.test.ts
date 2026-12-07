@@ -25,6 +25,7 @@ const result: CheckResult = {
     based_on: ['musicbrainz'],
     unavailable: ['discogs'],
     deciding_match: null,
+    deciding_metric: null,
   },
   summary: {
     sources: [

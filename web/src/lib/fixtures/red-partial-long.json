@@ -8,11 +8,17 @@
     "confidence": "partial",
     "based_on": ["musicbrainz"],
     "unavailable": ["discogs"],
-    "deciding_match": 0
+    "deciding_match": 0,
+    "deciding_metric": null
   },
   "summary": {
     "sources": [
-      { "source": "musicbrainz", "status": "available", "exact": 1, "near": 13 },
+      {
+        "source": "musicbrainz",
+        "status": "available",
+        "exact": 1,
+        "near": 13
+      },
       {
         "source": "discogs",
         "status": "unavailable",
@@ -20,7 +26,10 @@
         "message": "DISCOGS_TOKEN is not set"
       }
     ],
-    "counts": { "exact": 1, "near": 13 },
+    "counts": {
+      "exact": 1,
+      "near": 13
+    },
     "matches": [
       {
         "class": "exact",
@@ -50,7 +59,12 @@
             "followers": null,
             "popularity": null,
             "listeners": null,
-            "links": [{ "source": "discogs", "source_id": "18839" }]
+            "links": [
+              {
+                "source": "discogs",
+                "source_id": "18839"
+              }
+            ]
           }
         ]
       },
