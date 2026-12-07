@@ -70,7 +70,7 @@ pub(crate) struct CheckParams {
 
 /// The TCP peer of a request, if the server was started with connect info
 /// (`into_make_service_with_connect_info`) or a test set `MockConnectInfo`.
-pub(crate) struct Peer(Option<SocketAddr>);
+pub(crate) struct Peer(pub(crate) Option<SocketAddr>);
 
 impl<S: Send + Sync> FromRequestParts<S> for Peer {
     type Rejection = Infallible;
@@ -99,14 +99,7 @@ pub(crate) async fn check(
     };
     let name = match BandName::parse(&input) {
         Ok(name) => name,
-        Err(error) => {
-            let code = match error {
-                NameError::Empty => "empty_name",
-                NameError::TooLong => "name_too_long",
-                NameError::NothingToCompare => "nothing_to_compare",
-            };
-            return bad_request(code, error.to_string());
-        }
+        Err(error) => return bad_request(name_error_code(error), error.to_string()),
     };
     let client = client_key(&headers, peer, state.trust_fly_client_ip);
     match run(&state, &name, client).await {
@@ -115,8 +108,18 @@ pub(crate) async fn check(
     }
 }
 
-fn bad_request(error: &'static str, message: String) -> Response {
+/// `400` with an [`ApiError`].
+pub(crate) fn bad_request(error: &'static str, message: String) -> Response {
     (StatusCode::BAD_REQUEST, Json(ApiError { error, message })).into_response()
+}
+
+/// The API error code of an invalid name.
+pub(crate) fn name_error_code(error: NameError) -> &'static str {
+    match error {
+        NameError::Empty => "empty_name",
+        NameError::TooLong => "name_too_long",
+        NameError::NothingToCompare => "nothing_to_compare",
+    }
 }
 
 /// A check refused because its client has spent its uncached checks for now (SPEC §8.2).
@@ -134,23 +137,30 @@ impl RateLimited {
             .saturating_add(u64::from(self.retry_after.subsec_nanos() > 0))
             .max(1)
     }
+
+    /// The English message for the client, with the wait in whole seconds.
+    pub fn message(&self) -> String {
+        let secs = self.retry_after_secs();
+        format!(
+            "Too many new checks from your address. Names already checked still work; try a \
+             new one again in {secs} second{}.",
+            if secs == 1 { "" } else { "s" }
+        )
+    }
 }
 
 /// `429` with `Retry-After` (seconds) and an [`ApiError`] `rate_limited`.
 impl IntoResponse for RateLimited {
     fn into_response(self) -> Response {
-        let secs = self.retry_after_secs();
-        let message = format!(
-            "Too many new checks from your address. Names already checked still work; try a \
-             new one again in {secs} second{}.",
-            if secs == 1 { "" } else { "s" }
-        );
         (
             StatusCode::TOO_MANY_REQUESTS,
-            [(header::RETRY_AFTER, HeaderValue::from(secs))],
+            [(
+                header::RETRY_AFTER,
+                HeaderValue::from(self.retry_after_secs()),
+            )],
             Json(ApiError {
                 error: "rate_limited",
-                message,
+                message: self.message(),
             }),
         )
             .into_response()
