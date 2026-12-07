@@ -147,17 +147,24 @@ How the rules apply in detail (`crates/core`, `normalize`):
 Each candidate is classified against the query:
 
 - **Exact**: same normalized key.
-- **Near**: not exact, and either the compact keys are equal, or the Levenshtein distance
-  between the compact keys is at most 2 (`strsim`). For short names (compact key under 5
-  characters) only equal compact keys are near, so that `Muse` doesn't match `Mute`, `Mule`
-  and `Fuse` (each one edit away) while `AB BA` still matches `ABBA`.
+- **Near**: not exact, and the compact keys are at most **1 typo** apart, or **2 typos** when
+  the shorter compact key has 10 or more characters. A typo is a letter added or missing, two
+  neighbouring letters swapped, or a letter replaced by a similar one: vowel for vowel (`y`
+  counts as a vowel), `c`/`k`/`q`, or `s`/`z`. Replacing a letter by any other counts as 2
+  typos. So `Motörheads`, `Motorheadz`, `Metalica` and `Coldpaly` are near their names, while
+  `DoorHead`, `MOTORHELL`, `Weezer`/`Geezer` and `Oasis`/`Basis` are not (ADR-9). For short
+  names (compact key under 5 characters) only equal compact keys are near, so that `Muse`
+  doesn't match `Mute`, `Mule` and `Fuse` while `AB BA` still matches `ABBA`.
 - **Other**: everything else the source search returned. Ignored in counts, not shown.
 
 How the rules apply in detail (`crates/core`, `classify`):
 
 - Lengths and distances count characters, not bytes (`møøt` has 4).
-- A pair is **short** when the shorter of the two compact keys is under 5 characters, so the
-  class is the same whichever name is the query: `Muse` and `Muses` are not near either way.
+- Typos are counted as the optimal string alignment distance (restricted Damerau-Levenshtein)
+  with those weights, so the count is the same whichever name is the query.
+- A pair is **short** when the shorter of the two compact keys is under 5 characters, and
+  **long** when it has 10 or more, so the class is the same whichever name is the query:
+  `Muse` and `Muses` are not near either way.
 - A candidate whose name has nothing to compare (empty key) is Other.
 
 ### 4.3 Counts
