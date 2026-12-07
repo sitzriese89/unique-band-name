@@ -31,6 +31,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if config.discogs_token.is_none() {
         tracing::warn!("DISCOGS_TOKEN is not set: Discogs reports itself unavailable.");
     }
+    // Optional sources: without them results are not partial, only without their numbers.
+    if config.spotify_client_id.is_none() || config.spotify_client_secret.is_none() {
+        tracing::info!(
+            "SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET are not both set: Spotify is not used."
+        );
+    }
+    if config.lastfm_api_key.is_none() {
+        tracing::info!("LASTFM_API_KEY is not set: Last.fm is not used.");
+    }
 
     let state = AppState::open(&config).await.map_err(|error| {
         format!(
