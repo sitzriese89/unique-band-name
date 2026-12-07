@@ -83,6 +83,19 @@ real external APIs (§7).
   rate-limit policy requires.
 - Enrichment, for exact matches only (§4.3): release-group count and URL relations
   (Wikipedia/Wikidata), for up to **5 exact matches** per check (ADR-5).
+- **Retries.** MusicBrainz answers `503` when its server-wide budget is used up, whatever our
+  own pace; a moment later the same request works. Every request (search and enrichment)
+  answered `503` or `429` is retried **up to 2 times**, after **1 s, then 2 s**, or after the
+  `Retry-After` header (seconds or an HTTP date) when there is one, **capped at 5 s**. Each
+  retry goes through the 1/s throttle like any request. One check waits at most **6 s** for
+  retries in all: each retry counts its delay, but at least the 1 s throttle interval, so there
+  are at most 6 retries per check, and a retry that would go past 6 s isn't made. After the
+  last retry the source is `rate_limited`. Timeouts, other HTTP errors and unreadable responses
+  are not retried.
+- **Worst case.** One check is at most 11 requests (1 search + 2 × 5 enrichments), about 10 s
+  at 1/s when MusicBrainz is idle. Retries add at most 6 s of waiting plus the at most 6 retried
+  requests themselves, which come back fast in practice (each has the 10 s request timeout).
+  Under load, every request, retries included, also queues behind other checks' requests.
 
 ### 3.3 Discogs
 

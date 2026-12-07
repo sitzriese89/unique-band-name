@@ -1875,6 +1875,7 @@ name = "sources"
 version = "0.1.0-dev"
 dependencies = [
  "async-trait",
+ "httpdate",
  "reqwest",
  "serde",
  "serde_json",
