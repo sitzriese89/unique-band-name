@@ -261,3 +261,25 @@ only.
 **Consequences.** The page can say why the server refused the names, and a broken connection
 never costs a second round of checks behind the user's back. The cost is about 40 lines of
 parser with their own tests, where `EventSource` would be built in.
+
+## ADR-14: Last.fm artists are identified by their page URL and linked by MBID
+
+**Context.** Last.fm's `artist.search` (SPEC §3.5) gives listener counts, the M3 popularity
+signal for acts that aren't on Spotify. Last.fm has no numeric artist ID: an artist is its
+name, with one page per name. Many results carry a MusicBrainz ID (`mbid`), many don't, and
+the same MBID can sit on more than one page (a misspelling Last.fm kept). Results from
+different sources must be counted once when they are the same artist (SPEC §4.3), and a
+candidate's `source_id` must be unique within its source.
+
+**Decision.** A Last.fm candidate's `source_id` is its page URL, as Last.fm returns it, for
+every result, so the ID has one form and two pages never share it. A non-empty `mbid` becomes a
+`SourceLink` to MusicBrainz, and `summarize` merges the Last.fm page with that MusicBrainz
+artist. Last.fm gets its own throttle at 1 request per second, though it publishes no fixed
+limit. The API key travels in the query string, so the client never reports a request URL.
+
+**Consequences.** A Last.fm page with an MBID that MusicBrainz also returned is one match with
+the MusicBrainz data and the listener count. A page without an MBID counts as an artist of its
+own, so a misspelt duplicate page can add an exact match, and one page's listeners can belong
+to several artists with the same name: the verdict rules (M3.3) should weigh Last.fm with
+that in mind. Two Last.fm pages with the same MBID both link to one MusicBrainz artist and
+merge through it. The URL as ID is long, but it is also the link the result page shows.

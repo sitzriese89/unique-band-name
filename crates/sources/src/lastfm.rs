@@ -329,7 +329,8 @@ struct ArtistMatches {
 enum OneOrMany<T> {
     Many(Vec<T>),
     One(T),
-    Empty(String),
+    /// Only a string matches; its content doesn't matter.
+    Empty(#[expect(dead_code, reason = "read to match, never used")] String),
 }
 
 impl<T> Default for OneOrMany<T> {

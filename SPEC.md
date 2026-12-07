@@ -111,6 +111,25 @@ Wikipedia/Wikidata presence, and popularity: followers and a 0–100 popularity 
 or listeners (Last.fm). Or it returns an **unavailable** marker with a reason (error,
 timeout, rate-limited).
 
+### 3.5 Last.fm
+
+- Artist search (`?method=artist.search&artist=…&limit=30&api_key=…&format=json`). Needs an
+  API key (server-side secret `LASTFM_API_KEY`); without it the source is `not_configured`
+  and sends nothing. The key goes in the query string, as Last.fm requires: it never appears
+  in a message or log (transport errors are reported without the URL).
+- One request per check: the search already gives each artist's **listeners**, so there is
+  no enrichment. Type, country, years, release count and wiki presence stay unknown.
+- Each candidate's ID and link are its Last.fm page URL (Last.fm identifies an artist by its
+  name). When Last.fm gives the artist's MusicBrainz ID, the candidate links to that
+  MusicBrainz artist and the two count as one (§4.3, ADR-14). Last.fm has one page per name,
+  so several artists with the same name share one page and one listener count, and a
+  misspelt duplicate page without an MBID counts as an artist of its own.
+- Last.fm publishes no fixed rate limit, only that clients must not make excessive calls: the
+  server keeps to **1 request per second**, globally, through a shared throttle.
+- Errors come as a JSON body (`{"error": 29, "message": …}`), sometimes with HTTP 200.
+  Error 29 ("rate limit exceeded") and HTTP 429 are `rate_limited`; every other error body,
+  HTTP error or unreadable answer is `error`, with Last.fm's message. Nothing is retried.
+
 ---
 
 ## 4. Matching (Q3, Q12)
@@ -520,7 +539,8 @@ Errors before the stream (JSON, `400`):
   (`TRUST_FLY_CLIENT_IP`, on by default when `FLY_APP_NAME` is set, i.e. on Fly), else the
   TCP peer address. Anywhere but behind Fly's proxy a client could send any header value, so
   the header is ignored unless trusted. IPv6 addresses count per `/64`.
-- Outgoing: the MusicBrainz throttle (1/s, global) and Discogs (60/min, global).
+- Outgoing: the MusicBrainz throttle (1/s, global), Discogs (60/min, global) and Last.fm
+  (1/s, global).
 
 ### 8.3 Configuration
 
