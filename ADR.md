@@ -31,6 +31,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 18 | [Popularity makes an exact match red, by each source's own threshold](#adr-18-popularity-makes-an-exact-match-red-by-each-sources-own-threshold) | Superseded in part by ADR-20 |
 | 19 | [A random name generator replaces the variants](#adr-19-a-random-name-generator-replaces-the-variants) | Accepted |
 | 20 | [Deezer is off unless the operator turns it on](#adr-20-deezer-is-off-unless-the-operator-turns-it-on) | Accepted |
+| 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Accepted |
 
 ---
 
@@ -536,3 +537,48 @@ only applies where an operator has an approved app. A check of a cached name no 
 waits for Deezer. Turning Deezer on is a config change, with no code change, once Deezer
 approves the site; the operator then still owes the caching question ADR-17 raised (Deezer
 is never cached either way). The Deezer client, its tests and the fixture recorder stay.
+
+## ADR-21: Generated names come from tagged words, with a mood and a word to include
+
+**Context.** The first generator (ADR-19) draws any word for any slot. Sixty samples after the
+v0.3.0 release showed three problems: `<Nouns> of <Noun>` mostly misfires ("Daisies of Bee",
+"Stations of Toad"), the vocabulary reads uniformly cute (marshmallows, dumplings, cousins),
+and a visitor has no say in the result. The maintainer asked for all four improvements: word
+kinds and smarter patterns, a mood picker, a word to include, and keeping one word of a name
+while rerolling the rest.
+
+**Decision.**
+
+- **Tagged words.** One word list format in `crates/core/words/`, one entry per line, with the
+  word's forms (a noun's plural), its **kinds** (for nouns: creature, person, object, place,
+  nature, material, abstract, time; adjectives and verbs untagged or tagged as the
+  generator needs) and its **moods**. Compiled into the crate and checked by tests, as
+  today.
+- **Patterns ask for kinds.** A slot can require kinds: `<Nouns> of <place|material|abstract|
+  time>` gives "Lanterns of Ash", "Dancers of Midnight". New shapes: one-word compounds
+  ("Moonharbor"), `<Noun> and the <Nouns>`, and verb phrases ("Swallow the Moon"), which adds
+  a verb list. Patterns still pick with fixed weights from one table.
+- **Moods.** A fixed set: `dark`, `dreamy`, `raw`, `folk`, `cosmic`, plus `any` (the default).
+  A word has zero or more moods; untagged words are neutral. A name for a mood uses only words
+  of that mood or neutral ones, with at least one word of that mood. The vocabulary grows and
+  is rebalanced so every mood has enough words of each kind.
+- **A word to include.** `generate` takes options: a seed, a mood, and an optional word. A
+  word from the lists keeps its part of speech and kinds; an unknown word is used as written
+  (letters only, Title case) in a modifier position, where nouns and adjectives both read well
+  ("Fox Lanterns", "The Velvet Comets"). **Keeping one word** of a generated name and
+  rerolling the rest is the same call with that word, so the API needs only `word`, not a
+  separate lock.
+- **API.** `GET /api/generate?mood=<mood>&word=<word>`. Invalid values are a `400` before the
+  stream starts (today the endpoint has no `400`). Each `attempt` event also lists the name's
+  words, so the page can offer "Keep" on each one.
+- **Review by samples.** `cargo run -p ubn-core --example generator_samples` prints names per
+  mood (and with a word); each PR that changes words or patterns lists samples for the
+  maintainer to judge.
+
+**Consequences.** Seeds give different names than in v0.3.0 (seeds were never promised across
+releases). Hand-tagging many hundreds of words is the bulk of the work and is subjective; the
+sample review is the check. A narrow mood plus a word shrinks the pool, so the generator must
+still always produce a name (it falls back to neutral words or simpler patterns rather than
+fail), and green names may take more tries. An unknown word can't be judged: the generator
+doesn't filter what a visitor types beyond the name rules (§7), and the check still runs on
+the whole name.

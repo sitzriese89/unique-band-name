@@ -26,7 +26,8 @@ each PR names its issue with `Fixes #n`.
 3. **M2**, then release **v0.2.0**. Released.
 4. **M3** and **M4**, then release **v0.3.0**. Released.
 5. **M5**, then release **v0.4.0**. **Now**
-6. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+6. **M6**, then release **v0.5.0**.
+7. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -110,18 +111,32 @@ Drop the name variants and generate random names that already check green (ADR-1
 
 Suggested waves: (1) M4.1, M4.2 → (2) M4.3 → (3) M4.4.
 
-## M5 · Online availability (v0.4.0)
+## M5 · Better generated names (v0.4.0)
+
+Tagged word lists, smarter patterns, a mood picker and a word to include or keep (ADR-21).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M5.1 Tagged word lists and smarter patterns | [#76][76] | M4.2 | Open |
+| M5.2 Generator options: mood and a word to include | [#77][77] | M5.1 | Open |
+| M5.3 Generate API: mood and word parameters | [#78][78] | M5.2, M4.3 | Open |
+| M5.4 Generator page: mood picker, word field and Keep | [#79][79] | M5.3, M4.4 | Open |
+
+Suggested waves: one at a time, M5.1 → M5.2 → M5.3 → M5.4. Each PR that changes words or
+patterns lists samples for the maintainer's review.
+
+## M6 · Online availability (v0.5.0)
 
 Is the name still free for a domain, on Bandcamp and on social platforms?
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M5.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
-| M5.2 Bandcamp check | [#22][22] | M5.1 | Open |
-| M5.3 Social handle checks | [#23][23] | M5.1 | Open |
-| M5.4 Availability panel | [#24][24] | M5.1, M5.2, M5.3, M1.10 | Open |
+| M6.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
+| M6.2 Bandcamp check | [#22][22] | M6.1 | Open |
+| M6.3 Social handle checks | [#23][23] | M6.1 | Open |
+| M6.4 Availability panel | [#24][24] | M6.1, M6.2, M6.3, M1.10 | Open |
 
-Suggested waves: (1) M5.1 → (2) M5.2, M5.3 → (3) M5.4.
+Suggested waves: (1) M6.1 → (2) M6.2, M6.3 → (3) M6.4.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -156,3 +171,7 @@ Suggested waves: (1) M5.1 → (2) M5.2, M5.3 → (3) M5.4.
 [65]: https://github.com/sitzriese89/unique-band-name/issues/65
 [66]: https://github.com/sitzriese89/unique-band-name/issues/66
 [72]: https://github.com/sitzriese89/unique-band-name/issues/72
+[76]: https://github.com/sitzriese89/unique-band-name/issues/76
+[77]: https://github.com/sitzriese89/unique-band-name/issues/77
+[78]: https://github.com/sitzriese89/unique-band-name/issues/78
+[79]: https://github.com/sitzriese89/unique-band-name/issues/79
