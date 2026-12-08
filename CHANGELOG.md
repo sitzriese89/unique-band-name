@@ -7,6 +7,12 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Removed
+
+- Name variants: the result page no longer lists "Try a variant" for a taken name, and
+  `GET /api/check` (and so each `/api/compare` result) no longer returns `variants`. A random
+  name generator is to replace them (ADR-19). Clients that read `variants` need updating.
+
 ## [0.2.0] - 2026-12-07
 
 Suggest variants of a taken name, and compare up to five names side by side.

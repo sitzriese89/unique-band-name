@@ -77,7 +77,7 @@ instead of `$lib`.
 ## Project layout
 
 ```
-crates/core/      pure logic: normalization, matching, verdict, variants (no IO)
+crates/core/      pure logic: normalization, matching, verdict (no IO)
 crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
