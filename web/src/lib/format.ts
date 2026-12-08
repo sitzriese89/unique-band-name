@@ -182,7 +182,8 @@ export function contributingSources(summary: MatchSummary): SourceId[] {
 }
 
 /**
- * An optional source the server runs without (Spotify or Last.fm without credentials): not
+ * An optional source the server runs without (Spotify or Last.fm without credentials, Deezer
+ * without `DEEZER_ENABLED`): not
  * configured, and not one the verdict counts as missing (SPEC §5.2). That isn't a failure, so
  * the page shows it quietly.
  */

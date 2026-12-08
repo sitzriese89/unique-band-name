@@ -21,6 +21,8 @@ STATIC_DIR = "/app/web"
 # Secrets (DISCOGS_TOKEN, SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, LASTFM_API_KEY, CONTACT_URL) are set with `fly secrets set`, never here.
 # The rate limit reads the client IP from Fly-Client-IP, as Fly sets FLY_APP_NAME
 # (TRUST_FLY_CLIENT_IP defaults to true then; SPEC §8.2).
+# Deezer is off: DEEZER_ENABLED is unset, as Deezer grants API access only to apps it approves
+# (ADR-20). Set DEEZER_ENABLED = "true" here only with an approved app.
 
 [http_service]
 internal_port = 8080

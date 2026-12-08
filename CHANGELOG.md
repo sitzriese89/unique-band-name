@@ -7,6 +7,13 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Changed
+
+- Deezer is off unless the server sets `DEEZER_ENABLED=true`: Deezer grants API access only to
+  applications it approves (ADR-20). Off, a check sends Deezer nothing, results are not
+  partial because of it, and the result page lists it under "Not used". On, it works as
+  before.
+
 ### Removed
 
 - Name variants: the result page no longer lists "Try a variant" for a taken name, and

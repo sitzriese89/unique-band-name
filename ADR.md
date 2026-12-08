@@ -27,9 +27,10 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 14 | [Last.fm artists are identified by their page URL and linked by MBID](#adr-14-lastfm-artists-are-identified-by-their-page-url-and-linked-by-mbid) | Accepted |
 | 15 | [Spotify popularity comes from the search alone, and a 429 holds back every request](#adr-15-spotify-popularity-comes-from-the-search-alone-and-a-429-holds-back-every-request) | Accepted |
 | 16 | [ListenBrainz listener counts are a separate step after the MusicBrainz search](#adr-16-listenbrainz-listener-counts-are-a-separate-step-after-the-musicbrainz-search) | Accepted |
-| 17 | [Deezer fans come from its keyless search, one request per 250 ms](#adr-17-deezer-fans-come-from-its-keyless-search-one-request-per-250-ms) | Accepted |
-| 18 | [Popularity makes an exact match red, by each source's own threshold](#adr-18-popularity-makes-an-exact-match-red-by-each-sources-own-threshold) | Accepted |
+| 17 | [Deezer fans come from its keyless search, one request per 250 ms](#adr-17-deezer-fans-come-from-its-keyless-search-one-request-per-250-ms) | Superseded in part by ADR-20 |
+| 18 | [Popularity makes an exact match red, by each source's own threshold](#adr-18-popularity-makes-an-exact-match-red-by-each-sources-own-threshold) | Superseded in part by ADR-20 |
 | 19 | [A random name generator replaces the variants](#adr-19-a-random-name-generator-replaces-the-variants) | Accepted |
+| 20 | [Deezer is off unless the operator turns it on](#adr-20-deezer-is-off-unless-the-operator-turns-it-on) | Accepted |
 
 ---
 
@@ -499,3 +500,39 @@ names in a row spends their per-IP budget three times faster than with checks. T
 only as good as the word lists; the lists need review for offensive or awkward words, and
 the combinations are random, so some will be odd. Links to old results still work, but API
 clients that read `variants` break.
+
+## ADR-20: Deezer is off unless the operator turns it on
+
+Supersedes the parts of ADR-17 and ADR-18 that treat Deezer as always configured: in ADR-17,
+that the keyless search makes Deezer always available to the server; in ADR-18, that Deezer
+"counts when it fails" whether or not the operator may use it. The rest of both stands.
+
+**Context.** ADR-17 noted that Deezer's API terms grant access to applications Deezer
+approves, and asked the operator to register the site before Deezer was wired in. Deezer
+currently accepts no new application registrations, so the site can't be approved, and
+M3.3 wired Deezer in as a source that is always on. Until Deezer can be registered, the public
+site must not call it. ADR-18 already has a shape for a source the operator may run without:
+Spotify and Last.fm, when not configured, are left out of `based_on` and `unavailable` and
+don't lower the confidence.
+
+**Decision.**
+
+- **`DEEZER_ENABLED`**, read into the server's config like the other settings: `true`, `1` or
+  `yes` turns Deezer on; unset, empty, `false`, `0` or `no` leaves it off; anything else stops
+  the server at startup. The default is off.
+- **Off, Deezer is an optional source that is not configured.** `SourceId::is_optional` now
+  includes Deezer, and the Deezer client reports `Source::is_configured` false and answers
+  every search `not_configured` without sending a request. So a check makes no Deezer request,
+  Deezer is in neither `based_on` nor `unavailable`, the confidence is not lowered, and the
+  result page lists it on its quiet "Not used" line.
+- **On, nothing changes from ADR-18:** Deezer is searched on every check and never cached, its
+  search doesn't count against the per-IP limit, and a failure makes the result `partial`.
+- The verdict rules and thresholds don't change. Off, popularity comes from ListenBrainz (and
+  Spotify and Last.fm where configured).
+
+**Consequences.** The live site runs without Deezer, so most checks lose their most common
+popularity number: an act known only by Deezer fans stays amber, and the Deezer fan threshold
+only applies where an operator has an approved app. A check of a cached name no longer
+waits for Deezer. Turning Deezer on is a config change, with no code change, once Deezer
+approves the site; the operator then still owes the caching question ADR-17 raised (Deezer
+is never cached either way). The Deezer client, its tests and the fixture recorder stay.

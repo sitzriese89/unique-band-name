@@ -180,6 +180,31 @@ describe('CheckPage with a result', () => {
     );
   });
 
+  it('lists Deezer as not used when the server runs with it off', async () => {
+    // As the live site runs (ADR-20): Deezer off, Spotify and Last.fm not configured.
+    const green = fixtures.greenFull;
+    const off = (source: 'spotify' | 'lastfm' | 'deezer') => ({
+      source,
+      status: 'unavailable' as const,
+      reason: 'not_configured' as const,
+      message: `${source} is not configured`,
+    });
+    showing({
+      ...green,
+      summary: {
+        ...green.summary,
+        sources: [...green.summary.sources, off('spotify'), off('lastfm'), off('deezer')],
+      },
+    });
+    await screen.findByText('Likely free');
+    expect(screen.queryByTestId('partial-note')).not.toBeInTheDocument();
+    const sources = screen.getByRole('region', { name: 'Sources' });
+    expect(within(sources).queryByRole('heading', { name: 'Deezer' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('not-used')).toHaveTextContent(
+      'Not used: Spotify, Last.fm and Deezer (not set up on this server).',
+    );
+  });
+
   it('still shows a configured optional source that failed', async () => {
     const amber = fixtures.amberFull;
     showing({

@@ -43,6 +43,7 @@ is git-ignored; variables already set in the environment win over it.
 | `DISCOGS_TOKEN` | none | Discogs personal access token, a secret: never commit it. Without it Discogs reports itself unavailable ("not configured") and results are partial. |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | none | A Spotify app's credentials (developer.spotify.com/dashboard), secrets. Without both Spotify is not used; results are not partial (it is optional, ADR-18). |
 | `LASTFM_API_KEY` | none | A Last.fm API key (last.fm/api/account/create), a secret. Without it Last.fm is not used; results are not partial. |
+| `DEEZER_ENABLED` | `false` | `true` (or `1`, `yes`) turns Deezer on. Deezer grants API access only to applications it approves (ADR-20): turn it on only with an approved app. Off, Deezer is not used; results are not partial. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Uncached checks a client IP may make per minute, a positive integer; more get `429` (SPEC §8.2). Cached checks are free. |
 | `TRUST_FLY_CLIENT_IP` | `true` on Fly (`FLY_APP_NAME` set), else `false` | Take the client IP for the rate limit from the `Fly-Client-IP` header instead of the TCP peer. Only turn it on behind Fly's proxy: elsewhere clients could fake the header. |
 
@@ -194,7 +195,8 @@ February 2026 gets no `followers` or `popularity`: record with an app that does 
 
 #### Deezer
 
-The Deezer search needs no key:
+The Deezer search needs no key (the recorder doesn't read `DEEZER_ENABLED`; use it only within
+Deezer's terms, ADR-20):
 
 ```bash
 # the names the tests use (Motörhead, Blackbird, and Qxzv Plorp for no results)
