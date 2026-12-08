@@ -7,6 +7,31 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+Popularity numbers in the verdict, and a random band name generator in place of the name
+variants.
+
+### Added
+
+- Name generator at `/generate`, linked from the home page and the header: a random name
+  from word lists and patterns, checked like any name, up to three tries until one is free.
+  Each try shows its verdict as it finishes; the free name links to its full result (ADR-19).
+- Generate API, `GET /api/generate`: a Server-Sent Events stream with an `attempt` event per
+  try and a `done` event with the free name, or `null`. Each try counts toward the rate limit
+  like a check.
+- Popularity in the verdict: an exact match is also red when one source's own number reaches
+  that source's threshold (ListenBrainz listeners, Spotify followers and popularity, Deezer
+  fans, Last.fm listeners). The verdict says which number decided (`deciding_metric`), and a
+  number never makes a verdict less red (ADR-18).
+- Popularity on the result page: each source link shows that candidate's own numbers with
+  their source, and the deciding number is marked.
+- ListenBrainz listener counts for MusicBrainz artists, without a key, cached for 7 days.
+- Spotify (with `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`), Last.fm (with
+  `LASTFM_API_KEY`) and Deezer (with `DEEZER_ENABLED=true`) as optional sources. One that isn't
+  set up is listed under "Not used" and doesn't lower the confidence.
+- Header navigation with links to Compare and the generator.
+
 ### Changed
 
 - Deezer is off unless the server sets `DEEZER_ENABLED=true`: Deezer grants API access only to
@@ -18,7 +43,7 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 - Name variants: the result page no longer lists "Try a variant" for a taken name, and
   `GET /api/check` (and so each `/api/compare` result) no longer returns `variants`. A random
-  name generator is to replace them (ADR-19). Clients that read `variants` need updating.
+  name generator replaces them (ADR-19). Clients that read `variants` need updating.
 
 ## [0.2.0] - 2026-12-07
 
