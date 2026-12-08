@@ -1,11 +1,10 @@
 <!--
   A finished check (SPEC §5.3): the verdict with its reason and confidence, the counts per
-  source, the matches, when it was checked, the variants of a taken name (§6.2) and the
-  trademark disclaimer (SPEC §5.4).
+  source, the matches, when it was checked and the trademark disclaimer (SPEC §5.4).
   With confidence `none` no source answered: it says so and never shows "Likely free" (§5.2).
 -->
 <script lang="ts">
-  import { getCheck, type CheckResult } from './api';
+  import type { CheckResult } from './api';
   import CopyLink from './CopyLink.svelte';
   import {
     SOURCE_NAMES,
@@ -17,7 +16,6 @@
     partialNote,
   } from './format';
   import MatchList from './MatchList.svelte';
-  import VariantList from './VariantList.svelte';
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
@@ -26,12 +24,9 @@
     now = new Date(),
     url,
     clipboard,
-    load = (n: string) => getCheck(n),
   }: {
     result: CheckResult;
     onretry: () => void;
-    /** Checks a variant when it is clicked. */
-    load?: (name: string) => Promise<CheckResult>;
     /** The time "Checked … ago" counts from. */
     now?: Date;
     /** The shareable URL of this result. */
@@ -132,18 +127,6 @@
     <CopyLink {url} {clipboard} />
   {/if}
 </section>
-
-{#if !unchecked && result.variants.length > 0}
-  <section aria-labelledby="variants-heading" class="mt-12">
-    <h2 id="variants-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
-      Try a variant
-    </h2>
-    <p class="mt-2 max-w-3xl text-muted">
-      Close alternatives to this name. Click one to check it here, or open its full result.
-    </p>
-    <VariantList variants={result.variants} {load} />
-  </section>
-{/if}
 
 <section aria-labelledby="sources-heading" class="mt-12">
   <h2 id="sources-heading" class="font-display text-3xl tracking-wide text-paper uppercase">

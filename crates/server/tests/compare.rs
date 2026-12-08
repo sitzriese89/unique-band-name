@@ -236,6 +236,22 @@ async fn each_name_gets_a_result_then_done() {
 }
 
 #[tokio::test]
+async fn a_compare_result_is_a_check_result_with_only_its_fields() {
+    // Each name is found by both sources, so none is green; a taken name gets no name
+    // suggestions in its result (ADR-19).
+    let events = Harness::new().await.compare("Blackbird,Weezer").await;
+    let results = results_of(&events);
+    assert_eq!(results.len(), 2);
+    for result in results {
+        assert_ne!(result["result"]["verdict"]["level"], "green");
+        assert_eq!(
+            sorted_keys(&result["result"]),
+            ["cached", "checked_at", "key", "query", "summary", "verdict"]
+        );
+    }
+}
+
+#[tokio::test]
 async fn results_stream_as_they_finish_cached_before_slow() {
     let h = Harness::new().await;
     h.check("Blackbird").await;

@@ -189,7 +189,6 @@
       now={view.checkedFrom}
       url={url()}
       {clipboard}
-      {load}
     />
   {/if}
 

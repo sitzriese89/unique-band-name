@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 /// A music database the server asks about a name.
 ///
 /// The string form (`as_str`, `Display`, serde) is stable: it is part of the cache key and of
-/// the API, so never rename a variant's string.
+/// the API, so never rename a source's string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum SourceId {
     /// MusicBrainz artist search (SPEC §3.2).

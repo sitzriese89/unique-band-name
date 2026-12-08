@@ -32,7 +32,7 @@ Monorepo: a Cargo workspace plus a pnpm frontend.
 
 ```
 crates/
-  core/      # Pure logic: normalization, matching, verdict, variants. No IO.
+  core/      # Pure logic: normalization, matching, verdict. No IO.
   sources/   # One client per external source (MusicBrainz, Discogs, …). HTTP only.
   server/    # Axum app: API, cache, rate limits, orchestration; serves the built frontend.
 web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
@@ -362,8 +362,7 @@ How it applies in detail:
    Deezer", "30,000 followers on Spotify", "Spotify popularity 62 of 100". Numbers are never
    added up or compared across sources. The deciding match is marked; with rule `popularity`
    so is the number that decided (`deciding_metric`, §5.1). The page never reads the reason.
-4. Name variants, if amber or red (§6.2).
-5. Disclaimer and trademark links (§5.4).
+4. Disclaimer and trademark links (§5.4).
 
 While the check runs, the page says "Checking the music databases…" without naming them: which
 sources run is the server's choice.
@@ -382,36 +381,9 @@ trademark." It links to the USPTO and EUIPO trademark searches.
 `/check/<slug>`, where the slug is the name URL-encoded as typed (`/check/Black%20Bird`).
 Opening it runs the check (usually from the cache). Bandmates can open the link.
 
-### 6.2 Name variants (Q11, Q13)
+### 6.2 Name variants (removed)
 
-When a name is amber or red, the page lists generated variants: with or without "The", plural
-or singular, and suffixes such as "Band", "Collective" and "Club". The list is short (at most 8)
-and generated in `crates/core`. Variants are **checked only when clicked**, so they don't
-trigger a burst of API calls.
-
-On the result page (ADR-12) each variant is a chip under "Try a variant", in the order below.
-A click checks that one variant with `GET /api/check` and shows its own verdict next to it,
-without leaving the page; a checked variant isn't checked again, but a failed one (including
-`429`, which says how long to wait) or one no source could answer is retried by the next
-click. Each chip also links to the variant's full result page (`/check/<slug>`). The list is
-not shown when no source answered (§5.2).
-
-The rules, in the order the variants are listed (ADR-10):
-
-1. A leading "The" removed, or one added (`Blackbird` → `The Blackbird`, `The Strokes` →
-   `Strokes`). This variant has the same normalized key as the name (§4.1), so it checks the
-   same.
-2. The last word in the other number by English spelling (`Blackbirds`, `The Stroke`,
-   `Kisses`, `Firefly`), only if it ends in a lowercase ASCII letter: not for `ABBA`,
-   `R.E.M.`, `Blink-182` or other scripts.
-3. If the name ends with a suffix from the table, the name without it. Then the name with
-   each suffix in table order: Band, Collective, Club, Project, Society, Experience (replacing
-   a suffix it already has).
-
-Added words are lowercase if the name is all lowercase, uppercase if it is several all-caps
-words, and Title case otherwise. A variant is left out if it would be longer than 100
-characters, if it is the name itself (same normalized key and the same leading "the"), or if
-an earlier variant has its normalized key. The first 8 are kept.
+Removed in v0.4.0, see ADR-19.
 
 ### 6.3 Compare (Q11, Q14)
 
@@ -479,7 +451,7 @@ a check of that name (§8.2).
 | Endpoint | Returns |
 |---|---|
 | `GET /api/health` | `ok`, the version. |
-| `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, variants (if amber/red), `checked_at`, `cached`. |
+| `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`. |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
 | `GET /api/generate` | SSE stream: one `attempt` event per try (the generated name with its `/api/check` result, or an error), then `done` with the green name or none. At most 3 tries (§6.5). |
 
@@ -547,8 +519,7 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
     ]
   },
   "checked_at": "2026-01-01T12:00:00Z",
-  "cached": false,
-  "variants": ["Blackbird", "The Blackbirds", "The Blackbird Band", "…"]
+  "cached": false
 }
 ```
 
@@ -571,11 +542,6 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
   source's answer came from the cache; Deezer, never cached, is left out. Unavailable sources are never cached, so they are asked again
   each time; for a source that isn't configured (Discogs without a token) that costs no
   upstream call.
-- `variants` (§6.2) is always present: for an amber or red verdict, the variants of `query`
-  (as typed, so `The Blackbird` and `blackbird` get differently spelled lists), at most 8,
-  from `ubn_core::variants`; for a green one, also with `confidence: "none"`, an empty array.
-  None of them has been checked: listing them costs no upstream call.
-
 Errors are JSON `{ "error": "<code>", "message": "<English>" }`:
 
 | Status | `error` | When |
@@ -727,8 +693,8 @@ verdict is never shown by colour alone (icon plus words), and contrast meets WCA
 
 ## 10. Testing (Q16)
 
-- `crates/core`: written test-first. Unit tests for normalization, classification, verdict and
-  variants, plus property tests where an invariant exists (normalization is idempotent;
+- `crates/core`: written test-first. Unit tests for normalization, classification and verdict,
+  plus property tests where an invariant exists (normalization is idempotent;
   a name is always exact against itself).
 - `crates/sources`: tests against **recorded JSON fixtures** served by `wiremock`. CI never
   calls a real API. Fixtures are recorded with a documented script.

@@ -1,4 +1,5 @@
-//! Pure logic for Unique Band Name: normalization, matching, verdict and variants.
+//! Pure logic for Unique Band Name: normalization, matching, verdict and the
+//! name generator.
 //!
 //! Nothing in this crate does IO, async or HTTP (ADR-2). It takes source results as plain data
 //! and returns classifications and verdicts, so everything here is unit-testable.
@@ -7,7 +8,6 @@ mod generator;
 mod matching;
 mod name;
 mod source;
-mod variants;
 mod verdict;
 
 pub use generator::generate_name;
@@ -20,7 +20,6 @@ pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
-pub use variants::{MAX_VARIANTS, SUFFIXES, variants};
 pub use verdict::{
     Confidence, PopularityMetric, RED_MIN_DEEZER_FANS, RED_MIN_LASTFM_LISTENERS,
     RED_MIN_LISTENBRAINZ_LISTENERS, RED_MIN_RELEASES, RED_MIN_SPOTIFY_FOLLOWERS,
