@@ -1,6 +1,6 @@
 [package]
 name = "ubn-core"
-description = "Pure logic for Unique Band Name: normalization, matching, verdict. No IO."
+description = "Pure logic for Unique Band Name: normalization, matching, verdict, name generator. No IO."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
