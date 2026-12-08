@@ -200,3 +200,39 @@ export async function apiError(response: Response, what: string): Promise<ApiErr
     Number.isNaN(retryAfter) ? null : retryAfter,
   );
 }
+
+// ---- GET /api/generate (SPEC §7.3) ------------------------------------------------------
+// A stream of tries: random names, each checked like `GET /api/check`, until one is green.
+
+/** Data of an `attempt` event whose check finished. */
+export interface GenerateChecked {
+  /** The try, from 0. */
+  index: number;
+  /** The generated name. */
+  query: string;
+  /** Its normalized key. */
+  key: string;
+  result: CheckResult;
+}
+
+/** Data of an `attempt` event whose check didn't finish. */
+export interface GenerateFailed {
+  index: number;
+  query: string;
+  key: string;
+  /** `rate_limited` (ends the stream) or `internal` (the next try follows). */
+  error: string;
+  /** English, for the user. */
+  message: string;
+  /** Seconds to wait, with `rate_limited`. */
+  retry_after?: number;
+}
+
+/** Data of an `attempt` event: one try's result or error. */
+export type GenerateAttempt = GenerateChecked | GenerateFailed;
+
+/** Data of the `done` event, always the last. */
+export interface GenerateDone {
+  /** The green try's `query`, or `null` when no try was green. */
+  name: string | null;
+}
