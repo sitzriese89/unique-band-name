@@ -90,6 +90,7 @@ Spotify and Last.fm popularity in the matches and in the verdict.
 | M3.4 Popularity on the result page | [#20][20] | M3.3, M1.10 | Done (#62) |
 | M3.5 ListenBrainz listener counts | [#56][56] | M1.4 | Done (#60) |
 | M3.6 Deezer client | [#57][57] | M1.4 | Done (#59) |
+| M3.7 Deezer off by default | [#72][72] | M3.6, M3.3 | Done (#73) |
 
 Suggested waves: (1) M3.1, M3.2 → (1b) M3.5, M3.6 → (2) M3.3 → (3) M3.4.
 
@@ -155,3 +156,4 @@ Suggested waves: (1) M5.1 → (2) M5.2, M5.3 → (3) M5.4.
 [64]: https://github.com/sitzriese89/unique-band-name/issues/64
 [65]: https://github.com/sitzriese89/unique-band-name/issues/65
 [66]: https://github.com/sitzriese89/unique-band-name/issues/66
+[72]: https://github.com/sitzriese89/unique-band-name/issues/72
