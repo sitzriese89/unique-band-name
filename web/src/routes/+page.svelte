@@ -30,4 +30,13 @@
     </a>
     <span class="text-muted">— up to five side by side.</span>
   </p>
+  <p class="mt-3 text-base">
+    <a
+      href={resolve('/generate')}
+      class="font-medium text-accent underline underline-offset-2 hover:text-paper"
+    >
+      Generate a name
+    </a>
+    <span class="text-muted">— no name yet? Get a random one that looks free.</span>
+  </p>
 </main>

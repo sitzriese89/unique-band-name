@@ -1,8 +1,9 @@
 // ---- GET /api/compare (SPEC §7.2, ADR-11) -----------------------------------------------
-// The stream of per-name results, read with `fetch` rather than `EventSource` (ADR-13): a `400`
-// before the stream keeps its JSON message, and a stream that breaks is not reconnected (which
-// would check every name again).
-import { apiError, type CheckResult } from './api';
+// The stream of per-name results, read with `fetch` (`./sse`, ADR-13): a `400` before the stream
+// keeps its JSON message, and a stream that breaks is not reconnected (which would check every
+// name again).
+import type { CheckResult } from './api';
+import { openEventStream } from './sse';
 
 /** The most names one compare takes (SPEC §6.3). */
 export const MAX_COMPARE_NAMES = 5;
@@ -61,85 +62,17 @@ export function openCompare(
   handlers: CompareHandlers,
   fetchFn: typeof fetch = fetch,
 ): () => void {
-  const controller = new AbortController();
-  run(names, handlers, fetchFn, controller.signal).catch((error: unknown) => {
-    if (!controller.signal.aborted) handlers.onerror(error);
-  });
-  return () => controller.abort();
-}
-
-async function run(
-  names: string[],
-  handlers: CompareHandlers,
-  fetchFn: typeof fetch,
-  signal: AbortSignal,
-): Promise<void> {
-  const response = await fetchFn(compareApiPath(names), {
-    headers: { Accept: 'text/event-stream' },
-    signal,
-  });
-  if (!response.ok) throw await apiError(response, 'GET /api/compare');
-  if (!response.body) throw new Error('GET /api/compare sent no body');
-
-  let done = false;
-  for await (const { event, data } of serverSentEvents(response.body)) {
-    if (signal.aborted) return;
-    if (event === 'result') {
-      handlers.onresult(JSON.parse(data) as CompareEvent);
-    } else if (event === 'done') {
-      done = true;
-      handlers.ondone((JSON.parse(data) as { count: number }).count);
-      break;
-    }
-  }
-  if (!done && !signal.aborted) throw new Error('The compare stream ended before it was done');
-}
-
-/** One Server-Sent Event: its type (`message` if unnamed) and its data lines joined. */
-export interface ServerSentEvent {
-  event: string;
-  data: string;
-}
-
-/**
- * Parses a `text/event-stream` body into events, as the HTML standard describes: lines end in
- * LF, CR LF or CR; a blank line ends an event; `:` lines are comments; `id` and `retry` are
- * ignored. An event without data is skipped.
- */
-export async function* serverSentEvents(
-  body: ReadableStream<Uint8Array>,
-): AsyncGenerator<ServerSentEvent> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let event = '';
-  let data: string[] = [];
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) return;
-      buffer += decoder.decode(value, { stream: true });
-      // A CR at the very end may be the first half of CR LF: wait for the next chunk.
-      const lines = buffer.split(/\r\n|\r(?!$)|\n/);
-      buffer = lines.pop() ?? '';
-      for (const line of lines) {
-        if (line === '') {
-          if (data.length > 0) yield { event: event || 'message', data: data.join('\n') };
-          event = '';
-          data = [];
-          continue;
-        }
-        if (line.startsWith(':')) continue;
-        const colon = line.indexOf(':');
-        const field = colon === -1 ? line : line.slice(0, colon);
-        let value = colon === -1 ? '' : line.slice(colon + 1);
-        if (value.startsWith(' ')) value = value.slice(1);
-        if (field === 'event') event = value;
-        else if (field === 'data') data.push(value);
-      }
-    }
-  } finally {
-    // Stops reading when the consumer leaves early (after `done`, or when stopped).
-    await reader.cancel().catch(() => {});
-  }
+  return openEventStream(
+    compareApiPath(names),
+    {
+      onevent({ event, data }) {
+        if (event === 'result') handlers.onresult(JSON.parse(data) as CompareEvent);
+        if (event !== 'done') return false;
+        handlers.ondone((JSON.parse(data) as { count: number }).count);
+        return true;
+      },
+      onerror: handlers.onerror,
+    },
+    fetchFn,
+  );
 }
