@@ -24,8 +24,8 @@ each PR names its issue with `Fixes #n`.
 1. **M0** (alone: every other item builds on the scaffold).
 2. **M1**, then release **v0.1.0**: the first live site. Released.
 3. **M2**, then release **v0.2.0**. Released.
-4. **M3** and **M4**, then release **v0.3.0**. **Now**
-5. **M5**, then release **v0.4.0**.
+4. **M3** and **M4**, then release **v0.3.0**. Released.
+5. **M5**, then release **v0.4.0**. **Now**
 6. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
