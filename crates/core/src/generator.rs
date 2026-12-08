@@ -1,96 +1,423 @@
-//! Random band names from word lists and patterns (SPEC §6.5, ADR-19).
+//! Random band names from tagged word lists and patterns (SPEC §6.5, ADR-19, ADR-21).
 //!
 //! A name is a pure function of a seed: a small PRNG (SplitMix64) seeded with it picks a
-//! pattern, then the words for the pattern's slots. The caller (the server) draws the seed;
-//! nothing here touches the OS.
+//! pattern by weight, then a word for each of the pattern's slots. A slot can ask for nouns of
+//! certain kinds (`<Nouns> of <material|abstract|time>`), so the words fit their place. The
+//! caller (the server) draws the seed; nothing here touches the OS.
+//!
+//! Generation first builds a [`Generated`] (the pattern and the words chosen for it), then
+//! writes it out as a [`BandName`]. Every word keeps its moods, ready for picking by mood.
 
 use std::sync::OnceLock;
 
 use crate::name::BandName;
 
-/// Adjectives, one per line (`velvet`).
+/// Adjectives, one per line: `word | moods`.
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
-/// Nouns, one per line as singular and plural (`wolf wolves`), so there are no spelling rules.
+/// Nouns, one per line: `singular plural | kinds | moods`.
 const NOUNS_TXT: &str = include_str!("../words/nouns.txt");
+/// Verbs, one per line: `word | moods`.
+const VERBS_TXT: &str = include_str!("../words/verbs.txt");
+
+/// A set of tags from a fixed list of names, as bits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct Tags(u16);
+
+impl Tags {
+    const fn bit(index: usize) -> Tags {
+        Tags(1 << index)
+    }
+
+    const fn or(self, other: Tags) -> Tags {
+        Tags(self.0 | other.0)
+    }
+
+    const fn and_not(self, other: Tags) -> Tags {
+        Tags(self.0 & !other.0)
+    }
+
+    fn intersects(self, other: Tags) -> bool {
+        self.0 & other.0 != 0
+    }
+
+    #[cfg(test)]
+    fn contains(self, other: Tags) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    /// Parses space-separated tags from `names`, each at most once.
+    fn parse(field: &str, names: &[&str]) -> Result<Tags, String> {
+        let mut tags = Tags::default();
+        for word in field.split_whitespace() {
+            let index = names
+                .iter()
+                .position(|name| *name == word)
+                .ok_or_else(|| format!("unknown tag {word:?}"))?;
+            if tags.intersects(Tags::bit(index)) {
+                return Err(format!("tag {word:?} twice"));
+            }
+            tags = tags.or(Tags::bit(index));
+        }
+        Ok(tags)
+    }
+}
+
+/// What a noun names. A slot asks for one or more kinds. The last, `plain`, is a marker
+/// rather than a kind: it goes with `object` or `place` on an everyday thing (`suitcase`,
+/// `street`), which only fills slots that allow plain nouns (see [`fits`]).
+const KIND_NAMES: [&str; 9] = [
+    "creature", "person", "object", "place", "nature", "material", "abstract", "time", "plain",
+];
+/// The kinds proper, without the `plain` marker.
+#[cfg(test)]
+const KIND_COUNT: usize = 8;
+const CREATURE: Tags = Tags::bit(0);
+const PERSON: Tags = Tags::bit(1);
+const OBJECT: Tags = Tags::bit(2);
+const PLACE: Tags = Tags::bit(3);
+const NATURE: Tags = Tags::bit(4);
+const MATERIAL: Tags = Tags::bit(5);
+const ABSTRACT: Tags = Tags::bit(6);
+const TIME: Tags = Tags::bit(7);
+const PLAIN: Tags = Tags::bit(8);
+/// Every kind, plain nouns included.
+const ANY_KIND: Tags = Tags(0x1FF);
+
+/// Whether a noun with `noun` kinds fits a slot asking for `slot`: one of its kinds is asked
+/// for, and a plain noun only where the slot allows plain nouns. A plain noun reads fine after
+/// an adjective ("The Lonesome Envelopes") but flat as the head of a phrase ("Suitcases of the
+/// Crypt", "Haunt the Jacket").
+fn fits(noun: Tags, slot: Tags) -> bool {
+    noun.and_not(PLAIN).intersects(slot) && (!noun.intersects(PLAIN) || slot.intersects(PLAIN))
+}
+
+/// The moods a word can carry; a word without one is neutral.
+const MOOD_NAMES: [&str; 5] = ["dark", "dreamy", "raw", "folk", "cosmic"];
+
+/// An adjective or a verb: one form.
+#[derive(Debug)]
+struct Word {
+    word: &'static str,
+    /// Picking by mood reads this (M5.2); tests check it now.
+    #[allow(dead_code)]
+    moods: Tags,
+}
+
+#[derive(Debug)]
+struct Noun {
+    singular: &'static str,
+    /// `None` for a noun that reads badly in the plural (`rust`): it fills singular slots only.
+    plural: Option<&'static str>,
+    kinds: Tags,
+    /// Picking by mood reads this (M5.2); tests check it now.
+    #[allow(dead_code)]
+    moods: Tags,
+}
 
 /// One part of a pattern.
 #[derive(Debug, Clone, Copy)]
 enum Slot {
     /// A fixed word, written as it appears in the name.
-    Word(&'static str),
+    Fixed(&'static str),
     Adjective,
-    /// A noun in the singular.
-    Noun,
-    /// A noun in the plural.
-    Nouns,
+    /// A noun of one of these kinds, in the singular.
+    Noun(Tags),
+    /// A noun of one of these kinds that has no plural (`ash`, `midnight`, `sorrow`): the
+    /// nouns that read well after "of".
+    Mass(Tags),
+    /// A noun of one of these kinds, in the plural.
+    Nouns(Tags),
+    /// Two short nouns as one word: `Moonharbor` (see [`compound_first`]).
+    Compound,
+    Verb,
 }
 
-use Slot::{Adjective, Noun, Nouns, Word};
+use Slot::{Adjective, Compound, Fixed, Mass, Noun as N, Nouns as Ns, Verb};
 
-/// The patterns, each picked with equal chance (SPEC §6.5).
-const PATTERNS: [&[Slot]; 6] = [
-    &[Adjective, Noun],               // Velvet Harbor
-    &[Word("The"), Adjective, Nouns], // The Quiet Wolves
-    &[Nouns, Word("of"), Noun],       // Lanterns of Ash
-    &[Noun, Noun],                    // Lantern Comet
-    &[Adjective, Nouns],              // Hollow Pines
-    &[Word("The"), Noun, Nouns],      // The Harbor Comets
+impl Slot {
+    /// Whether `noun` may fill this slot; never for a slot that takes no single noun.
+    fn takes(self, noun: &Noun) -> bool {
+        match self {
+            N(kinds) => fits(noun.kinds, kinds),
+            Mass(kinds) => noun.plural.is_none() && fits(noun.kinds, kinds),
+            Ns(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
+            Fixed(_) | Adjective | Compound | Verb => false,
+        }
+    }
+}
+
+/// Heads of a phrase: things that can be "of" something or be "the" ones. Not plain.
+const HEAD: Tags = CREATURE.or(PERSON).or(OBJECT);
+/// Who can come "and the" ones: `Velvet and the Wolves`.
+const BAND: Tags = CREATURE.or(PERSON);
+/// Plurals that can be seen, never plain: the object of a verb in the plural.
+const SEEN: Tags = HEAD.or(PLACE).or(NATURE);
+/// Plurals after an adjective: anything you can see, plain things too.
+const DESCRIBED: Tags = SEEN.or(PLAIN);
+/// A noun in front of another, as a modifier: `Iron Wolves`, `Motel Ghosts`. Not a creature,
+/// so no `Parrot Toads`.
+const MODIFIER: Tags = PLACE.or(NATURE).or(MATERIAL).or(TIME).or(PLAIN);
+/// The object of a verb: never a person, so no "Bury the Widow", no material, which reads
+/// flat ("Watch the Bronze"), and nothing plain ("Haunt the Jacket").
+const OBJECT_OF_VERB: Tags = ANY_KIND.and_not(PERSON).and_not(MATERIAL).and_not(PLAIN);
+
+struct Pattern {
+    weight: usize,
+    slots: &'static [Slot],
+}
+
+/// The patterns and their weights, out of 100 (SPEC §6.5). Two-word shapes carry most of the
+/// weight; compounds and verb phrases are rarer, as they stand out more when repeated.
+const PATTERNS: [Pattern; 11] = [
+    // Velvet Harbor
+    Pattern {
+        weight: 17,
+        slots: &[Adjective, N(ANY_KIND)],
+    },
+    // The Quiet Wolves
+    Pattern {
+        weight: 14,
+        slots: &[Fixed("The"), Adjective, Ns(DESCRIBED)],
+    },
+    // Hollow Pines
+    Pattern {
+        weight: 12,
+        slots: &[Adjective, Ns(DESCRIBED)],
+    },
+    // Lanterns of Ash, Dancers of Midnight
+    Pattern {
+        weight: 10,
+        slots: &[Ns(HEAD), Fixed("of"), Mass(MATERIAL.or(ABSTRACT).or(TIME))],
+    },
+    // Daughters of the Valley, Wolves of the Moon (big nature nouns are places too)
+    Pattern {
+        weight: 8,
+        slots: &[Ns(HEAD), Fixed("of"), Fixed("the"), N(PLACE)],
+    },
+    // Iron Wolves
+    Pattern {
+        weight: 10,
+        slots: &[N(MODIFIER), Ns(HEAD)],
+    },
+    // The Harbor Ghosts
+    Pattern {
+        weight: 7,
+        slots: &[Fixed("The"), N(MODIFIER), Ns(HEAD)],
+    },
+    // Velvet and the Wolves
+    Pattern {
+        weight: 7,
+        slots: &[
+            N(BAND.or(NATURE).or(MATERIAL)),
+            Fixed("and"),
+            Fixed("the"),
+            Ns(BAND),
+        ],
+    },
+    // Moonharbor
+    Pattern {
+        weight: 4,
+        slots: &[Compound],
+    },
+    // Swallow the Moon
+    Pattern {
+        weight: 6,
+        slots: &[Verb, Fixed("the"), N(OBJECT_OF_VERB)],
+    },
+    // Wake the Wolves
+    Pattern {
+        weight: 5,
+        slots: &[Verb, Fixed("the"), Ns(SEEN.and_not(PERSON))],
+    },
 ];
 
-#[cfg(test)]
-const PATTERN_COUNT: usize = PATTERNS.len();
+/// Compounds that spell a brand, a title, a scandal or an insult.
+const BLOCKED_COMPOUNDS: [&str; 8] = [
+    "firefox",
+    "moonbat",
+    "moonraker",
+    "seagate",
+    "stargate",
+    "stonewall",
+    "waterfox",
+    "watergate",
+];
+
+/// The elemental nouns a compound starts with. Each is a listed noun (tested).
+const COMPOUND_FIRSTS: [&str; 24] = [
+    "ash", "bone", "dusk", "ember", "fire", "frost", "gold", "iron", "moon", "night", "rain",
+    "rust", "salt", "sea", "smoke", "snow", "star", "steel", "stone", "storm", "sun", "thorn",
+    "tide", "wind",
+];
+
+/// The built places a compound may end with, besides creatures. Each is a listed noun.
+const COMPOUND_BUILT: [&str; 7] = [
+    "bridge", "crypt", "grave", "hall", "harbor", "mill", "tower",
+];
+
+/// A compound's first noun: one of [`COMPOUND_FIRSTS`] (`moon`, `ash`, `frost`).
+fn compound_first(noun: &Noun) -> bool {
+    COMPOUND_FIRSTS.contains(&noun.singular)
+}
+
+/// A compound's second noun: one of [`COMPOUND_BUILT`], or a creature of at most two
+/// syllables and six letters that starts with a consonant (`wolf`, `raven`; no `Ironowl`).
+fn compound_second(noun: &Noun) -> bool {
+    COMPOUND_BUILT.contains(&noun.singular)
+        || (noun.kinds.intersects(CREATURE)
+            && (3..=6).contains(&noun.singular.len())
+            && syllables(noun.singular) <= 2
+            && !noun.singular.starts_with(['a', 'e', 'i', 'o', 'u']))
+}
+
+/// Whether `first` and `second` may form a compound: two different nouns, no doubled letter
+/// at the seam (`Moonnest`), and not a blocked word.
+fn joins_well(first: &str, second: &str) -> bool {
+    first != second
+        && first.bytes().last() != second.bytes().next()
+        && !BLOCKED_COMPOUNDS.contains(&format!("{first}{second}").as_str())
+}
+
+/// A rough syllable count: groups of vowels, not counting a final silent `e` (`stone`).
+fn syllables(word: &str) -> usize {
+    let vowel = |b: u8| b"aeiouy".contains(&b);
+    let bytes = word.as_bytes();
+    let groups = bytes
+        .iter()
+        .enumerate()
+        .filter(|&(i, &b)| vowel(b) && (i == 0 || !vowel(bytes[i - 1])))
+        .count();
+    let silent_e = groups > 1 && word.ends_with('e') && !word.ends_with("le");
+    groups - usize::from(silent_e)
+}
+
+/// A word chosen for a slot.
+#[derive(Debug, Clone, Copy)]
+enum Part {
+    Fixed(&'static str),
+    Adjective(&'static Word),
+    Noun(&'static Noun),
+    Nouns(&'static Noun),
+    Compound(&'static Noun, &'static Noun),
+    Verb(&'static Word),
+}
+
+impl Part {
+    /// The part as it is written in the name: content words in Title case.
+    fn text(&self) -> String {
+        match *self {
+            Part::Fixed(word) => word.to_owned(),
+            Part::Adjective(word) | Part::Verb(word) => title_case(word.word),
+            Part::Noun(noun) => title_case(noun.singular),
+            Part::Nouns(noun) => title_case(noun.plural.expect("a plural slot gets a plural")),
+            Part::Compound(first, second) => title_case(first.singular) + second.singular,
+        }
+    }
+
+    /// The listed words in this part, by their base form; none for a fixed word.
+    fn stems(&self) -> Vec<&'static str> {
+        match *self {
+            Part::Fixed(_) => vec![],
+            Part::Adjective(word) | Part::Verb(word) => vec![word.word],
+            Part::Noun(noun) | Part::Nouns(noun) => vec![noun.singular],
+            Part::Compound(first, second) => vec![first.singular, second.singular],
+        }
+    }
+}
+
+/// A generated name before it is written out: the pattern and the word for each slot.
+#[derive(Debug)]
+struct Generated {
+    /// Index into [`PATTERNS`]; read by tests, and by the fallbacks of M5.2.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pattern: usize,
+    parts: Vec<Part>,
+}
+
+impl Generated {
+    fn text(&self) -> String {
+        self.parts
+            .iter()
+            .map(Part::text)
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    fn to_name(&self) -> BandName {
+        BandName::parse(&self.text()).expect("a name made from the word lists is valid")
+    }
+}
 
 /// Makes a random band name from `seed`: the same seed always gives the same name.
 ///
 /// The name is valid per [`BandName::parse`] with a non-empty key, its words are in Title
-/// case (`of` stays lowercase), and it never uses the same word twice (`Crystal Crystals`).
+/// case (`of`, `the` and `and` inside it stay lowercase), and it never uses the same word
+/// twice (`Crystal Crystals`).
 pub fn generate_name(seed: u64) -> BandName {
-    generate(seed).1
+    generate(seed).to_name()
 }
 
-/// [`generate_name`], with the index of the pattern used (for tests).
-fn generate(seed: u64) -> (usize, BandName) {
+fn generate(seed: u64) -> Generated {
     let mut rng = SplitMix64(seed);
-    let pattern = rng.below(PATTERNS.len());
-    let adjectives = adjectives();
-    let nouns = nouns();
+    let pattern = pick_pattern(&mut rng);
+    let lexicon = lexicon();
 
-    // Draw words until no word repeats. A repeat is rare (two of ~400 nouns, or an adjective
+    // Draw words until no word repeats. A repeat is rare (two of ~800 nouns, or an adjective
     // that is also a noun), so this almost always takes one round.
     loop {
-        let mut stems: Vec<&str> = Vec::with_capacity(3);
-        let mut words: Vec<String> = Vec::with_capacity(3);
-        for slot in PATTERNS[pattern] {
-            let (stem, word) = match *slot {
-                Word(word) => {
-                    words.push(word.to_owned());
-                    continue;
-                }
-                Adjective => {
-                    let adjective = adjectives[rng.below(adjectives.len())];
-                    (adjective, adjective)
-                }
-                Noun => {
-                    let (singular, _) = nouns[rng.below(nouns.len())];
-                    (singular, singular)
-                }
-                Nouns => {
-                    let (singular, plural) = nouns[rng.below(nouns.len())];
-                    (singular, plural)
-                }
-            };
-            stems.push(stem);
-            words.push(title_case(word));
-        }
-        let mut unique = stems.clone();
-        unique.sort_unstable();
-        unique.dedup();
-        if unique.len() == stems.len() {
-            let name = BandName::parse(&words.join(" "))
-                .expect("a name made from the word lists is valid");
-            return (pattern, name);
+        let parts: Vec<Part> = PATTERNS[pattern]
+            .slots
+            .iter()
+            .map(|slot| draw(*slot, lexicon, &mut rng))
+            .collect();
+        let mut stems: Vec<&str> = parts.iter().flat_map(Part::stems).collect();
+        let count = stems.len();
+        stems.sort_unstable();
+        stems.dedup();
+        if stems.len() == count {
+            return Generated { pattern, parts };
         }
     }
+}
+
+fn pick_pattern(rng: &mut SplitMix64) -> usize {
+    let total: usize = PATTERNS.iter().map(|p| p.weight).sum();
+    let mut pick = rng.below(total);
+    for (index, pattern) in PATTERNS.iter().enumerate() {
+        if pick < pattern.weight {
+            return index;
+        }
+        pick -= pattern.weight;
+    }
+    unreachable!("the pick is below the total weight")
+}
+
+fn draw(slot: Slot, lexicon: &'static Lexicon, rng: &mut SplitMix64) -> Part {
+    let nouns = &lexicon.nouns;
+    match slot {
+        Fixed(word) => Part::Fixed(word),
+        Adjective => Part::Adjective(pick(rng, lexicon.adjectives.iter())),
+        Verb => Part::Verb(pick(rng, lexicon.verbs.iter())),
+        N(_) | Mass(_) => Part::Noun(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
+        Ns(_) => Part::Nouns(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
+        Compound => loop {
+            let first = pick(rng, nouns.iter().filter(|n| compound_first(n)));
+            let second = pick(rng, nouns.iter().filter(|n| compound_second(n)));
+            if joins_well(first.singular, second.singular) {
+                break Part::Compound(first, second);
+            }
+        },
+    }
+}
+
+/// One of `items`, picked evenly. The lists are checked to fill every slot, so `items` is
+/// never empty.
+fn pick<T>(rng: &mut SplitMix64, items: impl Iterator<Item = T> + Clone) -> T {
+    let count = items.clone().count();
+    items
+        .into_iter()
+        .nth(rng.below(count))
+        .expect("every slot has words")
 }
 
 /// `wolves` → `Wolves`. The lists are lowercase ASCII.
@@ -102,18 +429,91 @@ fn title_case(word: &str) -> String {
     }
 }
 
-fn adjectives() -> &'static [&'static str] {
-    static LIST: OnceLock<Vec<&'static str>> = OnceLock::new();
-    LIST.get_or_init(|| ADJECTIVES_TXT.lines().filter(|l| !l.is_empty()).collect())
+/// The word lists, parsed once.
+struct Lexicon {
+    adjectives: Vec<Word>,
+    nouns: Vec<Noun>,
+    verbs: Vec<Word>,
 }
 
-fn nouns() -> &'static [(&'static str, &'static str)] {
-    static LIST: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
-    LIST.get_or_init(|| {
-        NOUNS_TXT
-            .lines()
-            .filter_map(|line| line.split_once(' '))
-            .collect()
+fn lexicon() -> &'static Lexicon {
+    static LEXICON: OnceLock<Lexicon> = OnceLock::new();
+    LEXICON.get_or_init(|| Lexicon {
+        adjectives: parse_all(ADJECTIVES_TXT, parse_word),
+        nouns: parse_all(NOUNS_TXT, parse_noun),
+        verbs: parse_all(VERBS_TXT, parse_word),
+    })
+}
+
+/// Every entry of a list. The lists are compiled in and their format is tested, so a bad line
+/// is a bug.
+fn parse_all<T>(text: &'static str, parse: fn(&'static str) -> Result<T, String>) -> Vec<T> {
+    entries(text)
+        .map(|line| parse(line).unwrap_or_else(|e| panic!("{line:?}: {e}")))
+        .collect()
+}
+
+/// The entry lines of a list: not blank, not a `#` comment.
+fn entries(text: &'static str) -> impl Iterator<Item = &'static str> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+}
+
+fn fields(line: &str) -> Vec<&str> {
+    line.split('|').map(str::trim).collect()
+}
+
+fn check_word(word: &str) -> Result<(), String> {
+    if !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase()) {
+        Ok(())
+    } else {
+        Err(format!("{word:?} is not a lowercase ASCII word"))
+    }
+}
+
+/// `word` or `word | moods`.
+fn parse_word(line: &'static str) -> Result<Word, String> {
+    let (word, moods) = match fields(line)[..] {
+        [word] => (word, ""),
+        [word, moods] => (word, moods),
+        _ => return Err("expected `word | moods`".into()),
+    };
+    check_word(word)?;
+    Ok(Word {
+        word,
+        moods: Tags::parse(moods, &MOOD_NAMES)?,
+    })
+}
+
+/// `singular [plural] | kinds` or `singular [plural] | kinds | moods`.
+fn parse_noun(line: &'static str) -> Result<Noun, String> {
+    let (forms, kinds, moods) = match fields(line)[..] {
+        [forms, kinds] => (forms, kinds, ""),
+        [forms, kinds, moods] => (forms, kinds, moods),
+        _ => return Err("expected `forms | kinds | moods`".into()),
+    };
+    let (singular, plural) = match forms.split(' ').collect::<Vec<_>>()[..] {
+        [singular] => (singular, None),
+        [singular, plural] if singular != plural => (singular, Some(plural)),
+        _ => return Err("expected a singular and an optional, different plural".into()),
+    };
+    check_word(singular)?;
+    if let Some(plural) = plural {
+        check_word(plural)?;
+    }
+    let kinds = Tags::parse(kinds, &KIND_NAMES)?;
+    if kinds.and_not(PLAIN) == Tags::default() {
+        return Err("a noun needs at least one kind".into());
+    }
+    if kinds.intersects(PLAIN) && !kinds.intersects(OBJECT.or(PLACE)) {
+        return Err("`plain` goes with `object` or `place`".into());
+    }
+    Ok(Noun {
+        singular,
+        plural,
+        kinds,
+        moods: Tags::parse(moods, &MOOD_NAMES)?,
     })
 }
 
@@ -156,13 +556,20 @@ mod tests {
     fn known_seeds_give_pinned_names() {
         // Pins the PRNG, the pattern table and the lists together: a change to any of them
         // changes these names, and should be deliberate.
-        let names: Vec<String> = (0..3)
+        let names: Vec<String> = (0..5)
             .map(|s| generate_name(s).as_str().to_owned())
             .collect();
         assert_eq!(names, PINNED);
     }
 
-    const PINNED: [&str; 3] = ["The Island Astronauts", "Raven Weaver", "Reed Nebula"];
+    const PINNED: [&str; 5] = [
+        "Sunbear",
+        "Holograms of the Sun",
+        "Probes of the Planetarium",
+        "Scarlet Town",
+        "Oars of Eventide",
+    ];
+
     #[test]
     fn ten_thousand_seeds_give_valid_names() {
         for seed in 0..10_000 {
@@ -178,22 +585,199 @@ mod tests {
 
     #[test]
     fn every_pattern_occurs() {
-        let used: HashSet<usize> = (0..1_000).map(|seed| generate(seed).0).collect();
-        assert_eq!(used.len(), PATTERN_COUNT, "patterns used: {used:?}");
+        let used: HashSet<usize> = (0..2_000).map(|seed| generate(seed).pattern).collect();
+        assert_eq!(used.len(), PATTERNS.len(), "patterns used: {used:?}");
     }
 
     #[test]
-    fn patterns_are_picked_about_equally_often() {
-        let mut counts = [0usize; PATTERN_COUNT];
-        for seed in 0..60_000 {
-            counts[generate(seed).0] += 1;
+    fn patterns_are_picked_by_their_weights() {
+        let seeds = 100_000;
+        let mut counts = [0usize; PATTERNS.len()];
+        for seed in 0..seeds {
+            counts[pick_pattern(&mut SplitMix64(seed))] += 1;
         }
-        let expected = 60_000 / PATTERN_COUNT;
-        for (pattern, &count) in counts.iter().enumerate() {
+        let total: usize = PATTERNS.iter().map(|p| p.weight).sum();
+        assert_eq!(total, 100, "weights are percentages");
+        for (index, &count) in counts.iter().enumerate() {
+            let expected = seeds as usize * PATTERNS[index].weight / total;
             assert!(
                 count.abs_diff(expected) < expected / 10,
-                "pattern {pattern} picked {count} times, expected about {expected}"
+                "pattern {index} picked {count} times, expected about {expected}"
             );
+        }
+    }
+
+    #[test]
+    fn compounds_and_verb_phrases_are_rarer_than_two_word_shapes() {
+        let two_words = PATTERNS
+            .iter()
+            .filter(|p| p.slots.len() == 2)
+            .map(|p| p.weight)
+            .min()
+            .unwrap();
+        for pattern in &PATTERNS {
+            if pattern
+                .slots
+                .iter()
+                .any(|s| matches!(s, Slot::Compound | Slot::Verb))
+            {
+                assert!(pattern.weight < two_words, "{:?}", pattern.slots);
+            }
+        }
+    }
+
+    #[test]
+    fn slots_get_words_of_their_kinds() {
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            let slots = PATTERNS[generated.pattern].slots;
+            assert_eq!(slots.len(), generated.parts.len());
+            for (slot, part) in slots.iter().zip(&generated.parts) {
+                let text = generated.text();
+                // A plain noun only where the slot allows plain nouns.
+                if let (N(kinds) | Mass(kinds) | Ns(kinds), Part::Noun(noun) | Part::Nouns(noun)) =
+                    (*slot, *part)
+                {
+                    assert!(
+                        !noun.kinds.intersects(PLAIN) || kinds.intersects(PLAIN),
+                        "{text:?}: plain {}",
+                        noun.singular
+                    );
+                }
+                match (*slot, *part) {
+                    (Fixed(want), Part::Fixed(got)) => assert_eq!(want, got),
+                    (Adjective, Part::Adjective(_)) | (Verb, Part::Verb(_)) => {}
+                    (N(kinds), Part::Noun(noun)) => {
+                        assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
+                    }
+                    (Mass(kinds), Part::Noun(noun)) => {
+                        assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
+                        assert!(noun.plural.is_none(), "{text:?}");
+                    }
+                    (Ns(kinds), Part::Nouns(noun)) => {
+                        assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
+                        assert!(noun.plural.is_some(), "{text:?}");
+                    }
+                    (Compound, Part::Compound(first, second)) => {
+                        assert!(compound_first(first), "{text:?}");
+                        assert!(compound_second(second), "{text:?}");
+                        assert!(joins_well(first.singular, second.singular), "{text:?}");
+                    }
+                    (slot, part) => panic!("{slot:?} got {part:?}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_of_pattern_takes_no_creature_or_person_after_of() {
+        // "Daisies of Bee" was the reason for kinds (ADR-21).
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            if let [_, Part::Fixed("of"), Part::Noun(tail)] = generated.parts[..] {
+                assert!(
+                    !tail.kinds.intersects(CREATURE.or(PERSON)),
+                    "{}",
+                    generated.text()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn plain_nouns_never_head_a_phrase() {
+        // "Suitcases of the Crypt", "Haunt the Jacket", "Bottle and the Wolves", "The Glitter
+        // Radios", "Wolves of the Street": plain nouns only follow an adjective or modify.
+        let heads = |slots: &[Slot]| -> Vec<usize> {
+            match slots {
+                [Ns(_), Fixed("of"), ..] => vec![0, slots.len() - 1],
+                [Verb, Fixed("the"), _] => vec![2],
+                [_, Fixed("and"), Fixed("the"), _] => vec![0, 3],
+                [N(_), Ns(_)] => vec![1],
+                [Fixed("The"), N(_), Ns(_)] => vec![2],
+                _ => vec![],
+            }
+        };
+        let mut checked = 0;
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            for index in heads(PATTERNS[generated.pattern].slots) {
+                if let Part::Noun(noun) | Part::Nouns(noun) = generated.parts[index] {
+                    assert!(!noun.kinds.intersects(PLAIN), "{}", generated.text());
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 5_000, "only {checked} heads checked");
+        let plain = lexicon().nouns.iter().filter(|n| n.kinds.intersects(PLAIN));
+        assert!(plain.count() >= 40, "the plain marker is used");
+    }
+
+    #[test]
+    fn verb_phrases_never_take_a_person() {
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            if let [Part::Verb(_), _, Part::Noun(noun) | Part::Nouns(noun)] = generated.parts[..] {
+                assert!(!noun.kinds.intersects(PERSON), "{}", generated.text());
+            }
+        }
+    }
+
+    #[test]
+    fn compounds_join_well() {
+        assert!(joins_well("moon", "harbor"));
+        assert!(joins_well("ash", "wolf"));
+        assert!(!joins_well("moon", "nest"), "doubled letter at the seam");
+        assert!(!joins_well("fire", "fox"), "blocked");
+        assert!(!joins_well("water", "gate"), "blocked");
+        assert_eq!(
+            [
+                "moon", "stone", "fire", "harbor", "maple", "comet", "galaxy"
+            ]
+            .map(syllables),
+            [1, 1, 1, 2, 2, 2, 3]
+        );
+        let noun = |line| parse_noun(line).unwrap();
+        assert!(compound_first(&noun("moon moons | nature")));
+        assert!(!compound_first(&noun("jade | material")), "not elemental");
+        assert!(!compound_first(&noun("wax | material")), "not elemental");
+        assert!(compound_second(&noun("harbor harbors | place")));
+        assert!(compound_second(&noun("raven ravens | creature")));
+        assert!(
+            !compound_second(&noun("beach beaches | place")),
+            "not a built place"
+        );
+        assert!(
+            !compound_second(&noun("museum museums | place plain")),
+            "not a built place"
+        );
+        assert!(
+            !compound_second(&noun("owl owls | creature")),
+            "starts with a vowel"
+        );
+        assert!(
+            !compound_second(&noun("panther panthers | creature")),
+            "too long"
+        );
+        assert!(
+            !compound_second(&noun("galaxy galaxies | nature place")),
+            "nature"
+        );
+        assert!(!compound_second(&noun("bell bells | object")), "an object");
+    }
+
+    #[test]
+    fn compound_word_lists_name_listed_nouns() {
+        let nouns = &lexicon().nouns;
+        let find = |word: &str| nouns.iter().find(|n| n.singular == word);
+        for word in COMPOUND_FIRSTS {
+            let noun = find(word).unwrap_or_else(|| panic!("{word:?} is not a noun"));
+            assert!(noun.kinds.intersects(NATURE.or(MATERIAL)), "{word:?}");
+        }
+        for word in COMPOUND_BUILT {
+            let noun = find(word).unwrap_or_else(|| panic!("{word:?} is not a noun"));
+            assert!(noun.kinds.intersects(PLACE), "{word:?}");
+            assert!(!noun.kinds.intersects(NATURE.or(PLAIN)), "{word:?}");
         }
     }
 
@@ -207,13 +791,13 @@ mod tests {
 
     #[test]
     fn words_are_in_title_case_except_the_small_words() {
-        for seed in 0..1_000 {
+        for seed in 0..2_000 {
             let name = generate_name(seed);
             for (i, word) in name.as_str().split(' ').enumerate() {
-                let first = word.chars().next().unwrap();
-                if i > 0 && word == "of" {
+                if i > 0 && ["of", "the", "and"].contains(&word) {
                     continue;
                 }
+                let first = word.chars().next().unwrap();
                 assert!(first.is_ascii_uppercase(), "{:?}", name.as_str());
                 assert!(
                     word[1..].chars().all(|c| c.is_ascii_lowercase()),
@@ -226,19 +810,13 @@ mod tests {
 
     #[test]
     fn a_name_never_uses_the_same_word_twice() {
-        // Plurals count as their singular, so `Crystal Crystals` and `Wolves of Wolf` repeat.
-        let singular_of: std::collections::HashMap<&str, &str> =
-            nouns().iter().map(|&(s, p)| (p, s)).collect();
+        // Plurals count as their singular, and a compound as its two nouns, so
+        // `Crystal Crystals` and `Moonwolf and the Wolves` repeat.
         for seed in 0..10_000 {
-            let name = generate_name(seed);
-            let key = name.normalized().key().to_owned();
-            let stems: Vec<&str> = key
-                .split(' ')
-                .filter(|w| *w != "of")
-                .map(|w| singular_of.get(w).copied().unwrap_or(w))
-                .collect();
+            let generated = generate(seed);
+            let stems: Vec<&str> = generated.parts.iter().flat_map(Part::stems).collect();
             let unique: HashSet<&str> = stems.iter().copied().collect();
-            assert_eq!(unique.len(), stems.len(), "{:?}", name.as_str());
+            assert_eq!(unique.len(), stems.len(), "{:?}", generated.text());
         }
     }
 
@@ -254,52 +832,305 @@ mod tests {
 
     // The word lists.
 
-    fn is_word(word: &str) -> bool {
-        !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase())
-    }
-
     #[test]
-    fn adjectives_are_lowercase_ascii_words() {
-        for line in ADJECTIVES_TXT.lines() {
-            assert!(is_word(line), "adjective line {line:?}");
+    fn every_line_parses() {
+        for line in entries(ADJECTIVES_TXT).chain(entries(VERBS_TXT)) {
+            parse_word(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
+        }
+        for line in entries(NOUNS_TXT) {
+            parse_noun(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
         }
     }
 
     #[test]
-    fn every_noun_line_is_a_singular_and_a_plural() {
-        for line in NOUNS_TXT.lines() {
-            let words: Vec<&str> = line.split(' ').collect();
-            assert_eq!(words.len(), 2, "noun line {line:?}");
-            assert!(words.iter().all(|w| is_word(w)), "noun line {line:?}");
-        }
+    fn the_parser_rejects_bad_lines() {
+        assert!(parse_noun("wolf wolves | creature | dark folk").is_ok());
+        assert!(parse_noun("rust | material").is_ok());
+        assert!(parse_noun("wolf wolves").is_err(), "no kind");
+        assert!(parse_noun("wolf wolves | | dark").is_err(), "empty kinds");
+        assert!(parse_noun("wolf wolves | beast").is_err(), "unknown kind");
+        assert!(
+            parse_noun("wolf wolves | creature | gloomy").is_err(),
+            "unknown mood"
+        );
+        assert!(
+            parse_noun("wolf wolves | creature creature").is_err(),
+            "tag twice"
+        );
+        assert!(
+            parse_noun("sheep sheep | creature").is_err(),
+            "plural is the singular"
+        );
+        assert!(parse_noun("a b c | creature").is_err(), "three forms");
+        assert!(parse_noun("Wolf wolves | creature").is_err(), "uppercase");
+        assert!(parse_noun("jacket jackets | object plain").is_ok());
+        assert!(parse_noun("jacket jackets | plain").is_err(), "plain alone");
+        assert!(
+            parse_noun("wolf wolves | creature plain").is_err(),
+            "a plain creature"
+        );
+        assert!(parse_word("velvet | dreamy").is_ok());
+        assert!(parse_word("velvet").is_ok());
+        assert!(parse_word("velvet | dreamy | x").is_err());
+        assert!(parse_word("old-fashioned").is_err());
+        assert!(
+            parse_word("velvet | creature").is_err(),
+            "a kind is not a mood"
+        );
     }
 
     #[test]
     fn lists_have_no_duplicates() {
-        let adjectives = adjectives();
-        let unique: HashSet<_> = adjectives.iter().collect();
-        assert_eq!(unique.len(), adjectives.len(), "duplicate adjectives");
-
-        let nouns = nouns();
-        let singulars: HashSet<_> = nouns.iter().map(|(s, _)| s).collect();
-        let plurals: HashSet<_> = nouns.iter().map(|(_, p)| p).collect();
-        assert_eq!(singulars.len(), nouns.len(), "duplicate singular nouns");
-        assert_eq!(plurals.len(), nouns.len(), "duplicate plural nouns");
+        let lexicon = lexicon();
+        for (list, words) in [
+            (
+                "adjectives",
+                lexicon
+                    .adjectives
+                    .iter()
+                    .map(|w| w.word)
+                    .collect::<Vec<_>>(),
+            ),
+            ("verbs", lexicon.verbs.iter().map(|w| w.word).collect()),
+            (
+                "noun forms",
+                lexicon
+                    .nouns
+                    .iter()
+                    .flat_map(|n| std::iter::once(n.singular).chain(n.plural))
+                    .collect(),
+            ),
+        ] {
+            let mut seen = HashSet::new();
+            for word in words {
+                assert!(seen.insert(word), "{word:?} twice in the {list}");
+            }
+        }
     }
 
     #[test]
     fn lists_have_their_minimum_sizes() {
+        let lexicon = lexicon();
         assert!(
-            adjectives().len() >= 200,
+            lexicon.adjectives.len() >= 400,
             "{} adjectives",
-            adjectives().len()
+            lexicon.adjectives.len()
         );
-        assert!(nouns().len() >= 300, "{} nouns", nouns().len());
+        assert!(lexicon.nouns.len() >= 600, "{} nouns", lexicon.nouns.len());
+        assert!(lexicon.verbs.len() >= 60, "{} verbs", lexicon.verbs.len());
     }
 
     #[test]
-    fn lists_parse_every_line() {
-        assert_eq!(adjectives().len(), ADJECTIVES_TXT.lines().count());
-        assert_eq!(nouns().len(), NOUNS_TXT.lines().count());
+    fn every_kind_has_enough_nouns() {
+        for (index, kind) in KIND_NAMES[..KIND_COUNT].iter().enumerate() {
+            let count = lexicon()
+                .nouns
+                .iter()
+                .filter(|n| n.kinds.contains(Tags::bit(index)))
+                .count();
+            assert!(count >= 40, "{count} nouns of kind {kind}");
+        }
+    }
+
+    #[test]
+    fn every_mood_has_enough_words_of_each_part_and_kind() {
+        let lexicon = lexicon();
+        for (index, mood) in MOOD_NAMES.iter().enumerate() {
+            let mood_bit = Tags::bit(index);
+            let adjectives = lexicon
+                .adjectives
+                .iter()
+                .filter(|w| w.moods.contains(mood_bit));
+            let verbs = lexicon.verbs.iter().filter(|w| w.moods.contains(mood_bit));
+            let nouns: Vec<&Noun> = lexicon
+                .nouns
+                .iter()
+                .filter(|n| n.moods.contains(mood_bit))
+                .collect();
+            assert!(adjectives.count() >= 60, "{mood}: too few adjectives");
+            assert!(verbs.count() >= 12, "{mood}: too few verbs");
+            assert!(nouns.len() >= 100, "{mood}: {} nouns", nouns.len());
+            // Spread over the kinds, so every slot can be filled in every mood.
+            for (k, kind) in KIND_NAMES[..KIND_COUNT].iter().enumerate() {
+                let count = nouns
+                    .iter()
+                    .filter(|n| n.kinds.contains(Tags::bit(k)))
+                    .count();
+                assert!(count >= 7, "{mood}: {count} nouns of kind {kind}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_slot_has_words() {
+        let lexicon = lexicon();
+        for pattern in &PATTERNS {
+            for slot in pattern.slots {
+                let count = match *slot {
+                    Fixed(_) => continue,
+                    Adjective => lexicon.adjectives.len(),
+                    Verb => lexicon.verbs.len(),
+                    N(_) | Mass(_) | Ns(_) => {
+                        // Every mood can fill a noun slot with words of its own.
+                        for (index, mood) in MOOD_NAMES.iter().enumerate() {
+                            let count = lexicon
+                                .nouns
+                                .iter()
+                                .filter(|n| slot.takes(n) && n.moods.contains(Tags::bit(index)))
+                                .count();
+                            assert!(count >= 8, "{slot:?} has {count} {mood} nouns");
+                        }
+                        lexicon.nouns.iter().filter(|n| slot.takes(n)).count()
+                    }
+                    Compound => {
+                        // A short list of first parts, so many seconds: over 1,000 compounds.
+                        let firsts = lexicon.nouns.iter().filter(|n| compound_first(n)).count();
+                        let seconds = lexicon.nouns.iter().filter(|n| compound_second(n)).count();
+                        assert!(firsts >= 20, "{firsts} compound firsts");
+                        seconds
+                    }
+                };
+                assert!(count >= 40, "{slot:?} has {count} words");
+            }
+        }
+    }
+
+    /// Words left out on purpose (SPEC §6.5): hate-group words and slogans, drugs, weapons,
+    /// slurs and brands. A word here must not come back in any list.
+    const EXCLUDED: &[&str] = &[
+        "black",
+        "white",
+        "grey",
+        "gray",
+        "proud",
+        "dawn",
+        "blood",
+        "soil",
+        "cross",
+        "front",
+        "guard",
+        "order",
+        "honor",
+        "honour",
+        "aryan",
+        "pure",
+        "holy",
+        "savage",
+        "tribal",
+        "brother",
+        "brotherhood",
+        "knight",
+        "soldier",
+        "legion",
+        "crusade",
+        "crusader",
+        "rune",
+        "wheel",
+        "hammer",
+        "storm trooper",
+        "trooper",
+        "oath",
+        "patriot",
+        "militia",
+        "fatherland",
+        "homeland",
+        "nation",
+        "empire",
+        "gas",
+        "oven",
+        "camp",
+        "shower",
+        "chamber",
+        "bunker",
+        "rope",
+        "noose",
+        "cotton",
+        "gun",
+        "rifle",
+        "bullet",
+        "bomb",
+        "knife",
+        "dagger",
+        "sword",
+        "blade",
+        "axe",
+        "weed",
+        "needle",
+        "pill",
+        "acid",
+        "dope",
+        "smoker",
+        "stoned",
+        "high",
+        "mushroom",
+        "poppy",
+        "dealer",
+        "gypsy",
+        "spade",
+        "squaw",
+        "coon",
+        "spook",
+        "monkey",
+        "ape",
+        "vermin",
+        "cockroach",
+        "parasite",
+        "slave",
+        "master",
+        "lunatic",
+        "crazy",
+        "insane",
+        "mad",
+        "lame",
+        "dumb",
+        "dead",
+        "dying",
+        "red",
+        "yellow",
+        "brown",
+        "angel",
+        "devil",
+        "demon",
+        "satan",
+        "hell",
+        "god",
+        "prophet",
+        "martyr",
+        "prince",
+        "drake",
+        "seal",
+        "sting",
+        "pink",
+        "bush",
+        "apple",
+        "amazon",
+        "jaguar",
+        "puma",
+        "corona",
+        "oracle",
+        "camel",
+        "tesla",
+        "subway",
+        "zodiac",
+    ];
+
+    #[test]
+    fn excluded_words_stay_out() {
+        let lexicon = lexicon();
+        let words: Vec<&str> = lexicon
+            .adjectives
+            .iter()
+            .chain(&lexicon.verbs)
+            .map(|w| w.word)
+            .chain(
+                lexicon
+                    .nouns
+                    .iter()
+                    .flat_map(|n| std::iter::once(n.singular).chain(n.plural)),
+            )
+            .collect();
+        for word in EXCLUDED {
+            assert!(!words.contains(word), "{word:?} is in a list");
+        }
     }
 }

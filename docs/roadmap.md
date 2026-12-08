@@ -117,7 +117,7 @@ Tagged word lists, smarter patterns, a mood picker and a word to include or keep
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M5.1 Tagged word lists and smarter patterns | [#76][76] | M4.2 | Open |
+| M5.1 Tagged word lists and smarter patterns | [#76][76] | M4.2 | Done (#81) |
 | M5.2 Generator options: mood and a word to include | [#77][77] | M5.1 | Open |
 | M5.3 Generate API: mood and word parameters | [#78][78] | M5.2, M4.3 | Open |
 | M5.4 Generator page: mood picker, word field and Keep | [#79][79] | M5.3, M4.4 | Open |

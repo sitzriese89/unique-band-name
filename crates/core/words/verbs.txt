@@ -1,0 +1,93 @@
+# Verbs for the name generator (SPEC §6.5), written for this project.
+#
+# One verb per line:   word | moods
+#
+#   word   the plain form, as said to someone: `wake` gives "Wake the Wolves". Every verb
+#          must read well with "the" and a thing, an animal or a place after it.
+#   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
+#          may be left out.
+#
+# Lowercase ASCII letters only, each word once. Lines starting with `#` and blank lines are
+# ignored. Sorted for review; the order does not matter.
+#
+# Reviewed: no violence against people, no weapons, drugs or innuendo. Verb phrases never
+# take a person (SPEC §6.5), so there is no "Bury the Widow".
+
+abandon | dark
+awaken | dreamy cosmic
+befriend | folk
+borrow | dreamy raw
+braid | folk
+break | raw
+brew | folk
+bury | dark
+call | folk
+carry | folk
+catch | dreamy
+chase | raw dreamy
+chart | cosmic
+cradle | dreamy
+curse | dark
+devour | dark
+dream | dreamy
+eclipse | cosmic dark
+escape | raw
+feed | raw folk
+find
+flee | dark raw
+follow | dreamy
+forget | dark dreamy
+gather | folk
+greet | folk
+haunt | dark
+hold
+hush | dark dreamy
+ignite | raw cosmic
+keep | folk
+kindle | folk
+kiss | dreamy
+launch | cosmic
+leave | raw
+light | dreamy
+lose | dark
+lull | dreamy
+melt | raw
+mend | folk
+mourn | dark
+navigate | cosmic
+open
+orbit | cosmic
+outrun | raw cosmic
+outshine | cosmic
+paint | dreamy
+pawn | raw
+polish | raw
+raise | folk
+rattle | raw
+reach | cosmic
+remember | dreamy folk
+ride | raw folk
+ring | folk
+rouse | raw
+sail | folk cosmic
+sell | raw
+shake | raw
+shatter | raw dark
+shroud | dark
+sing | folk
+steal | raw
+steer | folk cosmic
+stir | dark folk
+summon | dark cosmic
+swallow | dark cosmic
+tame | folk
+toll | dark folk
+trace | cosmic
+unearth | dark
+unfold | dreamy
+unlock | cosmic
+unravel | dreamy dark
+wake | dark
+watch | dark
+weave | folk
+wreck | raw

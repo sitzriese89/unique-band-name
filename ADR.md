@@ -32,6 +32,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 19 | [A random name generator replaces the variants](#adr-19-a-random-name-generator-replaces-the-variants) | Accepted |
 | 20 | [Deezer is off unless the operator turns it on](#adr-20-deezer-is-off-unless-the-operator-turns-it-on) | Accepted |
 | 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Accepted |
+| 22 | [Mass nouns follow "of", plain nouns never head a phrase, compounds come from short lists](#adr-22-mass-nouns-follow-of-plain-nouns-never-head-a-phrase-compounds-come-from-short-lists) | Accepted |
 
 ---
 
@@ -582,3 +583,48 @@ still always produce a name (it falls back to neutral words or simpler patterns 
 fail), and green names may take more tries. An unknown word can't be judged: the generator
 doesn't filter what a visitor types beyond the name rules (§7), and the check still runs on
 the whole name.
+
+## ADR-22: Mass nouns follow "of", plain nouns never head a phrase, compounds come from short lists
+
+**Context.** ADR-21 gives nouns kinds so that `<Nouns> of <…>` fits, and adds compounds
+("Moonharbor"). Writing the lists and reviewing samples (M5.1) showed three gaps. Kinds alone
+don't fix "of": a countable noun reads wrong after it whatever its kind ("Lanterns of
+Lifetime", "Wolves of Dream"), while a mass noun reads well ("Lanterns of Ash", "Dancers of
+Midnight"). Everyday objects and places misfire as the head of a phrase ("Suitcases of the
+Crypt", "Haunt the Jacket", "Cloaks of the Street", "The Glitter Radios"), though they read
+fine after an adjective ("The Lonesome Envelopes"). And compounds built from any short nouns
+by a length rule came out flat too often ("Jadebeach", "Waxmuseum").
+
+**Decision.**
+
+- **A noun without a plural is a mass noun**, and only mass nouns of material, abstract or
+  time follow "of". The lists already give each noun its plural; leaving it out (`rust`,
+  `midnight`, `sorrow`) is the mark, so no extra field is needed. A mass noun never fills a
+  plural slot. Plurals of material, abstract and time nouns are never used otherwise, so
+  dropping one costs nothing.
+- **Large nature is also a place** (`moon`, `sea`, `river`, `galaxy`), so `<Nouns> of the
+  <place>` gives "Daughters of the Moon" without "Wolves of the Clover".
+- **`plain` marks everyday things and places**, in the kinds field next to `object` or
+  `place` (`suitcase suitcases | object plain`, `street streets | place plain`). It is a
+  marker, not a ninth kind: a slot takes a plain noun only if it allows plain nouns, which
+  only the slots after an adjective and the modifier in `<Noun> <Nouns>` do ("Motel
+  Ghosts"). So a plain noun never comes before or after "of", after a verb, in "and the", or
+  as the head of `<Noun> <Nouns>`. Evocative objects (`lantern`, `chalice`, `relic`,
+  `hourglass`, `astrolabe`, `fiddle`) stay unmarked. About 80 nouns are plain.
+- **Compounds come from two short lists and a rule**: the first part is one of 24 elemental
+  nouns (`ash`, `fire`, `frost`, `iron`, `moon`, `star`, `storm`, `tide`, …), the second a
+  creature of at most six letters and two syllables that starts with a consonant, or one of
+  seven strong built places (`bridge`, `crypt`, `grave`, `hall`, `harbor`, `mill`, `tower`).
+  No doubled letter at the seam, minus a short blocklist of compounds that spell a brand, a
+  title or a scandal (`Firefox`, `Watergate`). This leaves about 1,800 compounds, all scanned
+  by hand for slurs and known words across the seam; a change to the lists needs the same
+  scan. The two short lists live in the code next to the rule; a test checks that each names
+  a listed noun of the right kind.
+- **Weights** favour the two-word shapes (70 of 100); compounds (4) and verb phrases (11) are
+  rarer, because they stand out and misfire more.
+
+**Consequences.** The noun format stays three fields and readable by hand: a reviewer lets a
+noun follow "of" by leaving out its plural, and keeps it out of head positions by adding
+`plain`. Whether an object is plain or evocative is a judgment call, checked by the sample
+review in each PR. Compounds are less varied than before but read better; the blocklist only
+catches what someone noticed.
