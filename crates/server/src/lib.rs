@@ -7,14 +7,16 @@
 //! [`app`] builds the whole router without binding a port, so tests can drive it directly.
 //! What it shares with the handlers is an [`AppState`], which [`AppState::open`] builds from
 //! the [`Config`]. Tests build it with [`AppState::new`] from fake sources and an in-memory
-//! cache.
+//! cache, and can pin the generator's seeds with [`AppState::with_seeds`].
 
 pub mod cache;
 pub mod check;
 pub mod compare;
+pub mod generate;
 pub mod rate_limit;
 
 use std::fmt;
+use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -190,6 +192,16 @@ fn redacted(secret: &Option<String>) -> Option<&'static str> {
 /// The current time. Production uses [`SystemTime::now`]; tests move it to expire the cache.
 pub type Clock = Arc<dyn Fn() -> SystemTime + Send + Sync>;
 
+/// Where the generator's seeds come from (SPEC §6.5). Production draws each from the OS
+/// ([`os_seed`]); tests pin them.
+pub type Seeds = Arc<dyn Fn() -> u64 + Send + Sync>;
+
+/// A random seed from the OS: std's [`RandomState`] is keyed with OS randomness, and hashing
+/// nothing with a new one gives a fresh random `u64` without another dependency.
+pub fn os_seed() -> u64 {
+    RandomState::new().build_hasher().finish()
+}
+
 /// What the handlers share. Cheap to clone: every clone uses the same resources.
 #[derive(Clone)]
 pub struct AppState {
@@ -207,6 +219,8 @@ pub struct AppState {
     pub rate_limiter: Arc<RateLimiter>,
     /// Whether the client IP comes from `Fly-Client-IP` ([`Config::trust_fly_client_ip`]).
     pub trust_fly_client_ip: bool,
+    /// The seed of each generated name (`/api/generate`).
+    pub seeds: Seeds,
     /// The searches running right now, so one name isn't searched twice at once.
     in_flight: Arc<InFlight>,
 }
@@ -222,6 +236,7 @@ impl AppState {
             clock: Arc::new(SystemTime::now),
             rate_limiter: Arc::default(),
             trust_fly_client_ip: false,
+            seeds: Arc::new(os_seed),
             in_flight: Arc::default(),
         }
     }
@@ -253,6 +268,11 @@ impl AppState {
             trust_fly_client_ip: trust,
             ..self
         }
+    }
+
+    /// The same state, drawing the generator's seeds from `seeds`.
+    pub fn with_seeds(self, seeds: Seeds) -> Self {
+        Self { seeds, ..self }
     }
 
     /// Opens what `config` names: the cache database at `database_path`, created and migrated
@@ -301,6 +321,11 @@ impl AppState {
     /// The current time, from [`AppState::clock`].
     pub fn now(&self) -> SystemTime {
         (self.clock)()
+    }
+
+    /// A seed for a generated name, from [`AppState::seeds`].
+    pub fn seed(&self) -> u64 {
+        (self.seeds)()
     }
 }
 
@@ -355,6 +380,7 @@ pub fn app(config: &Config, state: AppState) -> Router {
         .route("/health", get(health))
         .route("/check", get(check::check))
         .route("/compare", get(compare::compare))
+        .route("/generate", get(generate::generate))
         .fallback(api_not_found)
         .with_state(state);
 
@@ -526,6 +552,12 @@ mod tests {
         assert!(trust(&[("TRUST_FLY_CLIENT_IP", "TRUE")]));
         assert!(trust(&[("TRUST_FLY_CLIENT_IP", "1")]));
         assert!(Config::from_vars(vars(&[("TRUST_FLY_CLIENT_IP", "maybe")])).is_err());
+    }
+
+    #[test]
+    fn os_seeds_differ() {
+        let seeds: std::collections::HashSet<u64> = (0..100).map(|_| os_seed()).collect();
+        assert_eq!(seeds.len(), 100);
     }
 
     #[test]
