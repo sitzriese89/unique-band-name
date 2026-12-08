@@ -451,15 +451,22 @@ Generation (`crates/core`):
   adjectives, and nouns with their plural (`wolf wolves`), so there are no spelling rules.
   Entries are lowercase ASCII letters, unique within their list, and reviewed: no slurs,
   profanity or names of real people.
-- A fixed table of patterns, each picked with equal chance, for example:
+  The lists are `crates/core/words/adjectives.txt` and `nouns.txt`, compiled into the crate.
+- A fixed table of six patterns, each picked with equal chance:
   - `<Adjective> <Noun>`: Velvet Harbor
   - `The <Adjective> <Nouns>`: The Quiet Wolves
   - `<Nouns> of <Noun>`: Lanterns of Ash
-  - `<Noun> <Noun>`: Paper Comet
-- Words are in Title case. Every name is a valid name (§7) whose normalized key is not
-  empty.
-- Generation is a pure function of a seed (`u64`); the same seed gives the same name. The
-  server draws a new seed from the OS for every try.
+  - `<Noun> <Noun>`: Lantern Comet
+  - `<Adjective> <Nouns>`: Hollow Pines
+  - `The <Noun> <Nouns>`: The Harbor Comets
+- Words are in Title case; the fixed words are written as in the pattern (`of` stays
+  lowercase). A name never uses the same word twice: a noun is not repeated, and an adjective
+  that is also a noun (`crystal`) is not combined with it. Every name is a valid name (§7)
+  whose normalized key is not empty.
+- Generation is a pure function of a seed (`u64`): `ubn_core::generate_name`. A small PRNG
+  in the crate (SplitMix64) turns the seed into picks, so the same seed gives the same name on
+  every platform and release, until the lists or patterns change. The server draws a new seed
+  from the OS for every try.
 
 A try counts as **green** only with a green verdict and a confidence other than `none` (§5.2):
 a name no source could answer is not offered. Each try counts against the per-IP limit like

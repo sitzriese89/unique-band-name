@@ -3,12 +3,14 @@
 //! Nothing in this crate does IO, async or HTTP (ADR-2). It takes source results as plain data
 //! and returns classifications and verdicts, so everything here is unit-testable.
 
+mod generator;
 mod matching;
 mod name;
 mod source;
 mod variants;
 mod verdict;
 
+pub use generator::generate_name;
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,
     NEAR_MAX_TYPOS, SHORT_NAME_CHARS, SHORT_NEAR_MAX_TYPOS, SourceStatus, SourceSummary, classify,
