@@ -105,7 +105,7 @@ Drop the name variants and generate random names that already check green (ADR-1
 |---|---|---|---|
 | M4.1 Remove the name variants | [#63][63] | none | Done (#68) |
 | M4.2 Random name generator | [#64][64] | M1.1 | Done (#69) |
-| M4.3 Generate endpoint (SSE) | [#65][65] | M4.2, M1.7 | Open |
+| M4.3 Generate endpoint (SSE) | [#65][65] | M4.2, M1.7 | Done (#70) |
 | M4.4 Generator page | [#66][66] | M4.3, M4.1, M1.10 | Open |
 
 Suggested waves: (1) M4.1, M4.2 → (2) M4.3 → (3) M4.4.
