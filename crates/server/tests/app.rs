@@ -123,19 +123,39 @@ async fn app_state_creates_the_database_at_database_path() {
     // The real sources, created once, in the order results list them.
     let ids: Vec<_> = state.sources.iter().map(|source| source.id()).collect();
     assert_eq!(ids, ubn_core::SourceId::ALL);
-    // Without credentials, Discogs, Spotify and Last.fm send nothing; MusicBrainz and Deezer
-    // need none.
-    let configured: Vec<_> = state
+    // Without credentials, Discogs, Spotify and Last.fm send nothing, and Deezer is off without
+    // DEEZER_ENABLED (ADR-20); MusicBrainz needs nothing.
+    assert_eq!(configured(&state), [ubn_core::SourceId::MusicBrainz]);
+    assert!(state.listenbrainz.is_some());
+    let (status, _, _) = get(app(&config, state), "/api/health").await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn deezer_runs_when_deezer_enabled_is_set() {
+    let dir = tempfile::tempdir().unwrap();
+    let database_path = dir.path().join("cache.sqlite");
+    let config = Config::from_vars(|key| match key {
+        "DATABASE_PATH" => Some(database_path.display().to_string()),
+        "DEEZER_ENABLED" => Some("true".to_owned()),
+        _ => None,
+    })
+    .unwrap();
+
+    let state = AppState::open(&config).await.unwrap();
+
+    assert_eq!(
+        configured(&state),
+        [ubn_core::SourceId::MusicBrainz, ubn_core::SourceId::Deezer]
+    );
+}
+
+/// The sources of `state` that are configured, in order.
+fn configured(state: &AppState) -> Vec<ubn_core::SourceId> {
+    state
         .sources
         .iter()
         .filter(|source| source.is_configured())
         .map(|source| source.id())
-        .collect();
-    assert_eq!(
-        configured,
-        [ubn_core::SourceId::MusicBrainz, ubn_core::SourceId::Deezer]
-    );
-    assert!(state.listenbrainz.is_some());
-    let (status, _, _) = get(app(&config, state), "/api/health").await;
-    assert_eq!(status, StatusCode::OK);
+        .collect()
 }
