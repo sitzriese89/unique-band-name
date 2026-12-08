@@ -13,8 +13,8 @@
     Is your band name <span class="text-accent">taken?</span>
   </h1>
   <p class="mt-6 max-w-2xl text-lg text-muted sm:text-xl">
-    We search music databases such as MusicBrainz, Discogs and Deezer for bands with your name, or
-    one close to it, and tell you how free it is.
+    We search music databases such as MusicBrainz and Discogs for bands with your name, or one close
+    to it, and tell you how free it is.
   </p>
 
   <div class="mt-10">

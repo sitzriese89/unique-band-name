@@ -919,16 +919,13 @@ mod tests {
             available(SourceId::Discogs),
             not_configured(SourceId::Spotify),
             not_configured(SourceId::LastFm),
-            available(SourceId::Deezer),
+            not_configured(SourceId::Deezer),
         ];
         let v = verdict(&with_sources(sources.clone(), vec![]));
         assert_eq!(v.confidence, Confidence::Full);
         assert_eq!(v.rule, VerdictRule::None);
         assert_eq!(v.reason, "No artist with this name or a close one");
-        assert_eq!(
-            v.based_on,
-            [SourceId::MusicBrainz, SourceId::Discogs, SourceId::Deezer]
-        );
+        assert_eq!(v.based_on, [SourceId::MusicBrainz, SourceId::Discogs]);
         assert!(v.unavailable.is_empty());
         let v = verdict(&with_sources(
             sources,
@@ -956,15 +953,43 @@ mod tests {
     }
 
     #[test]
-    fn other_sources_that_are_not_configured_lower_confidence() {
-        for source in [SourceId::Discogs, SourceId::Deezer] {
-            let v = verdict(&with_sources(
-                vec![available(SourceId::MusicBrainz), not_configured(source)],
-                vec![],
-            ));
-            assert_eq!(v.confidence, Confidence::Partial, "{source}");
-            assert_eq!(v.unavailable, [source]);
-        }
+    fn a_required_source_that_is_not_configured_lowers_confidence() {
+        let v = verdict(&with_sources(
+            vec![
+                available(SourceId::MusicBrainz),
+                not_configured(SourceId::Discogs),
+            ],
+            vec![],
+        ));
+        assert_eq!(v.confidence, Confidence::Partial);
+        assert_eq!(v.unavailable, [SourceId::Discogs]);
+    }
+
+    #[test]
+    fn deezer_off_is_left_out_but_deezer_failing_lowers_confidence() {
+        // Off (ADR-20): not configured, like Spotify and Last.fm without credentials.
+        let off = verdict(&with_sources(
+            vec![
+                available(SourceId::MusicBrainz),
+                available(SourceId::Discogs),
+                not_configured(SourceId::Deezer),
+            ],
+            vec![],
+        ));
+        assert_eq!(off.confidence, Confidence::Full);
+        assert_eq!(off.based_on, [SourceId::MusicBrainz, SourceId::Discogs]);
+        assert!(off.unavailable.is_empty());
+        // On and failing: partial, as before.
+        let failing = verdict(&with_sources(
+            vec![
+                available(SourceId::MusicBrainz),
+                available(SourceId::Discogs),
+                unavailable(SourceId::Deezer),
+            ],
+            vec![],
+        ));
+        assert_eq!(failing.confidence, Confidence::Partial);
+        assert_eq!(failing.unavailable, [SourceId::Deezer]);
     }
 
     #[test]

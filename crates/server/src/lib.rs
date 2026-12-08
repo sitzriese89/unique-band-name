@@ -60,6 +60,10 @@ pub struct Config {
     /// The Last.fm API key (`LASTFM_API_KEY`), a secret. `None` if unset: Last.fm reports
     /// itself `not_configured`, which doesn't lower a verdict's confidence (ADR-18).
     pub lastfm_api_key: Option<String>,
+    /// Whether Deezer is searched (`DEEZER_ENABLED`, `true` or `false`, default `false`).
+    /// Deezer grants API access only to applications it approves (ADR-20); off, it reports
+    /// itself `not_configured`, sends nothing and doesn't lower a verdict's confidence.
+    pub deezer_enabled: bool,
     /// Uncached checks a client IP may make per minute (`RATE_LIMIT_PER_MINUTE`, default
     /// [`rate_limit::DEFAULT_PER_MINUTE`]; a positive integer). SPEC §8.2.
     pub rate_limit_per_minute: u32,
@@ -113,18 +117,20 @@ impl Config {
                 })?,
             None => rate_limit::DEFAULT_PER_MINUTE,
         };
-        let trust_fly_client_ip = match text("TRUST_FLY_CLIENT_IP") {
-            Some(value) => match value.to_ascii_lowercase().as_str() {
-                "true" | "1" | "yes" => true,
-                "false" | "0" | "no" => false,
-                _ => {
-                    return Err(format!(
-                        "TRUST_FLY_CLIENT_IP must be true or false, got {value:?}"
-                    ));
-                }
-            },
-            None => text("FLY_APP_NAME").is_some(),
+        // A switch: `true`/`1`/`yes` or `false`/`0`/`no`, any case; `None` if unset.
+        let switch = |key: &str| -> Result<Option<bool>, String> {
+            let Some(value) = text(key) else {
+                return Ok(None);
+            };
+            match value.to_ascii_lowercase().as_str() {
+                "true" | "1" | "yes" => Ok(Some(true)),
+                "false" | "0" | "no" => Ok(Some(false)),
+                _ => Err(format!("{key} must be true or false, got {value:?}")),
+            }
         };
+        let trust_fly_client_ip =
+            switch("TRUST_FLY_CLIENT_IP")?.unwrap_or_else(|| text("FLY_APP_NAME").is_some());
+        let deezer_enabled = switch("DEEZER_ENABLED")?.unwrap_or(false);
         Ok(Self {
             port,
             static_dir: path("STATIC_DIR", Self::DEFAULT_STATIC_DIR),
@@ -134,6 +140,7 @@ impl Config {
             spotify_client_id: text("SPOTIFY_CLIENT_ID"),
             spotify_client_secret: text("SPOTIFY_CLIENT_SECRET"),
             lastfm_api_key: text("LASTFM_API_KEY"),
+            deezer_enabled,
             rate_limit_per_minute,
             trust_fly_client_ip,
         })
@@ -158,6 +165,7 @@ impl Default for Config {
             spotify_client_id: None,
             spotify_client_secret: None,
             lastfm_api_key: None,
+            deezer_enabled: false,
             rate_limit_per_minute: rate_limit::DEFAULT_PER_MINUTE,
             trust_fly_client_ip: false,
         }
@@ -178,6 +186,7 @@ impl fmt::Debug for Config {
                 &redacted(&self.spotify_client_secret),
             )
             .field("lastfm_api_key", &redacted(&self.lastfm_api_key))
+            .field("deezer_enabled", &self.deezer_enabled)
             .field("rate_limit_per_minute", &self.rate_limit_per_minute)
             .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish()
@@ -278,7 +287,8 @@ impl AppState {
     /// Opens what `config` names: the cache database at `database_path`, created and migrated
     /// if needed, and the real sources (MusicBrainz, Discogs, Spotify, Last.fm, Deezer, in
     /// the order of `SourceId::ALL`) with ListenBrainz for listener counts. Sources without
-    /// their credentials are there too and report themselves `not_configured`.
+    /// their credentials, and Deezer when it is off, are there too and report themselves
+    /// `not_configured`.
     pub async fn open(config: &Config) -> Result<Self, OpenError> {
         let cache = Cache::open(&config.database_path)
             .await
@@ -302,7 +312,8 @@ impl AppState {
             config.lastfm_api_key.clone(),
         ))
         .map_err(source_error)?;
-        let deezer = Deezer::new(DeezerConfig::new(contact_url)).map_err(source_error)?;
+        let deezer = Deezer::new(DeezerConfig::new(contact_url, config.deezer_enabled))
+            .map_err(source_error)?;
         let listenbrainz =
             ListenBrainz::new(ListenBrainzConfig::new(contact_url)).map_err(source_error)?;
         let sources: Vec<Arc<dyn Source>> = vec![
@@ -533,6 +544,26 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[test]
+    fn deezer_is_off_unless_enabled() {
+        let enabled = |pairs: &[(&str, &str)]| {
+            Config::from_vars(vars(pairs))
+                .map(|config| config.deezer_enabled)
+                .unwrap()
+        };
+        assert!(!Config::default().deezer_enabled);
+        assert!(!enabled(&[]));
+        assert!(!enabled(&[("DEEZER_ENABLED", "")]));
+        for on in ["true", "1", "TRUE", " yes "] {
+            assert!(enabled(&[("DEEZER_ENABLED", on)]), "{on}");
+        }
+        for off in ["false", "0", "No"] {
+            assert!(!enabled(&[("DEEZER_ENABLED", off)]), "{off}");
+        }
+        let error = Config::from_vars(vars(&[("DEEZER_ENABLED", "maybe")])).unwrap_err();
+        assert!(error.contains("DEEZER_ENABLED"), "{error}");
     }
 
     #[test]

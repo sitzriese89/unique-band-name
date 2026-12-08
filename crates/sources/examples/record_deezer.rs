@@ -26,7 +26,7 @@ const DEFAULT_NAMES: [&str; 3] = ["Motörhead", "Blackbird", "Qxzv Plorp"];
 async fn main() -> Result<(), Box<dyn Error>> {
     let contact_url = std::env::var("CONTACT_URL")
         .map_err(|_| "set CONTACT_URL to a URL where Deezer can reach you")?;
-    let config = DeezerConfig::new(contact_url);
+    let config = DeezerConfig::new(contact_url, true);
     let http = reqwest::Client::builder()
         .user_agent(user_agent(&config.contact_url))
         .timeout(config.timeout)

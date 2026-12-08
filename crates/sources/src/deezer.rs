@@ -1,8 +1,11 @@
 //! Deezer artist search, with each artist's fan count (SPEC §3.8, ADR-17).
 //!
 //! One check costs one request: Deezer's `search/artist` gives IDs, names, page links and fan
-//! counts together, so there is no enrichment. The public API needs no key, so the source is
-//! always configured. Requests go through one [`Throttle`], by default one request per
+//! counts together, so there is no enrichment. The public API needs no key, but Deezer grants
+//! API access only to applications it approves (ADR-20), so the source is off unless the
+//! operator turns it on ([`DeezerConfig::enabled`], `DEEZER_ENABLED`). Off, it reports itself
+//! not configured and every search is `Unavailable { NotConfigured }` without a request.
+//! Requests go through one [`Throttle`], by default one request per
 //! [`DEFAULT_MIN_INTERVAL`]: Deezer publishes no limit in its open documentation; the commonly
 //! reported one is 50 requests per 5 seconds, and the client stays well under it (SPEC §8.2).
 //!
@@ -64,16 +67,21 @@ pub struct DeezerConfig {
     /// The minimum time between two requests, across all searches. Default
     /// [`DEFAULT_MIN_INTERVAL`]: only tests lower it.
     pub min_interval: Duration,
+    /// Whether the source is on (`DEEZER_ENABLED`). Off: [`Source::is_configured`] is false
+    /// and every search is `Unavailable { NotConfigured }`, with nothing sent (ADR-20).
+    pub enabled: bool,
 }
 
 impl DeezerConfig {
-    /// The production setup: the real API, a 10 s timeout and one request per 250 ms.
-    pub fn new(contact_url: impl Into<String>) -> Self {
+    /// The production setup: the real API, a 10 s timeout and one request per 250 ms; on
+    /// only if `enabled`.
+    pub fn new(contact_url: impl Into<String>, enabled: bool) -> Self {
         Self {
             base_url: DEFAULT_BASE_URL.to_owned(),
             contact_url: contact_url.into(),
             timeout: Duration::from_secs(10),
             min_interval: DEFAULT_MIN_INTERVAL,
+            enabled,
         }
     }
 }
@@ -86,6 +94,7 @@ pub struct Deezer {
     base_url: String,
     timeout: Duration,
     throttle: Throttle,
+    enabled: bool,
 }
 
 impl Deezer {
@@ -100,6 +109,7 @@ impl Deezer {
             base_url: config.base_url.trim_end_matches('/').to_owned(),
             timeout: config.timeout,
             throttle: Throttle::new(config.min_interval),
+            enabled: config.enabled,
         })
     }
 
@@ -166,7 +176,17 @@ impl Source for Deezer {
         SourceId::Deezer
     }
 
+    fn is_configured(&self) -> bool {
+        self.enabled
+    }
+
     async fn search(&self, name: &BandName) -> SourceOutcome {
+        if !self.enabled {
+            return SourceOutcome::Unavailable {
+                reason: UnavailableReason::NotConfigured,
+                message: "Deezer is off on this server (DEEZER_ENABLED is not set)".to_owned(),
+            };
+        }
         match self.try_search(name).await {
             Ok(candidates) => SourceOutcome::Available { candidates },
             Err(Failure { reason, message }) => {
@@ -281,7 +301,9 @@ mod tests {
 
     #[test]
     fn production_config_respects_the_limits() {
-        let config = DeezerConfig::new("https://example.org");
+        let config = DeezerConfig::new("https://example.org", true);
+        assert!(config.enabled);
+        assert!(!DeezerConfig::new("https://example.org", false).enabled);
         assert_eq!(config.base_url, DEFAULT_BASE_URL);
         assert_eq!(config.timeout, Duration::from_secs(10));
         assert_eq!(config.min_interval, Duration::from_millis(250));

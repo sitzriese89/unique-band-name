@@ -6,6 +6,9 @@
 //! - ListenBrainz counts are cached apart from the MusicBrainz result, only when ListenBrainz
 //!   answered; a failure leaves them unknown and MusicBrainz available.
 //! - Spotify and Last.fm without credentials don't lower the confidence.
+//! - Deezer is off unless `DEEZER_ENABLED` (ADR-20): off, it sends nothing and doesn't lower
+//!   the confidence; on, its failure makes the result partial. These tests run the real
+//!   Deezer client against a `wiremock` server.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -23,9 +26,11 @@ use serde_json::{Value, json};
 use server::cache::{Cache, TTL};
 use server::{AppState, Config, app};
 use sources::listenbrainz::{ArtistPopularity, ListenBrainzError};
-use sources::{ListenerCounts, Source};
+use sources::{Deezer, DeezerConfig, ListenerCounts, Source};
 use tower::ServiceExt;
 use ubn_core::{BandName, Candidate, SourceId, SourceOutcome, UnavailableReason, normalize};
+use wiremock::matchers::{any, method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 /// Motörhead's MBID, as in the recorded fixtures.
 const MOTORHEAD: &str = "57961a97-3796-4bf7-9f02-a985a8979ae9";
@@ -585,4 +590,127 @@ async fn without_listenbrainz_there_are_no_counts() {
         serde_json::from_slice(&response.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(body["summary"]["matches"][0]["listeners"], Value::Null);
     assert_eq!(body["verdict"]["level"], "amber");
+}
+
+// --- DEEZER_ENABLED (ADR-20): the real Deezer client against a mock server ---
+
+/// MusicBrainz with Motörhead, Discogs with nothing, Spotify and Last.fm not configured,
+/// ListenBrainz with Motörhead's listeners, and the real Deezer client, on or off, against
+/// `server`. A limit of one uncached check per minute.
+async fn with_real_deezer(server: &MockServer, enabled: bool) -> Router {
+    let deezer = Deezer::new(DeezerConfig {
+        base_url: server.uri(),
+        min_interval: Duration::ZERO,
+        ..DeezerConfig::new("https://example.org/contact", enabled)
+    })
+    .unwrap();
+    let sources: Vec<Arc<dyn Source>> = vec![
+        Fake::new(SourceId::MusicBrainz, motorhead_mb()),
+        Fake::new(SourceId::Discogs, available(vec![])),
+        Fake::not_configured(SourceId::Spotify),
+        Fake::not_configured(SourceId::LastFm),
+        Arc::new(deezer),
+    ];
+    let state = AppState::new(Cache::in_memory().await.unwrap(), sources)
+        .with_listenbrainz(FakeListenBrainz::new(listeners(&[(MOTORHEAD, 185_037)])))
+        .with_clock(Arc::new(t0))
+        .with_rate_limit(1);
+    app(&Config::default(), state)
+}
+
+async fn check_on(router: &Router, name: &str) -> (StatusCode, Value) {
+    let response = router
+        .clone()
+        .oneshot(
+            Request::get(format!("/api/check?name={name}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    (status, serde_json::from_slice(&body).unwrap())
+}
+
+/// The Deezer summary entry of a check result.
+fn deezer_summary(body: &Value) -> Value {
+    body["summary"]["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["source"] == "deezer")
+        .unwrap_or_else(|| panic!("no deezer summary in {body}"))
+        .clone()
+}
+
+#[tokio::test]
+async fn deezer_off_sends_nothing_and_leaves_the_result_full() {
+    let server = MockServer::start().await;
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let router = with_real_deezer(&server, false).await;
+
+    let (status, body) = check_on(&router, "Mot%C3%B6rhead").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["verdict"]["level"], "red");
+    assert_eq!(body["verdict"]["confidence"], "full");
+    assert_eq!(
+        body["verdict"]["based_on"],
+        json!(["musicbrainz", "discogs"])
+    );
+    assert_eq!(body["verdict"]["unavailable"], json!([]));
+    let deezer = deezer_summary(&body);
+    assert_eq!(deezer["status"], "unavailable");
+    assert_eq!(deezer["reason"], "not_configured");
+    // The same name again comes from the cache: Deezer off costs no rate-limit slot.
+    let (status, body) = check_on(&router, "Mot%C3%B6rhead").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["cached"], true);
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn deezer_on_is_searched_on_every_check_and_its_failure_makes_the_result_partial() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/search/artist"))
+        .respond_with(ResponseTemplate::new(500))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/search/artist"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": [{
+                "id": 2996,
+                "name": "Motörhead",
+                "link": "https://www.deezer.com/artist/2996",
+                "nb_fan": 1_124_498,
+            }],
+            "total": 1,
+        })))
+        .mount(&server)
+        .await;
+    let router = with_real_deezer(&server, true).await;
+
+    let (_, failed) = check_on(&router, "Mot%C3%B6rhead").await;
+    assert_eq!(failed["verdict"]["confidence"], "partial");
+    assert_eq!(failed["verdict"]["unavailable"], json!(["deezer"]));
+    assert_eq!(deezer_summary(&failed)["reason"], "error");
+
+    // Asked again though everything else is cached, and that is free (the one slot is spent).
+    let (status, body) = check_on(&router, "Mot%C3%B6rhead").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["cached"], true);
+    assert_eq!(body["verdict"]["confidence"], "full");
+    assert_eq!(
+        body["verdict"]["based_on"],
+        json!(["musicbrainz", "discogs", "deezer"])
+    );
+    assert_eq!(match_from(&body, "deezer")["followers"], 1_124_498);
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
 }

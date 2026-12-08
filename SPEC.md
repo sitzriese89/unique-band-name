@@ -170,8 +170,12 @@ returns an **unavailable** marker with a reason (error, timeout, rate-limited).
 
 ### 3.8 Deezer
 
+- **Off unless `DEEZER_ENABLED`** (§8.3, ADR-20). Deezer's API terms grant access to
+  applications Deezer approves, and it takes no new ones, so the public site doesn't call it.
+  Off, Deezer is an optional source that is not configured (`not_configured`, §5.2): no
+  request is sent, and the result is not partial.
 - Artist search (`https://api.deezer.com/search/artist?q=…&limit=25`) with the name as typed.
-  No key: the source is always configured. Every result is a candidate with its **fans**
+  No key: turned on, the source is configured. Every result is a candidate with its **fans**
   (`nb_fan`, in `followers`), straight from the search: one request per check, no enrichment.
   No type, country, years, release count or links to other sources.
 - Each candidate's ID is the Deezer artist ID, its link the artist's Deezer page. Deezer
@@ -335,10 +339,11 @@ How it applies in detail:
 - `confidence` is `full` when every source answered, `partial` when at least one didn't. The
   verdict lists `based_on` (answered) and `unavailable` (didn't); the reasons are in the
   per-source summary (§4.3).
-- **Optional sources** (Spotify, Last.fm) that are not configured are in neither list and
-  don't lower the confidence: the operator chose to run without them (ADR-18). Configured and
-  failing, they count like any source. Discogs without a token and a failing Deezer do make
-  the result partial.
+- **Optional sources** (Spotify, Last.fm, Deezer) that are not configured are in neither list
+  and don't lower the confidence: the operator chose to run without them (ADR-18, ADR-20;
+  Deezer is not configured unless `DEEZER_ENABLED`). Configured and failing, they count like
+  any source: a failing Deezer that is on makes the result partial. Discogs without a token
+  does too.
 - Only a green reason names the missing sources; a red or amber verdict stands on what was
   found, and the page shows the lower confidence next to it.
 - **No source answered**: there is nothing to judge. The level stays `green` (there is no
@@ -464,7 +469,7 @@ How a check runs (`crates/server`, `check`):
 
 - First every source's cache entry is looked up. A fresh one (§8.1) is used as it is; the
   other sources are searched concurrently and an available answer is stored. **Deezer is never
-  cached**: it is searched on every check. The MusicBrainz candidates then get their
+  cached**: when it is on (§3.8) it is searched on every check. The MusicBrainz candidates then get their
   ListenBrainz listener counts (§3.7), from their own cache entries or from ListenBrainz, after
   the MusicBrainz answer is stored. Then `summarize` and `verdict` (`crates/core`) make the
   result.
@@ -707,7 +712,8 @@ data: {"name":"Lanterns of Ash"}
 ### 8.3 Configuration
 
 Environment variables: `DISCOGS_TOKEN`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`,
-`LASTFM_API_KEY`, `DATABASE_PATH` (default `./data/cache.sqlite`),
+`LASTFM_API_KEY`, `DEEZER_ENABLED` (`true` or `false`, default `false`: search Deezer; §3.8),
+`DATABASE_PATH` (default `./data/cache.sqlite`),
 `PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20), `TRUST_FLY_CLIENT_IP`
 (`true` or `false`: take the client IP from `Fly-Client-IP`; default `true` when
 `FLY_APP_NAME` is set, else `false`; §8.2). For local runs the server also reads a `.env`
@@ -719,7 +725,9 @@ committed (`.env` is git-ignored); Fly secrets hold them in production.
 URL where MusicBrainz and Discogs can reach the operator. Without `DISCOGS_TOKEN` Discogs
 reports itself unavailable (`not_configured`) and results are partial. Without both Spotify
 variables, or without `LASTFM_API_KEY`, that source is `not_configured` too, but results are
-not partial (optional sources, §5.2). MusicBrainz, ListenBrainz and Deezer need no key. The
+not partial (optional sources, §5.2). Without `DEEZER_ENABLED` (`true`, `1` or `yes`) Deezer
+is off: `not_configured`, no request, and not partial either (ADR-20). MusicBrainz,
+ListenBrainz and Deezer need no key. The
 tokens, secrets and keys are never logged (the config's `Debug` output redacts them) and never
 sent to the browser.
 

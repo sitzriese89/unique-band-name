@@ -43,7 +43,7 @@ fn config(server: &MockServer) -> DeezerConfig {
         base_url: server.uri(),
         timeout: Duration::from_secs(5),
         min_interval: Duration::ZERO,
-        ..DeezerConfig::new(CONTACT)
+        ..DeezerConfig::new(CONTACT, true)
     }
 }
 
@@ -77,11 +77,31 @@ fn unavailable(outcome: SourceOutcome) -> (UnavailableReason, String) {
 }
 
 #[tokio::test]
-async fn it_is_the_deezer_source_and_needs_no_configuration() {
+async fn it_is_the_deezer_source_and_needs_only_to_be_on() {
     let server = MockServer::start().await;
     let client = client(&server);
     assert_eq!(client.id(), SourceId::Deezer);
     assert!(client.is_configured());
+}
+
+#[tokio::test]
+async fn off_it_is_not_configured_and_sends_nothing() {
+    let server = MockServer::start().await;
+    Mock::given(path("/search/artist"))
+        .respond_with(json("search-motorhead.json"))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let client = Deezer::new(DeezerConfig {
+        enabled: false,
+        ..config(&server)
+    })
+    .unwrap();
+    assert!(!client.is_configured());
+    let (reason, message) = unavailable(client.search(&band("Motörhead")).await);
+    assert_eq!(reason, UnavailableReason::NotConfigured);
+    assert!(message.contains("DEEZER_ENABLED"), "{message}");
+    assert!(server.received_requests().await.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -296,7 +316,7 @@ async fn an_unreachable_server_is_an_error() {
     let config = DeezerConfig {
         base_url: format!("http://127.0.0.1:{port}"),
         min_interval: Duration::ZERO,
-        ..DeezerConfig::new(CONTACT)
+        ..DeezerConfig::new(CONTACT, true)
     };
     let client = Deezer::new(config).unwrap();
     let (reason, message) = unavailable(client.search(&band("Motörhead")).await);

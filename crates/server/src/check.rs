@@ -2,7 +2,8 @@
 //!
 //! First every source's cache entry is looked up. A fresh one is used as it is; for the others
 //! the source is searched, concurrently, and an available answer is stored (SPEC §8.1). Deezer
-//! is never cached ([`is_cached`]): it is searched on every check. The MusicBrainz
+//! is never cached ([`is_cached`]): when it is on (`DEEZER_ENABLED`, ADR-20) it is searched on
+//! every check; off, it answers `not_configured` without a request. The MusicBrainz
 //! candidates then get their ListenBrainz listener counts, from a cache of their own or from
 //! ListenBrainz ([`AppState::listenbrainz`]), after the MusicBrainz answer is stored, so the
 //! stored answer never holds counts (ADR-16, ADR-18). Then `ubn_core` summarizes the outcomes

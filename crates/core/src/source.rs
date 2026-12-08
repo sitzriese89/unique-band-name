@@ -54,11 +54,15 @@ impl SourceId {
     }
 
     /// Whether the source is optional: it adds popularity numbers only and needs credentials
-    /// the operator may choose not to have (Spotify, Last.fm). An optional source that is not
-    /// configured doesn't lower a verdict's confidence (SPEC §5.2, ADR-18). The others are the
-    /// existence sources (MusicBrainz, Discogs) and Deezer, which needs no configuration.
+    /// or a switch the operator may choose not to have (Spotify, Last.fm, and Deezer, which is
+    /// off unless `DEEZER_ENABLED`). An optional source that is not configured doesn't lower a
+    /// verdict's confidence (SPEC §5.2, ADR-18, ADR-20). The others are the existence sources
+    /// (MusicBrainz, Discogs).
     pub const fn is_optional(self) -> bool {
-        matches!(self, SourceId::Spotify | SourceId::LastFm)
+        matches!(
+            self,
+            SourceId::Spotify | SourceId::LastFm | SourceId::Deezer
+        )
     }
 
     /// The source's name as people know it, for UI text, e.g. `MusicBrainz`.
@@ -266,12 +270,15 @@ mod tests {
     }
 
     #[test]
-    fn only_spotify_and_lastfm_are_optional() {
+    fn only_the_popularity_sources_are_optional() {
         let optional: Vec<_> = SourceId::ALL
             .into_iter()
             .filter(|s| s.is_optional())
             .collect();
-        assert_eq!(optional, [SourceId::Spotify, SourceId::LastFm]);
+        assert_eq!(
+            optional,
+            [SourceId::Spotify, SourceId::LastFm, SourceId::Deezer]
+        );
     }
 
     #[test]
