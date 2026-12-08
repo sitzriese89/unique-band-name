@@ -16,7 +16,7 @@ use crate::name::BandName;
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
 /// Nouns, one per line: `singular plural | kinds | moods`.
 const NOUNS_TXT: &str = include_str!("../words/nouns.txt");
-/// Verbs, one per line: `word | moods`.
+/// Verbs, one per line: `base third past ing | uses | moods`.
 const VERBS_TXT: &str = include_str!("../words/verbs.txt");
 
 /// A set of tags from a fixed list of names, as bits.
@@ -94,7 +94,7 @@ fn fits(noun: Tags, slot: Tags) -> bool {
 /// The moods a word can carry; a word without one is neutral.
 const MOOD_NAMES: [&str; 5] = ["dark", "dreamy", "raw", "folk", "cosmic"];
 
-/// An adjective or a verb: one form.
+/// An adjective: one form.
 #[derive(Debug)]
 struct Word {
     word: &'static str,
@@ -102,6 +102,86 @@ struct Word {
     #[allow(dead_code)]
     moods: Tags,
 }
+
+/// How a verb can be used. A slot asks for one of these.
+const USE_NAMES: [&str; 3] = ["transitive", "intransitive", "giving"];
+/// Takes an object: "Wake the Wolves".
+const TRANSITIVE: Tags = Tags::bit(0);
+/// Takes none: "While She Sleeps".
+const INTRANSITIVE: Tags = Tags::bit(1);
+/// Takes "me" and a thing: "Bring Me the Lantern". Always transitive too.
+const GIVING: Tags = Tags::bit(2);
+
+#[derive(Debug)]
+struct Verb {
+    /// The plain form: `sleep`.
+    base: &'static str,
+    /// The third person singular: `sleeps`.
+    third: &'static str,
+    /// The past: `slept`.
+    past: &'static str,
+    /// The -ing form: `sleeping`.
+    ing: &'static str,
+    uses: Tags,
+    /// Picking by mood reads this (M5.2); tests check it now.
+    #[allow(dead_code)]
+    moods: Tags,
+}
+
+/// Which form of a verb a slot asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// The plain form: "Wake the Wolves", "A Night to Wander".
+    Base,
+    /// The present, agreeing with the subject pronoun just before: "She Sleeps", "They Sleep".
+    Present,
+    Past,
+    Ing,
+}
+
+/// A form as chosen for a name: [`Form::Present`] becomes one of the two present forms.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Written {
+    Base,
+    Third,
+    Past,
+    Ing,
+}
+
+/// A subject pronoun and whether it takes the third person singular (`she sleeps`).
+#[derive(Debug)]
+struct Pronoun {
+    word: &'static str,
+    third: bool,
+}
+
+/// The subject pronouns of sentence patterns. Fixed data, as they never change (SPEC §6.5).
+const PRONOUNS: [Pronoun; 6] = [
+    Pronoun {
+        word: "I",
+        third: false,
+    },
+    Pronoun {
+        word: "We",
+        third: false,
+    },
+    Pronoun {
+        word: "You",
+        third: false,
+    },
+    Pronoun {
+        word: "They",
+        third: false,
+    },
+    Pronoun {
+        word: "She",
+        third: true,
+    },
+    Pronoun {
+        word: "He",
+        third: true,
+    },
+];
 
 #[derive(Debug)]
 struct Noun {
@@ -125,14 +205,24 @@ enum Slot {
     /// A noun of one of these kinds that has no plural (`ash`, `midnight`, `sorrow`): the
     /// nouns that read well after "of".
     Mass(Tags),
+    /// A noun of one of these kinds that has a plural, in the singular: something countable,
+    /// for "the" or "a" (`A Season`, `the Harbor`).
+    One(Tags),
     /// A noun of one of these kinds, in the plural.
     Nouns(Tags),
     /// Two short nouns as one word: `Moonharbor` (see [`compound_first`]).
     Compound,
-    Verb,
+    /// A verb with one of these uses, in this form.
+    Verb(Form, Tags),
+    /// A subject pronoun: `She`, `They`.
+    Subject,
+    /// `A` or `An`, by the word after it.
+    Article,
 }
 
-use Slot::{Adjective, Compound, Fixed, Mass, Noun as N, Nouns as Ns, Verb};
+use Slot::{
+    Adjective, Article, Compound, Fixed, Mass, Noun as N, Nouns as Ns, One, Subject, Verb as V,
+};
 
 impl Slot {
     /// Whether `noun` may fill this slot; never for a slot that takes no single noun.
@@ -140,9 +230,15 @@ impl Slot {
         match self {
             N(kinds) => fits(noun.kinds, kinds),
             Mass(kinds) => noun.plural.is_none() && fits(noun.kinds, kinds),
+            One(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
             Ns(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
-            Fixed(_) | Adjective | Compound | Verb => false,
+            Fixed(_) | Adjective | Compound | V(..) | Subject | Article => false,
         }
+    }
+
+    /// Whether `verb` may fill this slot: it has one of the uses asked for.
+    fn takes_verb(self, verb: &Verb) -> bool {
+        matches!(self, V(_, uses) if verb.uses.intersects(uses))
     }
 }
 
@@ -166,47 +262,48 @@ struct Pattern {
     slots: &'static [Slot],
 }
 
-/// The patterns and their weights, out of 100 (SPEC §6.5). Two-word shapes carry most of the
-/// weight; compounds and verb phrases are rarer, as they stand out more when repeated.
-const PATTERNS: [Pattern; 11] = [
+/// The patterns and their weights, out of 100 (SPEC §6.5). Two-word shapes carry the most
+/// weight; sentences together about a quarter; compounds and verb phrases are rarer, as they
+/// stand out more when repeated.
+const PATTERNS: [Pattern; 19] = [
     // Velvet Harbor
     Pattern {
-        weight: 17,
+        weight: 13,
         slots: &[Adjective, N(ANY_KIND)],
     },
     // The Quiet Wolves
     Pattern {
-        weight: 14,
+        weight: 10,
         slots: &[Fixed("The"), Adjective, Ns(DESCRIBED)],
     },
     // Hollow Pines
     Pattern {
-        weight: 12,
+        weight: 9,
         slots: &[Adjective, Ns(DESCRIBED)],
     },
     // Lanterns of Ash, Dancers of Midnight
     Pattern {
-        weight: 10,
+        weight: 8,
         slots: &[Ns(HEAD), Fixed("of"), Mass(MATERIAL.or(ABSTRACT).or(TIME))],
     },
     // Daughters of the Valley, Wolves of the Moon (big nature nouns are places too)
     Pattern {
-        weight: 8,
+        weight: 6,
         slots: &[Ns(HEAD), Fixed("of"), Fixed("the"), N(PLACE)],
     },
     // Iron Wolves
     Pattern {
-        weight: 10,
+        weight: 8,
         slots: &[N(MODIFIER), Ns(HEAD)],
     },
     // The Harbor Ghosts
     Pattern {
-        weight: 7,
+        weight: 5,
         slots: &[Fixed("The"), N(MODIFIER), Ns(HEAD)],
     },
     // Velvet and the Wolves
     Pattern {
-        weight: 7,
+        weight: 5,
         slots: &[
             N(BAND.or(NATURE).or(MATERIAL)),
             Fixed("and"),
@@ -216,19 +313,102 @@ const PATTERNS: [Pattern; 11] = [
     },
     // Moonharbor
     Pattern {
-        weight: 4,
+        weight: 3,
         slots: &[Compound],
     },
     // Swallow the Moon
     Pattern {
-        weight: 6,
-        slots: &[Verb, Fixed("the"), N(OBJECT_OF_VERB)],
+        weight: 4,
+        slots: &[V(Form::Base, TRANSITIVE), Fixed("the"), N(OBJECT_OF_VERB)],
     },
     // Wake the Wolves
     Pattern {
-        weight: 5,
-        slots: &[Verb, Fixed("the"), Ns(SEEN.and_not(PERSON))],
+        weight: 4,
+        slots: &[
+            V(Form::Base, TRANSITIVE),
+            Fixed("the"),
+            Ns(SEEN.and_not(PERSON)),
+        ],
     },
+    // Sentences (M5.5). While She Sleeps → While They Burn
+    Pattern {
+        weight: 4,
+        slots: &[Fixed("While"), Subject, V(Form::Present, INTRANSITIVE)],
+    },
+    // Oceans Ate Alaska → Wolves Ate the Harbor
+    Pattern {
+        weight: 4,
+        slots: &[
+            Ns(BAND),
+            V(Form::Past, TRANSITIVE),
+            Fixed("the"),
+            // A countable thing, place or creature: not "the Courage".
+            One(SEEN.and_not(PERSON)),
+        ],
+    },
+    // We Came as Romans → We Came as Strangers
+    Pattern {
+        weight: 3,
+        slots: &[
+            Fixed("We"),
+            V(Form::Past, INTRANSITIVE),
+            Fixed("as"),
+            Ns(BAND),
+        ],
+    },
+    // Bring Me the Horizon → Bring Me the Lantern
+    Pattern {
+        weight: 3,
+        slots: &[
+            V(Form::Base, GIVING),
+            Fixed("Me"),
+            Fixed("the"),
+            // Something to hand over or tell: no creature, place or time.
+            N(OBJECT.or(NATURE).or(ABSTRACT)),
+        ],
+    },
+    // As They Wandered
+    Pattern {
+        weight: 3,
+        slots: &[Fixed("As"), Subject, V(Form::Past, INTRANSITIVE)],
+    },
+    // As I Lay Dying → As I Lay Dreaming
+    Pattern {
+        weight: 2,
+        slots: &[
+            Fixed("As"),
+            Fixed("I"),
+            Fixed("Lay"),
+            V(Form::Ing, INTRANSITIVE),
+        ],
+    },
+    // Sleeping with Sirens → Drifting with Comets
+    Pattern {
+        weight: 3,
+        slots: &[
+            V(Form::Ing, INTRANSITIVE),
+            Fixed("with"),
+            Ns(BAND.or(NATURE)),
+        ],
+    },
+    // A Day to Remember → A Season to Wander, A Winter to Fade
+    Pattern {
+        weight: 3,
+        slots: &[Article, N(TIME), Fixed("to"), V(Form::Base, INTRANSITIVE)],
+    },
+];
+
+/// Well-known band names and titles a sentence pattern could spell word for word. A name
+/// that matches one (ignoring case) is drawn again; the check would mark it red anyway.
+const AVOIDED_NAMES: [&str; 8] = [
+    "a day to remember",
+    "a night to remember",
+    "as i lay dying",
+    "bring me the horizon",
+    "dancing with wolves",
+    "sleeping with sirens",
+    "we came as romans",
+    "while she sleeps",
 ];
 
 /// Compounds that spell a brand, a title, a scandal or an insult.
@@ -299,7 +479,8 @@ enum Part {
     Noun(&'static Noun),
     Nouns(&'static Noun),
     Compound(&'static Noun, &'static Noun),
-    Verb(&'static Word),
+    Verb(&'static Verb, Written),
+    Subject(&'static Pronoun),
 }
 
 impl Part {
@@ -307,18 +488,26 @@ impl Part {
     fn text(&self) -> String {
         match *self {
             Part::Fixed(word) => word.to_owned(),
-            Part::Adjective(word) | Part::Verb(word) => title_case(word.word),
+            Part::Adjective(word) => title_case(word.word),
             Part::Noun(noun) => title_case(noun.singular),
             Part::Nouns(noun) => title_case(noun.plural.expect("a plural slot gets a plural")),
             Part::Compound(first, second) => title_case(first.singular) + second.singular,
+            Part::Verb(verb, form) => title_case(match form {
+                Written::Base => verb.base,
+                Written::Third => verb.third,
+                Written::Past => verb.past,
+                Written::Ing => verb.ing,
+            }),
+            Part::Subject(pronoun) => pronoun.word.to_owned(),
         }
     }
 
-    /// The listed words in this part, by their base form; none for a fixed word.
+    /// The listed words in this part, by their base form; none for a fixed word or pronoun.
     fn stems(&self) -> Vec<&'static str> {
         match *self {
-            Part::Fixed(_) => vec![],
-            Part::Adjective(word) | Part::Verb(word) => vec![word.word],
+            Part::Fixed(_) | Part::Subject(_) => vec![],
+            Part::Adjective(word) => vec![word.word],
+            Part::Verb(verb, _) => vec![verb.base],
             Part::Noun(noun) | Part::Nouns(noun) => vec![noun.singular],
             Part::Compound(first, second) => vec![first.singular, second.singular],
         }
@@ -362,23 +551,51 @@ fn generate(seed: u64) -> Generated {
     let pattern = pick_pattern(&mut rng);
     let lexicon = lexicon();
 
-    // Draw words until no word repeats. A repeat is rare (two of ~800 nouns, or an adjective
-    // that is also a noun), so this almost always takes one round.
+    // Draw words until no word repeats and the name is not an avoided one. Both are rare (two
+    // of ~800 nouns, or an adjective that is also a noun), so this almost always takes one
+    // round.
     loop {
-        let parts: Vec<Part> = PATTERNS[pattern]
-            .slots
-            .iter()
-            .map(|slot| draw(*slot, lexicon, &mut rng))
-            .collect();
+        let mut parts: Vec<Part> = Vec::with_capacity(PATTERNS[pattern].slots.len());
+        for slot in PATTERNS[pattern].slots {
+            let part = draw(*slot, parts.last(), lexicon, &mut rng);
+            parts.push(part);
+        }
+        resolve_articles(&mut parts);
         let mut stems: Vec<&str> = parts.iter().flat_map(Part::stems).collect();
         let count = stems.len();
         stems.sort_unstable();
         stems.dedup();
-        if stems.len() == count {
-            return Generated { pattern, parts };
+        let generated = Generated { pattern, parts };
+        if stems.len() == count && !is_avoided(&generated.text()) {
+            return generated;
         }
     }
 }
+
+/// Whether `text` is one of [`AVOIDED_NAMES`].
+fn is_avoided(text: &str) -> bool {
+    AVOIDED_NAMES.contains(&text.to_ascii_lowercase().as_str())
+}
+
+/// Writes each article as `A` or `An`, by the word after it.
+fn resolve_articles(parts: &mut [Part]) {
+    for index in 0..parts.len() {
+        if let Part::Fixed(ARTICLE) = parts[index] {
+            let next = parts.get(index + 1).map(Part::text).unwrap_or_default();
+            parts[index] = Part::Fixed(if takes_an(&next) { "An" } else { "A" });
+        }
+    }
+}
+
+/// Whether `word` (in Title case) starts with a vowel sound: a vowel letter, or a silent `h`
+/// (`An Hour`). The lists have no words like `unicorn` in article slots.
+fn takes_an(word: &str) -> bool {
+    word.starts_with(['A', 'E', 'I', 'O', 'U'])
+        || ["Hour", "Heir"].iter().any(|h| word.starts_with(h))
+}
+
+/// The placeholder for an article until the word after it is known.
+const ARTICLE: &str = "A|An";
 
 fn pick_pattern(rng: &mut SplitMix64) -> usize {
     let total: usize = PATTERNS.iter().map(|p| p.weight).sum();
@@ -392,13 +609,35 @@ fn pick_pattern(rng: &mut SplitMix64) -> usize {
     unreachable!("the pick is below the total weight")
 }
 
-fn draw(slot: Slot, lexicon: &'static Lexicon, rng: &mut SplitMix64) -> Part {
+/// Draws a part for `slot`. `previous` is the part before it, which a present-tense verb
+/// agrees with.
+fn draw(
+    slot: Slot,
+    previous: Option<&Part>,
+    lexicon: &'static Lexicon,
+    rng: &mut SplitMix64,
+) -> Part {
     let nouns = &lexicon.nouns;
     match slot {
         Fixed(word) => Part::Fixed(word),
+        Article => Part::Fixed(ARTICLE),
+        Subject => Part::Subject(pick(rng, PRONOUNS.iter())),
         Adjective => Part::Adjective(pick(rng, lexicon.adjectives.iter())),
-        Verb => Part::Verb(pick(rng, lexicon.verbs.iter())),
-        N(_) | Mass(_) => Part::Noun(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
+        V(form, _) => {
+            let verb = pick(rng, lexicon.verbs.iter().filter(|v| slot.takes_verb(v)));
+            let written = match form {
+                Form::Base => Written::Base,
+                Form::Past => Written::Past,
+                Form::Ing => Written::Ing,
+                Form::Present => match previous {
+                    Some(Part::Subject(pronoun)) if pronoun.third => Written::Third,
+                    Some(Part::Subject(_)) => Written::Base,
+                    _ => unreachable!("a present-tense verb follows a subject"),
+                },
+            };
+            Part::Verb(verb, written)
+        }
+        N(_) | Mass(_) | One(_) => Part::Noun(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
         Ns(_) => Part::Nouns(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
         Compound => loop {
             let first = pick(rng, nouns.iter().filter(|n| compound_first(n)));
@@ -433,7 +672,7 @@ fn title_case(word: &str) -> String {
 struct Lexicon {
     adjectives: Vec<Word>,
     nouns: Vec<Noun>,
-    verbs: Vec<Word>,
+    verbs: Vec<Verb>,
 }
 
 fn lexicon() -> &'static Lexicon {
@@ -441,7 +680,7 @@ fn lexicon() -> &'static Lexicon {
     LEXICON.get_or_init(|| Lexicon {
         adjectives: parse_all(ADJECTIVES_TXT, parse_word),
         nouns: parse_all(NOUNS_TXT, parse_noun),
-        verbs: parse_all(VERBS_TXT, parse_word),
+        verbs: parse_all(VERBS_TXT, parse_verb),
     })
 }
 
@@ -517,6 +756,36 @@ fn parse_noun(line: &'static str) -> Result<Noun, String> {
     })
 }
 
+/// `base third past ing | uses` or `base third past ing | uses | moods`.
+fn parse_verb(line: &'static str) -> Result<Verb, String> {
+    let (forms, uses, moods) = match fields(line)[..] {
+        [forms, uses] => (forms, uses, ""),
+        [forms, uses, moods] => (forms, uses, moods),
+        _ => return Err("expected `forms | uses | moods`".into()),
+    };
+    let [base, third, past, ing] = forms.split(' ').collect::<Vec<_>>()[..] else {
+        return Err("expected four forms: base, third person, past, -ing".into());
+    };
+    for form in [base, third, past, ing] {
+        check_word(form)?;
+    }
+    let uses = Tags::parse(uses, &USE_NAMES)?;
+    if !uses.intersects(TRANSITIVE.or(INTRANSITIVE)) {
+        return Err("a verb is transitive, intransitive or both".into());
+    }
+    if uses.intersects(GIVING) && !uses.intersects(TRANSITIVE) {
+        return Err("`giving` goes with `transitive`".into());
+    }
+    Ok(Verb {
+        base,
+        third,
+        past,
+        ing,
+        uses,
+        moods: Tags::parse(moods, &MOOD_NAMES)?,
+    })
+}
+
 /// SplitMix64 (Steele, Lea and Flood, 2014): a tiny, fast PRNG with good statistical quality
 /// for this use. Not for anything secret.
 struct SplitMix64(u64);
@@ -563,11 +832,11 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Sunbear",
-        "Holograms of the Sun",
-        "Probes of the Planetarium",
+        "Read Me the Capsule",
+        "The Honey Telescopes",
+        "Starlight and the Dancers",
         "Scarlet Town",
-        "Oars of Eventide",
+        "Oars of the Glacier",
     ];
 
     #[test]
@@ -619,7 +888,7 @@ mod tests {
             if pattern
                 .slots
                 .iter()
-                .any(|s| matches!(s, Slot::Compound | Slot::Verb))
+                .any(|s| matches!(s, Slot::Compound | Slot::Verb(..)))
             {
                 assert!(pattern.weight < two_words, "{:?}", pattern.slots);
             }
@@ -635,8 +904,10 @@ mod tests {
             for (slot, part) in slots.iter().zip(&generated.parts) {
                 let text = generated.text();
                 // A plain noun only where the slot allows plain nouns.
-                if let (N(kinds) | Mass(kinds) | Ns(kinds), Part::Noun(noun) | Part::Nouns(noun)) =
-                    (*slot, *part)
+                if let (
+                    N(kinds) | Mass(kinds) | One(kinds) | Ns(kinds),
+                    Part::Noun(noun) | Part::Nouns(noun),
+                ) = (*slot, *part)
                 {
                     assert!(
                         !noun.kinds.intersects(PLAIN) || kinds.intersects(PLAIN),
@@ -646,9 +917,24 @@ mod tests {
                 }
                 match (*slot, *part) {
                     (Fixed(want), Part::Fixed(got)) => assert_eq!(want, got),
-                    (Adjective, Part::Adjective(_)) | (Verb, Part::Verb(_)) => {}
+                    (Article, Part::Fixed(got)) => assert!(["A", "An"].contains(&got)),
+                    (Adjective, Part::Adjective(_)) | (Subject, Part::Subject(_)) => {}
+                    (V(form, uses), Part::Verb(verb, written)) => {
+                        assert!(verb.uses.intersects(uses), "{text:?}: {}", verb.base);
+                        let forms: &[Written] = match form {
+                            Form::Base => &[Written::Base],
+                            Form::Present => &[Written::Base, Written::Third],
+                            Form::Past => &[Written::Past],
+                            Form::Ing => &[Written::Ing],
+                        };
+                        assert!(forms.contains(&written), "{text:?}");
+                    }
                     (N(kinds), Part::Noun(noun)) => {
                         assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
+                    }
+                    (One(kinds), Part::Noun(noun)) => {
+                        assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
+                        assert!(noun.plural.is_some(), "{text:?}");
                     }
                     (Mass(kinds), Part::Noun(noun)) => {
                         assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
@@ -691,7 +977,11 @@ mod tests {
         let heads = |slots: &[Slot]| -> Vec<usize> {
             match slots {
                 [Ns(_), Fixed("of"), ..] => vec![0, slots.len() - 1],
-                [Verb, Fixed("the"), _] => vec![2],
+                [V(..), Fixed("the"), _] => vec![2],
+                [Ns(_), V(..), Fixed("the"), _] => vec![0, 3],
+                [V(..), Fixed("Me"), Fixed("the"), _] => vec![3],
+                [Fixed("We"), V(..), Fixed("as"), _] => vec![3],
+                [V(..), Fixed("with"), _] => vec![2],
                 [_, Fixed("and"), Fixed("the"), _] => vec![0, 3],
                 [N(_), Ns(_)] => vec![1],
                 [Fixed("The"), N(_), Ns(_)] => vec![2],
@@ -714,13 +1004,157 @@ mod tests {
     }
 
     #[test]
-    fn verb_phrases_never_take_a_person() {
+    fn verbs_never_take_a_person() {
+        // The object of a verb is the last part of a pattern with a transitive verb.
+        let mut checked = 0;
         for seed in 0..10_000 {
             let generated = generate(seed);
-            if let [Part::Verb(_), _, Part::Noun(noun) | Part::Nouns(noun)] = generated.parts[..] {
+            let transitive = PATTERNS[generated.pattern]
+                .slots
+                .iter()
+                .any(|s| matches!(s, V(_, uses) if uses.intersects(TRANSITIVE.or(GIVING))));
+            if let (true, Some(Part::Noun(noun) | Part::Nouns(noun))) =
+                (transitive, generated.parts.last())
+            {
                 assert!(!noun.kinds.intersects(PERSON), "{}", generated.text());
+                checked += 1;
             }
         }
+        assert!(checked > 1_000, "only {checked} objects checked");
+    }
+
+    // Sentences (M5.5).
+
+    #[test]
+    fn transitive_verbs_have_an_object_and_intransitive_ones_none() {
+        // In every pattern, a transitive verb is followed by "the" or "Me the" and a noun,
+        // and an intransitive verb ends the name or is followed by "as" or "with".
+        let mut sentences = 0;
+        for pattern in &PATTERNS {
+            for (index, slot) in pattern.slots.iter().enumerate() {
+                let V(_, uses) = *slot else { continue };
+                sentences += 1;
+                let rest = &pattern.slots[index + 1..];
+                let transitive = uses.intersects(TRANSITIVE.or(GIVING));
+                assert!(
+                    transitive != uses.intersects(INTRANSITIVE),
+                    "a verb slot is either transitive or intransitive: {:?}",
+                    pattern.slots
+                );
+                if transitive {
+                    assert!(
+                        matches!(
+                            rest,
+                            [Fixed("the"), N(_) | One(_) | Ns(_)]
+                                | [Fixed("Me"), Fixed("the"), N(_)]
+                        ),
+                        "{:?}",
+                        pattern.slots
+                    );
+                } else {
+                    assert!(
+                        matches!(rest, [] | [Fixed("as" | "with"), Ns(_)]),
+                        "{:?}",
+                        pattern.slots
+                    );
+                }
+            }
+        }
+        assert!(sentences >= 10, "{sentences} verb slots");
+        // And the slots only get verbs with that use (checked per name in
+        // `slots_get_words_of_their_kinds`).
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            let slots = PATTERNS[generated.pattern].slots;
+            for (slot, part) in slots.iter().zip(&generated.parts) {
+                if let Part::Verb(verb, _) = part {
+                    assert!(slot.takes_verb(verb), "{}", generated.text());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn present_verbs_agree_with_their_pronoun() {
+        // She sleeps, he sleeps; I, we, you, they sleep.
+        let mut checked = 0;
+        for seed in 0..20_000 {
+            let generated = generate(seed);
+            for pair in generated.parts.windows(2) {
+                if let [Part::Subject(pronoun), Part::Verb(verb, written)] = *pair {
+                    let slot = PATTERNS[generated.pattern]
+                        .slots
+                        .iter()
+                        .find(|s| matches!(s, V(..)))
+                        .unwrap();
+                    if matches!(slot, V(Form::Present, _)) {
+                        let third = ["She", "He"].contains(&pronoun.word);
+                        let want = if third { Written::Third } else { Written::Base };
+                        assert_eq!(written, want, "{}", generated.text());
+                        let word = if third { verb.third } else { verb.base };
+                        assert!(
+                            generated.text().ends_with(&title_case(word)),
+                            "{}",
+                            generated.text()
+                        );
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert!(checked > 200, "only {checked} present verbs checked");
+    }
+
+    #[test]
+    fn articles_match_the_next_word() {
+        assert!(takes_an("Eon") && takes_an("Hour") && takes_an("Undertow"));
+        assert!(!takes_an("Season") && !takes_an("Harbor"));
+        let mut checked = 0;
+        for seed in 0..20_000 {
+            let text = generate(seed).text();
+            let words: Vec<&str> = text.split(' ').collect();
+            if let ["A" | "An", next, ..] = words[..] {
+                assert_eq!(words[0] == "An", takes_an(next), "{text}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 100, "only {checked} articles checked");
+    }
+
+    #[test]
+    fn avoided_names_never_come_out() {
+        assert!(is_avoided("While She Sleeps"));
+        assert!(is_avoided("A Day to Remember"));
+        assert!(!is_avoided("While He Sleeps"));
+        for seed in 0..10_000 {
+            let text = generate(seed).text();
+            assert!(!is_avoided(&text), "{text}");
+        }
+    }
+
+    /// The sentence patterns are the last ones in the table.
+    const FIRST_SENTENCE: usize = 11;
+
+    #[test]
+    fn sentences_are_about_a_quarter_of_the_weight() {
+        for pattern in &PATTERNS[..FIRST_SENTENCE] {
+            // Before the sentences, a verb only comes as "<Verb> the …".
+            assert!(
+                !pattern.slots.iter().any(|s| matches!(
+                    s,
+                    Subject | Article | V(Form::Past | Form::Present | Form::Ing, _)
+                )),
+                "{:?}",
+                pattern.slots
+            );
+        }
+        let sentences: usize = PATTERNS[FIRST_SENTENCE..].iter().map(|p| p.weight).sum();
+        assert!((20..=30).contains(&sentences), "{sentences} of 100");
+        assert_eq!(
+            PATTERNS.len() - FIRST_SENTENCE,
+            8,
+            "eight sentence patterns"
+        );
     }
 
     #[test]
@@ -794,7 +1228,7 @@ mod tests {
         for seed in 0..2_000 {
             let name = generate_name(seed);
             for (i, word) in name.as_str().split(' ').enumerate() {
-                if i > 0 && ["of", "the", "and"].contains(&word) {
+                if i > 0 && ["of", "the", "and", "as", "with", "to"].contains(&word) {
                     continue;
                 }
                 let first = word.chars().next().unwrap();
@@ -834,8 +1268,12 @@ mod tests {
 
     #[test]
     fn every_line_parses() {
-        for line in entries(ADJECTIVES_TXT).chain(entries(VERBS_TXT)) {
+        for line in entries(ADJECTIVES_TXT) {
             parse_word(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
+        }
+        // Every verb line has four forms and at least one of transitive and intransitive.
+        for line in entries(VERBS_TXT) {
+            parse_verb(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
         }
         for line in entries(NOUNS_TXT) {
             parse_noun(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
@@ -869,6 +1307,25 @@ mod tests {
             parse_noun("wolf wolves | creature plain").is_err(),
             "a plain creature"
         );
+        assert!(parse_verb("sleep sleeps slept sleeping | intransitive | dreamy").is_ok());
+        assert!(parse_verb("read reads read reading | transitive giving").is_ok());
+        assert!(
+            parse_verb("sleep sleeps slept | intransitive").is_err(),
+            "three forms"
+        );
+        assert!(parse_verb("sleep sleeps slept sleeping").is_err(), "no use");
+        assert!(
+            parse_verb("sleep sleeps slept sleeping | dreamy").is_err(),
+            "a mood, not a use"
+        );
+        assert!(
+            parse_verb("give gives gave giving | giving").is_err(),
+            "giving alone"
+        );
+        assert!(
+            parse_verb("Sleep sleeps slept sleeping | intransitive").is_err(),
+            "uppercase"
+        );
         assert!(parse_word("velvet | dreamy").is_ok());
         assert!(parse_word("velvet").is_ok());
         assert!(parse_word("velvet | dreamy | x").is_err());
@@ -891,7 +1348,7 @@ mod tests {
                     .map(|w| w.word)
                     .collect::<Vec<_>>(),
             ),
-            ("verbs", lexicon.verbs.iter().map(|w| w.word).collect()),
+            ("verbs", lexicon.verbs.iter().map(|v| v.base).collect()),
             (
                 "noun forms",
                 lexicon
@@ -917,7 +1374,23 @@ mod tests {
             lexicon.adjectives.len()
         );
         assert!(lexicon.nouns.len() >= 600, "{} nouns", lexicon.nouns.len());
-        assert!(lexicon.verbs.len() >= 60, "{} verbs", lexicon.verbs.len());
+        let with = |uses: Tags| {
+            lexicon
+                .verbs
+                .iter()
+                .filter(|v| v.uses.intersects(uses))
+                .count()
+        };
+        assert!(
+            with(TRANSITIVE) >= 60,
+            "{} transitive verbs",
+            with(TRANSITIVE)
+        );
+        assert!(
+            with(INTRANSITIVE) >= 40,
+            "{} intransitive verbs",
+            with(INTRANSITIVE)
+        );
     }
 
     #[test]
@@ -967,10 +1440,16 @@ mod tests {
         for pattern in &PATTERNS {
             for slot in pattern.slots {
                 let count = match *slot {
-                    Fixed(_) => continue,
+                    Fixed(_) | Subject | Article => continue,
                     Adjective => lexicon.adjectives.len(),
-                    Verb => lexicon.verbs.len(),
-                    N(_) | Mass(_) | Ns(_) => {
+                    V(_, uses) => {
+                        let count = lexicon.verbs.iter().filter(|v| slot.takes_verb(v)).count();
+                        // "Bring Me the …" draws from the shorter list of giving verbs.
+                        let least = if uses == GIVING { 12 } else { 40 };
+                        assert!(count >= least, "{slot:?} has {count} verbs");
+                        continue;
+                    }
+                    N(_) | Mass(_) | One(_) | Ns(_) => {
                         // Every mood can fill a noun slot with words of its own.
                         for (index, mood) in MOOD_NAMES.iter().enumerate() {
                             let count = lexicon
@@ -1120,8 +1599,13 @@ mod tests {
         let words: Vec<&str> = lexicon
             .adjectives
             .iter()
-            .chain(&lexicon.verbs)
             .map(|w| w.word)
+            .chain(
+                lexicon
+                    .verbs
+                    .iter()
+                    .flat_map(|v| [v.base, v.third, v.past, v.ing]),
+            )
             .chain(
                 lexicon
                     .nouns
