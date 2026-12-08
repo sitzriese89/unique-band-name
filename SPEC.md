@@ -388,7 +388,7 @@ Opening it runs the check (usually from the cache). Bandmates can open the link.
 
 ### 6.2 Name variants (removed)
 
-Removed in v0.4.0, see ADR-19.
+Removed in v0.3.0, see ADR-19.
 
 ### 6.3 Compare (Q11, Q14)
 

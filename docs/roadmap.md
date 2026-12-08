@@ -24,10 +24,9 @@ each PR names its issue with `Fixes #n`.
 1. **M0** (alone: every other item builds on the scaffold).
 2. **M1**, then release **v0.1.0**: the first live site. Released.
 3. **M2**, then release **v0.2.0**. Released.
-4. **M3**, then release **v0.3.0**. **Now**
-5. **M4**, then release **v0.4.0**.
-6. **M5**, then release **v0.5.0**.
-7. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+4. **M3** and **M4**, then release **v0.3.0**. **Now**
+5. **M5**, then release **v0.4.0**.
+6. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -98,7 +97,7 @@ M3.5 and M3.6 were added after M3.1 found that Spotify no longer gives new devel
 apps followers or popularity (February 2026, ADR-15), and Last.fm keys were unavailable: both
 new sources need no key. M3.3 builds the verdict on whichever numbers a check has.
 
-## M4 · Name generator (v0.4.0)
+## M4 · Name generator (v0.3.0)
 
 Drop the name variants and generate random names that already check green (ADR-19).
 
@@ -111,7 +110,7 @@ Drop the name variants and generate random names that already check green (ADR-1
 
 Suggested waves: (1) M4.1, M4.2 → (2) M4.3 → (3) M4.4.
 
-## M5 · Online availability (v0.5.0)
+## M5 · Online availability (v0.4.0)
 
 Is the name still free for a domain, on Bandcamp and on social platforms?
 
