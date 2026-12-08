@@ -26,7 +26,8 @@ each PR names its issue with `Fixes #n`.
 3. **M2**, then release **v0.2.0**. Released.
 4. **M3**, then release **v0.3.0**. **Now**
 5. **M4**, then release **v0.4.0**.
-6. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+6. **M5**, then release **v0.5.0**.
+7. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -96,18 +97,31 @@ M3.5 and M3.6 were added after M3.1 found that Spotify no longer gives new devel
 apps followers or popularity (February 2026, ADR-15), and Last.fm keys were unavailable: both
 new sources need no key. M3.3 builds the verdict on whichever numbers a check has.
 
-## M4 · Online availability (v0.4.0)
+## M4 · Name generator (v0.4.0)
+
+Drop the name variants and generate random names that already check green (ADR-19).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M4.1 Remove the name variants | [#63][63] | none | Open |
+| M4.2 Random name generator | [#64][64] | M1.1 | Open |
+| M4.3 Generate endpoint (SSE) | [#65][65] | M4.2, M1.7 | Open |
+| M4.4 Generator page | [#66][66] | M4.3, M4.1, M1.10 | Open |
+
+Suggested waves: (1) M4.1, M4.2 → (2) M4.3 → (3) M4.4.
+
+## M5 · Online availability (v0.5.0)
 
 Is the name still free for a domain, on Bandcamp and on social platforms?
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M4.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
-| M4.2 Bandcamp check | [#22][22] | M4.1 | Open |
-| M4.3 Social handle checks | [#23][23] | M4.1 | Open |
-| M4.4 Availability panel | [#24][24] | M4.1, M4.2, M4.3, M1.10 | Open |
+| M5.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
+| M5.2 Bandcamp check | [#22][22] | M5.1 | Open |
+| M5.3 Social handle checks | [#23][23] | M5.1 | Open |
+| M5.4 Availability panel | [#24][24] | M5.1, M5.2, M5.3, M1.10 | Open |
 
-Suggested waves: (1) M4.1 → (2) M4.2, M4.3 → (3) M4.4.
+Suggested waves: (1) M5.1 → (2) M5.2, M5.3 → (3) M5.4.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -137,3 +151,7 @@ Suggested waves: (1) M4.1 → (2) M4.2, M4.3 → (3) M4.4.
 [37]: https://github.com/sitzriese89/unique-band-name/issues/37
 [56]: https://github.com/sitzriese89/unique-band-name/issues/56
 [57]: https://github.com/sitzriese89/unique-band-name/issues/57
+[63]: https://github.com/sitzriese89/unique-band-name/issues/63
+[64]: https://github.com/sitzriese89/unique-band-name/issues/64
+[65]: https://github.com/sitzriese89/unique-band-name/issues/65
+[66]: https://github.com/sitzriese89/unique-band-name/issues/66

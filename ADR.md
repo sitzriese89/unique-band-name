@@ -17,18 +17,19 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 4 | [Cache raw source results, not verdicts](#adr-4-cache-raw-source-results-not-verdicts) | Accepted |
 | 5 | [A traffic-light verdict from release counts until popularity data exists](#adr-5-a-traffic-light-verdict-from-release-counts-until-popularity-data-exists) | Superseded in part by ADR-18 |
 | 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Accepted |
-| 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Accepted |
+| 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Superseded in part by ADR-19 |
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
 | 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
-| 10 | [Variants are fixed spelling rules, and "The" stays one of them](#adr-10-variants-are-fixed-spelling-rules-and-the-stays-one-of-them) | Accepted |
+| 10 | [Variants are fixed spelling rules, and "The" stays one of them](#adr-10-variants-are-fixed-spelling-rules-and-the-stays-one-of-them) | Superseded by ADR-19 |
 | 11 | [Compare streams per-name results and never refuses the whole request](#adr-11-compare-streams-per-name-results-and-never-refuses-the-whole-request) | Accepted |
-| 12 | [Variants come with every check result and are checked one click at a time](#adr-12-variants-come-with-every-check-result-and-are-checked-one-click-at-a-time) | Accepted |
+| 12 | [Variants come with every check result and are checked one click at a time](#adr-12-variants-come-with-every-check-result-and-are-checked-one-click-at-a-time) | Superseded by ADR-19 |
 | 13 | [The compare page reads its stream with fetch, not EventSource](#adr-13-the-compare-page-reads-its-stream-with-fetch-not-eventsource) | Accepted |
 | 14 | [Last.fm artists are identified by their page URL and linked by MBID](#adr-14-lastfm-artists-are-identified-by-their-page-url-and-linked-by-mbid) | Accepted |
 | 15 | [Spotify popularity comes from the search alone, and a 429 holds back every request](#adr-15-spotify-popularity-comes-from-the-search-alone-and-a-429-holds-back-every-request) | Accepted |
 | 16 | [ListenBrainz listener counts are a separate step after the MusicBrainz search](#adr-16-listenbrainz-listener-counts-are-a-separate-step-after-the-musicbrainz-search) | Accepted |
 | 17 | [Deezer fans come from its keyless search, one request per 250 ms](#adr-17-deezer-fans-come-from-its-keyless-search-one-request-per-250-ms) | Accepted |
 | 18 | [Popularity makes an exact match red, by each source's own threshold](#adr-18-popularity-makes-an-exact-match-red-by-each-sources-own-threshold) | Accepted |
+| 19 | [A random name generator replaces the variants](#adr-19-a-random-name-generator-replaces-the-variants) | Accepted |
 
 ---
 
@@ -463,3 +464,38 @@ timeout. The thresholds come from a handful of recorded names and should be revi
 more data; the ListenBrainz one rests on the smallest user base, so it will move as
 ListenBrainz grows. Deezer's many same-named pages still raise the amber count ("6 artists use
 this name"). Prolific obscure acts stay red by releases: numbers never lower a verdict.
+
+## ADR-19: A random name generator replaces the variants
+
+**Context.** The variants (ADR-10, ADR-12) reword a taken name, but the rewordings are weak:
+the "The" variant checks the same as the name, a plural is usually a near match of it, and
+only the suffixes ("Blackbird Band") escape, at the cost of a name nobody chose. A visitor
+without a name yet gets nothing. The maintainer decided (December 2026) to drop the variants
+and offer a random name that is already checked instead.
+
+**Decision.**
+
+- **Variants go.** `ubn_core::variants`, the `variants` field of the check result (and so of
+  each compare result) and the "Try a variant" list are removed. ADR-10 and ADR-12 are
+  superseded, and so is the "variants on click" part of ADR-7. Compare stays.
+- **Names come from word lists and patterns, in `crates/core`.** Word lists are plain-text
+  files in the repo, written for this project (adjectives, and nouns with their plural), and
+  a fixed table of patterns combines them (`<Adjective> <Noun>`, `The <Adjective> <Nouns>`,
+  `<Nouns> of <Noun>`, …). Generation is a pure function of a seed, so tests pin seeds; the
+  server draws the seed from the OS. No LLM: no key, no cost per name, and testable.
+- **A generated name is only offered when it checks green.** The server generates a name and
+  runs the same check as `/api/check`, up to 3 tries, stopping at the first green verdict that
+  some source answered. It streams each try as Server-Sent Events, like compare (ADR-11),
+  so the page shows progress while the MusicBrainz throttle runs.
+- **Each try is a check.** It counts against the per-IP limit exactly like a check of that
+  name (SPEC §8.2); a refused try ends the stream with the `rate_limited` error. A fresh random
+  name is almost never cached, so one generated name costs up to 3 uncached checks.
+
+**Consequences.** The result page gets simpler, and the site gains a way in for bands with no
+name at all. "Unique" means what green means: no exact or near match in any source that
+answered, not a trademark search and not a guarantee. A generated name takes a few seconds
+(one MusicBrainz request a second, shared by all visitors), and a visitor who generates
+names in a row spends their per-IP budget three times faster than with checks. The names are
+only as good as the word lists; the lists need review for offensive or awkward words, and
+the combinations are random, so some will be odd. Links to old results still work, but API
+clients that read `variants` break.

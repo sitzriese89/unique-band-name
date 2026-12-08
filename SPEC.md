@@ -431,9 +431,39 @@ its own (ADR-13).
 
 ### 6.4 Pages
 
-- `/`: name input, short explanation, link to compare.
+- `/`: name input, short explanation, links to compare and the generator.
 - `/check/<slug>`: result page (§5.3).
 - `/compare?names=a,b,c`: compare view.
+- `/generate`: name generator (§6.5).
+
+### 6.5 Name generator
+
+For a band without a name yet (ADR-19). `/generate` has one button, "Generate a name". The
+server makes a random name, checks it like any name, and tries again until one is green, at
+most **3 tries**. The page shows each try as its check finishes: the name, its verdict badge
+and a link to its result page. The first green name is shown large, with a link to its full
+result (`/check/<slug>`) and "Another one". When no try is green, the page lists the tries
+with their verdicts and offers "Try again". A rate-limited try says how long to wait.
+
+Generation (`crates/core`):
+
+- Word lists are plain-text files in the repo, one entry per line, written for this project:
+  adjectives, and nouns with their plural (`wolf wolves`), so there are no spelling rules.
+  Entries are lowercase ASCII letters, unique within their list, and reviewed: no slurs,
+  profanity or names of real people.
+- A fixed table of patterns, each picked with equal chance, for example:
+  - `<Adjective> <Noun>`: Velvet Harbor
+  - `The <Adjective> <Nouns>`: The Quiet Wolves
+  - `<Nouns> of <Noun>`: Lanterns of Ash
+  - `<Noun> <Noun>`: Paper Comet
+- Words are in Title case. Every name is a valid name (§7) whose normalized key is not
+  empty.
+- Generation is a pure function of a seed (`u64`); the same seed gives the same name. The
+  server draws a new seed from the OS for every try.
+
+A try counts as **green** only with a green verdict and a confidence other than `none` (§5.2):
+a name no source could answer is not offered. Each try counts against the per-IP limit like
+a check of that name (§8.2).
 
 ---
 
@@ -444,6 +474,7 @@ its own (ADR-13).
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, variants (if amber/red), `checked_at`, `cached`. |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
+| `GET /api/generate` | SSE stream: one `attempt` event per try (the generated name with its `/api/check` result, or an error), then `done` with the green name or none. At most 3 tries (§6.5). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
