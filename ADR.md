@@ -32,6 +32,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 19 | [A random name generator replaces the variants](#adr-19-a-random-name-generator-replaces-the-variants) | Accepted |
 | 20 | [Deezer is off unless the operator turns it on](#adr-20-deezer-is-off-unless-the-operator-turns-it-on) | Accepted |
 | 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Accepted |
+| 22 | [Mass nouns follow "of", and compounds are built by rule](#adr-22-mass-nouns-follow-of-and-compounds-are-built-by-rule) | Accepted |
 
 ---
 
@@ -582,3 +583,36 @@ still always produce a name (it falls back to neutral words or simpler patterns 
 fail), and green names may take more tries. An unknown word can't be judged: the generator
 doesn't filter what a visitor types beyond the name rules (§7), and the check still runs on
 the whole name.
+
+## ADR-22: Mass nouns follow "of", and compounds are built by rule
+
+**Context.** ADR-21 gives nouns kinds so that `<Nouns> of <…>` fits, and adds compounds
+("Moonharbor"). Writing the lists (M5.1) showed that kinds alone don't fix "of": a countable
+noun reads wrong after it whatever its kind ("Lanterns of Lifetime", "Wolves of Dream"), while
+a mass noun reads well ("Lanterns of Ash", "Dancers of Midnight"). And there are far too many
+possible compounds (two nouns from ~800) to mark the good ones by hand, while many pairs read
+badly ("Satinweasel", "Glassdepot").
+
+**Decision.**
+
+- **A noun without a plural is a mass noun**, and only mass nouns of material, abstract or
+  time follow "of". The lists already give each noun its plural; leaving it out (`rust`,
+  `midnight`, `sorrow`) is the mark, so no extra field is needed. A mass noun never fills a
+  plural slot. Plurals of material, abstract and time nouns are never used otherwise, so
+  dropping one costs nothing.
+- **Large nature is also a place** (`moon`, `sea`, `river`, `galaxy`), so `<Nouns> of the
+  <place>` gives "Daughters of the Moon" without "Wolves of the Clover".
+- **Compounds are built by a rule, not a list**: a one-syllable nature or material noun of at
+  most five letters, then a creature or built place of at most six letters and two syllables
+  that starts with a consonant, with no doubled letter at the seam, minus a short blocklist of
+  compounds that spell a brand, a title or a scandal (`Firefox`, `Watergate`). This leaves
+  about 10,000 compounds. All of them were scanned for slurs and known words across the seam
+  when the rule was set; a change to the rule or the lists needs the same scan.
+- **Weights** favour the two-word shapes (69 of 100); compounds and verb phrases get 11
+  together, because they stand out and misfire more.
+
+**Consequences.** The format stays three fields and readable by hand; a reviewer adds a noun
+"of" can take by leaving out its plural. Some compounds will still read oddly, and the
+blocklist can only catch what someone noticed; the sample review in each PR is the check.
+Syllables are counted by vowel groups, which is rough but only decides which nouns may be
+compounded.

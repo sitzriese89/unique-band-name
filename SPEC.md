@@ -424,22 +424,62 @@ with their verdicts and offers "Try again". A rate-limited try says how long to 
 
 Generation (`crates/core`):
 
-- Word lists are plain-text files in the repo, one entry per line, written for this project:
-  adjectives, and nouns with their plural (`wolf wolves`), so there are no spelling rules.
-  Entries are lowercase ASCII letters, unique within their list, and reviewed: no slurs,
-  profanity or names of real people.
-  The lists are `crates/core/words/adjectives.txt` and `nouns.txt`, compiled into the crate.
-- A fixed table of six patterns, each picked with equal chance:
-  - `<Adjective> <Noun>`: Velvet Harbor
-  - `The <Adjective> <Nouns>`: The Quiet Wolves
-  - `<Nouns> of <Noun>`: Lanterns of Ash
-  - `<Noun> <Noun>`: Lantern Comet
-  - `<Adjective> <Nouns>`: Hollow Pines
-  - `The <Noun> <Nouns>`: The Harbor Comets
-- Words are in Title case; the fixed words are written as in the pattern (`of` stays
-  lowercase). A name never uses the same word twice: a noun is not repeated, and an adjective
-  that is also a noun (`crystal`) is not combined with it. Every name is a valid name (§7)
-  whose normalized key is not empty.
+- **Word lists** are plain-text files in the repo, written for this project and compiled into
+  the crate (ADR-21, ADR-22): `crates/core/words/adjectives.txt` (at least 400),
+  `nouns.txt` (at least 600) and `verbs.txt` (at least 60). One entry per line, fields
+  separated by `|`; lines starting with `#` and blank lines are ignored, and each file
+  explains its format at the top:
+  - adjectives and verbs: `word | moods` (`hollow | dark`; a verb in its plain form, `wake`);
+  - nouns: `forms | kinds | moods` (`wolf wolves | creature | dark folk`). The forms are the
+    singular and the plural, so there are no spelling rules. A noun given **without a
+    plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
+    only such nouns follow "of".
+  - **Kinds** (nouns, at least one): `creature`, `person`, `object`, `place`, `nature`,
+    `material`, `abstract`, `time`. Large nature (`moon`, `sea`, `river`) is also a `place`.
+  - **Moods** (any word, none or more): `dark`, `dreamy`, `raw`, `folk`, `cosmic`; a word
+    without a mood is neutral. Moods are tagged now and picked from in M5.2. Every mood has
+    at least 60 adjectives, 100 nouns spread over all kinds, and 12 verbs.
+  - Words are lowercase ASCII letters, every form once per list, and reviewed: no slurs,
+    profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
+    black, white, grey, proud, dawn, blood, soil, cross, front, …). A test keeps a list of
+    excluded words out, and the `dark` words are atmospheric rather than violent (no `dead`,
+    `burning`), so they combine safely with person nouns.
+- **Patterns**: a fixed table, picked by weight (out of 100). A slot asks for an adjective, a
+  verb, or a noun of some kinds, in the singular, the plural or as a mass noun:
+
+  | Pattern | Slots | Weight | Example |
+  |---|---|---|---|
+  | `<Adjective> <Noun>` | any noun | 16 | Scarlet Town |
+  | `The <Adjective> <Nouns>` | creature, person, object, place, nature | 14 | The Brisk Outlaws |
+  | `<Adjective> <Nouns>` | as above | 12 | Brittle Blossoms |
+  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 10 | Relics of Eventide |
+  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 8 | Sisters of the Valley |
+  | `<Noun> <Nouns>` | place, nature, material, time; then creature, person, object | 10 | Iron Stags |
+  | `The <Noun> <Nouns>` | as above | 7 | The Fairground Divers |
+  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 7 | Badger and the Panthers |
+  | `<Compound>` | two nouns as one word | 5 | Starbeast |
+  | `<Verb> the <Noun>` | anything but a person or a material | 6 | Abandon the Horse |
+  | `<Verb> the <Nouns>` | creature, object, place, nature | 5 | Eclipse the Wrens |
+
+  The two-word shapes carry 69 of the 100: they read most like band names and vary the most.
+  Compounds and verb phrases are rarer (11 together): they stand out, so a repeated shape is
+  noticed sooner, and they misfire more often. A verb never takes a person ("Bury the
+  Widow"), and a noun modifier is never a creature ("Parrot Toads").
+- **Compounds** join two nouns into one word, `Moonharbor`: the first a one-syllable nature or
+  material noun of 3–5 letters (`moon`, `ash`, `frost`), the second a creature or a built
+  place (not nature) of 3–6 letters and at most two syllables that starts with a consonant
+  (`wolf`, `harbor`). Two different nouns, no doubled letter at the seam (`Moonnest`), and not
+  one of a few blocked words that spell a brand, a title or a scandal (`Firefox`,
+  `Watergate`). Syllables are counted roughly, by vowel groups.
+- Words are in Title case; the fixed words are written as in the pattern (`The` at the start,
+  `of`, `the` and `and` inside stay lowercase); a compound is one word (`Moonharbor`). A name
+  never uses the same word twice: a noun is not repeated (also not inside a compound), and an
+  adjective or verb that is also a noun (`static`) is not combined with it. Every name is a
+  valid name (§7) whose normalized key is not empty.
+- Generation first builds the pattern and the words chosen for it, each with its kinds and
+  moods, and then writes the name, so mood selection and a word to include (M5.2) can work on
+  the words. `cargo run -q -p ubn-core --example generator_samples -- 50` prints the names of
+  seeds 0–49 for review; each PR that changes the lists or patterns lists such samples.
 - Generation is a pure function of a seed (`u64`): `ubn_core::generate_name`. A small PRNG
   in the crate (SplitMix64) turns the seed into picks, so the same seed gives the same name on
   every platform and release, until the lists or patterns change. The server draws a new seed

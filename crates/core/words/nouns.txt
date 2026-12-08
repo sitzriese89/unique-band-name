@@ -2,9 +2,11 @@
 #
 # One noun per line:   forms | kinds | moods
 #
-#   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular (`rust`)
-#          is never used in the plural.
-#   kinds  one or more of: creature person object place nature material abstract time
+#   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular is a
+#          mass noun (`rust`, `midnight`): never used in the plural, and the only nouns
+#          that follow "of" ("Lanterns of Ash"). Leave the plural out only if "of" reads well.
+#   kinds  one or more of: creature person object place nature material abstract time.
+#          Large nature (moon, sea, river) is also a place.
 #   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
 #          may be left out.
 #
