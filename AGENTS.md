@@ -14,7 +14,7 @@ this session as coordinator: use the `implement` skill.
 
 ## Ground rules
 
-- `crates/core` is pure logic: normalization, matching, verdict, variants. No IO, no HTTP, no
+- `crates/core` is pure logic: normalization, matching, verdict. No IO, no HTTP, no
   async, no Axum. Everything in it is unit-testable with `cargo test` (ADR-2).
 - `crates/sources` has one module per external source behind the `Source` trait. It turns an
   API's responses into core types. No matching or verdict rules in it.

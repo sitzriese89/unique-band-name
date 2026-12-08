@@ -381,123 +381,15 @@ describe('CheckPage around the result', () => {
   });
 });
 
-describe('CheckPage variants', () => {
-  /** Shows `result` for the page's own check; variant checks answer with `answer`. */
-  function withVariants(
-    result: CheckResult,
-    answer: (name: string) => Promise<CheckResult> = async () => fixtures.amberFull,
-  ) {
-    return renderPage(
-      (name) => (name === result.query ? Promise.resolve(result) : answer(name)),
-      result.query,
-    );
-  }
-
-  const variantList = () => screen.getByTestId('variants');
-  const item = (name: string) =>
-    within(variantList())
-      .getByRole('button', { name: `Check ${name}` })
-      .closest('li')!;
-
-  it('lists the variants of a taken name without checking any of them', async () => {
-    const { load } = withVariants(fixtures.redFull);
-    expect(await screen.findByRole('heading', { name: 'Try a variant' })).toBeInTheDocument();
-    const buttons = within(variantList()).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual(fixtures.redFull.variants);
-    expect(within(variantList()).getAllByText('Not checked yet')).toHaveLength(8);
-    // Only the page's own name was checked.
-    expect(load).toHaveBeenCalledExactlyOnceWith('The Blackbird');
-  });
-
-  it('links each variant to its full result', async () => {
-    withVariants(fixtures.redFull);
-    await screen.findByTestId('variants');
-    expect(
-      within(variantList()).getByRole('link', { name: 'Full result for The Blackbird Band' }),
-    ).toHaveAttribute('href', '/check/The%20Blackbird%20Band');
-  });
-
-  it('checks a variant inline on a click, once per click', async () => {
-    let finish: (result: CheckResult) => void = () => {};
-    const { load } = withVariants(
-      fixtures.redFull,
-      () => new Promise((resolve) => (finish = resolve)),
-    );
-    await screen.findByTestId('variants');
-    await fireEvent.click(screen.getByRole('button', { name: 'Check The Blackbird Band' }));
-    expect(load).toHaveBeenCalledTimes(2);
-    expect(load).toHaveBeenLastCalledWith('The Blackbird Band');
-    expect(item('The Blackbird Band')).toHaveTextContent('Checking…');
-
-    finish(fixtures.greenFull);
-    await vi.waitFor(() =>
-      expect(within(item('The Blackbird Band')).getByText('Likely free')).toBeInTheDocument(),
-    );
-    expect(item('The Blackbird Band')).toHaveTextContent('No artist with this name or a close one');
-    // The page's own verdict is unchanged, and no other variant was checked.
-    expect(screen.getByText('Taken by a known band')).toBeInTheDocument();
-    expect(within(variantList()).getAllByText('Not checked yet')).toHaveLength(7);
-
-    // A checked variant is not checked again; another click checks another one.
-    await fireEvent.click(screen.getByRole('button', { name: 'Check The Blackbird Band' }));
-    expect(load).toHaveBeenCalledTimes(2);
-    await fireEvent.click(screen.getByRole('button', { name: 'Check The Blackbird Club' }));
-    expect(load).toHaveBeenCalledTimes(3);
-    expect(load).toHaveBeenLastCalledWith('The Blackbird Club');
-  });
-
-  it('says when a variant check was rate limited, and retries on the next click', async () => {
-    let calls = 0;
-    const { load } = withVariants(fixtures.amberFull, () => {
-      calls += 1;
-      return calls === 1
-        ? Promise.reject(new ApiError(429, 'rate_limited', 'too many checks', 42))
-        : Promise.resolve(fixtures.redFull);
-    });
-    await screen.findByTestId('variants');
-    const button = screen.getByRole('button', { name: 'Check Velvet Lantern' });
-    await fireEvent.click(button);
-    await vi.waitFor(() =>
-      expect(item('Velvet Lantern')).toHaveTextContent('Too many new checks. Try again in 42 s.'),
-    );
-    // The page itself still shows its result.
-    expect(screen.getByText('Used by small acts')).toBeInTheDocument();
-
-    await fireEvent.click(button);
-    expect(load).toHaveBeenCalledTimes(3);
-    await vi.waitFor(() =>
-      expect(within(item('Velvet Lantern')).getByText('Taken by a known band')).toBeInTheDocument(),
-    );
-  });
-
-  it('says when a variant could not be reached or checked', async () => {
-    withVariants(fixtures.amberFull, async (name) => {
-      if (name === 'Velvet Lantern') throw new TypeError('Failed to fetch');
-      return fixtures.none;
-    });
-    await screen.findByTestId('variants');
-    await fireEvent.click(screen.getByRole('button', { name: 'Check Velvet Lantern' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Check Velvet Lanterns Club' }));
-    await vi.waitFor(() =>
-      expect(item('Velvet Lantern')).toHaveTextContent("Couldn't reach the server."),
-    );
-    await vi.waitFor(() =>
-      expect(item('Velvet Lanterns Club')).toHaveTextContent("Couldn't be checked."),
-    );
-    // "Couldn't be checked" is not a verdict: it is never shown as free, and can be retried.
-    expect(within(item('Velvet Lanterns Club')).queryByText('Likely free')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check Velvet Lanterns Club' })).toBeEnabled();
-  });
-
-  it('shows no variants for a green result', async () => {
-    showing(fixtures.greenFull);
-    await screen.findByText('Likely free');
-    expect(screen.queryByRole('heading', { name: 'Try a variant' })).not.toBeInTheDocument();
-  });
-
-  it('shows no variants when no source answered', async () => {
-    showing({ ...fixtures.none, variants: ['The Blackbird'] });
-    await screen.findByTestId('unchecked');
-    expect(screen.queryByTestId('variants')).not.toBeInTheDocument();
+describe('CheckPage for a taken name', () => {
+  it('shows only its sections, with no alternative names to try (ADR-19)', async () => {
+    showing(fixtures.redFull);
+    await screen.findByText('Taken by a known band');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual([
+      'Sources',
+      'Matches',
+      'Trademarks',
+      'Check another name',
+    ]);
   });
 });
