@@ -38,7 +38,7 @@ pub(crate) struct CompareParams {
     names: Option<String>,
 }
 
-/// Data of a `result` event: which name it answers, and its result or why there is none.
+/// Data of a `result` event (and of a generate `attempt` event): which name it answers, and its result or why there is none.
 #[derive(Debug, Serialize)]
 pub struct NameResult {
     /// The name's position in the request, counting from 0, after blank entries and
@@ -66,6 +66,17 @@ pub enum NameOutcome {
         #[serde(skip_serializing_if = "Option::is_none")]
         retry_after: Option<u64>,
     },
+}
+
+impl NameOutcome {
+    /// The error `internal`: the check failed unexpectedly.
+    pub fn internal() -> Self {
+        NameOutcome::Failed {
+            error: "internal",
+            message: "this name could not be checked".to_owned(),
+            retry_after: None,
+        }
+    }
 }
 
 impl From<RateLimited> for NameOutcome {
@@ -127,11 +138,7 @@ pub(crate) async fn compare(
                     Ok(Err(limited)) => limited.into(),
                     Err(error) => {
                         tracing::error!(key, %error, "a compare check failed");
-                        NameOutcome::Failed {
-                            error: "internal",
-                            message: "this name could not be checked".to_owned(),
-                            retry_after: None,
-                        }
+                        NameOutcome::internal()
                     }
                 };
                 NameResult {

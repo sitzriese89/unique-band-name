@@ -453,7 +453,7 @@ a check of that name (§8.2).
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`. |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
-| `GET /api/generate` | SSE stream: one `attempt` event per try (the generated name with its `/api/check` result, or an error), then `done` with the green name or none. At most 3 tries (§6.5). |
+| `GET /api/generate` | SSE stream: one `attempt` event per try (the generated name with its `/api/check` result, or an error), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -613,6 +613,47 @@ Errors before the stream (JSON, `400`):
 | `name_too_long`, `nothing_to_compare` | An entry is invalid (§7.1); the message quotes it. |
 | `bad_query` | A query string that can't be read (e.g. `names` twice). |
 
+### 7.3 `GET /api/generate`
+
+`GET /api/generate` makes random names (§6.5) and checks each exactly as `GET /api/check`
+would (§7.1), until one is green, and streams the tries as Server-Sent Events like compare
+(§7.2, ADR-11, ADR-19). It takes no parameters (a query string is ignored) and has no `400`.
+
+The response is `200` with `Content-Type: text/event-stream`. The tries run **one at a time**,
+at most 3 (`MAX_TRIES` in `crates/server`, `generate`). Each draws a new seed from the OS,
+makes a name with `ubn_core::generate_name`, checks it, and sends one `attempt` event. The
+first try that is **green with a confidence other than `none`** (§5.2) ends the tries. Then
+comes a `done` event, always last; the server then closes the stream. While a try runs, a
+comment line (`:`) is sent every 15 seconds to keep the connection open.
+
+```text
+event: attempt
+data: {"index":0,"query":"The Quiet Wolves","key":"quiet wolves","result":{"query":"The Quiet Wolves","key":"quiet wolves","verdict":{"level":"red",…},"summary":{…},"checked_at":"2026-01-01T12:00:00Z","cached":false}}
+
+event: attempt
+data: {"index":1,"query":"Lanterns of Ash","key":"lanterns of ash","result":{"query":"Lanterns of Ash","key":"lanterns of ash","verdict":{"level":"green","rule":"none","confidence":"partial",…},"summary":{…},"checked_at":"2026-01-01T12:00:02Z","cached":false}}
+
+event: done
+data: {"name":"Lanterns of Ash"}
+```
+
+- Every `attempt` event has the shape of a compare `result` event (§7.2): `index` (the try,
+  from 0), `query` (the generated name), `key` (its normalized key), then either `result`, a
+  `CheckResult` exactly as `GET /api/check` returns it, or an error in the API error shape:
+  `error` and `message`, plus `retry_after` (whole seconds) for `rate_limited`.
+- `done` carries `name`: the green try's `query`, or `null` when no try was green.
+- A try with a green verdict but `confidence: "none"` (no source answered) is not green: its
+  name isn't offered, and the next try follows.
+- Rate limit: each try counts like a check of its name (§8.2); a random name is almost never
+  cached, so a request costs up to 3 slots. A refused try is an `attempt` with
+  `rate_limited` and ends the stream: `done` with `null` follows at once, since the next try
+  would be refused too. The request itself is never refused with `429`.
+- A try whose check fails unexpectedly is an `attempt` with the error `internal`, and the
+  next try follows (the failure belongs to that name, not to the generator); if it was the
+  last try, `done` is `null`.
+- If the client disconnects, the running check finishes and fills the cache; no further try
+  starts.
+
 ---
 
 ## 8. Operations
@@ -639,7 +680,8 @@ Errors before the stream (JSON, `400`):
 - Per client IP: **20 uncached checks per minute** (`RATE_LIMIT_PER_MINUTE`); cached checks
   are free. Exceeding it returns `429` with `Retry-After` (whole seconds) and the JSON error
   `rate_limited` (§7.1). In a compare, each name counts as one check and a refused name is a
-  `rate_limited` result in the stream (§7.2).
+  `rate_limited` result in the stream (§7.2). In a generate request, each try counts as one
+  check, and a refused try ends the stream (§7.3).
 - **Uncached** means the check would send a request upstream: after the cache lookup, at
   least one configured source has no fresh entry (a cache read error counts as a miss). A
   check answered entirely from the cache is free, and so is re-asking a source that isn't
