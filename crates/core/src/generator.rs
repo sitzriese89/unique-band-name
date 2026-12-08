@@ -540,8 +540,8 @@ impl Generated {
 /// Makes a random band name from `seed`: the same seed always gives the same name.
 ///
 /// The name is valid per [`BandName::parse`] with a non-empty key, its words are in Title
-/// case (`of`, `the` and `and` inside it stay lowercase), and it never uses the same word
-/// twice (`Crystal Crystals`).
+/// case (`of`, `the`, `and`, `as`, `with` and `to` inside it stay lowercase), and it never
+/// uses the same word twice (`Crystal Crystals`).
 pub fn generate_name(seed: u64) -> BandName {
     generate(seed).to_name()
 }
