@@ -6,7 +6,10 @@
 #          mass noun (`rust`, `midnight`): never used in the plural, and the only nouns
 #          that follow "of" ("Lanterns of Ash"). Leave the plural out only if "of" reads well.
 #   kinds  one or more of: creature person object place nature material abstract time.
-#          Large nature (moon, sea, river) is also a place.
+#          Large nature (moon, sea, river) is also a place. Add `plain` to an everyday
+#          object or place (suitcase, radio, street, motel): it then only follows an
+#          adjective or stands in front of another noun ("The Lonesome Envelopes", "Motel
+#          Ghosts"), never heads a phrase ("Suitcases of the Crypt", "Haunt the Jacket").
 #   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
 #          may be left out.
 #
@@ -245,8 +248,8 @@ woodcutter woodcutters | person | folk
 
 # object
 airship airships | object | dreamy cosmic
-alarm alarms | object | raw
-amplifier amplifiers | object | raw
+alarm alarms | object plain | raw
+amplifier amplifiers | object plain | raw
 amulet amulets | object | dark dreamy
 anchor anchors | object | folk
 antenna antennas | object | cosmic raw
@@ -256,27 +259,27 @@ astrolabe astrolabes | object | cosmic folk
 capsule capsules | object | cosmic
 hologram holograms | object | cosmic dreamy
 probe probes | object | cosmic
-radar radars | object | cosmic raw
+radar radars | object plain | cosmic raw
 signal signals | object | cosmic raw
-balloon balloons | object | dreamy
+balloon balloons | object plain | dreamy
 banjo banjos | object | folk
 banner banners | object | folk
-basket baskets | object | folk
+basket baskets | object plain | folk
 beacon beacons | object | cosmic
 bell bells | object | folk
-bicycle bicycles | object | dreamy
-blanket blankets | object | dreamy
+bicycle bicycles | object plain | dreamy
+blanket blankets | object plain | dreamy
 boat boats | object | folk
-book books | object
-bottle bottles | object | raw
-bucket buckets | object | folk raw
-cable cables | object | raw
+book books | object plain
+bottle bottles | object plain | raw
+bucket buckets | object plain | folk raw
+cable cables | object plain | raw
 candle candles | object | dark dreamy
 canoe canoes | object | folk
 carousel carousels | object | dreamy
 carriage carriages | object | dreamy
-cart carts | object | folk
-cassette cassettes | object | raw
+cart carts | object plain | folk
+cassette cassettes | object plain | raw
 cauldron cauldrons | object | dark folk
 cello cellos | object | dreamy dark
 chain chains | object | raw dark
@@ -284,76 +287,76 @@ chalice chalices | object | dark
 chime chimes | object | dreamy
 cloak cloaks | object | dark folk
 clock clocks | object | dreamy
-coat coats | object
+coat coats | object plain
 coffin coffins | object | dark
 coin coins | object | folk
 compass compasses | object | folk cosmic
 crown crowns | object | dark
-curtain curtains | object | dreamy
+curtain curtains | object plain | dreamy
 doll dolls | object | dark
-door doors | object
+door doors | object plain
 drum drums | object | raw
-engine engines | object | raw
-envelope envelopes | object
-fence fences | object | raw
+engine engines | object plain | raw
+envelope envelopes | object plain
+fence fences | object plain | raw
 fiddle fiddles | object | folk
 firework fireworks | object | dreamy
 flare flares | object | raw
 gate gates | object | folk
 glider gliders | object | dreamy
-glove gloves | object | raw
+glove gloves | object plain | raw
 goblet goblets | object | dark folk
 guitar guitars | object | raw
 harp harps | object | dreamy folk
-hat hats | object
-headlight headlights | object | raw
+hat hats | object plain
+headlight headlights | object plain | raw
 horn horns | object | folk
 hourglass hourglasses | object | dark dreamy
-jacket jackets | object | raw
-jar jars | object | folk
-jukebox jukeboxes | object | raw
-kettle kettles | object | folk
-key keys | object
+jacket jackets | object plain | raw
+jar jars | object plain | folk
+jukebox jukeboxes | object plain | raw
+kettle kettles | object plain | folk
+key keys | object plain
 kite kites | object | dreamy
-ladder ladders | object | raw
-lamp lamps | object
+ladder ladders | object plain | raw
+lamp lamps | object plain
 lantern lanterns | object | dreamy folk
 lens lenses | object | cosmic
-letter letters | object | folk dreamy
+letter letters | object plain | folk dreamy
 locket lockets | object | dreamy
-lock locks | object
+lock locks | object plain
 loom looms | object | folk
-machine machines | object | raw
+machine machines | object plain | raw
 map maps | object | folk
 marionette marionettes | object | dark dreamy
 mask masks | object | dark
 mast masts | object | folk
 mirror mirrors | object | dark dreamy
 monolith monoliths | object | cosmic dark
-motor motors | object | raw
+motor motors | object plain | raw
 oar oars | object | folk
 obelisk obelisks | object | cosmic
 organ organs | object | dark
-page pages | object
-parachute parachutes | object | dreamy
+page pages | object plain
+parachute parachutes | object plain | dreamy
 pendulum pendulums | object | dark dreamy
-photograph photographs | object | dreamy
+photograph photographs | object plain | dreamy
 piano pianos | object | dreamy
 pillar pillars | object
-pillow pillows | object | dreamy
-piston pistons | object | raw
-postcard postcards | object | dreamy
+pillow pillows | object plain | dreamy
+piston pistons | object plain | raw
+postcard postcards | object plain | dreamy
 prism prisms | object | cosmic dreamy
 puppet puppets | object | dark
-quilt quilts | object | folk
-radio radios | object | raw
+quilt quilts | object plain | folk
+radio radios | object plain | raw
 raft rafts | object | folk
-rake rakes | object | folk
-record records | object
+rake rakes | object plain | folk
+record records | object plain
 relic relics | object | dark
-ribbon ribbons | object | dreamy
-ring rings | object
-rivet rivets | object | raw
+ribbon ribbons | object plain | dreamy
+ring rings | object plain
+rivet rivets | object plain | raw
 rocket rockets | object | cosmic raw
 rudder rudders | object
 sail sails | object | folk
@@ -363,51 +366,51 @@ scroll scrolls | object | folk
 scythe scythes | object | dark folk
 shield shields | object
 ship ships | object | folk
-shovel shovels | object | raw folk
+shovel shovels | object plain | raw folk
 spindle spindles | object | folk
 statue statues | object | dark
 submarine submarines | object | dreamy
-suitcase suitcases | object | folk
+suitcase suitcases | object plain | folk
 sundial sundials | object | folk
 talisman talismans | object | dark folk
-telephone telephones | object | raw
+telephone telephones | object plain | raw
 telescope telescopes | object | cosmic
-television televisions | object | raw
+television televisions | object plain | raw
 thread threads | object | folk
 throne thrones | object | dark
 torch torches | object | raw
-tractor tractors | object | folk raw
+tractor tractors | object plain | folk raw
 train trains | object | raw folk
-trophy trophies | object
+trophy trophies | object plain
 trumpet trumpets | object
-typewriter typewriters | object | raw
-umbrella umbrellas | object | dreamy
+typewriter typewriters | object plain | raw
+umbrella umbrellas | object plain | dreamy
 urn urns | object | dark
 veil veils | object | dark dreamy
 violin violins | object | dreamy
-wagon wagons | object | folk
-wall walls | object
+wagon wagons | object plain | folk
+wall walls | object plain
 whistle whistles | object | folk
-window windows | object
-wrench wrenches | object | raw
+window windows | object plain
+wrench wrenches | object plain | raw
 
 # place
 abbey abbeys | place | folk dark
 abyss abysses | place | dark cosmic
 afterworld afterworlds | place | dark cosmic
 alley alleys | place | raw
-arcade arcades | place | raw
+arcade arcades | place plain | raw
 attic attics | place | dark dreamy
-avenue avenues | place
+avenue avenues | place plain
 balcony balconies | place | dreamy
 ballroom ballrooms | place | dreamy
 barn barns | place | folk
-basement basements | place | raw
+basement basements | place plain | raw
 bay bays | place
 beach beaches | place | dreamy
 boardwalk boardwalks | place | dreamy
 bog bogs | place | folk
-boulevard boulevards | place | dreamy
+boulevard boulevards | place plain | dreamy
 bridge bridges | place
 cabin cabins | place | folk
 canyon canyons | place | raw
@@ -417,20 +420,20 @@ catacomb catacombs | place | dark
 cave caves | place | dark
 cavern caverns | place | dark
 cellar cellars | place | dark
-cinema cinemas | place | dreamy
+cinema cinemas | place plain | dreamy
 circus circuses | place | dreamy
 citadel citadels | place | dark
 city cities | place | raw
 cliff cliffs | place | raw
 coast coasts | place
 colony colonies | place | cosmic
-corridor corridors | place | dark
+corridor corridors | place plain | dark
 cottage cottages | place | folk dreamy
 cove coves | place | folk
 crater craters | place | cosmic
 crypt crypts | place | dark
 desert deserts | place | raw cosmic
-diner diners | place | raw
+diner diners | place plain | raw
 dock docks | place | raw
 dune dunes | place | cosmic
 factory factories | place | raw
@@ -442,27 +445,27 @@ forest forests | place | folk dark
 foundry foundries | place | raw
 fountain fountains | place | dreamy
 frontier frontiers | place | cosmic folk
-garage garages | place | raw
+garage garages | place plain | raw
 garden gardens | place | dreamy
 glen glens | place | folk
 graveyard graveyards | place | dark
 grave graves | place | dark
-greenhouse greenhouses | place | dreamy
+greenhouse greenhouses | place plain | dreamy
 grotto grottos | place | dreamy
 grove groves | place | folk dreamy
 hall halls | place
-hallway hallways | place | dark
+hallway hallways | place plain | dark
 hamlet hamlets | place | folk
-hangar hangars | place | raw cosmic
+hangar hangars | place plain | raw cosmic
 harbor harbors | place | folk
 heath heaths | place | folk dark
 highway highways | place | raw
-hotel hotels | place
+hotel hotels | place plain
 inn inns | place | folk
 island islands | place | dreamy
 junkyard junkyards | place | raw
 kingdom kingdoms | place | folk dark
-kitchen kitchens | place | folk
+kitchen kitchens | place plain | folk
 labyrinth labyrinths | place | dark dreamy
 lagoon lagoons | place | dreamy
 lake lakes | place
@@ -476,19 +479,19 @@ maze mazes | place | dreamy
 meadow meadows | place | folk dreamy
 mill mills | place | folk raw
 mine mines | place | raw dark
-motel motels | place | raw
-museum museums | place | dreamy
+motel motels | place plain | raw
+museum museums | place plain | dreamy
 observatory observatories | place | cosmic
 orbit orbits | place | cosmic
 orchard orchards | place | folk
 outpost outposts | place | cosmic raw
 palace palaces | place | dreamy
-parlor parlors | place | dreamy
+parlor parlors | place plain | dreamy
 pier piers | place | raw
 planetarium planetariums | place | cosmic
-platform platforms | place
+platform platforms | place plain
 pond ponds | place | folk
-porch porches | place | folk
+porch porches | place plain | folk
 prairie prairies | place | folk
 quarry quarries | place | raw
 realm realms | place | dark
@@ -496,17 +499,17 @@ reef reefs | place | dreamy
 ridge ridges | place | folk
 rooftop rooftops | place | raw dreamy
 ruin ruins | place | dark
-runway runways | place | raw
+runway runways | place plain | raw
 saloon saloons | place | raw folk
 shack shacks | place | raw
 shore shores | place | folk
-square squares | place
+square squares | place plain
 spaceport spaceports | place | cosmic
 wormhole wormholes | place | cosmic
 staircase staircases | place | dark dreamy
-station stations | place | raw
-street streets | place | raw
-suburb suburbs | place | raw
+station stations | place plain | raw
+street streets | place plain | raw
+suburb suburbs | place plain | raw
 summit summits | place | raw
 swamp swamps | place | raw
 tavern taverns | place | folk
@@ -518,7 +521,7 @@ town towns | place | folk
 tunnel tunnels | place | dark raw
 valley valleys | place | folk
 village villages | place | folk
-warehouse warehouses | place | raw
+warehouse warehouses | place plain | raw
 wasteland wastelands | place | raw dark
 wharf wharves | place | raw folk
 wilderness wildernesses | place | folk

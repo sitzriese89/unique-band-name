@@ -21,7 +21,7 @@ const VERBS_TXT: &str = include_str!("../words/verbs.txt");
 
 /// A set of tags from a fixed list of names, as bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-struct Tags(u8);
+struct Tags(u16);
 
 impl Tags {
     const fn bit(index: usize) -> Tags {
@@ -62,10 +62,15 @@ impl Tags {
     }
 }
 
-/// What a noun names. A slot asks for one or more kinds.
-const KIND_NAMES: [&str; 8] = [
-    "creature", "person", "object", "place", "nature", "material", "abstract", "time",
+/// What a noun names. A slot asks for one or more kinds. The last, `plain`, is a marker
+/// rather than a kind: it goes with `object` or `place` on an everyday thing (`suitcase`,
+/// `street`), which only fills slots that allow plain nouns (see [`fits`]).
+const KIND_NAMES: [&str; 9] = [
+    "creature", "person", "object", "place", "nature", "material", "abstract", "time", "plain",
 ];
+/// The kinds proper, without the `plain` marker.
+#[cfg(test)]
+const KIND_COUNT: usize = 8;
 const CREATURE: Tags = Tags::bit(0);
 const PERSON: Tags = Tags::bit(1);
 const OBJECT: Tags = Tags::bit(2);
@@ -74,7 +79,17 @@ const NATURE: Tags = Tags::bit(4);
 const MATERIAL: Tags = Tags::bit(5);
 const ABSTRACT: Tags = Tags::bit(6);
 const TIME: Tags = Tags::bit(7);
-const ANY_KIND: Tags = Tags(0xFF);
+const PLAIN: Tags = Tags::bit(8);
+/// Every kind, plain nouns included.
+const ANY_KIND: Tags = Tags(0x1FF);
+
+/// Whether a noun with `noun` kinds fits a slot asking for `slot`: one of its kinds is asked
+/// for, and a plain noun only where the slot allows plain nouns. A plain noun reads fine after
+/// an adjective ("The Lonesome Envelopes") but flat as the head of a phrase ("Suitcases of the
+/// Crypt", "Haunt the Jacket").
+fn fits(noun: Tags, slot: Tags) -> bool {
+    noun.and_not(PLAIN).intersects(slot) && (!noun.intersects(PLAIN) || slot.intersects(PLAIN))
+}
 
 /// The moods a word can carry; a word without one is neutral.
 const MOOD_NAMES: [&str; 5] = ["dark", "dreamy", "raw", "folk", "cosmic"];
@@ -123,26 +138,28 @@ impl Slot {
     /// Whether `noun` may fill this slot; never for a slot that takes no single noun.
     fn takes(self, noun: &Noun) -> bool {
         match self {
-            N(kinds) => noun.kinds.intersects(kinds),
-            Mass(kinds) => noun.plural.is_none() && noun.kinds.intersects(kinds),
-            Ns(kinds) => noun.plural.is_some() && noun.kinds.intersects(kinds),
+            N(kinds) => fits(noun.kinds, kinds),
+            Mass(kinds) => noun.plural.is_none() && fits(noun.kinds, kinds),
+            Ns(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
             Fixed(_) | Adjective | Compound | Verb => false,
         }
     }
 }
 
-/// Heads of a phrase: things that can be "of" something or be "the" ones.
+/// Heads of a phrase: things that can be "of" something or be "the" ones. Not plain.
 const HEAD: Tags = CREATURE.or(PERSON).or(OBJECT);
 /// Who can come "and the" ones: `Velvet and the Wolves`.
 const BAND: Tags = CREATURE.or(PERSON);
-/// Plurals after an adjective: anything countable you can see.
+/// Plurals that can be seen, never plain: the object of a verb in the plural.
 const SEEN: Tags = HEAD.or(PLACE).or(NATURE);
-/// A noun in front of another, as a modifier: `Iron Wolves`, `Midnight Dancers`. Not a
-/// creature, so no `Parrot Toads`.
-const MODIFIER: Tags = PLACE.or(NATURE).or(MATERIAL).or(TIME);
-/// The object of a verb: never a person, so no "Bury the Widow", and no material, which
-/// reads flat ("Watch the Bronze").
-const OBJECT_OF_VERB: Tags = ANY_KIND.and_not(PERSON).and_not(MATERIAL);
+/// Plurals after an adjective: anything you can see, plain things too.
+const DESCRIBED: Tags = SEEN.or(PLAIN);
+/// A noun in front of another, as a modifier: `Iron Wolves`, `Motel Ghosts`. Not a creature,
+/// so no `Parrot Toads`.
+const MODIFIER: Tags = PLACE.or(NATURE).or(MATERIAL).or(TIME).or(PLAIN);
+/// The object of a verb: never a person, so no "Bury the Widow", no material, which reads
+/// flat ("Watch the Bronze"), and nothing plain ("Haunt the Jacket").
+const OBJECT_OF_VERB: Tags = ANY_KIND.and_not(PERSON).and_not(MATERIAL).and_not(PLAIN);
 
 struct Pattern {
     weight: usize,
@@ -154,18 +171,18 @@ struct Pattern {
 const PATTERNS: [Pattern; 11] = [
     // Velvet Harbor
     Pattern {
-        weight: 16,
+        weight: 17,
         slots: &[Adjective, N(ANY_KIND)],
     },
     // The Quiet Wolves
     Pattern {
         weight: 14,
-        slots: &[Fixed("The"), Adjective, Ns(SEEN)],
+        slots: &[Fixed("The"), Adjective, Ns(DESCRIBED)],
     },
     // Hollow Pines
     Pattern {
         weight: 12,
-        slots: &[Adjective, Ns(SEEN)],
+        slots: &[Adjective, Ns(DESCRIBED)],
     },
     // Lanterns of Ash, Dancers of Midnight
     Pattern {
@@ -199,7 +216,7 @@ const PATTERNS: [Pattern; 11] = [
     },
     // Moonharbor
     Pattern {
-        weight: 5,
+        weight: 4,
         slots: &[Compound],
     },
     // Swallow the Moon
@@ -210,11 +227,7 @@ const PATTERNS: [Pattern; 11] = [
     // Wake the Wolves
     Pattern {
         weight: 5,
-        slots: &[
-            Verb,
-            Fixed("the"),
-            Ns(SEEN.and_not(PERSON).and_not(MATERIAL)),
-        ],
+        slots: &[Verb, Fixed("the"), Ns(SEEN.and_not(PERSON))],
     },
 ];
 
@@ -230,22 +243,31 @@ const BLOCKED_COMPOUNDS: [&str; 8] = [
     "watergate",
 ];
 
-/// A compound's first noun: a noun of nature or material of one syllable and at most five
-/// letters (`moon`, `ash`, `frost`).
+/// The elemental nouns a compound starts with. Each is a listed noun (tested).
+const COMPOUND_FIRSTS: [&str; 24] = [
+    "ash", "bone", "dusk", "ember", "fire", "frost", "gold", "iron", "moon", "night", "rain",
+    "rust", "salt", "sea", "smoke", "snow", "star", "steel", "stone", "storm", "sun", "thorn",
+    "tide", "wind",
+];
+
+/// The built places a compound may end with, besides creatures. Each is a listed noun.
+const COMPOUND_BUILT: [&str; 7] = [
+    "bridge", "crypt", "grave", "hall", "harbor", "mill", "tower",
+];
+
+/// A compound's first noun: one of [`COMPOUND_FIRSTS`] (`moon`, `ash`, `frost`).
 fn compound_first(noun: &Noun) -> bool {
-    noun.kinds.intersects(NATURE.or(MATERIAL))
-        && (3..=5).contains(&noun.singular.len())
-        && syllables(noun.singular) == 1
+    COMPOUND_FIRSTS.contains(&noun.singular)
 }
 
-/// A compound's second noun: a creature or a built place (not a nature noun) of at most two
-/// syllables and six letters that starts with a consonant (`wolf`, `harbor`; no `Ironanchor`).
+/// A compound's second noun: one of [`COMPOUND_BUILT`], or a creature of at most two
+/// syllables and six letters that starts with a consonant (`wolf`, `raven`; no `Ironowl`).
 fn compound_second(noun: &Noun) -> bool {
-    noun.kinds.intersects(CREATURE.or(PLACE))
-        && !noun.kinds.intersects(NATURE)
-        && (3..=6).contains(&noun.singular.len())
-        && syllables(noun.singular) <= 2
-        && !noun.singular.starts_with(['a', 'e', 'i', 'o', 'u'])
+    COMPOUND_BUILT.contains(&noun.singular)
+        || (noun.kinds.intersects(CREATURE)
+            && (3..=6).contains(&noun.singular.len())
+            && syllables(noun.singular) <= 2
+            && !noun.singular.starts_with(['a', 'e', 'i', 'o', 'u']))
 }
 
 /// Whether `first` and `second` may form a compound: two different nouns, no doubled letter
@@ -481,8 +503,11 @@ fn parse_noun(line: &'static str) -> Result<Noun, String> {
         check_word(plural)?;
     }
     let kinds = Tags::parse(kinds, &KIND_NAMES)?;
-    if kinds == Tags::default() {
+    if kinds.and_not(PLAIN) == Tags::default() {
         return Err("a noun needs at least one kind".into());
+    }
+    if kinds.intersects(PLAIN) && !kinds.intersects(OBJECT.or(PLACE)) {
+        return Err("`plain` goes with `object` or `place`".into());
     }
     Ok(Noun {
         singular,
@@ -538,11 +563,11 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Starbeast",
-        "Fiddles of the Stream",
-        "Fireworks of the Parlor",
+        "Sunbear",
+        "Holograms of the Sun",
+        "Probes of the Planetarium",
         "Scarlet Town",
-        "Relics of Eventide",
+        "Oars of Eventide",
     ];
 
     #[test]
@@ -609,6 +634,16 @@ mod tests {
             assert_eq!(slots.len(), generated.parts.len());
             for (slot, part) in slots.iter().zip(&generated.parts) {
                 let text = generated.text();
+                // A plain noun only where the slot allows plain nouns.
+                if let (N(kinds) | Mass(kinds) | Ns(kinds), Part::Noun(noun) | Part::Nouns(noun)) =
+                    (*slot, *part)
+                {
+                    assert!(
+                        !noun.kinds.intersects(PLAIN) || kinds.intersects(PLAIN),
+                        "{text:?}: plain {}",
+                        noun.singular
+                    );
+                }
                 match (*slot, *part) {
                     (Fixed(want), Part::Fixed(got)) => assert_eq!(want, got),
                     (Adjective, Part::Adjective(_)) | (Verb, Part::Verb(_)) => {}
@@ -650,6 +685,35 @@ mod tests {
     }
 
     #[test]
+    fn plain_nouns_never_head_a_phrase() {
+        // "Suitcases of the Crypt", "Haunt the Jacket", "Bottle and the Wolves", "The Glitter
+        // Radios", "Wolves of the Street": plain nouns only follow an adjective or modify.
+        let heads = |slots: &[Slot]| -> Vec<usize> {
+            match slots {
+                [Ns(_), Fixed("of"), ..] => vec![0, slots.len() - 1],
+                [Verb, Fixed("the"), _] => vec![2],
+                [_, Fixed("and"), Fixed("the"), _] => vec![0, 3],
+                [N(_), Ns(_)] => vec![1],
+                [Fixed("The"), N(_), Ns(_)] => vec![2],
+                _ => vec![],
+            }
+        };
+        let mut checked = 0;
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            for index in heads(PATTERNS[generated.pattern].slots) {
+                if let Part::Noun(noun) | Part::Nouns(noun) = generated.parts[index] {
+                    assert!(!noun.kinds.intersects(PLAIN), "{}", generated.text());
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 5_000, "only {checked} heads checked");
+        let plain = lexicon().nouns.iter().filter(|n| n.kinds.intersects(PLAIN));
+        assert!(plain.count() >= 40, "the plain marker is used");
+    }
+
+    #[test]
     fn verb_phrases_never_take_a_person() {
         for seed in 0..10_000 {
             let generated = generate(seed);
@@ -675,13 +739,18 @@ mod tests {
         );
         let noun = |line| parse_noun(line).unwrap();
         assert!(compound_first(&noun("moon moons | nature")));
-        assert!(
-            !compound_first(&noun("lantern lanterns | object")),
-            "an object"
-        );
-        assert!(!compound_first(&noun("thunder | nature")), "too long");
-        assert!(!compound_first(&noun("satin | material")), "two syllables");
+        assert!(!compound_first(&noun("jade | material")), "not elemental");
+        assert!(!compound_first(&noun("wax | material")), "not elemental");
         assert!(compound_second(&noun("harbor harbors | place")));
+        assert!(compound_second(&noun("raven ravens | creature")));
+        assert!(
+            !compound_second(&noun("beach beaches | place")),
+            "not a built place"
+        );
+        assert!(
+            !compound_second(&noun("museum museums | place plain")),
+            "not a built place"
+        );
         assert!(
             !compound_second(&noun("owl owls | creature")),
             "starts with a vowel"
@@ -695,6 +764,21 @@ mod tests {
             "nature"
         );
         assert!(!compound_second(&noun("bell bells | object")), "an object");
+    }
+
+    #[test]
+    fn compound_word_lists_name_listed_nouns() {
+        let nouns = &lexicon().nouns;
+        let find = |word: &str| nouns.iter().find(|n| n.singular == word);
+        for word in COMPOUND_FIRSTS {
+            let noun = find(word).unwrap_or_else(|| panic!("{word:?} is not a noun"));
+            assert!(noun.kinds.intersects(NATURE.or(MATERIAL)), "{word:?}");
+        }
+        for word in COMPOUND_BUILT {
+            let noun = find(word).unwrap_or_else(|| panic!("{word:?} is not a noun"));
+            assert!(noun.kinds.intersects(PLACE), "{word:?}");
+            assert!(!noun.kinds.intersects(NATURE.or(PLAIN)), "{word:?}");
+        }
     }
 
     #[test]
@@ -779,6 +863,12 @@ mod tests {
         );
         assert!(parse_noun("a b c | creature").is_err(), "three forms");
         assert!(parse_noun("Wolf wolves | creature").is_err(), "uppercase");
+        assert!(parse_noun("jacket jackets | object plain").is_ok());
+        assert!(parse_noun("jacket jackets | plain").is_err(), "plain alone");
+        assert!(
+            parse_noun("wolf wolves | creature plain").is_err(),
+            "a plain creature"
+        );
         assert!(parse_word("velvet | dreamy").is_ok());
         assert!(parse_word("velvet").is_ok());
         assert!(parse_word("velvet | dreamy | x").is_err());
@@ -832,7 +922,7 @@ mod tests {
 
     #[test]
     fn every_kind_has_enough_nouns() {
-        for (index, kind) in KIND_NAMES.iter().enumerate() {
+        for (index, kind) in KIND_NAMES[..KIND_COUNT].iter().enumerate() {
             let count = lexicon()
                 .nouns
                 .iter()
@@ -861,7 +951,7 @@ mod tests {
             assert!(verbs.count() >= 12, "{mood}: too few verbs");
             assert!(nouns.len() >= 100, "{mood}: {} nouns", nouns.len());
             // Spread over the kinds, so every slot can be filled in every mood.
-            for (k, kind) in KIND_NAMES.iter().enumerate() {
+            for (k, kind) in KIND_NAMES[..KIND_COUNT].iter().enumerate() {
                 let count = nouns
                     .iter()
                     .filter(|n| n.kinds.contains(Tags::bit(k)))
@@ -892,12 +982,13 @@ mod tests {
                         }
                         lexicon.nouns.iter().filter(|n| slot.takes(n)).count()
                     }
-                    Compound => lexicon
-                        .nouns
-                        .iter()
-                        .filter(|n| compound_first(n))
-                        .count()
-                        .min(lexicon.nouns.iter().filter(|n| compound_second(n)).count()),
+                    Compound => {
+                        // A short list of first parts, so many seconds: over 1,000 compounds.
+                        let firsts = lexicon.nouns.iter().filter(|n| compound_first(n)).count();
+                        let seconds = lexicon.nouns.iter().filter(|n| compound_second(n)).count();
+                        assert!(firsts >= 20, "{firsts} compound firsts");
+                        seconds
+                    }
                 };
                 assert!(count >= 40, "{slot:?} has {count} words");
             }

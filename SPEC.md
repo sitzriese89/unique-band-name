@@ -436,6 +436,12 @@ Generation (`crates/core`):
     only such nouns follow "of".
   - **Kinds** (nouns, at least one): `creature`, `person`, `object`, `place`, `nature`,
     `material`, `abstract`, `time`. Large nature (`moon`, `sea`, `river`) is also a `place`.
+  - **Plain** (a marker in the kinds field, with `object` or `place`): an everyday thing or
+    place (`suitcase`, `radio`, `jacket`, `street`, `motel`). A plain noun fills only the
+    slots that allow it, after an adjective ("The Lonesome Envelopes") or in front of
+    another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
+    after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
+    (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
   - **Moods** (any word, none or more): `dark`, `dreamy`, `raw`, `folk`, `cosmic`; a word
     without a mood is neutral. Moods are tagged now and picked from in M5.2. Every mood has
     at least 60 adjectives, 100 nouns spread over all kinds, and 12 verbs.
@@ -449,28 +455,32 @@ Generation (`crates/core`):
 
   | Pattern | Slots | Weight | Example |
   |---|---|---|---|
-  | `<Adjective> <Noun>` | any noun | 16 | Scarlet Town |
-  | `The <Adjective> <Nouns>` | creature, person, object, place, nature | 14 | The Brisk Outlaws |
+  | `<Adjective> <Noun>` | any noun, plain too | 17 | Scarlet Town |
+  | `The <Adjective> <Nouns>` | creature, person, object, place, nature, plain too | 14 | The Brisk Outlaws |
   | `<Adjective> <Nouns>` | as above | 12 | Brittle Blossoms |
-  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 10 | Relics of Eventide |
-  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 8 | Sisters of the Valley |
-  | `<Noun> <Nouns>` | place, nature, material, time; then creature, person, object | 10 | Iron Stags |
-  | `The <Noun> <Nouns>` | as above | 7 | The Fairground Divers |
-  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 7 | Badger and the Panthers |
-  | `<Compound>` | two nouns as one word | 5 | Starbeast |
-  | `<Verb> the <Noun>` | anything but a person or a material | 6 | Abandon the Horse |
-  | `<Verb> the <Nouns>` | creature, object, place, nature | 5 | Eclipse the Wrens |
+  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 10 | Oars of Eventide |
+  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 8 | Witches of the Theater |
+  | `<Noun> <Nouns>` | place, nature, material, time, plain too; then creature, person, object | 10 | Iron Rats |
+  | `The <Noun> <Nouns>` | as above | 7 | The Fairground Wraiths |
+  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 7 | Lava and the Ravens |
+  | `<Compound>` | two nouns as one word | 4 | Sunbear |
+  | `<Verb> the <Noun>` | anything but a person or a material | 6 | Abandon the Griffin |
+  | `<Verb> the <Nouns>` | creature, object, place, nature | 5 | Outrun the Hourglasses |
 
-  The two-word shapes carry 69 of the 100: they read most like band names and vary the most.
-  Compounds and verb phrases are rarer (11 together): they stand out, so a repeated shape is
-  noticed sooner, and they misfire more often. A verb never takes a person ("Bury the
-  Widow"), and a noun modifier is never a creature ("Parrot Toads").
-- **Compounds** join two nouns into one word, `Moonharbor`: the first a one-syllable nature or
-  material noun of 3–5 letters (`moon`, `ash`, `frost`), the second a creature or a built
-  place (not nature) of 3–6 letters and at most two syllables that starts with a consonant
-  (`wolf`, `harbor`). Two different nouns, no doubled letter at the seam (`Moonnest`), and not
-  one of a few blocked words that spell a brand, a title or a scandal (`Firefox`,
-  `Watergate`). Syllables are counted roughly, by vowel groups.
+  Slots take plain nouns only where the table says "plain too". The two-word shapes carry 70
+  of the 100: they read most like band names and vary the most. Compounds and verb phrases
+  are rarer (10 together): they stand out, so a repeated shape is noticed sooner, and they
+  misfire more often. A verb never takes a person ("Bury the Widow"), and a noun modifier is
+  never a creature ("Parrot Toads").
+- **Compounds** join two nouns into one word, `Moonharbor`. The first is one of 24 elemental
+  nouns listed in the code (`ash`, `bone`, `dusk`, `ember`, `fire`, `frost`, `gold`, `iron`,
+  `moon`, `night`, `rain`, `rust`, `salt`, `sea`, `smoke`, `snow`, `star`, `steel`, `stone`,
+  `storm`, `sun`, `thorn`, `tide`, `wind`). The second is a creature of 3–6 letters and at
+  most two syllables that starts with a consonant (`wolf`, `raven`), or one of seven strong
+  built places (`bridge`, `crypt`, `grave`, `hall`, `harbor`, `mill`, `tower`). Two
+  different nouns, no doubled letter at the seam (`Moonnest`), and not one of a few blocked
+  words that spell a brand, a title or a scandal (`Firefox`, `Watergate`). That gives about
+  1,800 compounds; syllables are counted roughly, by vowel groups.
 - Words are in Title case; the fixed words are written as in the pattern (`The` at the start,
   `of`, `the` and `and` inside stay lowercase); a compound is one word (`Moonharbor`). A name
   never uses the same word twice: a noun is not repeated (also not inside a compound), and an
