@@ -1,393 +1,833 @@
-acorn acorns
-afternoon afternoons
-albatross albatrosses
-alley alleys
-anchor anchors
-anthem anthems
-apricot apricots
-arcade arcades
-ash ashes
-aspen aspens
-astronaut astronauts
-attic attics
-aurora auroras
-avalanche avalanches
-avenue avenues
-badger badgers
-baker bakers
-balcony balconies
-ballad ballads
-balloon balloons
-ballroom ballrooms
-banner banners
-barn barns
-bay bays
-beach beaches
-bear bears
-bee bees
-beetle beetles
-bell bells
-berry berries
-bicycle bicycles
-birch birches
-biscuit biscuits
-blanket blankets
-blossom blossoms
-book books
-boulder boulders
-bramble brambles
-branch branches
-breeze breezes
-brick bricks
-bridge bridges
-brook brooks
-brother brothers
-butterfly butterflies
-button buttons
-cabin cabins
-cactus cacti
-camel camels
-camera cameras
-candle candles
-canoe canoes
-canyon canyons
-captain captains
-carnival carnivals
-carousel carousels
-cassette cassettes
-castle castles
-cave caves
-cedar cedars
-cellar cellars
-century centuries
-chapel chapels
-cherry cherries
-chimney chimneys
-chorus choruses
-cinder cinders
-cinema cinemas
-circuit circuits
-circus circuses
-city cities
-cliff cliffs
-clock clocks
-cloud clouds
-clover clovers
-coconut coconuts
-coin coins
-comet comets
-compass compasses
-condor condors
-cottage cottages
-cousin cousins
-coyote coyotes
-crab crabs
-creek creeks
-cricket crickets
-crow crows
-crown crowns
-crystal crystals
-cyclone cyclones
-cypress cypresses
-daisy daisies
-dancer dancers
-delta deltas
-desert deserts
-diamond diamonds
-diner diners
-dolphin dolphins
-door doors
-dove doves
-dragonfly dragonflies
-dream dreams
-dreamer dreamers
-drifter drifters
-drum drums
-dumpling dumplings
-dune dunes
-echo echoes
-eclipse eclipses
-eel eels
-elm elms
-ember embers
-engine engines
-envelope envelopes
-fable fables
-factory factories
-falcon falcons
-feather feathers
-fence fences
-fern ferns
-fig figs
-finch finches
-firefly fireflies
-fjord fjords
-flag flags
-flame flames
-flute flutes
-forest forests
-fortune fortunes
-foundry foundries
-fountain fountains
-fox foxes
-frequency frequencies
-frog frogs
-frost frosts
-furnace furnaces
-galaxy galaxies
-gale gales
-garage garages
-garden gardens
-gardener gardeners
-gate gates
-ghost ghosts
-giant giants
-glacier glaciers
-goat goats
-goose geese
-grove groves
-gull gulls
-hailstone hailstones
-hallway hallways
-harbor harbors
-hare hares
-harp harps
-hawk hawks
-heart hearts
-heartbeat heartbeats
-helmet helmets
-heron herons
-highway highways
-hill hills
-holiday holidays
-hope hopes
-horizon horizons
-hornet hornets
-horse horses
-hour hours
-hourglass hourglasses
-iceberg icebergs
-island islands
-jar jars
-jewel jewels
-journey journeys
-jungle jungles
-kettle kettles
-key keys
-king kings
-kingdom kingdoms
-kitchen kitchens
-kite kites
-knight knights
-ladder ladders
-lagoon lagoons
-lake lakes
-lamb lambs
-lantern lanterns
-lark larks
-leaf leaves
-legend legends
-lemon lemons
-letter letters
-library libraries
-lighthouse lighthouses
-lily lilies
-lion lions
-lizard lizards
-llama llamas
-lobster lobsters
-lollipop lollipops
-lotus lotuses
-lullaby lullabies
-lynx lynxes
-machine machines
-magpie magpies
-map maps
-maple maples
-marble marbles
-market markets
-marsh marshes
-marshmallow marshmallows
-meadow meadows
-medal medals
-melody melodies
-melon melons
-memory memories
-meteor meteors
-mill mills
-miner miners
-minnow minnows
-minute minutes
-miracle miracles
-mirror mirrors
-mist mists
-moment moments
-monsoon monsoons
-moon moons
-motel motels
-moth moths
-mountain mountains
-mouse mice
-muffin muffins
-museum museums
-mystery mysteries
-myth myths
-nebula nebulas
-needle needles
-neighbor neighbors
-nettle nettles
-night nights
-noodle noodles
-oak oaks
-oasis oases
-observatory observatories
-ocean oceans
-octopus octopuses
-opal opals
-orbit orbits
-orchard orchards
-orchid orchids
-otter otters
-owl owls
-oyster oysters
-page pages
-painter painters
-palace palaces
-pancake pancakes
-parade parades
-peach peaches
-pear pears
-pearl pearls
-pebble pebbles
-pelican pelicans
-petal petals
-piano pianos
-pier piers
-pigeon pigeons
-pillow pillows
-pilot pilots
-pine pines
-pinecone pinecones
-planet planets
-plaza plazas
-plum plums
-poem poems
-poet poets
-pond ponds
-pony ponies
-port ports
-postcard postcards
-prairie prairies
-pretzel pretzels
-prince princes
-promise promises
-pulse pulses
-pumpkin pumpkins
-puzzle puzzles
-quarry quarries
-queen queens
-quilt quilts
-rabbit rabbits
-radio radios
-radish radishes
-rainbow rainbows
-raven ravens
-reed reeds
-reef reefs
-rhythm rhythms
-ribbon ribbons
-riddle riddles
-ridge ridges
-river rivers
-robin robins
-robot robots
-rocket rockets
-rooftop rooftops
-root roots
-rose roses
-ruby rubies
-rumor rumors
-runaway runaways
-saga sagas
-sail sails
-sailor sailors
-satellite satellites
-saucer saucers
-seal seals
-season seasons
-seed seeds
-serpent serpents
-shadow shadows
-shell shells
-shepherd shepherds
-shield shields
-ship ships
-shore shores
-signal signals
-sister sisters
-sky skies
-snail snails
-snowflake snowflakes
-sonnet sonnets
-spark sparks
-sparrow sparrows
-spider spiders
-spirit spirits
-spoon spoons
-stag stags
-star stars
-station stations
-statue statues
-storm storms
-stranger strangers
-suburb suburbs
-summit summits
-sun suns
-sunday sundays
-swallow swallows
-swan swans
-tailor tailors
-tangerine tangerines
-teacup teacups
-telescope telescopes
-thistle thistles
-thorn thorns
-thread threads
-throne thrones
-tide tides
-tiger tigers
-tile tiles
-toad toads
-tower towers
-train trains
-tram trams
-trophy trophies
-trumpet trumpets
-tulip tulips
-turnip turnips
-twilight twilights
-umbrella umbrellas
-valley valleys
-vase vases
-village villages
-violin violins
-volcano volcanoes
-voyage voyages
-waffle waffles
-walrus walruses
-wanderer wanderers
-warehouse warehouses
-waterfall waterfalls
-wave waves
-weaver weavers
-whale whales
-whisper whispers
-willow willows
-window windows
-wing wings
-wish wishes
-wizard wizards
-wolf wolves
-wonder wonders
-wren wrens
-zebra zebras
+# Nouns for the name generator (SPEC §6.5), written for this project.
+#
+# One noun per line:   forms | kinds | moods
+#
+#   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular (`rust`)
+#          is never used in the plural.
+#   kinds  one or more of: creature person object place nature material abstract time
+#   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
+#          may be left out.
+#
+# Lowercase ASCII letters only; every form appears once in this file. Lines starting with `#`
+# and blank lines are ignored. Grouped by main kind for review; the order does not matter.
+#
+# Reviewed: no slurs, profanity, drugs, weapons, real people, brands or hate-group words, and
+# none of black, white, grey, proud, dawn, blood, soil, cross, front, guard, order, honor.
+
+# creature
+albatross albatrosses | creature | dreamy folk
+badger badgers | creature | folk
+banshee banshees | creature | dark folk
+basilisk basilisks | creature | dark
+bat bats | creature | dark
+bear bears | creature | folk
+beast beasts | creature | dark raw
+bee bees | creature | folk
+beetle beetles | creature | raw
+boar boars | creature | raw folk
+bull bulls | creature | raw
+butterfly butterflies | creature | dreamy
+buzzard buzzards | creature | raw
+cat cats | creature | raw
+centaur centaurs | creature | cosmic folk
+chimera chimeras | creature | dreamy cosmic
+cicada cicadas | creature | dreamy folk
+condor condors | creature | raw
+coyote coyotes | creature | raw folk
+crane cranes | creature | dreamy
+cricket crickets | creature | folk dreamy
+crow crows | creature | dark raw
+cyborg cyborgs | creature | cosmic raw
+dog dogs | creature | raw
+dolphin dolphins | creature | dreamy
+dragon dragons | creature | dark
+dragonfly dragonflies | creature | dreamy
+eagle eagles | creature
+elf elves | creature | dreamy folk
+falcon falcons | creature | raw
+finch finches | creature | folk
+firefly fireflies | creature | dreamy
+flamingo flamingos | creature | dreamy
+fox foxes | creature | folk
+gargoyle gargoyles | creature | dark
+ghost ghosts | creature | dark
+ghoul ghouls | creature | dark
+giant giants | creature | folk
+gnome gnomes | creature | folk
+goat goats | creature | folk dark
+goblin goblins | creature | dark folk
+golem golems | creature | dark
+griffin griffins | creature | folk
+gull gulls | creature | folk raw
+hare hares | creature | folk
+hawk hawks | creature | raw
+heron herons | creature | folk dreamy
+hornet hornets | creature | raw
+horse horses | creature | folk
+hound hounds | creature | dark raw folk
+hyena hyenas | creature | raw
+ibis ibises | creature | dreamy
+jackal jackals | creature | dark raw
+jackdaw jackdaws | creature | folk dark
+kestrel kestrels | creature | folk raw
+kraken krakens | creature | dark
+lark larks | creature | folk dreamy
+leviathan leviathans | creature | dark cosmic
+lion lions | creature
+lizard lizards | creature | raw
+lynx lynxes | creature | dark
+magpie magpies | creature | folk
+mammoth mammoths | creature | raw folk
+mantis mantises | creature | cosmic
+mare mares | creature | folk
+mole moles | creature | folk
+moth moths | creature | dark dreamy
+narwhal narwhals | creature | dreamy
+newt newts | creature | folk
+nightingale nightingales | creature | dreamy
+octopus octopuses | creature | dreamy
+orca orcas | creature
+osprey ospreys | creature
+otter otters | creature | folk dreamy
+owl owls | creature | dark dreamy
+ox oxen | creature | folk
+panther panthers | creature | dark raw
+parrot parrots | creature
+pelican pelicans | creature
+phantom phantoms | creature | dark
+phoenix phoenixes | creature | cosmic dreamy
+ram rams | creature | raw
+rat rats | creature | raw
+raven ravens | creature | dark folk
+revenant revenants | creature | dark
+robin robins | creature | folk
+robot robots | creature | cosmic raw
+rook rooks | creature | dark folk
+scorpion scorpions | creature | raw
+seahorse seahorses | creature | dreamy
+selkie selkies | creature | folk dreamy
+siren sirens | creature | dark dreamy
+sparrow sparrows | creature | folk
+specter specters | creature | dark
+sphinx sphinxes | creature | cosmic
+spider spiders | creature | dark
+spirit spirits | creature | dreamy dark
+stag stags | creature | folk
+stallion stallions | creature | raw
+starling starlings | creature | folk dreamy
+stork storks | creature | folk
+stray strays | creature | raw
+swan swans | creature | dreamy
+tiger tigers | creature | raw
+toad toads | creature | folk
+tortoise tortoises | creature | folk dreamy
+troll trolls | creature | folk
+vampire vampires | creature | dark
+vulture vultures | creature | dark raw
+weasel weasels | creature | raw
+werewolf werewolves | creature | dark
+whale whales | creature | dreamy
+wolf wolves | creature | dark folk
+wraith wraiths | creature | dark
+wren wrens | creature | folk dreamy
+wyvern wyverns | creature | dark folk
+
+# person
+acrobat acrobats | person | dreamy
+alchemist alchemists | person | dark dreamy
+ancestor ancestors | person | folk dark
+architect architects | person | cosmic
+astronaut astronauts | person | cosmic
+astronomer astronomers | person | cosmic
+bandit bandits | person | raw
+bard bards | person | folk
+beekeeper beekeepers | person | folk
+bellringer bellringers | person | folk
+bride brides | person | dark dreamy
+captain captains | person | folk
+castaway castaways | person | folk dreamy
+clockmaker clockmakers | person | dreamy
+cosmonaut cosmonauts | person | cosmic
+courier couriers | person | raw
+dancer dancers | person | dreamy
+daughter daughters | person | folk dark
+diver divers | person | dreamy
+dreamer dreamers | person | dreamy
+drifter drifters | person | raw folk
+driver drivers | person | raw
+drummer drummers | person | raw
+elder elders | person | folk
+engineer engineers | person | raw cosmic
+exile exiles | person | dark raw
+explorer explorers | person | cosmic
+farmer farmers | person | folk
+father fathers | person | folk
+ferryman ferrymen | person | dark folk
+fiddler fiddlers | person | folk
+fisher fishers | person | folk
+gambler gamblers | person | raw
+gardener gardeners | person | folk dreamy
+glassblower glassblowers | person | dreamy
+gravedigger gravediggers | person | dark
+heir heirs | person
+herald heralds | person | folk
+hermit hermits | person | folk
+insomniac insomniacs | person | dark raw
+jester jesters | person | folk
+king kings | person
+lamplighter lamplighters | person | dreamy folk
+listener listeners | person | dreamy
+loner loners | person | raw
+lover lovers | person | dreamy
+magician magicians | person | dreamy
+mapmaker mapmakers | person | folk cosmic
+mechanic mechanics | person | raw
+messenger messengers | person | cosmic
+miller millers | person | folk
+miner miners | person | raw
+minstrel minstrels | person | folk
+misfit misfits | person | raw
+monk monks | person | folk
+mother mothers | person | folk
+mourner mourners | person | dark
+navigator navigators | person | cosmic folk
+neighbor neighbors | person
+nomad nomads | person | folk cosmic
+orphan orphans | person | dark folk
+outlaw outlaws | person | raw folk
+outsider outsiders | person | raw
+painter painters | person | dreamy
+pilgrim pilgrims | person | folk
+pilot pilots | person | cosmic
+piper pipers | person | folk
+pirate pirates | person | raw
+poet poets | person | dreamy
+priestess priestesses | person | dark cosmic
+queen queens | person
+ranger rangers | person | folk
+rebel rebels | person | raw
+rider riders | person | folk raw
+rogue rogues | person | raw
+runaway runaways | person | raw
+runner runners | person | raw
+sailor sailors | person | folk
+seer seers | person | cosmic dark
+sentinel sentinels | person | cosmic
+shepherd shepherds | person | folk
+singer singers | person
+sister sisters | person | folk
+skater skaters | person | raw
+sleeper sleepers | person | dreamy
+sleepwalker sleepwalkers | person | dreamy dark
+smuggler smugglers | person | raw
+stargazer stargazers | person | cosmic dreamy
+stowaway stowaways | person | raw folk
+stranger strangers | person | dark folk
+swimmer swimmers | person | dreamy
+thief thieves | person | raw
+trapper trappers | person | folk raw
+traveler travelers | person | folk
+troubadour troubadours | person | folk
+vagabond vagabonds | person | folk raw
+visitor visitors | person | cosmic
+voyager voyagers | person | cosmic
+wanderer wanderers | person | folk dreamy
+watcher watchers | person | dark cosmic
+watchmaker watchmakers | person | dreamy
+weaver weavers | person | folk
+welder welders | person | raw
+widow widows | person | dark
+witch witches | person | dark folk
+wizard wizards | person | dreamy
+woodcutter woodcutters | person | folk
+
+# object
+airship airships | object | dreamy cosmic
+alarm alarms | object | raw
+amplifier amplifiers | object | raw
+amulet amulets | object | dark dreamy
+anchor anchors | object | folk
+antenna antennas | object | cosmic raw
+anvil anvils | object | raw folk
+arrow arrows | object | folk
+astrolabe astrolabes | object | cosmic folk
+capsule capsules | object | cosmic
+hologram holograms | object | cosmic dreamy
+probe probes | object | cosmic
+radar radars | object | cosmic raw
+signal signals | object | cosmic raw
+balloon balloons | object | dreamy
+banjo banjos | object | folk
+banner banners | object | folk
+basket baskets | object | folk
+beacon beacons | object | cosmic
+bell bells | object | folk
+bicycle bicycles | object | dreamy
+blanket blankets | object | dreamy
+boat boats | object | folk
+book books | object
+bottle bottles | object | raw
+bucket buckets | object | folk raw
+cable cables | object | raw
+candle candles | object | dark dreamy
+canoe canoes | object | folk
+carousel carousels | object | dreamy
+carriage carriages | object | dreamy
+cart carts | object | folk
+cassette cassettes | object | raw
+cauldron cauldrons | object | dark folk
+cello cellos | object | dreamy dark
+chain chains | object | raw dark
+chalice chalices | object | dark
+chime chimes | object | dreamy
+cloak cloaks | object | dark folk
+clock clocks | object | dreamy
+coat coats | object
+coffin coffins | object | dark
+coin coins | object | folk
+compass compasses | object | folk cosmic
+crown crowns | object | dark
+curtain curtains | object | dreamy
+doll dolls | object | dark
+door doors | object
+drum drums | object | raw
+engine engines | object | raw
+envelope envelopes | object
+fence fences | object | raw
+fiddle fiddles | object | folk
+firework fireworks | object | dreamy
+flare flares | object | raw
+gate gates | object | folk
+glider gliders | object | dreamy
+glove gloves | object | raw
+goblet goblets | object | dark folk
+guitar guitars | object | raw
+harp harps | object | dreamy folk
+hat hats | object
+headlight headlights | object | raw
+horn horns | object | folk
+hourglass hourglasses | object | dark dreamy
+jacket jackets | object | raw
+jar jars | object | folk
+jukebox jukeboxes | object | raw
+kettle kettles | object | folk
+key keys | object
+kite kites | object | dreamy
+ladder ladders | object | raw
+lamp lamps | object
+lantern lanterns | object | dreamy folk
+lens lenses | object | cosmic
+letter letters | object | folk dreamy
+locket lockets | object | dreamy
+lock locks | object
+loom looms | object | folk
+machine machines | object | raw
+map maps | object | folk
+marionette marionettes | object | dark dreamy
+mask masks | object | dark
+mast masts | object | folk
+mirror mirrors | object | dark dreamy
+monolith monoliths | object | cosmic dark
+motor motors | object | raw
+oar oars | object | folk
+obelisk obelisks | object | cosmic
+organ organs | object | dark
+page pages | object
+parachute parachutes | object | dreamy
+pendulum pendulums | object | dark dreamy
+photograph photographs | object | dreamy
+piano pianos | object | dreamy
+pillar pillars | object
+pillow pillows | object | dreamy
+piston pistons | object | raw
+postcard postcards | object | dreamy
+prism prisms | object | cosmic dreamy
+puppet puppets | object | dark
+quilt quilts | object | folk
+radio radios | object | raw
+raft rafts | object | folk
+rake rakes | object | folk
+record records | object
+relic relics | object | dark
+ribbon ribbons | object | dreamy
+ring rings | object
+rivet rivets | object | raw
+rocket rockets | object | cosmic raw
+rudder rudders | object
+sail sails | object | folk
+satellite satellites | object | cosmic
+scepter scepters | object | dark
+scroll scrolls | object | folk
+scythe scythes | object | dark folk
+shield shields | object
+ship ships | object | folk
+shovel shovels | object | raw folk
+spindle spindles | object | folk
+statue statues | object | dark
+submarine submarines | object | dreamy
+suitcase suitcases | object | folk
+sundial sundials | object | folk
+talisman talismans | object | dark folk
+telephone telephones | object | raw
+telescope telescopes | object | cosmic
+television televisions | object | raw
+thread threads | object | folk
+throne thrones | object | dark
+torch torches | object | raw
+tractor tractors | object | folk raw
+train trains | object | raw folk
+trophy trophies | object
+trumpet trumpets | object
+typewriter typewriters | object | raw
+umbrella umbrellas | object | dreamy
+urn urns | object | dark
+veil veils | object | dark dreamy
+violin violins | object | dreamy
+wagon wagons | object | folk
+wall walls | object
+whistle whistles | object | folk
+window windows | object
+wrench wrenches | object | raw
+
+# place
+abbey abbeys | place | folk dark
+abyss abysses | place | dark cosmic
+afterworld afterworlds | place | dark cosmic
+alley alleys | place | raw
+arcade arcades | place | raw
+attic attics | place | dark dreamy
+avenue avenues | place
+balcony balconies | place | dreamy
+ballroom ballrooms | place | dreamy
+barn barns | place | folk
+basement basements | place | raw
+bay bays | place
+beach beaches | place | dreamy
+boardwalk boardwalks | place | dreamy
+bog bogs | place | folk
+boulevard boulevards | place | dreamy
+bridge bridges | place
+cabin cabins | place | folk
+canyon canyons | place | raw
+carnival carnivals | place | dreamy dark
+castle castles | place | dark folk
+catacomb catacombs | place | dark
+cave caves | place | dark
+cavern caverns | place | dark
+cellar cellars | place | dark
+cinema cinemas | place | dreamy
+circus circuses | place | dreamy
+citadel citadels | place | dark
+city cities | place | raw
+cliff cliffs | place | raw
+coast coasts | place
+colony colonies | place | cosmic
+corridor corridors | place | dark
+cottage cottages | place | folk dreamy
+cove coves | place | folk
+crater craters | place | cosmic
+crypt crypts | place | dark
+desert deserts | place | raw cosmic
+diner diners | place | raw
+dock docks | place | raw
+dune dunes | place | cosmic
+factory factories | place | raw
+fairground fairgrounds | place | dreamy
+farm farms | place | folk
+fen fens | place | folk
+field fields | place | folk
+forest forests | place | folk dark
+foundry foundries | place | raw
+fountain fountains | place | dreamy
+frontier frontiers | place | cosmic folk
+garage garages | place | raw
+garden gardens | place | dreamy
+glen glens | place | folk
+graveyard graveyards | place | dark
+grave graves | place | dark
+greenhouse greenhouses | place | dreamy
+grotto grottos | place | dreamy
+grove groves | place | folk dreamy
+hall halls | place
+hallway hallways | place | dark
+hamlet hamlets | place | folk
+hangar hangars | place | raw cosmic
+harbor harbors | place | folk
+heath heaths | place | folk dark
+highway highways | place | raw
+hotel hotels | place
+inn inns | place | folk
+island islands | place | dreamy
+junkyard junkyards | place | raw
+kingdom kingdoms | place | folk dark
+kitchen kitchens | place | folk
+labyrinth labyrinths | place | dark dreamy
+lagoon lagoons | place | dreamy
+lake lakes | place
+launchpad launchpads | place | cosmic
+library libraries | place | dreamy
+lighthouse lighthouses | place | folk dreamy
+market markets | place | folk
+marsh marshes | place | dark folk
+mausoleum mausoleums | place | dark
+maze mazes | place | dreamy
+meadow meadows | place | folk dreamy
+mill mills | place | folk raw
+mine mines | place | raw dark
+motel motels | place | raw
+museum museums | place | dreamy
+observatory observatories | place | cosmic
+orbit orbits | place | cosmic
+orchard orchards | place | folk
+outpost outposts | place | cosmic raw
+palace palaces | place | dreamy
+parlor parlors | place | dreamy
+pier piers | place | raw
+planetarium planetariums | place | cosmic
+platform platforms | place
+pond ponds | place | folk
+porch porches | place | folk
+prairie prairies | place | folk
+quarry quarries | place | raw
+realm realms | place | dark
+reef reefs | place | dreamy
+ridge ridges | place | folk
+rooftop rooftops | place | raw dreamy
+ruin ruins | place | dark
+runway runways | place | raw
+saloon saloons | place | raw folk
+shack shacks | place | raw
+shore shores | place | folk
+square squares | place
+spaceport spaceports | place | cosmic
+wormhole wormholes | place | cosmic
+staircase staircases | place | dark dreamy
+station stations | place | raw
+street streets | place | raw
+suburb suburbs | place | raw
+summit summits | place | raw
+swamp swamps | place | raw
+tavern taverns | place | folk
+theater theaters | place | dreamy
+thicket thickets | place | folk
+tomb tombs | place | dark
+tower towers | place | dark
+town towns | place | folk
+tunnel tunnels | place | dark raw
+valley valleys | place | folk
+village villages | place | folk
+warehouse warehouses | place | raw
+wasteland wastelands | place | raw dark
+wharf wharves | place | raw folk
+wilderness wildernesses | place | folk
+
+# nature
+aurora auroras | nature | cosmic dreamy
+asteroid asteroids | nature place | cosmic
+avalanche avalanches | nature | raw
+birch birches | nature | folk
+blizzard blizzards | nature | raw
+bloom blooms | nature | dreamy
+blossom blossoms | nature | dreamy
+boulder boulders | nature | raw
+bramble brambles | nature | folk dark
+branch branches | nature
+breeze breezes | nature | dreamy
+brook brooks | nature place | folk
+cedar cedars | nature | folk
+cloud clouds | nature | dreamy
+clover clovers | nature | folk
+comet comets | nature place | cosmic
+constellation constellations | nature | cosmic
+coral corals | nature | dreamy
+cosmos | nature | cosmic
+creek creeks | nature place | folk
+current currents | nature
+cyclone cyclones | nature | raw
+cypress cypresses | nature | dark
+drought droughts | nature | raw
+eclipse eclipses | nature | cosmic dark
+elm elms | nature | folk
+ember embers | nature | dark dreamy
+feather feathers | nature | dreamy folk
+fern ferns | nature | folk dreamy
+fire fires | nature | raw
+flame flames | nature | raw
+flood floods | nature | dark
+fog fogs | nature | dark dreamy
+foxglove foxgloves | nature | dark folk
+frost frosts | nature | dark
+gale gales | nature | folk raw
+galaxy galaxies | nature place | cosmic
+glacier glaciers | nature place | dreamy cosmic
+hemlock hemlocks | nature | dark
+hill hills | nature place | folk
+horizon horizons | nature place | cosmic dreamy
+hurricane hurricanes | nature | raw
+iceberg icebergs | nature place
+ivy | nature | folk dark
+leaf leaves | nature
+lichen | nature | folk
+light lights | nature
+lightning | nature | raw
+lily lilies | nature | dreamy
+mandrake mandrakes | nature | dark folk
+maple maples | nature
+meteor meteors | nature | cosmic
+meteorite meteorites | nature place | cosmic
+mist mists | nature | dreamy
+monsoon monsoons | nature
+moon moons | nature place | cosmic dreamy
+moonlight | nature | dreamy
+moss | nature | folk
+mountain mountains | nature place | folk
+nebula nebulas | nature place | cosmic
+nettle nettles | nature | folk raw
+nightshade nightshades | nature | dark
+oak oaks | nature | folk
+ocean oceans | nature place | dreamy
+orchid orchids | nature | dreamy
+petal petals | nature | dreamy
+pine pines | nature | folk
+planet planets | nature place | cosmic
+pulsar pulsars | nature | cosmic
+quasar quasars | nature | cosmic
+rain rains | nature
+reed reeds | nature | folk
+riptide riptides | nature | raw
+river rivers | nature place | folk
+root roots | nature | folk
+rose roses | nature | dreamy
+rowan rowans | nature | folk
+sea seas | nature place | folk
+seed seeds | nature | folk
+shadow shadows | nature | dark
+sky skies | nature place | dreamy cosmic
+smoke | nature | dark raw
+snow | nature
+spark sparks | nature | raw
+star stars | nature place | cosmic
+starlight | nature | cosmic dreamy
+storm storms | nature | dark raw
+stream streams | nature place | folk
+sun suns | nature place | cosmic
+sunlight | nature
+thistle thistles | nature | folk
+thorn thorns | nature | dark
+thunder | nature | raw
+tide tides | nature | folk
+tornado tornadoes | nature | raw
+tree trees | nature
+undertow undertows | nature | dark
+vine vines | nature
+volcano volcanoes | nature place | raw
+waterfall waterfalls | nature place | dreamy
+wave waves | nature
+whirlpool whirlpools | nature place | dark
+whirlwind whirlwinds | nature | raw
+wildfire wildfires | nature | raw
+wildflower wildflowers | nature | folk dreamy
+willow willows | nature | folk dreamy
+wind winds | nature | folk
+yew yews | nature | dark folk
+
+# material
+amber | material | folk dreamy
+amethyst | material | dreamy cosmic
+ash | material | dark
+asphalt | material | raw
+bark | material | folk
+bone | material | dark
+brass | material | raw folk
+brick | material | raw
+brimstone | material | dark
+bronze | material | folk
+canvas | material | raw
+carbon | material | cosmic raw
+cardboard | material | raw
+chalk | material | folk
+charcoal | material | dark raw
+chrome | material | raw cosmic
+cinder | material | dark
+clay | material | folk
+cobalt | material | cosmic
+concrete | material | raw
+copper | material | raw
+denim | material | raw
+dust | material | raw cosmic
+emerald | material | dreamy
+flint | material | raw folk
+garnet | material | dark
+glass | material | dreamy
+glitter | material | dreamy
+gold | material
+gossamer | material | dreamy
+granite | material | raw
+graphite | material | raw
+gravel | material | raw
+helium | material | cosmic
+honey | material | folk
+ink | material | dark
+iron | material | raw dark
+jade | material | dreamy
+lace | material | dreamy dark
+lava | material | raw
+leather | material | raw
+linen | material | folk
+magma | material | raw
+marble | material
+neon | material | raw cosmic
+obsidian | material | dark cosmic
+oil | material | raw
+onyx | material | dark
+opal | material | dreamy cosmic
+paper | material
+pearl | material | dreamy
+plasma | material | cosmic
+plastic | material | raw
+platinum | material
+porcelain | material | dreamy
+quartz | material | cosmic
+rust | material | raw
+salt | material | folk raw
+sand | material
+sapphire | material | cosmic dreamy
+satin | material | dreamy
+silk | material | dreamy
+silver | material | dreamy
+slate | material | raw
+soot | material | raw dark
+stardust | material | cosmic dreamy
+steel | material | raw
+stone | material | folk
+straw | material | folk
+sulfur | material | dark
+timber | material | folk
+tin | material | raw
+titanium | material | cosmic raw
+topaz | material
+velvet | material | dreamy
+vinyl | material | raw
+water | material
+wax | material | dreamy
+wool | material | folk
+
+# abstract
+bliss | abstract | dreamy
+chance | abstract
+chaos | abstract | raw
+courage | abstract | raw
+darkness | abstract | dark
+delight | abstract | dreamy
+despair | abstract | dark
+distortion | abstract | raw
+doom | abstract | dark
+dread | abstract | dark
+dream dreams | abstract | dreamy
+echo echoes | abstract | dreamy dark
+entropy | abstract | cosmic
+eternity | abstract | cosmic
+fate | abstract | dark
+feedback | abstract | raw
+folly | abstract | folk
+fortune | abstract | folk
+freedom | abstract | raw
+frequency | abstract | cosmic
+fury | abstract | raw
+grace | abstract | dreamy
+gravity | abstract | cosmic
+grief | abstract | dark
+harmony | abstract | dreamy
+heart hearts | abstract
+hope | abstract
+hunger | abstract | raw
+infinity | abstract | cosmic
+legend | abstract | folk
+longing | abstract | dreamy
+lullaby lullabies | abstract | dreamy
+melody | abstract | dreamy
+memory | abstract | dreamy
+mercy | abstract
+mischief | abstract | folk
+momentum | abstract | cosmic
+mystery | abstract | dark dreamy
+myth | abstract | folk
+noise | abstract | raw
+nostalgia | abstract | dreamy
+oblivion | abstract | dark cosmic
+omen omens | abstract | dark
+patience | abstract | folk
+radiance | abstract | cosmic dreamy
+rage | abstract | raw
+regret | abstract | dark
+reverie | abstract | dreamy
+rhythm | abstract | raw
+rumor | abstract | folk
+silence | abstract | dark dreamy
+slumber | abstract | dreamy
+solace | abstract | dreamy
+song | abstract | folk
+sorrow | abstract | dark
+spite | abstract | raw
+splendor | abstract | dreamy
+static | abstract | raw cosmic
+stillness | abstract | dreamy
+thirst | abstract | raw
+velocity | abstract | cosmic
+vertigo | abstract | dreamy dark
+void | abstract | cosmic dark
+wanderlust | abstract | folk dreamy
+whisper whispers | abstract | dark dreamy
+wisdom | abstract | folk
+woe | abstract | dark folk
+wonder | abstract | dreamy
+
+# time
+afternoon afternoons | time | dreamy
+autumn | time | folk dark
+century centuries | time | cosmic
+countdown countdowns | time | cosmic raw
+curfew curfews | time | raw
+day days | time
+daybreak | time | folk
+deadline deadlines | time | raw
+dusk | time nature | dark
+encore encores | time | raw
+eon eons | time | cosmic
+epoch epochs | time | cosmic
+equinox | time | cosmic folk
+evening | time | dreamy
+eventide | time | dreamy folk
+gloaming | time | folk dreamy
+harvest | time | folk
+hour hours | time
+interlude interludes | time | dreamy
+liftoff | time | cosmic
+lifetime lifetimes | time
+midnight | time | dark
+midsummer | time | folk dreamy
+midwinter | time | folk dark
+moment moments | time | dreamy
+moonrise | time | cosmic dreamy
+morning | time
+night | time nature | dark
+nightfall | time | dark
+noon | time | raw
+overtime | time | raw
+payday paydays | time | raw
+season seasons | time | folk
+shift shifts | time | raw
+solstice | time | folk cosmic
+spring | time
+summer | time | dreamy
+sundown | time | raw folk
+sunrise | time | folk
+sunset | time | dreamy
+tomorrow | time | cosmic
+twilight | time | dark dreamy
+vigil vigils | time | dark
+weekend weekends | time | raw
+winter | time | dark folk
+year years | time
+yesterday | time | dreamy
+yuletide | time | folk
