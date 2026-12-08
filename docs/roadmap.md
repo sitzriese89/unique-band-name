@@ -104,7 +104,7 @@ Drop the name variants and generate random names that already check green (ADR-1
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
 | M4.1 Remove the name variants | [#63][63] | none | Open |
-| M4.2 Random name generator | [#64][64] | M1.1 | Open |
+| M4.2 Random name generator | [#64][64] | M1.1 | Done (#69) |
 | M4.3 Generate endpoint (SSE) | [#65][65] | M4.2, M1.7 | Open |
 | M4.4 Generator page | [#66][66] | M4.3, M4.1, M1.10 | Open |
 
