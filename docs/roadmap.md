@@ -113,16 +113,18 @@ Suggested waves: (1) M4.1, M4.2 → (2) M4.3 → (3) M4.4.
 
 ## M5 · Better generated names (v0.4.0)
 
-Tagged word lists, smarter patterns, a mood picker and a word to include or keep (ADR-21).
+Tagged word lists, smarter patterns, sentence-shaped names, a mood picker and a word to
+include or keep (ADR-21, ADR-23).
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
 | M5.1 Tagged word lists and smarter patterns | [#76][76] | M4.2 | Done (#81) |
-| M5.2 Generator options: mood and a word to include | [#77][77] | M5.1 | Open |
+| M5.2 Generator options: mood and a word to include | [#77][77] | M5.1, M5.5 | Open |
 | M5.3 Generate API: mood and word parameters | [#78][78] | M5.2, M4.3 | Open |
 | M5.4 Generator page: mood picker, word field and Keep | [#79][79] | M5.3, M4.4 | Open |
+| M5.5 Sentence-shaped names | [#82][82] | M5.1 | Done (#83) |
 
-Suggested waves: one at a time, M5.1 → M5.2 → M5.3 → M5.4. Each PR that changes words or
+Suggested waves: one at a time, M5.1 → M5.5 → M5.2 → M5.3 → M5.4. Each PR that changes words or
 patterns lists samples for the maintainer's review.
 
 ## M6 · Online availability (v0.5.0)
@@ -175,3 +177,4 @@ Suggested waves: (1) M6.1 → (2) M6.2, M6.3 → (3) M6.4.
 [77]: https://github.com/sitzriese89/unique-band-name/issues/77
 [78]: https://github.com/sitzriese89/unique-band-name/issues/78
 [79]: https://github.com/sitzriese89/unique-band-name/issues/79
+[82]: https://github.com/sitzriese89/unique-band-name/issues/82
