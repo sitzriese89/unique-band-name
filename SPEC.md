@@ -425,11 +425,17 @@ with their verdicts and offers "Try again". A rate-limited try says how long to 
 Generation (`crates/core`):
 
 - **Word lists** are plain-text files in the repo, written for this project and compiled into
-  the crate (ADR-21, ADR-22): `crates/core/words/adjectives.txt` (at least 400),
-  `nouns.txt` (at least 600) and `verbs.txt` (at least 60). One entry per line, fields
-  separated by `|`; lines starting with `#` and blank lines are ignored, and each file
-  explains its format at the top:
-  - adjectives and verbs: `word | moods` (`hollow | dark`; a verb in its plain form, `wake`);
+  the crate (ADR-21, ADR-22, ADR-23): `crates/core/words/adjectives.txt` (at least 400),
+  `nouns.txt` (at least 600) and `verbs.txt` (at least 60 transitive and 40 intransitive).
+  One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
+  ignored, and each file explains its format at the top:
+  - adjectives: `word | moods` (`hollow | dark`);
+  - verbs: `forms | uses | moods` (`sleep sleeps slept sleeping | intransitive | dreamy`).
+    The four forms are the plain form, the third person singular, the past and the -ing
+    form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
+    object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
+    `giving` for a transitive verb that reads well with "me" and a thing ("Fetch Me the
+    Night"). Verbs never take a person as their object, and there is no `die`;
   - nouns: `forms | kinds | moods` (`wolf wolves | creature | dark folk`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
@@ -443,35 +449,57 @@ Generation (`crates/core`):
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
   - **Moods** (any word, none or more): `dark`, `dreamy`, `raw`, `folk`, `cosmic`; a word
-    without a mood is neutral. Moods are tagged now and picked from in M5.2. Every mood has
-    at least 60 adjectives, 100 nouns spread over all kinds, and 12 verbs.
+    without a mood is neutral; pronouns and the words of the frames are neutral. Moods are
+    tagged now and picked from in M5.2. Every mood has at least 60 adjectives, 100 nouns
+    spread over all kinds, and 12 verbs.
   - Words are lowercase ASCII letters, every form once per list, and reviewed: no slurs,
     profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
     black, white, grey, proud, dawn, blood, soil, cross, front, …). A test keeps a list of
     excluded words out, and the `dark` words are atmospheric rather than violent (no `dead`,
     `burning`), so they combine safely with person nouns.
 - **Patterns**: a fixed table, picked by weight (out of 100). A slot asks for an adjective, a
-  verb, or a noun of some kinds, in the singular, the plural or as a mass noun:
+  verb with a use and a form, a subject pronoun, an article, or a noun of some kinds, in the
+  singular, the plural, as a mass noun (no plural) or as a countable one (with a plural):
 
   | Pattern | Slots | Weight | Example |
   |---|---|---|---|
-  | `<Adjective> <Noun>` | any noun, plain too | 17 | Scarlet Town |
-  | `The <Adjective> <Nouns>` | creature, person, object, place, nature, plain too | 14 | The Brisk Outlaws |
-  | `<Adjective> <Nouns>` | as above | 12 | Brittle Blossoms |
-  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 10 | Oars of Eventide |
-  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 8 | Witches of the Theater |
-  | `<Noun> <Nouns>` | place, nature, material, time, plain too; then creature, person, object | 10 | Iron Rats |
-  | `The <Noun> <Nouns>` | as above | 7 | The Fairground Wraiths |
-  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 7 | Lava and the Ravens |
-  | `<Compound>` | two nouns as one word | 4 | Sunbear |
-  | `<Verb> the <Noun>` | anything but a person or a material | 6 | Abandon the Griffin |
-  | `<Verb> the <Nouns>` | creature, object, place, nature | 5 | Outrun the Hourglasses |
+  | `<Adjective> <Noun>` | any noun, plain too | 13 | Scarlet Town |
+  | `The <Adjective> <Nouns>` | creature, person, object, place, nature, plain too | 10 | The Brisk Outlaws |
+  | `<Adjective> <Nouns>` | as above | 9 | Brittle Blossoms |
+  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 8 | Oars of Eventide |
+  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 6 | Witches of the Theater |
+  | `<Noun> <Nouns>` | place, nature, material, time, plain too; then creature, person, object | 8 | Iron Rats |
+  | `The <Noun> <Nouns>` | as above | 5 | The Fairground Wraiths |
+  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 5 | Lava and the Ravens |
+  | `<Compound>` | two nouns as one word | 3 | Sunbear |
+  | `<Verb> the <Noun>` | transitive; anything but a person or a material | 4 | Abandon the Griffin |
+  | `<Verb> the <Nouns>` | transitive; creature, object, place, nature | 4 | Outrun the Hourglasses |
+  | `While <Pronoun> <Verb>` | intransitive, present, agreeing | 4 | While They Melt |
+  | `<Nouns> <Verb> the <Noun>` | creature, person; transitive, past; a countable creature, object, place, nature | 4 | Sisters Shattered the Barn |
+  | `We <Verb> as <Nouns>` | intransitive, past; creature, person | 3 | We Drifted as Magpies |
+  | `<Verb> Me the <Noun>` | giving, plain form; object, nature, abstract | 3 | Fetch Me the Night |
+  | `As <Pronoun> <Verb>` | intransitive, past | 3 | As They Wandered |
+  | `As I Lay <Verb>` | intransitive, -ing | 2 | As I Lay Dreaming |
+  | `<Verb> with <Nouns>` | intransitive, -ing; creature, person, nature | 3 | Dreaming with Willows |
+  | `A <Noun> to <Verb>` | time; intransitive, plain form | 3 | A Lifetime to Vanish |
 
-  Slots take plain nouns only where the table says "plain too". The two-word shapes carry 70
-  of the 100: they read most like band names and vary the most. Compounds and verb phrases
-  are rarer (10 together): they stand out, so a repeated shape is noticed sooner, and they
-  misfire more often. A verb never takes a person ("Bury the Widow"), and a noun modifier is
-  never a creature ("Parrot Toads").
+  Slots take plain nouns only where the table says "plain too". The two-word shapes carry 52
+  of the 100: they read most like band names and vary the most. The eight sentence patterns
+  (M5.5) carry 25, enough to show up a few times in every ten names without crowding the
+  two-word shapes. Compounds and verb phrases are rarer (11 together): they stand out, so a
+  repeated shape is noticed sooner, and they misfire more often. A verb never takes a person
+  ("Bury the Widow"), and a noun modifier is never a creature ("Parrot Toads").
+- **Sentences** (ADR-23): the subject pronouns are `I`, `We`, `You`, `They`, `She`, `He`,
+  fixed in the code, like the connectors and prepositions the patterns spell (`While`, `As`,
+  `We`, `Me`, `as`, `with`, `to`). A present verb agrees with its pronoun: the third person
+  singular only after `She` and `He` ("While She Melts", "While They Melt"); the other
+  sentence verbs are past or -ing, which need no agreement. A transitive verb always has an
+  object (`the …`, or `Me the …`) and an intransitive verb never does: it ends the name or is
+  followed by `as` or `with`. The article is `An` before a vowel or a silent h (`An Eon`,
+  `An Hour`), else `A`. A few well-known names the frames could spell word for word ("While
+  She Sleeps", "Bring Me the Horizon", "A Day to Remember", …) are never produced: such a
+  draw is repeated. Words of the frames other than the drawn ones stay as written; "Me" and
+  "I" are capitalized, `as`, `with` and `to` inside the name stay lowercase.
 - **Compounds** join two nouns into one word, `Moonharbor`. The first is one of 24 elemental
   nouns listed in the code (`ash`, `bone`, `dusk`, `ember`, `fire`, `frost`, `gold`, `iron`,
   `moon`, `night`, `rain`, `rust`, `salt`, `sea`, `smoke`, `snow`, `star`, `steel`, `stone`,
@@ -482,7 +510,8 @@ Generation (`crates/core`):
   words that spell a brand, a title or a scandal (`Firefox`, `Watergate`). That gives about
   1,800 compounds; syllables are counted roughly, by vowel groups.
 - Words are in Title case; the fixed words are written as in the pattern (`The` at the start,
-  `of`, `the` and `and` inside stay lowercase); a compound is one word (`Moonharbor`). A name
+  `of`, `the`, `and`, `as`, `with` and `to` inside stay lowercase); a compound is one word
+  (`Moonharbor`). A name
   never uses the same word twice: a noun is not repeated (also not inside a compound), and an
   adjective or verb that is also a noun (`static`) is not combined with it. Every name is a
   valid name (§7) whose normalized key is not empty.
