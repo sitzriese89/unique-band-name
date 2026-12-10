@@ -34,6 +34,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Accepted |
 | 22 | [Mass nouns follow "of", plain nouns never head a phrase, compounds come from short lists](#adr-22-mass-nouns-follow-of-plain-nouns-never-head-a-phrase-compounds-come-from-short-lists) | Accepted |
 | 23 | [Sentence names come from verb forms, fixed pronouns and frames](#adr-23-sentence-names-come-from-verb-forms-fixed-pronouns-and-frames) | Accepted |
+| 24 | [An included word may take any of its forms, is exempt from the mood, and never blocks a name](#adr-24-an-included-word-may-take-any-of-its-forms-is-exempt-from-the-mood-and-never-blocks-a-name) | Accepted |
 
 ---
 
@@ -671,3 +672,39 @@ Adding a verb means writing its four forms and deciding its uses, which makes th
 slower to grow but grammar mistakes impossible by construction. The two-word shapes give up
 weight (70 to 52) so sentences show up a few times in every ten names. The avoided-name list
 only knows the names someone listed; the check itself still marks other taken names red.
+
+## ADR-24: An included word may take any of its forms, is exempt from the mood, and never blocks a name
+
+**Context.** ADR-21 gives generation a mood and a word to include, and asks that it always
+return a name. Building it (M5.2, #77) raised four questions ADR-21 leaves open. A listed
+word has several forms (`wolf`, `wolves`; `sleep`, `slept`, `sleeps`): which may the name
+use? A listed word has its own moods (`wolf` is dark and folk): may it go into a `cosmic`
+name? Some words only fit frames with no other content word (`sleeps` only fits "While He
+Sleeps"), so no word of the mood can join them. And a word can hide inside another ("Wolf
+and the Werewolves").
+
+**Decision.**
+
+- **Any form of a listed word, the typed one preferred.** A listed word goes into a slot that
+  could have drawn it, in whichever of its forms that slot takes: `wolf` as "Wolf" or
+  "Wolves", `sleep` as "Sleeps", "Slept" or "Sleeping". When the pattern has a slot for the
+  form typed, that form gets half the draws. The first review showed that holding to the
+  typed form gives too little variety: 14 of 20 "wolf" names were `<Adjective> Wolf`. The
+  name's words mark the included word in the form shown, and Keep sends that form back.
+- **The included word is exempt from the mood.** The visitor asked for it; the other words
+  still follow the mood rule.
+- **Three stages, each bounded.** First every rule; then, for a word whose frames leave no
+  room, without "at least one word of the mood" (still no word of another mood); then a
+  fallback `<Word> <Nouns>` whose noun carries the mood. Every stage has a fixed number of
+  draws, so generation always ends. Every stage still redraws well-known names ("While She
+  Sleeps").
+- **No word inside another.** No form of one content word of a name may be contained in
+  another content word ("Wolf and the Werewolves", "Star and the Starlings", "Moon" beside
+  "Moonharbor"), for drawn and included words alike. Such a draw is redrawn.
+- **An unknown word is written as typed**, with only its first letter raised, and only if
+  that round-trips (the micro sign `µ` would otherwise become a Greek `Μ`).
+
+**Consequences.** A kept word can come back in another form ("Wolves" from a kept "Wolf"),
+which reads as the same word. The containment check is by letters, so it also rejects some
+harmless pairs ("Ink" beside "Drinking"); those draws are simply redrawn. In a narrow mood, a
+word with few places can give a name with no word of that mood besides the word itself.

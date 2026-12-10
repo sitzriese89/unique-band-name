@@ -452,9 +452,9 @@ Generation (`crates/core`):
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
   - **Moods** (any word, none or more): `dark`, `dreamy`, `raw`, `folk`, `cosmic`; a word
-    without a mood is neutral; pronouns and the words of the frames are neutral. Moods are
-    tagged now and picked from in M5.2. Every mood has at least 60 adjectives, 100 nouns
-    spread over all kinds, and 12 verbs.
+    without a mood is neutral; pronouns and the words of the frames are neutral. A name in
+    a mood draws from them (see Options below). Every mood has at least 60 adjectives, 100
+    nouns spread over all kinds, and 12 verbs.
   - Words are lowercase ASCII letters, every form once per list, and reviewed: no slurs,
     profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
     black, white, grey, proud, dawn, blood, soil, cross, front, …). A test keeps a list of
@@ -523,16 +523,49 @@ Generation (`crates/core`):
   `of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside stay lowercase); a
   compound is one word (`Moonharbor`). A name
   never uses the same word twice: a noun is not repeated (also not inside a compound), and an
-  adjective or verb that is also a noun (`static`) is not combined with it. Every name is a
-  valid name (§7) whose normalized key is not empty.
+  adjective or verb that is also a noun (`static`) is not combined with it. No form of one
+  content word is contained in another ("Wolf and the Werewolves", "Star and the
+  Starlings", "Moon" beside "Moonharbor"), whether drawn or included: such a draw is redrawn.
+  Every name is a valid name (§7) whose normalized key is not empty.
+- **Options** (M5.2, ADR-21, ADR-24): `ubn_core::generate_with` takes a seed, a **mood**
+  (`any`, the default, or one of the five; parsed ignoring case) and an optional **word to
+  include**.
+  - **Mood:** every word drawn from the lists is of that mood or neutral, and at least one of
+    them carries the mood. Pronouns and frame words are neutral and don't count. Every
+    pattern stays possible; a pattern whose slot has no word of the mood is drawn again.
+  - **Word to include:** one word of 1–20 letters (any script; no spaces, digits or
+    punctuation), trimmed, validated in core. It always appears in the name and is exempt
+    from the mood; the other words follow it.
+    - A **listed** word (matched ignoring case against every form: `wolf`, `wolves`,
+      `slept`, `sleeps`) keeps its part of speech and kinds and may take **any of its
+      forms**: it goes into a slot that could have drawn it, in the form that slot takes
+      (`wolf` as "Wolf" or "Wolves", `sleep` as "Sleeps" after `She` or `He`, "Slept",
+      "Sleeping"). The **form typed is preferred**: when the pattern has a slot for it, it
+      gets half the draws. A word in several lists (`static`, an adjective and a noun) may
+      take any of its places. The words of the name mark the included word in the form
+      shown, so Keep sends that form back.
+    - An **unknown** word, or a listed word that fits no slot in any form, goes as written
+      with its first letter raised (`Zephyrine`, `McKay`) into a
+      modifier slot: the adjective of an adjective pattern, or the first noun of `<Noun>
+      <Nouns>` ("Zephyrine Wolves", "The Zephyrine Comets").
+  - **Never fails:** retries are bounded. If no draw fits because the word's frames leave
+    no room for a word of the mood ("While He Sleeps" in `dark`), a second stage drops the
+    "at least one" rule (the other words still have the mood or none); it draws patterns,
+    pronouns and forms afresh, so it varies too ("Sleeping with Seers", "As He Slept beyond
+    the Carnival"). Last comes a fallback, `<Word> <Nouns>` (or `<Adjective> <Nouns>` without
+    a word), whose noun carries the mood. Every stage redraws well-known names.
+  - The result is the name and its **words** in order, each with its text, whether the page
+    may offer to keep it (words of the lists and the included word; not frame words or
+    pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.
+    Keeping a word and rerolling the rest is the same call with that word.
 - Generation first builds the pattern and the words chosen for it, each with its kinds and
-  moods, and then writes the name, so mood selection and a word to include (M5.2) can work on
-  the words. `cargo run -q -p ubn-core --example generator_samples -- 50` prints the names of
-  seeds 0–49 for review; each PR that changes the lists or patterns lists such samples.
-- Generation is a pure function of a seed (`u64`): `ubn_core::generate_name`. A small PRNG
-  in the crate (SplitMix64) turns the seed into picks, so the same seed gives the same name on
-  every platform and release, until the lists or patterns change. The server draws a new seed
-  from the OS for every try.
+  moods, and then writes the name. `cargo run -q -p ubn-core --example generator_samples --
+  50` prints the names of seeds 0–49 for review, and takes `--mood <mood>` and `--word
+  <word>`; each PR that changes the lists or patterns lists such samples.
+- Generation is a pure function of the seed and options: `ubn_core::generate_name(seed)` is
+  the case with no mood and no word. A small PRNG in the crate (SplitMix64) turns the seed into
+  picks, so the same seed and options give the same name on every platform and release, until
+  the lists or patterns change. The server draws a new seed from the OS for every try.
 
 A try counts as **green** only with a green verdict and a confidence other than `none` (§5.2):
 a name no source could answer is not offered. Each try counts against the per-IP limit like
