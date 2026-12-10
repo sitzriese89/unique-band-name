@@ -7,7 +7,7 @@
 #   uses   one or more of:
 #            transitive    takes an object: "Wake the Wolves", "Wolves Ate the Harbor"
 #            intransitive  takes none: "While She Sleeps", "As They Wandered"
-#            giving        reads well with "me" and a thing: "Bring Me the Lantern"
+#            giving        reads well with "me" and a thing: "Bring Me the Ocean"
 #                          (only with transitive)
 #   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
 #          may be left out.
@@ -24,7 +24,6 @@ arrive arrives arrived arriving | intransitive | cosmic
 awaken awakens awakened awakening | transitive intransitive | dreamy cosmic
 befriend befriends befriended befriending | transitive | folk
 bloom blooms bloomed blooming | intransitive | dreamy folk
-borrow borrows borrowed borrowing | transitive | dreamy raw
 braid braids braided braiding | transitive | folk
 break breaks broke breaking | transitive intransitive | raw
 brew brews brewed brewing | transitive | folk
@@ -37,7 +36,6 @@ catch catches caught catching | transitive | dreamy
 chase chases chased chasing | transitive | raw dreamy
 chart charts charted charting | transitive | cosmic
 collide collides collided colliding | intransitive | cosmic raw
-come comes came coming | intransitive
 cradle cradles cradled cradling | transitive | dreamy
 crumble crumbles crumbled crumbling | intransitive | dark
 curse curses cursed cursing | transitive | dark
@@ -61,11 +59,10 @@ float floats floated floating | intransitive | dreamy cosmic
 fly flies flew flying | intransitive | dreamy
 follow follows followed following | transitive | dreamy
 forget forgets forgot forgetting | transitive | dark dreamy
-gather gathers gathered gathering | transitive intransitive | folk
+gather gathers gathered gathering | transitive | folk
 give gives gave giving | transitive giving
 glide glides glided gliding | intransitive | dreamy cosmic
 glow glows glowed glowing | intransitive | cosmic dreamy
-go goes went going | intransitive
 greet greets greeted greeting | transitive | folk
 grow grows grew growing | intransitive | folk
 haunt haunts haunted haunting | transitive | dark
@@ -80,7 +77,7 @@ keep keeps kept keeping | transitive | folk
 kindle kindles kindled kindling | transitive | folk
 kiss kisses kissed kissing | transitive | dreamy
 launch launches launched launching | transitive | cosmic
-leave leaves left leaving | transitive intransitive | raw
+leave leaves left leaving | transitive | raw
 light lights lit lighting | transitive | dreamy
 linger lingers lingered lingering | intransitive | dreamy dark
 lose loses lost losing | transitive | dark
@@ -94,13 +91,10 @@ orbit orbits orbited orbiting | transitive | cosmic
 outrun outruns outran outrunning | transitive | raw cosmic
 outshine outshines outshone outshining | transitive | cosmic
 paint paints painted painting | transitive giving | dreamy
-pawn pawns pawned pawning | transitive | raw
 polish polishes polished polishing | transitive | raw
-pour pours poured pouring | transitive giving | folk
 raise raises raised raising | transitive | folk
 rattle rattles rattled rattling | transitive intransitive | raw
 reach reaches reached reaching | transitive | cosmic
-read reads read reading | transitive giving | dreamy folk
 remember remembers remembered remembering | transitive intransitive | dreamy folk
 rest rests rested resting | intransitive | dreamy
 return returns returned returning | intransitive | folk cosmic
@@ -133,9 +127,6 @@ summon summons summoned summoning | transitive | dark cosmic
 swallow swallows swallowed swallowing | transitive | dark cosmic
 sway sways swayed swaying | intransitive | dreamy
 tame tames tamed taming | transitive | folk
-teach teaches taught teaching | transitive giving | folk
-tell tells told telling | transitive giving | folk
-toll tolls tolled tolling | transitive intransitive | dark folk
 trace traces traced tracing | transitive | cosmic
 tremble trembles trembled trembling | intransitive | dark
 unearth unearths unearthed unearthing | transitive | dark
@@ -147,7 +138,7 @@ wait waits waited waiting | intransitive | folk
 wake wakes woke waking | transitive intransitive | dark
 wander wanders wandered wandering | intransitive | folk dreamy
 watch watches watched watching | transitive | dark
-weave weaves wove weaving | transitive giving | folk
+weave weaves wove weaving | transitive | folk
 weep weeps wept weeping | intransitive | dark
 whisper whispers whispered whispering | intransitive | dreamy dark
 wither withers withered withering | intransitive | dark

@@ -63,8 +63,9 @@ impl Tags {
 }
 
 /// What a noun names. A slot asks for one or more kinds. The last, `plain`, is a marker
-/// rather than a kind: it goes with `object` or `place` on an everyday thing (`suitcase`,
-/// `street`), which only fills slots that allow plain nouns (see [`fits`]).
+/// rather than a kind: it goes with `object`, `place` or `time` on an everyday thing
+/// (`suitcase`, `street`, `weekend`), which only fills slots that allow plain nouns (see
+/// [`fits`]).
 const KIND_NAMES: [&str; 9] = [
     "creature", "person", "object", "place", "nature", "material", "abstract", "time", "plain",
 ];
@@ -199,6 +200,10 @@ struct Noun {
 enum Slot {
     /// A fixed word, written as it appears in the name.
     Fixed(&'static str),
+    /// One of a few fixed words: `beyond`, `across`.
+    Choice(&'static [&'static str]),
+    /// A noun from this short list, in the singular: `A Winter to …`.
+    Among(&'static [&'static str]),
     Adjective,
     /// A noun of one of these kinds, in the singular.
     Noun(Tags),
@@ -221,7 +226,8 @@ enum Slot {
 }
 
 use Slot::{
-    Adjective, Article, Compound, Fixed, Mass, Noun as N, Nouns as Ns, One, Subject, Verb as V,
+    Adjective, Among, Article, Choice, Compound, Fixed, Mass, Noun as N, Nouns as Ns, One, Subject,
+    Verb as V,
 };
 
 impl Slot {
@@ -231,14 +237,18 @@ impl Slot {
             N(kinds) => fits(noun.kinds, kinds),
             Mass(kinds) => noun.plural.is_none() && fits(noun.kinds, kinds),
             One(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
+            Among(words) => words.contains(&noun.singular),
             Ns(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
-            Fixed(_) | Adjective | Compound | V(..) | Subject | Article => false,
+            Fixed(_) | Choice(_) | Adjective | Compound | V(..) | Subject | Article => false,
         }
     }
 
-    /// Whether `verb` may fill this slot: it has one of the uses asked for.
+    /// Whether `verb` may fill this slot: it has one of the uses asked for. A giving verb
+    /// fills only giving and intransitive slots: its object is told or handed over, which
+    /// reads wrong with "the" alone ("Sisters Sent the Maze").
     fn takes_verb(self, verb: &Verb) -> bool {
-        matches!(self, V(_, uses) if verb.uses.intersects(uses))
+        let V(_, uses) = self else { return false };
+        verb.uses.intersects(uses) && !(uses == TRANSITIVE && verb.uses.intersects(GIVING))
     }
 }
 
@@ -342,8 +352,8 @@ const PATTERNS: [Pattern; 19] = [
             Ns(BAND),
             V(Form::Past, TRANSITIVE),
             Fixed("the"),
-            // A countable thing, place or creature: not "the Courage".
-            One(SEEN.and_not(PERSON)),
+            // A place, countable: not "the Courage", "the Tiger", "the Scroll".
+            One(PLACE),
         ],
     },
     // We Came as Romans → We Came as Strangers
@@ -356,21 +366,29 @@ const PATTERNS: [Pattern; 19] = [
             Ns(BAND),
         ],
     },
-    // Bring Me the Horizon → Bring Me the Lantern
+    // Bring Me the Horizon → Bring Me the Ocean
     Pattern {
         weight: 3,
         slots: &[
             V(Form::Base, GIVING),
             Fixed("Me"),
             Fixed("the"),
-            // Something to hand over or tell: no creature, place or time.
-            N(OBJECT.or(NATURE).or(ABSTRACT)),
+            // Something grand to be given: a place, never a thing ("Read Me the Capsule") or
+            // a small piece of nature ("Show Me the Lily").
+            One(PLACE),
         ],
     },
-    // As They Wandered
+    // As They Wandered beyond the Harbor
     Pattern {
         weight: 3,
-        slots: &[Fixed("As"), Subject, V(Form::Past, INTRANSITIVE)],
+        slots: &[
+            Fixed("As"),
+            Subject,
+            V(Form::Past, INTRANSITIVE),
+            Choice(&PREPOSITIONS),
+            Fixed("the"),
+            One(PLACE),
+        ],
     },
     // As I Lay Dying → As I Lay Dreaming
     Pattern {
@@ -382,20 +400,51 @@ const PATTERNS: [Pattern; 19] = [
             V(Form::Ing, INTRANSITIVE),
         ],
     },
-    // Sleeping with Sirens → Drifting with Comets
+    // Sleeping with Sirens → Dreaming with Sailors (company, not "Withering with Ferns")
     Pattern {
         weight: 3,
-        slots: &[
-            V(Form::Ing, INTRANSITIVE),
-            Fixed("with"),
-            Ns(BAND.or(NATURE)),
-        ],
+        slots: &[V(Form::Ing, INTRANSITIVE), Fixed("with"), Ns(BAND)],
     },
     // A Day to Remember → A Season to Wander, A Winter to Fade
     Pattern {
         weight: 3,
-        slots: &[Article, N(TIME), Fixed("to"), V(Form::Base, INTRANSITIVE)],
+        slots: &[
+            Article,
+            Among(&ARTICLE_TIMES),
+            Fixed("to"),
+            V(Form::Base, INTRANSITIVE),
+        ],
     },
+];
+
+/// The prepositions of the "As …" frame: both read well before any place ("As They Wandered
+/// beyond the Harbor", "As They Drifted across the Valley"); "under" and "beneath" do not ("under
+/// the Swamp").
+const PREPOSITIONS: [&str; 2] = ["beyond", "across"];
+
+/// The time nouns of "A <time> to <verb>": the evocative ones that take "a" well. Not mass
+/// words like `noon` or `yesterday` ("A Noon to Fall") or plain ones like `overtime`.
+const ARTICLE_TIMES: [&str; 20] = [
+    "autumn",
+    "century",
+    "eon",
+    "epoch",
+    "equinox",
+    "hour",
+    "interlude",
+    "lifetime",
+    "midnight",
+    "midsummer",
+    "midwinter",
+    "moment",
+    "night",
+    "season",
+    "solstice",
+    "summer",
+    "twilight",
+    "vigil",
+    "winter",
+    "year",
 ];
 
 /// Well-known band names and titles a sentence pattern could spell word for word. A name
@@ -540,7 +589,8 @@ impl Generated {
 /// Makes a random band name from `seed`: the same seed always gives the same name.
 ///
 /// The name is valid per [`BandName::parse`] with a non-empty key, its words are in Title
-/// case (`of`, `the`, `and`, `as`, `with` and `to` inside it stay lowercase), and it never
+/// case (`of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside it stay
+/// lowercase), and it never
 /// uses the same word twice (`Crystal Crystals`).
 pub fn generate_name(seed: u64) -> BandName {
     generate(seed).to_name()
@@ -620,6 +670,7 @@ fn draw(
     let nouns = &lexicon.nouns;
     match slot {
         Fixed(word) => Part::Fixed(word),
+        Choice(words) => Part::Fixed(pick(rng, words.iter())),
         Article => Part::Fixed(ARTICLE),
         Subject => Part::Subject(pick(rng, PRONOUNS.iter())),
         Adjective => Part::Adjective(pick(rng, lexicon.adjectives.iter())),
@@ -637,7 +688,9 @@ fn draw(
             };
             Part::Verb(verb, written)
         }
-        N(_) | Mass(_) | One(_) => Part::Noun(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
+        N(_) | Mass(_) | One(_) | Among(_) => {
+            Part::Noun(pick(rng, nouns.iter().filter(|n| slot.takes(n))))
+        }
         Ns(_) => Part::Nouns(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
         Compound => loop {
             let first = pick(rng, nouns.iter().filter(|n| compound_first(n)));
@@ -745,8 +798,8 @@ fn parse_noun(line: &'static str) -> Result<Noun, String> {
     if kinds.and_not(PLAIN) == Tags::default() {
         return Err("a noun needs at least one kind".into());
     }
-    if kinds.intersects(PLAIN) && !kinds.intersects(OBJECT.or(PLACE)) {
-        return Err("`plain` goes with `object` or `place`".into());
+    if kinds.intersects(PLAIN) && !kinds.intersects(OBJECT.or(PLACE).or(TIME)) {
+        return Err("`plain` goes with `object`, `place` or `time`".into());
     }
     Ok(Noun {
         singular,
@@ -832,7 +885,7 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Read Me the Capsule",
+        "Paint Me the Alley",
         "The Honey Telescopes",
         "Starlight and the Dancers",
         "Scarlet Town",
@@ -917,6 +970,7 @@ mod tests {
                 }
                 match (*slot, *part) {
                     (Fixed(want), Part::Fixed(got)) => assert_eq!(want, got),
+                    (Choice(words), Part::Fixed(got)) => assert!(words.contains(&got)),
                     (Article, Part::Fixed(got)) => assert!(["A", "An"].contains(&got)),
                     (Adjective, Part::Adjective(_)) | (Subject, Part::Subject(_)) => {}
                     (V(form, uses), Part::Verb(verb, written)) => {
@@ -932,6 +986,7 @@ mod tests {
                     (N(kinds), Part::Noun(noun)) => {
                         assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
                     }
+                    (Among(words), Part::Noun(noun)) => assert!(words.contains(&noun.singular)),
                     (One(kinds), Part::Noun(noun)) => {
                         assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
                         assert!(noun.plural.is_some(), "{text:?}");
@@ -982,6 +1037,8 @@ mod tests {
                 [V(..), Fixed("Me"), Fixed("the"), _] => vec![3],
                 [Fixed("We"), V(..), Fixed("as"), _] => vec![3],
                 [V(..), Fixed("with"), _] => vec![2],
+                [Fixed("As"), Subject, V(..), Choice(_), Fixed("the"), _] => vec![5],
+                [Article, _, Fixed("to"), _] => vec![1],
                 [_, Fixed("and"), Fixed("the"), _] => vec![0, 3],
                 [N(_), Ns(_)] => vec![1],
                 [Fixed("The"), N(_), Ns(_)] => vec![2],
@@ -1046,14 +1103,17 @@ mod tests {
                         matches!(
                             rest,
                             [Fixed("the"), N(_) | One(_) | Ns(_)]
-                                | [Fixed("Me"), Fixed("the"), N(_)]
+                                | [Fixed("Me"), Fixed("the"), One(_)]
                         ),
                         "{:?}",
                         pattern.slots
                     );
                 } else {
                     assert!(
-                        matches!(rest, [] | [Fixed("as" | "with"), Ns(_)]),
+                        matches!(
+                            rest,
+                            [] | [Fixed("as" | "with"), Ns(_)] | [Choice(_), Fixed("the"), One(_)]
+                        ),
                         "{:?}",
                         pattern.slots
                     );
@@ -1072,6 +1132,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn giving_verbs_take_no_plain_object() {
+        // "Send Me the Mountain", never "Sisters Sent the Maze".
+        let lexicon = lexicon();
+        let send = lexicon.verbs.iter().find(|v| v.base == "send").unwrap();
+        let wake = lexicon.verbs.iter().find(|v| v.base == "wake").unwrap();
+        assert!(V(Form::Base, GIVING).takes_verb(send));
+        assert!(!V(Form::Past, TRANSITIVE).takes_verb(send));
+        assert!(V(Form::Past, TRANSITIVE).takes_verb(wake));
+        let sing = lexicon.verbs.iter().find(|v| v.base == "sing").unwrap();
+        assert!(
+            V(Form::Present, INTRANSITIVE).takes_verb(sing),
+            "While She Sings"
+        );
     }
 
     #[test]
@@ -1228,7 +1304,9 @@ mod tests {
         for seed in 0..2_000 {
             let name = generate_name(seed);
             for (i, word) in name.as_str().split(' ').enumerate() {
-                if i > 0 && ["of", "the", "and", "as", "with", "to"].contains(&word) {
+                let small = ["of", "the", "and", "as", "with", "to"].contains(&word)
+                    || PREPOSITIONS.contains(&word);
+                if i > 0 && small {
                     continue;
                 }
                 let first = word.chars().next().unwrap();
@@ -1303,6 +1381,7 @@ mod tests {
         assert!(parse_noun("Wolf wolves | creature").is_err(), "uppercase");
         assert!(parse_noun("jacket jackets | object plain").is_ok());
         assert!(parse_noun("jacket jackets | plain").is_err(), "plain alone");
+        assert!(parse_noun("weekend weekends | time plain").is_ok());
         assert!(
             parse_noun("wolf wolves | creature plain").is_err(),
             "a plain creature"
@@ -1440,13 +1519,22 @@ mod tests {
         for pattern in &PATTERNS {
             for slot in pattern.slots {
                 let count = match *slot {
-                    Fixed(_) | Subject | Article => continue,
+                    Fixed(_) | Choice(_) | Subject | Article => continue,
                     Adjective => lexicon.adjectives.len(),
                     V(_, uses) => {
                         let count = lexicon.verbs.iter().filter(|v| slot.takes_verb(v)).count();
                         // "Bring Me the …" draws from the shorter list of giving verbs.
-                        let least = if uses == GIVING { 12 } else { 40 };
+                        let least = if uses == GIVING { 10 } else { 40 };
                         assert!(count >= least, "{slot:?} has {count} verbs");
+                        continue;
+                    }
+                    Among(words) => {
+                        // A short list: every listed word is a time noun of the lists.
+                        for word in words {
+                            let noun = lexicon.nouns.iter().find(|n| n.singular == *word);
+                            assert!(noun.is_some_and(|n| n.kinds.intersects(TIME)), "{word}");
+                        }
+                        assert!(words.len() >= 20, "{slot:?}");
                         continue;
                     }
                     N(_) | Mass(_) | One(_) | Ns(_) => {
