@@ -7,9 +7,10 @@
 #          that follow "of" ("Lanterns of Ash"). Leave the plural out only if "of" reads well.
 #   kinds  one or more of: creature person object place nature material abstract time.
 #          Large nature (moon, sea, river) is also a place. Add `plain` to an everyday
-#          object or place (suitcase, radio, street, motel): it then only follows an
-#          adjective or stands in front of another noun ("The Lonesome Envelopes", "Motel
-#          Ghosts"), never heads a phrase ("Suitcases of the Crypt", "Haunt the Jacket").
+#          object, place or time (suitcase, radio, street, motel, weekend): it then only
+#          follows an adjective or stands in front of another noun ("The Lonesome
+#          Envelopes", "Motel Ghosts"), never heads a phrase ("Suitcases of the Crypt",
+#          "Haunt the Jacket", "A Weekend to Fade").
 #   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
 #          may be left out.
 #
@@ -791,11 +792,11 @@ wonder | abstract | dreamy
 afternoon afternoons | time | dreamy
 autumn | time | folk dark
 century centuries | time | cosmic
-countdown countdowns | time | cosmic raw
-curfew curfews | time | raw
+countdown countdowns | time plain | cosmic raw
+curfew curfews | time plain | raw
 day days | time
 daybreak | time | folk
-deadline deadlines | time | raw
+deadline deadlines | time plain | raw
 dusk | time nature | dark
 encore encores | time | raw
 eon eons | time | cosmic
@@ -805,23 +806,23 @@ evening | time | dreamy
 eventide | time | dreamy folk
 gloaming | time | folk dreamy
 harvest | time | folk
-hour hours | time
+hour hours | time | raw
 interlude interludes | time | dreamy
-liftoff | time | cosmic
+liftoff | time plain | cosmic
 lifetime lifetimes | time
-midnight | time | dark
+midnight | time | dark raw
 midsummer | time | folk dreamy
 midwinter | time | folk dark
 moment moments | time | dreamy
 moonrise | time | cosmic dreamy
 morning | time
-night | time nature | dark
+night | time nature | dark raw cosmic
 nightfall | time | dark
 noon | time | raw
-overtime | time | raw
-payday paydays | time | raw
+overtime | time plain | raw
+payday paydays | time plain | raw
 season seasons | time | folk
-shift shifts | time | raw
+shift shifts | time plain | raw
 solstice | time | folk cosmic
 spring | time
 summer | time | dreamy
@@ -831,8 +832,8 @@ sunset | time | dreamy
 tomorrow | time | cosmic
 twilight | time | dark dreamy
 vigil vigils | time | dark
-weekend weekends | time | raw
+weekend weekends | time plain | raw
 winter | time | dark folk
-year years | time
+year years | time | raw
 yesterday | time | dreamy
 yuletide | time | folk

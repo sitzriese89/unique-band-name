@@ -33,6 +33,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 20 | [Deezer is off unless the operator turns it on](#adr-20-deezer-is-off-unless-the-operator-turns-it-on) | Accepted |
 | 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Accepted |
 | 22 | [Mass nouns follow "of", plain nouns never head a phrase, compounds come from short lists](#adr-22-mass-nouns-follow-of-plain-nouns-never-head-a-phrase-compounds-come-from-short-lists) | Accepted |
+| 23 | [Sentence names come from verb forms, fixed pronouns and frames](#adr-23-sentence-names-come-from-verb-forms-fixed-pronouns-and-frames) | Accepted |
 
 ---
 
@@ -628,3 +629,45 @@ noun follow "of" by leaving out its plural, and keeps it out of head positions b
 `plain`. Whether an object is plain or evocative is a judgment call, checked by the sample
 review in each PR. Compounds are less varied than before but read better; the blocklist only
 catches what someone noticed.
+
+## ADR-23: Sentence names come from verb forms, fixed pronouns and frames
+
+**Context.** Many band names are short sentences ("While She Sleeps", "Oceans Ate Alaska",
+"We Came as Romans", "Bring Me the Horizon", "As I Lay Dying", "Sleeping with Sirens", "A
+Day to Remember"). The generator of ADR-21 and ADR-22 only builds noun phrases and
+`<Verb> the <Noun>`, from verbs in their plain form (M5.5, #82). A sentence needs the other
+forms of a verb, knows whether a verb takes an object, and must get agreement right: "While
+She Sleep" or "We Sleeps" reads as a mistake, not as style.
+
+**Decision.**
+
+- **Verbs give their four forms and their uses** in `verbs.txt`:
+  `sleep sleeps slept sleeping | intransitive | dreamy`. Forms are written out, so irregular
+  verbs (`wake woke`, `sink sank`) need no rules. A verb is `transitive`, `intransitive` or
+  both; `giving` marks the transitive verbs that read well with "me" and a place ("Send Me
+  the Mountain"). A giving verb fills no plain transitive slot: its object is something
+  handed over, which reads wrong with "the" alone ("Sisters Sent the Maze"). The plain form
+  keeps serving `<Verb> the <Noun>`.
+- **Pronouns and frame words are fixed data in the code**, not a word list: six subject
+  pronouns (`I`, `We`, `You`, `They`, `She`, `He`), the frames' connectors (`While`, `As`,
+  `as`, `with`, `to`, `Me`), two prepositions (`beyond`, `across`) and 20 time words for
+  "A … to …" (`eon`, `lifetime`, `winter`, …). They are closed classes; a list file would
+  invite words that break agreement or read flat ("A Noon to Fall", "An Overtime to Fall").
+- **Eight sentence patterns** join the weighted table, 25 of the 100 weight. Each is a frame
+  modelled on a real name's shape, not its words. A slot names a verb use and a form (plain,
+  present, past, -ing); a present verb agrees with the pronoun before it, and the frames
+  otherwise use past or -ing forms, which need no agreement. Transitive slots are always
+  followed by an object; intransitive slots end the name or precede "as", "with" or a
+  preposition. A frame needs an image, not just a clause: a bare "As They Arrived" reads
+  plain, so the "As" frame ends in a place ("As They Wandered beyond the Meadow"). Objects
+  of past and giving verbs are countable places, which carry the image best ("Monks Buried
+  the Planet"), and "with" takes company, creatures or people ("Dreaming with Wizards").
+- **Articles** are drawn as a placeholder and written `A` or `An` by the next word.
+- **Well-known names a frame could spell exactly** ("While She Sleeps", "A Day to Remember",
+  …) are on a short list; drawing one repeats the draw.
+
+**Consequences.** Every name stays a pure function of the seed, but the pinned seeds change.
+Adding a verb means writing its four forms and deciding its uses, which makes the verb list
+slower to grow but grammar mistakes impossible by construction. The two-word shapes give up
+weight (70 to 52) so sentences show up a few times in every ten names. The avoided-name list
+only knows the names someone listed; the check itself still marks other taken names red.
