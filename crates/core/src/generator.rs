@@ -604,6 +604,20 @@ impl Part {
         }
     }
 
+    /// Every form of the listed words in this part (`wolf`, `wolves`; the four forms of a
+    /// verb); none for fixed words, pronouns and a custom word.
+    fn forms(&self) -> Vec<&'static str> {
+        match *self {
+            Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
+            Part::Adjective(word) => vec![word.word],
+            Part::Verb(verb, _) => verb_forms(verb).iter().map(|(form, _)| *form).collect(),
+            Part::Noun(noun) | Part::Nouns(noun) => {
+                std::iter::once(noun.singular).chain(noun.plural).collect()
+            }
+            Part::Compound(first, second) => vec![first.singular, second.singular],
+        }
+    }
+
     /// Whether the part is a word of the lists (or the custom word), which the page offers to
     /// keep; fixed words and pronouns ("The", "of", "While", "She") are not.
     fn keepable(&self) -> bool {
@@ -638,6 +652,29 @@ impl Generated {
             .map(|part| self.part_text(part))
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    /// Whether one content word of the name is contained in another: "Wolf and the
+    /// Werewolves", "Star and the Starlings", "Moon" beside "Moonharbor". Any form of one word
+    /// counts (`wolves` in `Werewolves`).
+    fn has_contained_words(&self) -> bool {
+        let words: Vec<(Vec<String>, String)> = self
+            .parts
+            .iter()
+            .filter(|part| part.keepable())
+            .map(|part| {
+                let text = self.part_text(part).to_lowercase();
+                let mut forms: Vec<String> = part.forms().iter().map(|f| f.to_string()).collect();
+                forms.push(text.clone());
+                (forms, text)
+            })
+            .collect();
+        words.iter().enumerate().any(|(i, (forms, _))| {
+            words
+                .iter()
+                .enumerate()
+                .any(|(j, (_, text))| i != j && forms.iter().any(|form| text.contains(form)))
+        })
     }
 
     fn to_name(&self) -> BandName {
@@ -828,7 +865,8 @@ pub struct NameWord {
     /// Whether the page offers to keep it: a word of the lists or the included word, not a
     /// fixed word or pronoun of the pattern (`The`, `of`, `While`, `She`).
     pub keepable: bool,
-    /// Whether it is the word the options asked to include.
+    /// Whether it is the word the options asked to include, in the form shown (a typed
+    /// `wolf` may show as `Wolves`).
     pub included: bool,
 }
 
@@ -846,11 +884,12 @@ pub fn generate_name(seed: u64) -> BandName {
 ///
 /// The name is valid per [`BandName::parse`] with a non-empty key, its words are in Title
 /// case (`of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside it stay
-/// lowercase), and it never uses the same word twice (`Crystal Crystals`).
+/// lowercase), and it never uses the same word twice (`Crystal Crystals`) or one word inside
+/// another (`Wolf and the Werewolves`).
 ///
 /// With a mood, every word of the lists is of that mood or neutral, and at least one is of
-/// that mood. With a word, the name contains it: a listed word in a form and place the
-/// generator could have chosen itself, an unknown one as written, in Title case, in front of
+/// that mood. With a word, the name contains it: a listed word in any of its forms (the typed
+/// one preferred) where the generator could have put it, an unknown one as written, in front of
 /// a noun. The included word is exempt from the mood. Generation never fails: when a mood and
 /// a word leave too few choices, it falls back to `<Word> <Nouns>` or `<Adjective> <Nouns>`.
 pub fn generate_with(options: &GenerateOptions) -> GeneratedName {
@@ -872,11 +911,22 @@ fn generate(seed: u64) -> Generated {
 
 /// How a word to include is placed.
 enum Include {
-    /// A word of the lists: every part that spells it (`wolves` is the plural of `wolf`,
-    /// `static` is an adjective and a noun).
-    Listed(Vec<Part>),
+    /// A word of the lists: every form of every entry with the word as one of its forms
+    /// (`wolf` and `wolves` for `wolf`; `sleep`, `sleeps`, `slept`, `sleeping` for `slept`;
+    /// `static` is an adjective and a noun), and the form typed, which is preferred.
+    Listed { parts: Vec<Part>, typed: String },
     /// An unknown word, in Title case: it goes into a modifier slot.
     Unknown(String),
+}
+
+/// The forms of a verb, with how each is written.
+fn verb_forms(verb: &'static Verb) -> [(&'static str, Written); 4] {
+    [
+        (verb.base, Written::Base),
+        (verb.third, Written::Third),
+        (verb.past, Written::Past),
+        (verb.ing, Written::Ing),
+    ]
 }
 
 impl Include {
@@ -889,22 +939,16 @@ impl Include {
             }
         }
         for noun in &lexicon.nouns {
-            if noun.singular == lower {
+            if noun.singular == lower || noun.plural == Some(lower.as_str()) {
                 parts.push(Part::Noun(noun));
-            }
-            if noun.plural == Some(lower.as_str()) {
-                parts.push(Part::Nouns(noun));
+                if noun.plural.is_some() {
+                    parts.push(Part::Nouns(noun));
+                }
             }
         }
         for verb in &lexicon.verbs {
-            let forms = [
-                (verb.base, Written::Base),
-                (verb.third, Written::Third),
-                (verb.past, Written::Past),
-                (verb.ing, Written::Ing),
-            ];
-            for (form, written) in forms {
-                if form == lower {
+            if verb_forms(verb).iter().any(|(form, _)| *form == lower) {
+                for (_, written) in verb_forms(verb) {
                     parts.push(Part::Verb(verb, written));
                 }
             }
@@ -912,15 +956,35 @@ impl Include {
         if parts.is_empty() {
             Include::Unknown(word_case(word.as_str()))
         } else {
-            Include::Listed(parts)
+            Include::Listed {
+                parts,
+                typed: lower,
+            }
         }
+    }
+
+    /// Picks where the word goes in `pattern`. The form typed gets half the draws when the
+    /// pattern has a slot for it; otherwise any form that fits.
+    fn place(&self, pattern: usize, rng: &mut SplitMix64) -> (usize, Part) {
+        let placements = self.placements(pattern);
+        if let Include::Listed { typed, .. } = self {
+            let as_typed: Vec<(usize, Part)> = placements
+                .iter()
+                .copied()
+                .filter(|(_, part)| part.text().to_lowercase() == *typed)
+                .collect();
+            if !as_typed.is_empty() && rng.below(2) == 0 {
+                return pick(rng, as_typed.into_iter());
+            }
+        }
+        pick(rng, placements.into_iter())
     }
 
     /// Where the word can go in `pattern`: a slot index and the part to put there.
     fn placements(&self, pattern: usize) -> Vec<(usize, Part)> {
         let slots = PATTERNS[pattern].slots;
         match self {
-            Include::Listed(parts) => slots
+            Include::Listed { parts, .. } => slots
                 .iter()
                 .enumerate()
                 .flat_map(|(index, slot)| {
@@ -957,10 +1021,9 @@ fn build(options: &GenerateOptions) -> Generated {
         .word
         .as_ref()
         .map(|word| Include::new(word, lexicon));
-    // A listed word that fits no slot (`sent`: giving verbs take no plain object) goes in as
-    // written, like an unknown word.
+    // A listed word that fits no slot in any form goes in as written, like an unknown word.
     let include = match include {
-        Some(Include::Listed(_))
+        Some(Include::Listed { .. })
             if (0..PATTERNS.len()).all(|p| include.as_ref().unwrap().placements(p).is_empty()) =>
         {
             Some(Include::Unknown(word_case(
@@ -968,10 +1031,6 @@ fn build(options: &GenerateOptions) -> Generated {
             )))
         }
         include => include,
-    };
-    let custom = match &include {
-        Some(Include::Unknown(text)) => Some(text.clone()),
-        _ => None,
     };
 
     // First with every rule. Then, if the word to include only fits frames with no room for
@@ -981,24 +1040,38 @@ fn build(options: &GenerateOptions) -> Generated {
         if !carry && mood.is_none() {
             break;
         }
-        for _ in 0..PATTERN_TRIES {
-            let pattern = match &include {
-                None => pick_pattern(&mut rng, |_| true),
-                Some(include) => pick_pattern(&mut rng, |p| !include.placements(p).is_empty()),
-            };
-            for _ in 0..DRAWS_PER_PATTERN {
-                let forced = include
-                    .as_ref()
-                    .map(|include| pick(&mut rng, include.placements(pattern).into_iter()));
-                let rules = Rules { mood, carry };
-                if let Some(generated) = attempt(pattern, forced, &custom, rules, lexicon, &mut rng)
-                {
-                    return generated;
-                }
-            }
+        let rules = Rules { mood, carry };
+        if let Some(generated) = stage(include.as_ref(), rules, lexicon, &mut rng) {
+            return generated;
         }
     }
     fallback(options, mood, lexicon, &mut rng)
+}
+
+/// One stage of generation: a bounded number of patterns and draws under `rules`.
+fn stage(
+    include: Option<&Include>,
+    rules: Rules,
+    lexicon: &'static Lexicon,
+    rng: &mut SplitMix64,
+) -> Option<Generated> {
+    let custom = match include {
+        Some(Include::Unknown(text)) => Some(text.clone()),
+        _ => None,
+    };
+    for _ in 0..PATTERN_TRIES {
+        let pattern = match include {
+            None => pick_pattern(rng, |_| true),
+            Some(include) => pick_pattern(rng, |p| !include.placements(p).is_empty()),
+        };
+        for _ in 0..DRAWS_PER_PATTERN {
+            let forced = include.map(|include| include.place(pattern, rng));
+            if let Some(generated) = attempt(pattern, forced, &custom, rules, lexicon, rng) {
+                return Some(generated);
+            }
+        }
+    }
+    None
 }
 
 /// The mood rules for one draw.
@@ -1065,7 +1138,7 @@ fn attempt(
         custom: custom.clone(),
         included: forced.map(|(at, _)| at),
     };
-    (!is_avoided(&generated.text())).then_some(generated)
+    (!is_avoided(&generated.text()) && !generated.has_contained_words()).then_some(generated)
 }
 
 /// The name when nothing else fits: `<Word> <Nouns>` with the word to include as written, or
@@ -1087,24 +1160,19 @@ fn fallback(
             (Part::Adjective(pick(rng, adjectives)), None, None)
         }
     };
-    let taken: Vec<String> = match (&options.word, first) {
-        (Some(word), _) => vec![word.as_str().to_lowercase()],
-        (None, Part::Adjective(adjective)) => vec![adjective.word.to_owned()],
-        _ => vec![],
-    };
-    let nouns = lexicon.nouns.iter().filter(|n| {
-        slot.takes(n)
-            && carries(n.moods)
-            && !taken
-                .iter()
-                .any(|t| t == n.singular || Some(t.as_str()) == n.plural)
-    });
-    Generated {
+    // A noun that the first word is not in, and that is not in the first word.
+    let candidate = |noun: &'static Noun| Generated {
         pattern: FALLBACK_PATTERN,
-        parts: vec![first, Part::Nouns(pick(rng, nouns))],
-        custom,
+        parts: vec![first, Part::Nouns(noun)],
+        custom: custom.clone(),
         included,
-    }
+    };
+    let nouns = lexicon
+        .nouns
+        .iter()
+        .filter(|n| slot.takes(n) && carries(n.moods) && !candidate(n).has_contained_words());
+    let noun = pick(rng, nouns);
+    candidate(noun)
 }
 
 /// Whether `text` is one of [`AVOIDED_NAMES`].
@@ -2270,12 +2338,24 @@ mod tests {
             .collect()
     }
 
-    /// Listed words in several forms and parts of speech, and unknown words (`sent` is
-    /// listed, but a giving verb's past fits no slot, so it goes in as written).
-    const LISTED_WORDS: [&str; 9] = [
+    /// Listed words in several forms and parts of speech (`sent` fits no slot as a past, but
+    /// its plain form does: "Send Me the Mountain"), and unknown words.
+    const LISTED_WORDS: [&str; 10] = [
         "wolf", "wolves", "slept", "sleeps", "hollow", "static", "rust", "midnight", "foxes",
+        "sent",
     ];
-    const UNKNOWN_WORDS: [&str; 4] = ["Zephyrine", "Zoë", "kraken", "sent"];
+    const UNKNOWN_WORDS: [&str; 3] = ["Zephyrine", "Zoë", "kraken"];
+
+    /// The forms `word` may take in a name, lowercase: every form of its entries, or the word
+    /// itself if it is not listed.
+    fn forms_of(word: &str) -> Vec<String> {
+        match Include::new(&IncludedWord::parse(word).unwrap(), lexicon()) {
+            Include::Listed { parts, .. } => {
+                parts.iter().map(|p| p.text().to_lowercase()).collect()
+            }
+            Include::Unknown(text) => vec![text.to_lowercase()],
+        }
+    }
 
     #[test]
     fn moods_parse_and_print() {
@@ -2370,8 +2450,9 @@ mod tests {
                     let included: Vec<&NameWord> =
                         name.words().iter().filter(|w| w.included).collect();
                     assert_eq!(included.len(), 1, "{word} {mood}: {:?}", name.name());
+                    // In one of its forms: "wolf" may come out as "Wolves".
                     assert!(
-                        included[0].text.to_lowercase() == word.to_lowercase(),
+                        forms_of(word).contains(&included[0].text.to_lowercase()),
                         "{word} {mood}: {:?}",
                         name.name()
                     );
@@ -2420,38 +2501,125 @@ mod tests {
             }
         }
         assert_eq!(placed, LISTED_WORDS.len() * 300, "no listed word fell back");
-        // Forms are kept: the typed form is the written one.
-        for seed in 0..100 {
-            let text = generate_with(&options(seed, Mood::Any, Some("wolves")))
-                .into_name()
-                .as_str()
-                .to_owned();
-            assert!(text.split(' ').any(|w| w == "Wolves"), "{text}");
-        }
+    }
+
+    #[test]
+    fn a_listed_word_takes_its_other_forms_too() {
+        // "wolf" is not stuck in "<Adjective> Wolf": it comes out as "Wolves" in other shapes.
+        let names: Vec<Generated> = (0..50)
+            .map(|seed| build(&options(seed, Mood::Any, Some("wolf"))))
+            .collect();
+        let patterns: HashSet<usize> = names.iter().map(|g| g.pattern).collect();
+        assert!(patterns.len() >= 4, "{} patterns", patterns.len());
+        let texts: Vec<String> = names
+            .iter()
+            .map(|g| g.part_text(&g.parts[g.included.unwrap()]))
+            .collect();
+        let typed = texts.iter().filter(|t| *t == "Wolf").count();
+        assert!(typed > 0 && typed < 50, "{typed} of 50 as typed");
+        // The typed form is preferred: more than its plain share.
+        let plural = (0..200)
+            .filter(|seed| {
+                let name = generate_with(&options(*seed, Mood::Any, Some("wolves")));
+                name.words()
+                    .iter()
+                    .any(|w| w.included && w.text == "Wolves")
+            })
+            .count();
+        assert!(plural > 120, "{plural} of 200 as typed");
     }
 
     #[test]
     fn an_included_present_verb_agrees_with_its_pronoun() {
-        for seed in 0..100 {
-            let text = generate_with(&options(seed, Mood::Any, Some("sleeps")))
-                .into_name()
-                .as_str()
-                .to_owned();
-            assert!(
-                text.contains("He Sleeps") || text.contains("She Sleeps"),
-                "{text}"
-            );
-            assert!(!is_avoided(&text), "{text}");
+        let mut checked = 0;
+        for word in ["sleep", "sleeps", "slept"] {
+            for seed in 0..300 {
+                let text = generate_with(&options(seed, Mood::Any, Some(word)))
+                    .into_name()
+                    .as_str()
+                    .to_owned();
+                let words: Vec<&str> = text.split(' ').collect();
+                for pair in words.windows(2) {
+                    match pair {
+                        ["She" | "He", verb] if verb.starts_with("Sleep") => {
+                            assert_eq!(*verb, "Sleeps", "{text}");
+                            checked += 1;
+                        }
+                        ["I" | "We" | "You" | "They", verb] if verb.starts_with("Sleep") => {
+                            assert!(*verb == "Sleep" || *verb == "Slept", "{text}");
+                        }
+                        _ => {}
+                    }
+                }
+                assert!(!is_avoided(&text), "{text}");
+            }
         }
-        for seed in 0..100 {
-            let text = generate_with(&options(seed, Mood::Any, Some("sleep")))
-                .into_name()
-                .as_str()
-                .to_owned();
-            assert!(
-                !text.contains("He Sleep") && !text.contains("She Sleep"),
-                "{text}"
-            );
+        assert!(checked > 10, "{checked} third person forms");
+    }
+
+    #[test]
+    fn the_second_stage_varies() {
+        // `sleeps` in `dark`: the frames without room for a dark word still vary.
+        let include = Include::new(&IncludedWord::parse("sleeps").unwrap(), lexicon());
+        let rules = Rules {
+            mood: Mood::Dark.tag(),
+            carry: false,
+        };
+        let names: HashSet<String> = (0..10)
+            .map(|seed| {
+                let generated = stage(Some(&include), rules, lexicon(), &mut SplitMix64(seed));
+                let text = generated.unwrap().text();
+                assert!(!is_avoided(&text), "{text}");
+                text
+            })
+            .collect();
+        assert!(names.len() >= 2, "{names:?}");
+        let dark: HashSet<String> = (0..10)
+            .map(|seed| {
+                let name = generate_with(&options(seed, Mood::Dark, Some("sleeps")));
+                name.into_name().as_str().to_owned()
+            })
+            .collect();
+        assert!(dark.len() >= 5, "{dark:?}");
+    }
+
+    #[test]
+    fn no_word_is_contained_in_another() {
+        let generated = Generated {
+            pattern: 0,
+            parts: vec![],
+            custom: None,
+            included: None,
+        };
+        assert!(!generated.has_contained_words(), "an empty name");
+        let lexicon = lexicon();
+        let noun = |word: &str| lexicon.nouns.iter().find(|n| n.singular == word).unwrap();
+        let name = |parts: Vec<Part>| Generated {
+            pattern: 0,
+            parts,
+            custom: Some("Starlit".into()),
+            included: None,
+        };
+        let and_the = |first: &str, second: &str| {
+            name(vec![
+                Part::Noun(noun(first)),
+                Part::Fixed("and"),
+                Part::Fixed("the"),
+                Part::Nouns(noun(second)),
+            ])
+        };
+        assert!(and_the("star", "starling").has_contained_words());
+        assert!(and_the("wolf", "werewolf").has_contained_words(), "wolves");
+        assert!(!and_the("star", "wolf").has_contained_words());
+        assert!(
+            name(vec![Part::Custom, Part::Nouns(noun("star"))]).has_contained_words(),
+            "Starlit Stars"
+        );
+        for word in [None, Some("wolf"), Some("star"), Some("Zephyrine")] {
+            for seed in 0..10_000 {
+                let generated = build(&options(seed, Mood::Any, word));
+                assert!(!generated.has_contained_words(), "{}", generated.text());
+            }
         }
     }
 
@@ -2588,10 +2756,8 @@ mod tests {
             if let Some(word) = word {
                 let included = name.words().iter().find(|w| w.included);
                 prop_assert!(included.is_some());
-                prop_assert_eq!(
-                    included.unwrap().text.to_lowercase(),
-                    word.as_str().to_lowercase()
-                );
+                let text = included.unwrap().text.to_lowercase();
+                prop_assert!(forms_of(word.as_str()).contains(&text), "{}", text);
             }
         }
     }
