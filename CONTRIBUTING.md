@@ -286,4 +286,5 @@ SQLite cache needs a single writer. `fly.toml` keeps that machine running (no au
 
 [AGENTS.md](AGENTS.md) has the ground rules agents follow (`CLAUDE.md` points to it). Roadmap
 items are implemented by background workers, one issue per worktree and PR, coordinated with
-the `implement` skill in `.claude/skills/implement/`.
+the maintainer's `implement` skill (from a personal agent playbook, configured in
+[.claude/workflow.yml](.claude/workflow.yml)), which also reviews every PR.

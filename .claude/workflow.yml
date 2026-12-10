@@ -1,0 +1,43 @@
+# Configuration for the `implement` skill (agent-playbook).
+# Claude reads this file as text; comments are fine. Leave a key out when it doesn't apply.
+
+repo: sitzriese89/unique-band-name
+summary: a website that checks a band name against music databases and gives a traffic-light verdict, built with a Rust (Axum) backend and a SvelteKit frontend
+
+worker:
+  # Model for the background workers: inherit (= coordinator's model) | opus | sonnet | haiku | fable
+  model: inherit
+  # Reasoning effort for workers: inherit | low | medium | high | xhigh | max
+  effort: inherit
+  target_dir: 'C:\t\u{n}'
+  setup:
+    - pnpm --dir web install
+  tests:
+    - "Core: written test-first, with unit tests, and property tests where an invariant exists."
+    - "Sources: wiremock tests against recorded fixtures. Never call a real API in a test."
+    - "Server: integration tests with fake sources."
+    - "UI: vitest component tests."
+
+shared_files:
+  - path: crates/*/src/lib.rs
+    parallel_ok: one-line mod / pub use additions (resolved at merge)
+  - path: the Source trait in crates/sources, and the server's router and app state
+  - path: web/src/lib/api.ts (the response types) and the layout
+  - path: Cargo.toml, web/package.json (dependency lists)
+
+review:
+  checks:
+    - No IO or async in crates/core.
+    - No matching or verdict rules in sources, server or the frontend.
+    - Source tests use fixtures and never touch the network.
+    - Upstream limits and the User-Agent are respected.
+    - No secrets in code, logs or responses.
+  run: cargo run -p server and pnpm --dir web dev in the PR's worktree, open http://localhost:5173
+  post_comment: false
+
+after_merge: []
+
+cleanup:
+  stop: [node, server]
+
+report_hint: anything worth trying by hand on the site
