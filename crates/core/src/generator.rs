@@ -40,9 +40,12 @@ impl Tags {
         self.0 & other.0 != 0
     }
 
-    #[cfg(test)]
     fn contains(self, other: Tags) -> bool {
         self.0 & other.0 == other.0
+    }
+
+    fn is_empty(self) -> bool {
+        self.0 == 0
     }
 
     /// Parses space-separated tags from `names`, each at most once.
@@ -99,8 +102,6 @@ const MOOD_NAMES: [&str; 5] = ["dark", "dreamy", "raw", "folk", "cosmic"];
 #[derive(Debug)]
 struct Word {
     word: &'static str,
-    /// Picking by mood reads this (M5.2); tests check it now.
-    #[allow(dead_code)]
     moods: Tags,
 }
 
@@ -124,8 +125,6 @@ struct Verb {
     /// The -ing form: `sleeping`.
     ing: &'static str,
     uses: Tags,
-    /// Picking by mood reads this (M5.2); tests check it now.
-    #[allow(dead_code)]
     moods: Tags,
 }
 
@@ -190,8 +189,6 @@ struct Noun {
     /// `None` for a noun that reads badly in the plural (`rust`): it fills singular slots only.
     plural: Option<&'static str>,
     kinds: Tags,
-    /// Picking by mood reads this (M5.2); tests check it now.
-    #[allow(dead_code)]
     moods: Tags,
 }
 
@@ -249,6 +246,33 @@ impl Slot {
     fn takes_verb(self, verb: &Verb) -> bool {
         let V(_, uses) = self else { return false };
         verb.uses.intersects(uses) && !(uses == TRANSITIVE && verb.uses.intersects(GIVING))
+    }
+
+    /// Whether this slot could have drawn `part`: a word to include goes only where the
+    /// generator could have put it itself, in that form (`wolves` in a plural slot, `slept` in
+    /// a past one).
+    fn accepts(self, part: &Part) -> bool {
+        match (self, *part) {
+            (Adjective, Part::Adjective(_)) => true,
+            (N(_) | Mass(_) | One(_) | Among(_), Part::Noun(noun)) => self.takes(noun),
+            (Ns(_), Part::Nouns(noun)) => self.takes(noun),
+            (V(form, _), Part::Verb(verb, written)) => {
+                self.takes_verb(verb)
+                    && match form {
+                        Form::Base => written == Written::Base,
+                        Form::Present => matches!(written, Written::Base | Written::Third),
+                        Form::Past => written == Written::Past,
+                        Form::Ing => written == Written::Ing,
+                    }
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether an unknown word to include can go here: in front of a noun, where a noun and
+    /// an adjective both read well ("Fox Lanterns", "The Velvet Comets"; ADR-21).
+    fn is_modifier(self) -> bool {
+        matches!(self, Adjective) || matches!(self, N(kinds) if kinds == MODIFIER)
     }
 }
 
@@ -530,10 +554,14 @@ enum Part {
     Compound(&'static Noun, &'static Noun),
     Verb(&'static Verb, Written),
     Subject(&'static Pronoun),
+    /// The word to include when it is not in the lists, as written (see [`Generated::custom`]).
+    Custom,
 }
 
 impl Part {
-    /// The part as it is written in the name: content words in Title case.
+    /// The part as it is written in the name: content words in Title case. A [`Part::Custom`]
+    /// is written by [`Generated`], which holds its text; it never follows an article, the one
+    /// place a part is read before that.
     fn text(&self) -> String {
         match *self {
             Part::Fixed(word) => word.to_owned(),
@@ -548,35 +576,65 @@ impl Part {
                 Written::Ing => verb.ing,
             }),
             Part::Subject(pronoun) => pronoun.word.to_owned(),
+            Part::Custom => String::new(),
         }
     }
 
     /// The listed words in this part, by their base form; none for a fixed word or pronoun.
     fn stems(&self) -> Vec<&'static str> {
         match *self {
-            Part::Fixed(_) | Part::Subject(_) => vec![],
+            Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
             Part::Adjective(word) => vec![word.word],
             Part::Verb(verb, _) => vec![verb.base],
             Part::Noun(noun) | Part::Nouns(noun) => vec![noun.singular],
             Part::Compound(first, second) => vec![first.singular, second.singular],
         }
     }
+
+    /// The moods of the listed words in this part, one entry per word; none for fixed words,
+    /// pronouns and a custom word, which are neutral.
+    fn moods(&self) -> Vec<Tags> {
+        match *self {
+            Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
+            Part::Adjective(word) => vec![word.moods],
+            Part::Verb(verb, _) => vec![verb.moods],
+            Part::Noun(noun) | Part::Nouns(noun) => vec![noun.moods],
+            Part::Compound(first, second) => vec![first.moods, second.moods],
+        }
+    }
+
+    /// Whether the part is a word of the lists (or the custom word), which the page offers to
+    /// keep; fixed words and pronouns ("The", "of", "While", "She") are not.
+    fn keepable(&self) -> bool {
+        !matches!(self, Part::Fixed(_) | Part::Subject(_))
+    }
 }
 
 /// A generated name before it is written out: the pattern and the word for each slot.
 #[derive(Debug)]
 struct Generated {
-    /// Index into [`PATTERNS`]; read by tests, and by the fallbacks of M5.2.
+    /// Index into [`PATTERNS`]; read by tests.
     #[cfg_attr(not(test), allow(dead_code))]
     pattern: usize,
     parts: Vec<Part>,
+    /// The text of the [`Part::Custom`] in `parts`, if any: an unknown word to include.
+    custom: Option<String>,
+    /// Which part is the word to include, if one was asked for.
+    included: Option<usize>,
 }
 
 impl Generated {
+    fn part_text(&self, part: &Part) -> String {
+        match part {
+            Part::Custom => self.custom.clone().expect("a custom part has its text"),
+            part => part.text(),
+        }
+    }
+
     fn text(&self) -> String {
         self.parts
             .iter()
-            .map(Part::text)
+            .map(|part| self.part_text(part))
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -584,41 +642,467 @@ impl Generated {
     fn to_name(&self) -> BandName {
         BandName::parse(&self.text()).expect("a name made from the word lists is valid")
     }
+
+    fn words(&self) -> Vec<NameWord> {
+        self.parts
+            .iter()
+            .enumerate()
+            .map(|(index, part)| NameWord {
+                text: self.part_text(part),
+                keepable: part.keepable(),
+                included: self.included == Some(index),
+            })
+            .collect()
+    }
 }
 
-/// Makes a random band name from `seed`: the same seed always gives the same name.
+/// A mood to generate names in (SPEC §6.5, ADR-21): [`Mood::Any`], or one of five.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Mood {
+    /// Any word: the default.
+    #[default]
+    Any,
+    Dark,
+    Dreamy,
+    Raw,
+    Folk,
+    Cosmic,
+}
+
+impl Mood {
+    /// Every mood, [`Mood::Any`] first.
+    pub const ALL: [Mood; 6] = [
+        Mood::Any,
+        Mood::Dark,
+        Mood::Dreamy,
+        Mood::Raw,
+        Mood::Folk,
+        Mood::Cosmic,
+    ];
+
+    /// The mood's name, as the API spells it: `any`, `dark`, …
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Mood::Any => "any",
+            mood => MOOD_NAMES[mood.index().expect("not any")],
+        }
+    }
+
+    /// The index into [`MOOD_NAMES`]; `None` for [`Mood::Any`].
+    fn index(self) -> Option<usize> {
+        match self {
+            Mood::Any => None,
+            Mood::Dark => Some(0),
+            Mood::Dreamy => Some(1),
+            Mood::Raw => Some(2),
+            Mood::Folk => Some(3),
+            Mood::Cosmic => Some(4),
+        }
+    }
+
+    /// The mood as a tag; `None` for [`Mood::Any`].
+    fn tag(self) -> Option<Tags> {
+        self.index().map(Tags::bit)
+    }
+}
+
+impl std::fmt::Display for Mood {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl std::str::FromStr for Mood {
+    type Err = UnknownMood;
+
+    /// Parses a mood's name (`any`, `dark`, …), ignoring case.
+    fn from_str(input: &str) -> Result<Mood, UnknownMood> {
+        let input = input.trim();
+        Mood::ALL
+            .into_iter()
+            .find(|mood| mood.as_str().eq_ignore_ascii_case(input))
+            .ok_or(UnknownMood)
+    }
+}
+
+/// A mood name that is not one of [`Mood::ALL`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnknownMood;
+
+impl std::fmt::Display for UnknownMood {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the mood is not one of any, dark, dreamy, raw, folk, cosmic")
+    }
+}
+
+impl std::error::Error for UnknownMood {}
+
+/// The most letters a word to include may have.
+pub const MAX_WORD_CHARS: usize = 20;
+
+/// A word to include in generated names: one word of 1–20 letters (any script), trimmed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncludedWord(String);
+
+impl IncludedWord {
+    /// Trims and validates `input`.
+    pub fn parse(input: &str) -> Result<IncludedWord, WordError> {
+        let word = input.trim();
+        if word.is_empty() {
+            return Err(WordError::Empty);
+        }
+        if word.chars().count() > MAX_WORD_CHARS {
+            return Err(WordError::TooLong);
+        }
+        if !word.chars().all(char::is_alphabetic) {
+            return Err(WordError::NotLetters);
+        }
+        Ok(IncludedWord(word.to_owned()))
+    }
+
+    /// The word as typed, trimmed.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Why a word to include is refused. The API answers all of these with `400` (M5.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WordError {
+    /// Nothing left after trimming.
+    Empty,
+    /// More than [`MAX_WORD_CHARS`] letters.
+    TooLong,
+    /// Something other than letters: a space, a digit, punctuation.
+    NotLetters,
+}
+
+impl std::fmt::Display for WordError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            WordError::Empty => "the word is empty",
+            WordError::TooLong => "the word is longer than 20 letters",
+            WordError::NotLetters => "the word must be one word of letters only",
+        })
+    }
+}
+
+impl std::error::Error for WordError {}
+
+/// What to generate: the seed, a mood and a word to include.
+#[derive(Debug, Clone, Default)]
+pub struct GenerateOptions {
+    pub seed: u64,
+    pub mood: Mood,
+    pub word: Option<IncludedWord>,
+}
+
+/// A generated name and its words.
+#[derive(Debug, Clone)]
+pub struct GeneratedName {
+    name: BandName,
+    words: Vec<NameWord>,
+}
+
+impl GeneratedName {
+    pub fn name(&self) -> &BandName {
+        &self.name
+    }
+
+    /// The name's words in order; joined by spaces, they are the name.
+    pub fn words(&self) -> &[NameWord] {
+        &self.words
+    }
+
+    pub fn into_name(self) -> BandName {
+        self.name
+    }
+}
+
+/// One word of a generated name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NameWord {
+    /// The word as written in the name: `Wolves`, `of`, `Moonharbor`.
+    pub text: String,
+    /// Whether the page offers to keep it: a word of the lists or the included word, not a
+    /// fixed word or pronoun of the pattern (`The`, `of`, `While`, `She`).
+    pub keepable: bool,
+    /// Whether it is the word the options asked to include.
+    pub included: bool,
+}
+
+/// Makes a random band name from `seed`, in any mood and with no word to include: the same
+/// seed always gives the same name. See [`generate_with`].
+pub fn generate_name(seed: u64) -> BandName {
+    generate_with(&GenerateOptions {
+        seed,
+        ..GenerateOptions::default()
+    })
+    .into_name()
+}
+
+/// Makes a random band name from `options`: the same options always give the same name.
 ///
 /// The name is valid per [`BandName::parse`] with a non-empty key, its words are in Title
 /// case (`of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside it stay
-/// lowercase), and it never
-/// uses the same word twice (`Crystal Crystals`).
-pub fn generate_name(seed: u64) -> BandName {
-    generate(seed).to_name()
+/// lowercase), and it never uses the same word twice (`Crystal Crystals`).
+///
+/// With a mood, every word of the lists is of that mood or neutral, and at least one is of
+/// that mood. With a word, the name contains it: a listed word in a form and place the
+/// generator could have chosen itself, an unknown one as written, in Title case, in front of
+/// a noun. The included word is exempt from the mood. Generation never fails: when a mood and
+/// a word leave too few choices, it falls back to `<Word> <Nouns>` or `<Adjective> <Nouns>`.
+pub fn generate_with(options: &GenerateOptions) -> GeneratedName {
+    let generated = build(options);
+    GeneratedName {
+        name: generated.to_name(),
+        words: generated.words(),
+    }
 }
 
+/// The name for `seed` in any mood, with no word: what most tests look at.
+#[cfg(test)]
 fn generate(seed: u64) -> Generated {
-    let mut rng = SplitMix64(seed);
-    let pattern = pick_pattern(&mut rng);
-    let lexicon = lexicon();
+    build(&GenerateOptions {
+        seed,
+        ..GenerateOptions::default()
+    })
+}
 
-    // Draw words until no word repeats and the name is not an avoided one. Both are rare (two
-    // of ~800 nouns, or an adjective that is also a noun), so this almost always takes one
-    // round.
-    loop {
-        let mut parts: Vec<Part> = Vec::with_capacity(PATTERNS[pattern].slots.len());
-        for slot in PATTERNS[pattern].slots {
-            let part = draw(*slot, parts.last(), lexicon, &mut rng);
-            parts.push(part);
+/// How a word to include is placed.
+enum Include {
+    /// A word of the lists: every part that spells it (`wolves` is the plural of `wolf`,
+    /// `static` is an adjective and a noun).
+    Listed(Vec<Part>),
+    /// An unknown word, in Title case: it goes into a modifier slot.
+    Unknown(String),
+}
+
+impl Include {
+    fn new(word: &IncludedWord, lexicon: &'static Lexicon) -> Include {
+        let lower = word.as_str().to_lowercase();
+        let mut parts = Vec::new();
+        for adjective in &lexicon.adjectives {
+            if adjective.word == lower {
+                parts.push(Part::Adjective(adjective));
+            }
         }
-        resolve_articles(&mut parts);
-        let mut stems: Vec<&str> = parts.iter().flat_map(Part::stems).collect();
-        let count = stems.len();
-        stems.sort_unstable();
-        stems.dedup();
-        let generated = Generated { pattern, parts };
-        if stems.len() == count && !is_avoided(&generated.text()) {
-            return generated;
+        for noun in &lexicon.nouns {
+            if noun.singular == lower {
+                parts.push(Part::Noun(noun));
+            }
+            if noun.plural == Some(lower.as_str()) {
+                parts.push(Part::Nouns(noun));
+            }
         }
+        for verb in &lexicon.verbs {
+            let forms = [
+                (verb.base, Written::Base),
+                (verb.third, Written::Third),
+                (verb.past, Written::Past),
+                (verb.ing, Written::Ing),
+            ];
+            for (form, written) in forms {
+                if form == lower {
+                    parts.push(Part::Verb(verb, written));
+                }
+            }
+        }
+        if parts.is_empty() {
+            Include::Unknown(word_case(word.as_str()))
+        } else {
+            Include::Listed(parts)
+        }
+    }
+
+    /// Where the word can go in `pattern`: a slot index and the part to put there.
+    fn placements(&self, pattern: usize) -> Vec<(usize, Part)> {
+        let slots = PATTERNS[pattern].slots;
+        match self {
+            Include::Listed(parts) => slots
+                .iter()
+                .enumerate()
+                .flat_map(|(index, slot)| {
+                    parts
+                        .iter()
+                        .filter(|part| slot.accepts(part))
+                        .map(move |part| (index, *part))
+                })
+                .collect(),
+            Include::Unknown(_) => slots
+                .iter()
+                .enumerate()
+                .filter(|(_, slot)| slot.is_modifier())
+                .map(|(index, _)| (index, Part::Custom))
+                .collect(),
+        }
+    }
+}
+
+/// How many patterns to try, and how many draws per pattern, before the fallback. Without a
+/// mood or a word, the first draw almost always fits.
+const PATTERN_TRIES: usize = 20;
+const DRAWS_PER_PATTERN: usize = 10;
+
+/// The pattern of the fallback: `<Adjective> <Nouns>`, with the word to include as the
+/// modifier.
+const FALLBACK_PATTERN: usize = 2;
+
+fn build(options: &GenerateOptions) -> Generated {
+    let lexicon = lexicon();
+    let mut rng = SplitMix64(options.seed);
+    let mood = options.mood.tag();
+    let include = options
+        .word
+        .as_ref()
+        .map(|word| Include::new(word, lexicon));
+    // A listed word that fits no slot (`sent`: giving verbs take no plain object) goes in as
+    // written, like an unknown word.
+    let include = match include {
+        Some(Include::Listed(_))
+            if (0..PATTERNS.len()).all(|p| include.as_ref().unwrap().placements(p).is_empty()) =>
+        {
+            Some(Include::Unknown(word_case(
+                options.word.as_ref().expect("a word").as_str(),
+            )))
+        }
+        include => include,
+    };
+    let custom = match &include {
+        Some(Include::Unknown(text)) => Some(text.clone()),
+        _ => None,
+    };
+
+    // First with every rule. Then, if the word to include only fits frames with no room for
+    // a word of the mood ("While He Sleeps" in `dark`), without needing one: the other words
+    // still have the mood or none. Then the fallback.
+    for carry in [true, false] {
+        if !carry && mood.is_none() {
+            break;
+        }
+        for _ in 0..PATTERN_TRIES {
+            let pattern = match &include {
+                None => pick_pattern(&mut rng, |_| true),
+                Some(include) => pick_pattern(&mut rng, |p| !include.placements(p).is_empty()),
+            };
+            for _ in 0..DRAWS_PER_PATTERN {
+                let forced = include
+                    .as_ref()
+                    .map(|include| pick(&mut rng, include.placements(pattern).into_iter()));
+                let rules = Rules { mood, carry };
+                if let Some(generated) = attempt(pattern, forced, &custom, rules, lexicon, &mut rng)
+                {
+                    return generated;
+                }
+            }
+        }
+    }
+    fallback(options, mood, lexicon, &mut rng)
+}
+
+/// The mood rules for one draw.
+#[derive(Clone, Copy)]
+struct Rules {
+    /// Every drawn word is of this mood or neutral.
+    mood: Option<Tags>,
+    /// At least one word carries the mood.
+    carry: bool,
+}
+
+/// One draw of words for `pattern`, with `forced` put in its slot. `None` when the draw
+/// doesn't fit: a slot has no word of the mood, a word repeats, the name is a well-known one,
+/// or (if `rules.carry`) no word carries the mood.
+fn attempt(
+    pattern: usize,
+    forced: Option<(usize, Part)>,
+    custom: &Option<String>,
+    rules: Rules,
+    lexicon: &'static Lexicon,
+    rng: &mut SplitMix64,
+) -> Option<Generated> {
+    let mood = rules.mood;
+    let slots = PATTERNS[pattern].slots;
+    let mut parts: Vec<Part> = Vec::with_capacity(slots.len());
+    for (index, slot) in slots.iter().enumerate() {
+        let part = match forced {
+            Some((at, part)) if at == index => part,
+            _ => {
+                // A pronoun before an included present verb agrees with it ("She Sleeps").
+                let third = match (forced, slots.get(index + 1)) {
+                    (Some((at, Part::Verb(_, written))), Some(V(Form::Present, _)))
+                        if at == index + 1 =>
+                    {
+                        Some(written == Written::Third)
+                    }
+                    _ => None,
+                };
+                draw(*slot, parts.last(), third, mood, lexicon, rng)?
+            }
+        };
+        parts.push(part);
+    }
+    resolve_articles(&mut parts);
+    let mut stems: Vec<&str> = parts.iter().flat_map(Part::stems).collect();
+    let count = stems.len();
+    stems.sort_unstable();
+    stems.dedup();
+    if stems.len() != count {
+        return None;
+    }
+    if let (Some(mood), true) = (mood, rules.carry) {
+        let carries = parts
+            .iter()
+            .flat_map(Part::moods)
+            .any(|moods| moods.contains(mood));
+        if !carries {
+            return None;
+        }
+    }
+    let generated = Generated {
+        pattern,
+        parts,
+        custom: custom.clone(),
+        included: forced.map(|(at, _)| at),
+    };
+    (!is_avoided(&generated.text())).then_some(generated)
+}
+
+/// The name when nothing else fits: `<Word> <Nouns>` with the word to include as written, or
+/// `<Adjective> <Nouns>` without one. The noun carries the mood (every mood has many plural
+/// nouns), so the mood rule holds whatever the first word is, and two words are never a
+/// well-known sentence name.
+fn fallback(
+    options: &GenerateOptions,
+    mood: Option<Tags>,
+    lexicon: &'static Lexicon,
+    rng: &mut SplitMix64,
+) -> Generated {
+    let slot = PATTERNS[FALLBACK_PATTERN].slots[1];
+    let carries = |moods: Tags| mood.is_none_or(|mood| moods.contains(mood));
+    let (first, custom, included) = match &options.word {
+        Some(word) => (Part::Custom, Some(word_case(word.as_str())), Some(0)),
+        None => {
+            let adjectives = lexicon.adjectives.iter().filter(|a| carries(a.moods));
+            (Part::Adjective(pick(rng, adjectives)), None, None)
+        }
+    };
+    let taken: Vec<String> = match (&options.word, first) {
+        (Some(word), _) => vec![word.as_str().to_lowercase()],
+        (None, Part::Adjective(adjective)) => vec![adjective.word.to_owned()],
+        _ => vec![],
+    };
+    let nouns = lexicon.nouns.iter().filter(|n| {
+        slot.takes(n)
+            && carries(n.moods)
+            && !taken
+                .iter()
+                .any(|t| t == n.singular || Some(t.as_str()) == n.plural)
+    });
+    Generated {
+        pattern: FALLBACK_PATTERN,
+        parts: vec![first, Part::Nouns(pick(rng, nouns))],
+        custom,
+        included,
     }
 }
 
@@ -647,35 +1131,60 @@ fn takes_an(word: &str) -> bool {
 /// The placeholder for an article until the word after it is known.
 const ARTICLE: &str = "A|An";
 
-fn pick_pattern(rng: &mut SplitMix64) -> usize {
-    let total: usize = PATTERNS.iter().map(|p| p.weight).sum();
+/// Picks a pattern by weight among those `allowed`. At least one pattern is allowed: every
+/// word to include fits a modifier slot at least.
+fn pick_pattern(rng: &mut SplitMix64, allowed: impl Fn(usize) -> bool) -> usize {
+    let weight = |index: usize| {
+        if allowed(index) {
+            PATTERNS[index].weight
+        } else {
+            0
+        }
+    };
+    let total: usize = (0..PATTERNS.len()).map(weight).sum();
     let mut pick = rng.below(total);
-    for (index, pattern) in PATTERNS.iter().enumerate() {
-        if pick < pattern.weight {
+    for index in 0..PATTERNS.len() {
+        if pick < weight(index) {
             return index;
         }
-        pick -= pattern.weight;
+        pick -= weight(index);
     }
     unreachable!("the pick is below the total weight")
 }
 
-/// Draws a part for `slot`. `previous` is the part before it, which a present-tense verb
-/// agrees with.
+/// Draws a part for `slot`, of `mood` or neutral. `previous` is the part before it, which a
+/// present-tense verb agrees with; `third` asks a subject pronoun for the third person
+/// singular or not. `None` when no word of the mood fits.
 fn draw(
     slot: Slot,
     previous: Option<&Part>,
+    third: Option<bool>,
+    mood: Option<Tags>,
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
-) -> Part {
-    let nouns = &lexicon.nouns;
-    match slot {
+) -> Option<Part> {
+    let fits_mood = |moods: Tags| mood.is_none_or(|mood| moods.is_empty() || moods.contains(mood));
+    let nouns = lexicon.nouns.iter().filter(|n| fits_mood(n.moods));
+    Some(match slot {
         Fixed(word) => Part::Fixed(word),
         Choice(words) => Part::Fixed(pick(rng, words.iter())),
         Article => Part::Fixed(ARTICLE),
-        Subject => Part::Subject(pick(rng, PRONOUNS.iter())),
-        Adjective => Part::Adjective(pick(rng, lexicon.adjectives.iter())),
+        Subject => Part::Subject(pick(
+            rng,
+            PRONOUNS
+                .iter()
+                .filter(|p| third.is_none_or(|third| p.third == third)),
+        )),
+        Adjective => Part::Adjective(try_pick(
+            rng,
+            lexicon.adjectives.iter().filter(|a| fits_mood(a.moods)),
+        )?),
         V(form, _) => {
-            let verb = pick(rng, lexicon.verbs.iter().filter(|v| slot.takes_verb(v)));
+            let verbs = lexicon.verbs.iter();
+            let verb = try_pick(
+                rng,
+                verbs.filter(|v| slot.takes_verb(v) && fits_mood(v.moods)),
+            )?;
             let written = match form {
                 Form::Base => Written::Base,
                 Form::Past => Written::Past,
@@ -689,27 +1198,53 @@ fn draw(
             Part::Verb(verb, written)
         }
         N(_) | Mass(_) | One(_) | Among(_) => {
-            Part::Noun(pick(rng, nouns.iter().filter(|n| slot.takes(n))))
+            Part::Noun(try_pick(rng, nouns.filter(|n| slot.takes(n)))?)
         }
-        Ns(_) => Part::Nouns(pick(rng, nouns.iter().filter(|n| slot.takes(n)))),
-        Compound => loop {
-            let first = pick(rng, nouns.iter().filter(|n| compound_first(n)));
-            let second = pick(rng, nouns.iter().filter(|n| compound_second(n)));
-            if joins_well(first.singular, second.singular) {
-                break Part::Compound(first, second);
+        Ns(_) => Part::Nouns(try_pick(rng, nouns.filter(|n| slot.takes(n)))?),
+        Compound => {
+            let firsts = nouns.clone().filter(|n| compound_first(n));
+            let seconds = nouns.filter(|n| compound_second(n));
+            // Most pairs join well; a few tries find one, or the draw fails.
+            let mut found = None;
+            for _ in 0..COMPOUND_TRIES {
+                let first = try_pick(rng, firsts.clone())?;
+                let second = try_pick(rng, seconds.clone())?;
+                if joins_well(first.singular, second.singular) {
+                    found = Some(Part::Compound(first, second));
+                    break;
+                }
             }
-        },
-    }
+            found?
+        }
+    })
 }
 
-/// One of `items`, picked evenly. The lists are checked to fill every slot, so `items` is
-/// never empty.
-fn pick<T>(rng: &mut SplitMix64, items: impl Iterator<Item = T> + Clone) -> T {
+/// How many pairs a compound slot tries before the draw fails.
+const COMPOUND_TRIES: usize = 50;
+
+/// One of `items`, picked evenly; `None` if there are none.
+fn try_pick<T>(rng: &mut SplitMix64, items: impl Iterator<Item = T> + Clone) -> Option<T> {
     let count = items.clone().count();
-    items
-        .into_iter()
-        .nth(rng.below(count))
-        .expect("every slot has words")
+    if count == 0 {
+        return None;
+    }
+    items.into_iter().nth(rng.below(count))
+}
+
+/// One of `items`, picked evenly, for lists known not to be empty: fixed words, pronouns,
+/// placements, and the fallback's words, which every mood has many of.
+fn pick<T>(rng: &mut SplitMix64, items: impl Iterator<Item = T> + Clone) -> T {
+    try_pick(rng, items).expect("the list is not empty")
+}
+
+/// A word to include as it goes into a name: Title case, the first letter upper case and the
+/// rest lower case (`zephyrine` → `Zephyrine`, `WOLF` → `Wolf`).
+fn word_case(word: &str) -> String {
+    let mut chars = word.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
+        None => String::new(),
+    }
 }
 
 /// `wolves` → `Wolves`. The lists are lowercase ASCII.
@@ -916,7 +1451,7 @@ mod tests {
         let seeds = 100_000;
         let mut counts = [0usize; PATTERNS.len()];
         for seed in 0..seeds {
-            counts[pick_pattern(&mut SplitMix64(seed))] += 1;
+            counts[pick_pattern(&mut SplitMix64(seed), |_| true)] += 1;
         }
         let total: usize = PATTERNS.iter().map(|p| p.weight).sum();
         assert_eq!(total, 100, "weights are percentages");

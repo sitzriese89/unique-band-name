@@ -10,7 +10,10 @@ mod name;
 mod source;
 mod verdict;
 
-pub use generator::generate_name;
+pub use generator::{
+    GenerateOptions, GeneratedName, IncludedWord, MAX_WORD_CHARS, Mood, NameWord, UnknownMood,
+    WordError, generate_name, generate_with,
+};
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,
     NEAR_MAX_TYPOS, SHORT_NAME_CHARS, SHORT_NEAR_MAX_TYPOS, SourceStatus, SourceSummary, classify,
