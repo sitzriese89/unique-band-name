@@ -523,8 +523,10 @@ Generation (`crates/core`):
   `of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside stay lowercase); a
   compound is one word (`Moonharbor`). A name
   never uses the same word twice: a noun is not repeated (also not inside a compound), and an
-  adjective or verb that is also a noun (`static`) is not combined with it. Every name is a
-  valid name (§7) whose normalized key is not empty.
+  adjective or verb that is also a noun (`static`) is not combined with it. No form of one
+  content word is contained in another ("Wolf and the Werewolves", "Star and the
+  Starlings", "Moon" beside "Moonharbor"), whether drawn or included: such a draw is redrawn.
+  Every name is a valid name (§7) whose normalized key is not empty.
 - **Options** (M5.2, ADR-21, ADR-24): `ubn_core::generate_with` takes a seed, a **mood**
   (`any`, the default, or one of the five; parsed ignoring case) and an optional **word to
   include**.
@@ -535,18 +537,23 @@ Generation (`crates/core`):
     punctuation), trimmed, validated in core. It always appears in the name and is exempt
     from the mood; the other words follow it.
     - A **listed** word (matched ignoring case against every form: `wolf`, `wolves`,
-      `slept`, `sleeps`) keeps its part of speech, kinds and the **form typed**: it goes only
-      into a slot that could have drawn it in that form (`Wolves` into a plural slot, `Slept`
-      into a past one, `Sleeps` after `She` or `He`). A word in several lists (`static`, an
-      adjective and a noun) may take any of its places.
-    - An **unknown** word, or a listed form that fits no slot (`sent`: giving verbs take no
-      plain object), goes as written with its first letter raised (`Zephyrine`, `McKay`) into a
+      `slept`, `sleeps`) keeps its part of speech and kinds and may take **any of its
+      forms**: it goes into a slot that could have drawn it, in the form that slot takes
+      (`wolf` as "Wolf" or "Wolves", `sleep` as "Sleeps" after `She` or `He`, "Slept",
+      "Sleeping"). The **form typed is preferred**: when the pattern has a slot for it, it
+      gets half the draws. A word in several lists (`static`, an adjective and a noun) may
+      take any of its places. The words of the name mark the included word in the form
+      shown, so Keep sends that form back.
+    - An **unknown** word, or a listed word that fits no slot in any form, goes as written
+      with its first letter raised (`Zephyrine`, `McKay`) into a
       modifier slot: the adjective of an adjective pattern, or the first noun of `<Noun>
       <Nouns>` ("Zephyrine Wolves", "The Zephyrine Comets").
-  - **Never fails:** retries are bounded. If the word only fits frames with no room for a
-    word of the mood ("While He Sleeps" in `dark`), the "at least one" rule is dropped for it
-    (the other words still have the mood or none). Last comes a fallback, `<Word> <Nouns>`
-    (or `<Adjective> <Nouns>` without a word), whose noun carries the mood.
+  - **Never fails:** retries are bounded. If no draw fits because the word's frames leave
+    no room for a word of the mood ("While He Sleeps" in `dark`), a second stage drops the
+    "at least one" rule (the other words still have the mood or none); it draws patterns,
+    pronouns and forms afresh, so it varies too ("Sleeping with Seers", "As He Slept beyond
+    the Carnival"). Last comes a fallback, `<Word> <Nouns>` (or `<Adjective> <Nouns>` without
+    a word), whose noun carries the mood. Every stage redraws well-known names.
   - The result is the name and its **words** in order, each with its text, whether the page
     may offer to keep it (words of the lists and the included word; not frame words or
     pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.
