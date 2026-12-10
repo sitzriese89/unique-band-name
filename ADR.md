@@ -644,17 +644,24 @@ She Sleep" or "We Sleeps" reads as a mistake, not as style.
 - **Verbs give their four forms and their uses** in `verbs.txt`:
   `sleep sleeps slept sleeping | intransitive | dreamy`. Forms are written out, so irregular
   verbs (`wake woke`, `sink sank`) need no rules. A verb is `transitive`, `intransitive` or
-  both; `giving` marks the transitive verbs that read well with "me" and a thing ("Fetch Me
-  the …"). The plain form keeps serving `<Verb> the <Noun>`.
+  both; `giving` marks the transitive verbs that read well with "me" and a place ("Send Me
+  the Mountain"). A giving verb fills no plain transitive slot: its object is something
+  handed over, which reads wrong with "the" alone ("Sisters Sent the Maze"). The plain form
+  keeps serving `<Verb> the <Noun>`.
 - **Pronouns and frame words are fixed data in the code**, not a word list: six subject
-  pronouns (`I`, `We`, `You`, `They`, `She`, `He`) and the frames' connectors (`While`, `As`,
-  `as`, `with`, `to`, `Me`). They are a closed class; a list file would invite words that
-  break agreement.
+  pronouns (`I`, `We`, `You`, `They`, `She`, `He`), the frames' connectors (`While`, `As`,
+  `as`, `with`, `to`, `Me`), two prepositions (`beyond`, `across`) and 20 time words for
+  "A … to …" (`eon`, `lifetime`, `winter`, …). They are closed classes; a list file would
+  invite words that break agreement or read flat ("A Noon to Fall", "An Overtime to Fall").
 - **Eight sentence patterns** join the weighted table, 25 of the 100 weight. Each is a frame
   modelled on a real name's shape, not its words. A slot names a verb use and a form (plain,
   present, past, -ing); a present verb agrees with the pronoun before it, and the frames
   otherwise use past or -ing forms, which need no agreement. Transitive slots are always
-  followed by an object; intransitive slots end the name or precede "as"/"with".
+  followed by an object; intransitive slots end the name or precede "as", "with" or a
+  preposition. A frame needs an image, not just a clause: a bare "As They Arrived" reads
+  plain, so the "As" frame ends in a place ("As They Wandered beyond the Meadow"). Objects
+  of past and giving verbs are countable places, which carry the image best ("Monks Buried
+  the Planet"), and "with" takes company, creatures or people ("Dreaming with Wizards").
 - **Articles** are drawn as a placeholder and written `A` or `An` by the next word.
 - **Well-known names a frame could spell exactly** ("While She Sleeps", "A Day to Remember",
   …) are on a short list; drawing one repeats the draw.

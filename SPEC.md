@@ -434,16 +434,19 @@ Generation (`crates/core`):
     The four forms are the plain form, the third person singular, the past and the -ing
     form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
     object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
-    `giving` for a transitive verb that reads well with "me" and a thing ("Fetch Me the
-    Night"). Verbs never take a person as their object, and there is no `die`;
+    `giving` for a transitive verb that reads well with "me" and a place ("Send Me the
+    Mountain"). A giving verb fills only the giving and intransitive slots, never a plain
+    transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
+    there is no `die`;
   - nouns: `forms | kinds | moods` (`wolf wolves | creature | dark folk`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
     only such nouns follow "of".
   - **Kinds** (nouns, at least one): `creature`, `person`, `object`, `place`, `nature`,
     `material`, `abstract`, `time`. Large nature (`moon`, `sea`, `river`) is also a `place`.
-  - **Plain** (a marker in the kinds field, with `object` or `place`): an everyday thing or
-    place (`suitcase`, `radio`, `jacket`, `street`, `motel`). A plain noun fills only the
+  - **Plain** (a marker in the kinds field, with `object`, `place` or `time`): an everyday
+    thing, place or time (`suitcase`, `radio`, `jacket`, `street`, `motel`, `weekend`,
+    `overtime`). A plain noun fills only the
     slots that allow it, after an adjective ("The Lonesome Envelopes") or in front of
     another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
@@ -458,8 +461,9 @@ Generation (`crates/core`):
     excluded words out, and the `dark` words are atmospheric rather than violent (no `dead`,
     `burning`), so they combine safely with person nouns.
 - **Patterns**: a fixed table, picked by weight (out of 100). A slot asks for an adjective, a
-  verb with a use and a form, a subject pronoun, an article, or a noun of some kinds, in the
-  singular, the plural, as a mass noun (no plural) or as a countable one (with a plural):
+  verb with a use and a form, a subject pronoun, an article, one of a few fixed words, or a
+  noun of some kinds (or from a short list), in the singular, the plural, as a mass noun (no
+  plural) or as a countable one (with a plural):
 
   | Pattern | Slots | Weight | Example |
   |---|---|---|---|
@@ -475,13 +479,13 @@ Generation (`crates/core`):
   | `<Verb> the <Noun>` | transitive; anything but a person or a material | 4 | Abandon the Griffin |
   | `<Verb> the <Nouns>` | transitive; creature, object, place, nature | 4 | Outrun the Hourglasses |
   | `While <Pronoun> <Verb>` | intransitive, present, agreeing | 4 | While They Melt |
-  | `<Nouns> <Verb> the <Noun>` | creature, person; transitive, past; a countable creature, object, place, nature | 4 | Sisters Shattered the Barn |
+  | `<Nouns> <Verb> the <Noun>` | creature, person; transitive, past; a countable place | 4 | Monks Buried the Planet |
   | `We <Verb> as <Nouns>` | intransitive, past; creature, person | 3 | We Drifted as Magpies |
-  | `<Verb> Me the <Noun>` | giving, plain form; object, nature, abstract | 3 | Fetch Me the Night |
-  | `As <Pronoun> <Verb>` | intransitive, past | 3 | As They Wandered |
+  | `<Verb> Me the <Noun>` | giving, plain form; a countable place | 3 | Send Me the Mountain |
+  | `As <Pronoun> <Verb> beyond/across the <Noun>` | intransitive, past; a countable place | 3 | As They Wandered beyond the Meadow |
   | `As I Lay <Verb>` | intransitive, -ing | 2 | As I Lay Dreaming |
-  | `<Verb> with <Nouns>` | intransitive, -ing; creature, person, nature | 3 | Dreaming with Willows |
-  | `A <Noun> to <Verb>` | time; intransitive, plain form | 3 | A Lifetime to Vanish |
+  | `<Verb> with <Nouns>` | intransitive, -ing; creature, person | 3 | Dreaming with Wizards |
+  | `A <Noun> to <Verb>` | one of 20 time words; intransitive, plain form | 3 | A Lifetime to Vanish |
 
   Slots take plain nouns only where the table says "plain too". The two-word shapes carry 52
   of the 100: they read most like band names and vary the most. The eight sentence patterns
@@ -491,15 +495,21 @@ Generation (`crates/core`):
   ("Bury the Widow"), and a noun modifier is never a creature ("Parrot Toads").
 - **Sentences** (ADR-23): the subject pronouns are `I`, `We`, `You`, `They`, `She`, `He`,
   fixed in the code, like the connectors and prepositions the patterns spell (`While`, `As`,
-  `We`, `Me`, `as`, `with`, `to`). A present verb agrees with its pronoun: the third person
+  `We`, `Me`, `as`, `with`, `to`, `beyond`, `across`). A bare "As They Wandered" reads too
+  plain, so the "As" frame always ends in a place ("… beyond the Meadow"); `beyond` and
+  `across` read well before any place, unlike `under` ("under the Swamp"). The time words of
+  "A … to …" are a short list in the code (`autumn`, `eon`, `hour`, `lifetime`, `night`,
+  `winter`, …): mass words read wrong after "A" ("A Noon to Fall") and plain ones are flat
+  ("An Overtime to Fall"). A present verb agrees with its pronoun: the third person
   singular only after `She` and `He` ("While She Melts", "While They Melt"); the other
   sentence verbs are past or -ing, which need no agreement. A transitive verb always has an
   object (`the …`, or `Me the …`) and an intransitive verb never does: it ends the name or is
-  followed by `as` or `with`. The article is `An` before a vowel or a silent h (`An Eon`,
-  `An Hour`), else `A`. A few well-known names the frames could spell word for word ("While
-  She Sleeps", "Bring Me the Horizon", "A Day to Remember", …) are never produced: such a
-  draw is repeated. Words of the frames other than the drawn ones stay as written; "Me" and
-  "I" are capitalized, `as`, `with` and `to` inside the name stay lowercase.
+  followed by `as`, `with`, `beyond` or `across`. The article is `An` before a vowel or a
+  silent h (`An Eon`, `An Hour`), else `A`. A few well-known names the frames could spell
+  word for word ("While She Sleeps", "Bring Me the Horizon", "A Day to Remember", …) are
+  never produced: such a draw is repeated. Words of the frames other than the drawn ones
+  stay as written; "Me" and "I" are capitalized, `as`, `with`, `to`, `beyond` and `across`
+  inside the name stay lowercase.
 - **Compounds** join two nouns into one word, `Moonharbor`. The first is one of 24 elemental
   nouns listed in the code (`ash`, `bone`, `dusk`, `ember`, `fire`, `frost`, `gold`, `iron`,
   `moon`, `night`, `rain`, `rust`, `salt`, `sea`, `smoke`, `snow`, `star`, `steel`, `stone`,
@@ -510,8 +520,8 @@ Generation (`crates/core`):
   words that spell a brand, a title or a scandal (`Firefox`, `Watergate`). That gives about
   1,800 compounds; syllables are counted roughly, by vowel groups.
 - Words are in Title case; the fixed words are written as in the pattern (`The` at the start,
-  `of`, `the`, `and`, `as`, `with` and `to` inside stay lowercase); a compound is one word
-  (`Moonharbor`). A name
+  `of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside stay lowercase); a
+  compound is one word (`Moonharbor`). A name
   never uses the same word twice: a noun is not repeated (also not inside a compound), and an
   adjective or verb that is also a noun (`static`) is not combined with it. Every name is a
   valid name (§7) whose normalized key is not empty.
