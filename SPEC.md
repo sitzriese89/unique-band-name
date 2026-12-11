@@ -464,8 +464,11 @@ Generation (`crates/core`):
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
   - Words are lowercase ASCII letters, every form once per list, and filtered by the tool and its blocklist: no slurs,
-    profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
-    dawn, blood, soil, cross, front, …). A test keeps a list of excluded words out. A skin colour (black, white,
+    profanity, drugs, real people, brands, Holocaust or lynching references, or hate-group code
+    words and slogans (none of dawn, cross, front, order, camp, noose, …). A test keeps a list of
+    excluded words out. Mental health, religion and the occult, weapons, `blood` and `soil` are
+    allowed words; `blood` and `soil` never meet in one name ("Blood and Soil" is a Nazi slogan),
+    also when one is the word to include. A skin colour (black, white,
     grey, gray, red, yellow, brown), as an adjective or as the word to include, never comes directly
     before a person noun ("White Brothers", "Yellow Sons"; "Black Cathedral" and "Red Ravens" are
     fine): the generator rejects such a pair and draws again.

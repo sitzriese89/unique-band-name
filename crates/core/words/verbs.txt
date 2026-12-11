@@ -119,6 +119,7 @@ blinker blinkers blinkered blinkering | transitive
 blister blisters blistered blistering | transitive intransitive
 blither blithers blithered blithering | intransitive
 blob blobs blobbed blobbing | transitive
+blood bloods blooded blooding | transitive
 bloom blooms bloomed blooming | intransitive
 blossom blossoms blossomed blossoming | intransitive
 blot blots blotted blotting | transitive
@@ -432,6 +433,7 @@ detest detests detested detesting | transitive
 detour detours detoured detouring | intransitive
 detract detracts detracted detracting | transitive
 devalue devalues devalued devaluing | transitive intransitive
+devil devils deviled deviling | transitive
 devour devours devoured devouring | transitive
 diagram diagrams diagrammed diagramming | transitive
 dial dials dialed dialing | intransitive
@@ -721,6 +723,7 @@ gush gushes gushed gushing | intransitive
 hail hails hailed hailing | transitive
 halt halts halted halting | transitive intransitive
 ham hams hammed hamming | transitive intransitive
+hammer hammers hammered hammering | transitive
 hamper hampers hampered hampering | transitive
 harbor harbors harbored harboring | transitive
 hark harks harked harking | intransitive
@@ -1371,6 +1374,7 @@ soak soaks soaked soaking | transitive
 soar soars soared soaring | intransitive
 sob sobs sobbed sobbing | intransitive
 soften softens softened softening | transitive intransitive
+soil soils soiled soiling | transitive
 solder solders soldered soldering | transitive
 sole soles soled soling | transitive
 solicit solicits solicited soliciting | intransitive

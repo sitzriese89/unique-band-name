@@ -872,7 +872,7 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
 - **Excluded nouns, by class:** below foreigner or ethnic group (terms like `gringo`), and the
   places of poverty or oppression below ghetto, slum, sweatshop, prison, penal institution or
   brothel. Slang for people read off the person nouns by hand (`fag`, `untouchable`, `hobo`,
-  `vagrant`, `geezer`, `geek`, `buster`) is on the blocklist. Adjectives defined as fat, thin,
+  `vagrant`, `geezer`, `geek`, `buster`; round 2 also `limper` and `striptease`) is on the blocklist. Adjectives defined as fat, thin,
   ugly or misshapen (`flabby`) are left out; adjectives for the mind (`paranoid`) and religious
   objects (`crucifix`) stay.
 - **Excluded for every part of speech:** a definition that starts with a label for slang,
@@ -934,8 +934,8 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   or `n:`, `v:` or `a:` before it for one part of speech. The word exclusions of ADR-21 (black,
   white, grey, proud, pure, holy, savage, tribal, dead, burning, red, yellow, brown) are lifted:
   they come through if the other filters let them. It holds slurs and insults, slang for ethnic,
-  national or religious groups (`gringo`, `fag`), profanity and sex words, drugs and drinking, weapons and violence against
-  people, numbers (back in M6.3 as a closed list), and the words that samples showed as noise.
+  national or religious groups (`gringo`, `fag`), profanity and sex words, drugs and
+  drinking, hate-group code words, Holocaust and lynching references, numbers (back in M6.3 as a closed list), and the words that samples showed as noise.
   A word matches as a lemma or as any form. Core's tests read the same file and fail if any
   entry is in a list.
   Core keeps one rule for the colours (black, white, grey, gray, red, yellow, brown): the generator
@@ -943,6 +943,12 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   ("White Brothers" is out, "Red Ravens" is fine), and draws again; the colours are fixed data in
   `crates/core`. Today the filters leave the colours out of the lists anyway (frequency band,
   category), so the rule matters for a typed word and for later list changes.
+  Round 2 lifted the blocklist for mental health and disability words (lunatic, crazy, insane,
+  mad, lame, dumb, dying), religious and occult words (angel, devil, demon, satan, hell, god,
+  prophet, martyr), weapons (sword, blade, axe, dagger, knife, hammer, gun, rifle, bullet, bomb),
+  `heretic`, `blood` and `soil`; the tool's own category filters still decide whether they
+  come through. Core never lets `blood` and `soil` meet in one name (a redraw like the colour
+  rule, plus "blood and soil" in `AVOIDED_NAMES`).
 - **Pins.** `crates/wordlist/keep.txt` holds about 45 nouns, tagged by hand in the list format,
   that WordNet files under categories the tool leaves out but that band names are made of
   (`ghost`, `fire`, `fog`, `thunder`, `water`, `dream`, `echo`, `silence`, `moon`, and the
@@ -955,8 +961,8 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   `dusk` and `night` are times, not nature or material, so the compound firsts `bone`, `dusk`
   and `night` became `ice`, `mist` and `sky`; `epoch` has no plural in SCOWL and `solstice` is
   outside the band, so they became `evening` and `morning`. Nothing else in the code changed.
-- **Sizes.** 2,149 adjectives, 1,708 nouns (261 creature, 137 person, 389 object, 300 place,
-  389 nature, 133 material, 209 abstract, 75 time, 245 plain, 428 mass) and 1,684 verbs (1,243
+- **Sizes.** 2,152 adjectives, 1,711 nouns (261 creature, 137 person, 390 object, 300 place,
+  390 nature, 133 material, 209 abstract, 76 time, 246 plain, 428 mass) and 1,688 verbs (1,247
   transitive, 926 intransitive, 32 giving). Fewer than "several thousand" for nouns: the
   filters above cost more than the coarse frequency band can give back.
 

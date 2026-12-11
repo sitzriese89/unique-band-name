@@ -341,6 +341,7 @@ headmistress headmistresses | person
 heartthrob heartthrobs | person
 heiress heiresses | person
 herald heralds | person
+heretic heretics | person
 hermit hermits | person
 hero heroes | person
 heroine heroines | person
@@ -353,7 +354,6 @@ joker jokers | person
 juggler jugglers | person
 juvenile juveniles | person
 kiddie kiddies | person
-limper limpers | person
 lord lords | person
 lover lovers | person
 magician magicians | person
@@ -383,6 +383,7 @@ playboy playboys | person
 preschooler preschoolers | person
 priestess priestesses | person
 princess princesses | person
+prophet prophets | person
 puppeteer puppeteers | person
 purser pursers | person
 rebel rebels | person
@@ -404,7 +405,6 @@ stepbrother stepbrothers | person
 stepfather stepfathers | person
 stepsister stepsisters | person
 stranger strangers | person
-striptease stripteases | person
 stroller strollers | person
 sultan sultans | person
 surfer surfers | person
@@ -600,6 +600,7 @@ kayak kayaks | object plain
 kerchief kerchiefs | object plain
 kilt kilts | object plain
 kimono kimonos | object plain
+knife knives | object plain
 ladder ladders | object place plain
 lamp lamps | object
 lampshade lampshades | object plain
@@ -1036,6 +1037,7 @@ bedrock bedrocks | nature
 beech beeches | nature
 birch birches | nature
 bittersweet bittersweets | nature
+blade blades | nature
 blizzard blizzards | nature
 blossom blossoms | nature
 bluebell bluebells | nature
@@ -1689,6 +1691,7 @@ decade decades | time
 doomsday doomsdays | time
 downtime downtimes | time
 dusk | time
+dying dyings | time
 eon | time
 equinox | time
 era eras | time

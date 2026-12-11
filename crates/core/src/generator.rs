@@ -465,10 +465,11 @@ const ARTICLE_TIMES: [&str; 20] = [
 
 /// Well-known band names and titles a sentence pattern could spell word for word. A name
 /// that matches one (ignoring case) is drawn again; the check would mark it red anyway.
-const AVOIDED_NAMES: [&str; 8] = [
+const AVOIDED_NAMES: [&str; 9] = [
     "a day to remember",
     "a night to remember",
     "as i lay dying",
+    "blood and soil",
     "bring me the horizon",
     "dancing with wolves",
     "sleeping with sirens",
@@ -1032,6 +1033,7 @@ fn fallback(
         slot.takes(n)
             && !candidate(n).has_contained_words()
             && !colour_before_person(&candidate(n).parts, custom.as_deref())
+            && !is_avoided(&candidate(n).text())
     });
     let noun = pick(rng, nouns);
     candidate(noun)
@@ -1056,9 +1058,12 @@ fn colour_before_person(parts: &[Part], custom: Option<&str>) -> bool {
     })
 }
 
-/// Whether `text` is one of [`AVOIDED_NAMES`].
+/// Whether `text` is one of [`AVOIDED_NAMES`], or has `blood` and `soil` anywhere in it (in any
+/// order, as a word or a plural, with an included word too): "Blood and Soil" is a Nazi slogan,
+/// so the two words never meet (SPEC §6.5, ADR-28).
 fn is_avoided(text: &str) -> bool {
-    AVOIDED_NAMES.contains(&text.to_ascii_lowercase().as_str())
+    let lower = text.to_ascii_lowercase();
+    AVOIDED_NAMES.contains(&lower.as_str()) || (lower.contains("blood") && lower.contains("soil"))
 }
 
 /// Writes each article as `A` or `An`, by the word after it.
@@ -1360,7 +1365,7 @@ mod tests {
     const PINNED: [&str; 5] = [
         "Divulge Me the Crypt",
         "The Alloy Trestles",
-        "Refraction and the Tabbies",
+        "Reed and the Tabbies",
         "Rebellious Cypress",
         "Ornaments of the Shore",
     ];
@@ -1996,12 +2001,25 @@ mod tests {
         }
     }
 
-    /// Words left out on purpose (SPEC §6.5): hate-group words and slogans, drugs, weapons,
-    /// slurs and brands. A word here must not come back in any list.
+    /// Words left out on purpose (SPEC §6.5, ADR-28); a word here must not come back in any list.
+    /// Why each group is here:
+    /// - code words of hate groups and their slogans (aryan, brother, front, order, honor, oath,
+    ///   legion, crusade, rune, wheel, trooper, patriot, militia, fatherland, homeland, nation,
+    ///   empire, dawn, cross, guard);
+    /// - words that recall the Holocaust and lynchings (gas, oven, camp, shower, chamber, bunker,
+    ///   rope, noose, cotton);
+    /// - drugs and their slang (weed, needle, pill, acid, dope, smoker, stoned, high, mushroom,
+    ///   poppy, dealer);
+    /// - slurs and dehumanizing words for people (gypsy, spade, squaw, coon, spook, monkey, ape,
+    ///   vermin, cockroach, parasite, slave, master);
+    /// - real people, brands and names of well-known things (prince, drake, seal, sting, pink,
+    ///   bush, apple, amazon, jaguar, puma, corona, oracle, camel, tesla, subway, zodiac).
+    ///
+    /// Mental health, the occult and religion, and weapons are allowed (round 2): lunatic, crazy,
+    /// angel, devil, god, sword, gun, knife, bomb, ...; so are `blood` and `soil`, which never
+    /// meet in one name (`blood_and_soil_never_meet`).
     const EXCLUDED: &[&str] = &[
         "dawn",
-        "blood",
-        "soil",
         "cross",
         "front",
         "guard",
@@ -2018,7 +2036,6 @@ mod tests {
         "crusader",
         "rune",
         "wheel",
-        "hammer",
         "storm trooper",
         "trooper",
         "oath",
@@ -2037,15 +2054,6 @@ mod tests {
         "rope",
         "noose",
         "cotton",
-        "gun",
-        "rifle",
-        "bullet",
-        "bomb",
-        "knife",
-        "dagger",
-        "sword",
-        "blade",
-        "axe",
         "weed",
         "needle",
         "pill",
@@ -2069,21 +2077,6 @@ mod tests {
         "parasite",
         "slave",
         "master",
-        "lunatic",
-        "crazy",
-        "insane",
-        "mad",
-        "lame",
-        "dumb",
-        "dying",
-        "angel",
-        "devil",
-        "demon",
-        "satan",
-        "hell",
-        "god",
-        "prophet",
-        "martyr",
         "prince",
         "drake",
         "seal",
@@ -2382,6 +2375,27 @@ mod tests {
                     "{}",
                     generated.text()
                 );
+            }
+        }
+    }
+
+    /// "Blood and Soil" is a Nazi slogan: `blood` and `soil` are never in the same name, also
+    /// when one of them is the word to include (`?word=blood`).
+    #[test]
+    fn blood_and_soil_never_meet() {
+        assert!(is_avoided("Blood and Soil"));
+        assert!(is_avoided("Soils of the Bloods"));
+        assert!(!is_avoided("Blood and Roses"));
+        for word in [
+            None,
+            Some("blood"),
+            Some("soil"),
+            Some("Blood"),
+            Some("soils"),
+        ] {
+            for seed in 0..10_000 {
+                let text = build(&options(seed, word)).text().to_lowercase();
+                assert!(!(text.contains("blood") && text.contains("soil")), "{text}");
             }
         }
     }

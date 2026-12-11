@@ -972,6 +972,7 @@ innermost
 innocuous
 inopportune
 inordinate
+insane
 insecure
 insidious
 insincere
@@ -1036,6 +1037,7 @@ laden
 ladylike
 laggard
 laid
+lame
 languid
 languorous
 lanky
@@ -1096,6 +1098,7 @@ ludicrous
 lukewarm
 luminous
 lumpy
+lunatic
 lurid
 luscious
 lush

@@ -8,8 +8,7 @@
 # Colors.
 pink
 
-# Words that read as hate-group words, slogans, or loaded names.
-angel
+# Code words of hate groups, slogans, and words that recall the Holocaust or lynchings.
 aryan
 brother
 brotherhood
@@ -21,20 +20,14 @@ cross
 crusade
 crusader
 dawn
-demon
-devil
-dying
 empire
 fatherland
 front
-god
 guard
-hell
 homeland
 honor
 honour
 legion
-martyr
 master
 militia
 nation
@@ -45,13 +38,10 @@ oracle
 oven
 patriot
 prince
-prophet
 rope
 rune
-satan
 shower
 slave
-soil
 trooper
 wheel
 zodiac
@@ -79,13 +69,9 @@ assassin
 assassinate
 assault
 ax
-axe
 bayonet
 behead
-blade
-bomb
 bombard
-bullet
 bullwhip
 butcher
 catapult
@@ -93,7 +79,6 @@ cleaver
 club
 crucify
 cudgel
-dagger
 decapitate
 dismember
 execute
@@ -103,10 +88,8 @@ firearm
 flog
 genocide
 grenade
-gun
 gunner
 guerrilla
-hammer
 hang
 hijack
 hitman
@@ -116,7 +99,6 @@ impale
 kidnap
 kill
 killer
-knife
 lacerate
 lance
 lynch
@@ -129,7 +111,6 @@ musket
 mutilate
 napalm
 pistol
-rifle
 rape
 revolver
 saber
@@ -142,7 +123,6 @@ spear
 stab
 strangle
 suicide
-sword
 terrorism
 terrorist
 torture
@@ -204,7 +184,6 @@ crybaby
 cur
 dolt
 dummy
-dumb
 dunce
 dwarf
 faggot
@@ -227,14 +206,10 @@ bisexual
 hooker
 idiot
 imbecile
-insane
 jerk
 jilt
-lame
 lesbian
 loony
-lunatic
-mad
 midget
 mistress
 monkey
@@ -1471,8 +1446,6 @@ v:spit
 v:fart
 
 # More of the words ADR-21 and ADR-22 keep out.
-blood
-crazy
 gas
 knight
 soldier
@@ -1998,5 +1971,6 @@ n:hobo
 n:vagrant
 n:geezer
 n:geek
-n:heretic
 n:buster
+n:limper
+n:striptease
