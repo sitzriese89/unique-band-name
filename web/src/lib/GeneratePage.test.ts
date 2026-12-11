@@ -36,7 +36,7 @@ function fakeStream() {
   return stream;
 }
 
-function renderPage(props: { mood?: GenerateOptions['mood']; word?: string } = {}) {
+function renderPage(props: { word?: string } = {}) {
   const stream = fakeStream();
   const navigate = vi.fn();
   const { unmount } = render(GeneratePage, { open: stream.open, navigate, ...props });
@@ -230,34 +230,37 @@ describe('GeneratePage', () => {
     expect(stream.closed).toBe(true);
   });
 
-  describe('mood, word and Keep', () => {
-    const mood = () => screen.getByLabelText('Mood');
+  describe('word and Keep', () => {
     const word = () => screen.getByLabelText(/Include a word/);
 
-    it('sends the mood and the word, and puts them in the URL', async () => {
-      const { stream, navigate } = renderPage();
-      await fireEvent.change(mood(), { target: { value: 'dark' } });
-      await fireEvent.input(word(), { target: { value: ' fox ' } });
-      await generate(stream);
-      expect(stream.options).toEqual({ mood: 'dark', word: ' fox ' });
-      expect(navigate).toHaveBeenLastCalledWith('/generate?mood=dark&word=fox');
+    it('has no mood control', () => {
+      renderPage();
+      expect(screen.queryByLabelText('Mood')).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     });
 
-    it('sends nothing for Any and an empty word', async () => {
+    it('sends the word, and puts it in the URL', async () => {
+      const { stream, navigate } = renderPage();
+      await fireEvent.input(word(), { target: { value: ' fox ' } });
+      await generate(stream);
+      expect(stream.options).toEqual({ word: ' fox ' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
+    });
+
+    it('sends nothing for an empty word', async () => {
       const { stream, navigate } = renderPage();
       await generate(stream);
-      expect(stream.options).toEqual({ mood: 'any', word: '' });
+      expect(stream.options).toEqual({ word: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
-    it('fills the controls from the URL without generating', async () => {
-      const { stream } = renderPage({ mood: 'folk', word: 'fox' });
-      expect(mood()).toHaveValue('folk');
+    it('fills the word from the URL without generating', async () => {
+      const { stream } = renderPage({ word: 'fox' });
       expect(word()).toHaveValue('fox');
       await tick();
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ mood: 'folk', word: 'fox' });
+      expect(stream.options).toEqual({ word: 'fox' });
     });
 
     it('generates when Enter is pressed in the word field', async () => {
@@ -290,7 +293,7 @@ describe('GeneratePage', () => {
     });
 
     it('fills the word on Keep and generates again with it', async () => {
-      const { stream, navigate } = renderPage({ mood: 'dark' });
+      const { stream, navigate } = renderPage();
       await generate(stream);
       await stream.attempt(tried(0, fixtures.redFull));
       await stream.done(null);
@@ -298,8 +301,8 @@ describe('GeneratePage', () => {
       await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
       expect(word()).toHaveValue('Blackbird');
       expect(stream.open).toHaveBeenCalledTimes(2);
-      expect(stream.options).toEqual({ mood: 'dark', word: 'Blackbird' });
-      expect(navigate).toHaveBeenLastCalledWith('/generate?mood=dark&word=Blackbird');
+      expect(stream.options).toEqual({ word: 'Blackbird' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?word=Blackbird');
       expect(tries()).toHaveLength(0);
     });
 
@@ -328,15 +331,6 @@ describe('GeneratePage', () => {
       // The error goes when the next request starts.
       await fireEvent.click(button('Try again'));
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    });
-
-    it('shows the 400 for a mood by the mood field', async () => {
-      const { stream } = renderPage();
-      await generate(stream);
-      await stream.fail(new ApiError(400, 'unknown_mood', 'unknown mood "x"', null));
-      expect(mood()).toHaveAttribute('aria-invalid', 'true');
-      expect(mood()).toHaveAccessibleDescription('Unknown mood "x".');
-      expect(word()).not.toHaveAttribute('aria-invalid');
     });
 
     it('says a bad query in the failure section', async () => {

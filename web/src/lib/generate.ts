@@ -14,13 +14,8 @@ export interface GenerateHandlers {
   onerror: (error: unknown) => void;
 }
 
-/** The moods the API takes (SPEC §6.5), in the order the picker shows them. */
-export const MOODS = ['any', 'dark', 'dreamy', 'raw', 'folk', 'cosmic'] as const;
-export type Mood = (typeof MOODS)[number];
-
 /** What the visitor asked for. */
 export interface GenerateOptions {
-  mood: Mood;
   /** As typed; blank means no word. */
   word: string;
 }
@@ -29,32 +24,26 @@ export interface GenerateOptions {
 export type OpenGenerate = (options: GenerateOptions, handlers: GenerateHandlers) => () => void;
 
 /**
- * The query string for a mood and a word: `?mood=dark&word=fox`, with what is the default left
- * out (`any`, a blank word), since the API refuses an empty value (SPEC §7.3). Empty when
- * nothing is asked for. Used for the API request and for the page's own URL.
+ * The query string for a word: `?word=fox`, with a blank word left out, since the API refuses
+ * an empty value (SPEC §7.3). Empty when nothing is asked for. Used for the API request and for
+ * the page's own URL.
  */
-export function generateQuery({ mood, word }: GenerateOptions): string {
-  const params: string[] = [];
-  if (mood !== 'any') params.push(`mood=${mood}`);
-  if (word.trim() !== '') params.push(`word=${encodeURIComponent(word.trim())}`);
-  return params.length > 0 ? `?${params.join('&')}` : '';
+export function generateQuery({ word }: GenerateOptions): string {
+  return word.trim() !== '' ? `?word=${encodeURIComponent(word.trim())}` : '';
 }
 
-/** The shareable URL of a setup: `/generate?mood=dark&word=fox`. */
+/** The shareable URL of a setup: `/generate?word=fox`. */
 export function generatePath(options: GenerateOptions): string {
   return `/generate${generateQuery(options)}`;
 }
 
 /**
- * The options of a page URL's query. An unknown mood is `any`; the word is passed on as it is,
- * for the server to judge when the visitor generates.
+ * The options of a page URL's query. The word is passed on as it is, for the server to judge
+ * when the visitor generates. Anything else, such as the `mood` of an old link, is ignored
+ * (ADR-27).
  */
 export function generateOptions(params: Pick<URLSearchParams, 'get'>): GenerateOptions {
-  const mood = params.get('mood')?.trim().toLowerCase() ?? 'any';
-  return {
-    mood: (MOODS as readonly string[]).includes(mood) ? (mood as Mood) : 'any',
-    word: params.get('word') ?? '',
-  };
+  return { word: params.get('word') ?? '' };
 }
 
 /** Streams `GET /api/generate` to `handlers`. Call the returned function to stop. */

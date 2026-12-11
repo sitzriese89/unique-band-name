@@ -1,9 +1,10 @@
 //! `GET /api/generate` (SPEC §6.5, §7.3): a random band name that is already checked, with
 //! each try streamed as Server-Sent Events like `/api/compare` (ADR-11, ADR-19).
 //!
-//! - The optional `mood` and `word` parameters are parsed with core ([`Mood`],
-//!   [`IncludedWord`]) before the stream starts: an unknown mood or an invalid word is a `400`
-//!   with an `ApiError`. Every try uses the same ones (ADR-21, ADR-25).
+//! - The optional `word` parameter is parsed with core ([`IncludedWord`]) before the stream
+//!   starts: an invalid word is a `400` with an `ApiError`. Every try uses the same one
+//!   (ADR-21, ADR-25). Other parameters are ignored, so an old `mood` in a shared link does
+//!   nothing (ADR-27).
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
 //!   a name with [`ubn_core::generate_with`] and runs the same [`check::run`] as
 //!   `/api/check`, then sends an `attempt` event shaped like compare's `result` event, plus
@@ -29,8 +30,7 @@ use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 use serde::{Deserialize, Serialize};
 use ubn_core::{
-    Confidence, GenerateOptions, IncludedWord, Mood, NameWord, VerdictLevel, WordError,
-    generate_with,
+    Confidence, GenerateOptions, IncludedWord, NameWord, VerdictLevel, WordError, generate_with,
 };
 
 use crate::AppState;
@@ -44,7 +44,6 @@ pub const MAX_TRIES: usize = 3;
 /// The query string of `GET /api/generate`.
 #[derive(Debug, Deserialize)]
 pub(crate) struct GenerateParams {
-    mood: Option<String>,
     word: Option<String>,
 }
 
@@ -88,9 +87,9 @@ enum Step {
     End,
 }
 
-/// `GET /api/generate?mood=<mood>&word=<word>`: an SSE stream of `attempt` events, one per
-/// try, then `done`; or `400` with an `ApiError` before any stream when `mood` or `word` is
-/// invalid. Both are optional.
+/// `GET /api/generate?word=<word>`: an SSE stream of `attempt` events, one per try, then
+/// `done`; or `400` with an `ApiError` before any stream when `word` is invalid. The word is
+/// optional.
 pub(crate) async fn generate(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -101,7 +100,7 @@ pub(crate) async fn generate(
         Ok(params) => params,
         Err(rejection) => return bad_request("bad_query", rejection.body_text()),
     };
-    let (mood, word) = match parse_options(&params) {
+    let word = match parse_word(&params) {
         Ok(options) => options,
         Err(response) => return response,
     };
@@ -112,7 +111,7 @@ pub(crate) async fn generate(
         async move {
             match step {
                 Step::Try(index) => {
-                    let (attempt, next) = attempt(&state, client, index, mood, word).await;
+                    let (attempt, next) = attempt(&state, client, index, word).await;
                     Some((Event::default().event("attempt").json_data(attempt), next))
                 }
                 Step::Done(name) => Some((
@@ -129,16 +128,10 @@ pub(crate) async fn generate(
         .into_response()
 }
 
-/// The mood and the word of the query, validated by core; a `400` response if either is
-/// invalid. A missing parameter means `any` and no word; a present but empty one is an error.
-fn parse_options(params: &GenerateParams) -> Result<(Mood, Option<IncludedWord>), Response> {
-    let mood = match &params.mood {
-        Some(input) => input
-            .parse()
-            .map_err(|error| bad_request("unknown_mood", format!("{error}")))?,
-        None => Mood::Any,
-    };
-    let word = match &params.word {
+/// The word of the query, validated by core; a `400` response if it is invalid. A missing
+/// parameter means no word; a present but empty one is an error.
+fn parse_word(params: &GenerateParams) -> Result<Option<IncludedWord>, Response> {
+    Ok(match &params.word {
         Some(input) => Some(IncludedWord::parse(input).map_err(|error| {
             let code = match error {
                 WordError::Empty => "empty_word",
@@ -148,8 +141,7 @@ fn parse_options(params: &GenerateParams) -> Result<(Mood, Option<IncludedWord>)
             bad_request(code, format!("{error}"))
         })?),
         None => None,
-    };
-    Ok((mood, word))
+    })
 }
 
 /// Try number `index`: a new name and its check, and what comes after it.
@@ -157,12 +149,10 @@ async fn attempt(
     state: &AppState,
     client: IpAddr,
     index: usize,
-    mood: Mood,
     word: Option<IncludedWord>,
 ) -> (Attempt, Step) {
     let generated = generate_with(&GenerateOptions {
         seed: state.seed(),
-        mood,
         word,
     });
     let words: Vec<WordJson> = generated.words().iter().map(WordJson::from).collect();

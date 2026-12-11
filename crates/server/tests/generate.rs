@@ -22,8 +22,8 @@ use server::{AppState, Config, app};
 use sources::Source;
 use tower::ServiceExt;
 use ubn_core::{
-    BandName, Candidate, GenerateOptions, IncludedWord, Mood, SourceId, SourceOutcome,
-    UnavailableReason, generate_name, generate_with,
+    BandName, Candidate, GenerateOptions, IncludedWord, SourceId, SourceOutcome, UnavailableReason,
+    generate_name, generate_with,
 };
 
 /// What a fake source says about a name.
@@ -154,7 +154,7 @@ impl Harness {
             .collect()
     }
 
-    /// `GET /api/generate` with `query` (`""` or `"?mood=dark"`).
+    /// `GET /api/generate` with `query` (`""` or `"?word=wolf"`).
     async fn get(&self, query: &str) -> Response {
         let mut request = Request::get(format!("/api/generate{query}"))
             .body(Body::empty())
@@ -355,11 +355,10 @@ async fn a_failing_try_is_an_internal_error_and_the_next_one_follows() {
     assert_eq!(*done, name(1).as_str());
 }
 
-/// The name of try `index` with a mood and a word, as the server makes it.
-fn name_with(index: usize, mood: Mood, word: Option<&str>) -> ubn_core::GeneratedName {
+/// The name of try `index` with a word, as the server makes it.
+fn name_with(index: usize, word: Option<&str>) -> ubn_core::GeneratedName {
     generate_with(&GenerateOptions {
         seed: SEED + index as u64,
-        mood,
         word: word.map(|word| IncludedWord::parse(word).unwrap()),
     })
 }
@@ -389,7 +388,7 @@ async fn attempts_carry_the_words_of_the_name() {
     let (attempts, _) = split(&events);
     assert_eq!(attempts.len(), 2);
     for (index, attempt) in attempts.iter().enumerate() {
-        let expected: Vec<_> = name_with(index, Mood::Any, None)
+        let expected: Vec<_> = name_with(index, None)
             .words()
             .iter()
             .map(|w| (w.text.clone(), w.keepable, w.included))
@@ -411,57 +410,60 @@ async fn a_failed_try_still_carries_its_words() {
 }
 
 #[tokio::test]
-async fn mood_and_word_reach_every_try() {
+async fn the_word_reaches_every_try() {
     let h = Harness::new().await;
     for index in 0..2 {
-        let taken = name_with(index, Mood::Dark, Some("wolf"));
+        let taken = name_with(index, Some("wolf"));
         h.answer_name(taken.name(), Answer::Taken);
     }
-    let events = h.generate_with("?mood=Dark&word=wolf").await;
+    let events = h.generate_with("?word=wolf").await;
     let (last, attempts) = events.split_last().unwrap();
     assert_eq!(last.0, "done");
     assert_eq!(attempts.len(), 3);
-    // The names are those core makes for the same seeds, mood and word.
+    // The names are those core makes for the same seeds and word.
     for (index, (_, attempt)) in attempts.iter().enumerate() {
-        let expected = name_with(index, Mood::Dark, Some("wolf"));
+        let expected = name_with(index, Some("wolf"));
         assert_eq!(attempt["query"], expected.name().as_str(), "{attempt}");
         assert!(
             words(attempt).iter().any(|(_, _, included)| *included),
             "{attempt}"
         );
     }
-    // And differ from the names without options, so the options had an effect.
+    // And differ from the names without a word, so the word had an effect.
     assert_ne!(attempts[0].1["query"], name(0).as_str());
     assert_eq!(last.1["name"], attempts[2].1["query"]);
 }
 
 #[tokio::test]
-async fn a_mood_alone_and_a_word_alone_are_passed_through() {
-    let h = Harness::new().await;
-    let events = h.generate_with("?mood=cosmic").await;
-    let (attempts, _) = split_any(&events);
-    assert_eq!(
-        attempts[0]["query"],
-        name_with(0, Mood::Cosmic, None).name().as_str()
-    );
+async fn a_word_is_trimmed_and_passed_through() {
     let h = Harness::new().await;
     let events = h.generate_with("?word=%20Moon%20").await;
     let (attempts, _) = split_any(&events);
     assert_eq!(
         attempts[0]["query"],
-        name_with(0, Mood::Any, Some("Moon")).name().as_str()
+        name_with(0, Some("Moon")).name().as_str()
     );
 }
 
+/// `mood` is no longer a parameter (ADR-27): old shared links with one still work, and it
+/// changes nothing, whatever its value.
 #[tokio::test]
-async fn mood_any_is_the_same_as_no_mood() {
+async fn a_mood_is_accepted_and_ignored() {
+    for query in ["?mood=dark", "?mood=any", "?mood=loud", "?mood="] {
+        let h = Harness::new().await;
+        let events = h.generate_with(query).await;
+        let (attempts, done) = split(&events);
+        assert_eq!(attempts[0]["query"], name(0).as_str(), "{query}");
+        assert_eq!(*done, name(0).as_str(), "{query}");
+    }
     let h = Harness::new().await;
-    let events = h.generate_with("?mood=any").await;
-    let (attempts, done) = split(&events);
-    assert_eq!(attempts[0]["query"], name(0).as_str());
-    assert_eq!(*done, name(0).as_str());
+    let events = h.generate_with("?mood=dark&word=wolf").await;
+    let (attempts, _) = split_any(&events);
+    assert_eq!(
+        attempts[0]["query"],
+        name_with(0, Some("wolf")).name().as_str()
+    );
 }
-
 /// Like [`split`], for names made with options.
 fn split_any(events: &[(String, Value)]) -> (Vec<&Value>, &Value) {
     let (last, attempts) = events.split_last().unwrap();
@@ -472,8 +474,6 @@ fn split_any(events: &[(String, Value)]) -> (Vec<&Value>, &Value) {
 #[tokio::test]
 async fn bad_options_are_a_400_before_the_stream() {
     for (query, code) in [
-        ("?mood=loud", "unknown_mood"),
-        ("?mood=", "unknown_mood"),
         ("?word=", "empty_word"),
         ("?word=%20%20", "empty_word"),
         ("?word=two%20words", "word_not_letters"),
@@ -493,13 +493,6 @@ async fn bad_options_are_a_400_before_the_stream() {
         // Nothing was checked.
         assert_eq!(h.calls(), [0, 0], "{query}");
     }
-}
-
-#[tokio::test]
-async fn a_bad_mood_is_refused_even_with_a_good_word() {
-    let h = Harness::new().await;
-    let response = h.get("?mood=loud&word=wolf").await;
-    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

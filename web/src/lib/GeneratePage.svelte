@@ -2,41 +2,33 @@
   The generator page (`/generate`, SPEC §6.5): one button starts a `GET /api/generate` stream,
   each try is listed as its `attempt` event arrives, and the `done` event says which name, if
   any, is offered. The page decides nothing: the name comes from `done.name`, and "Keep" is offered
-  on the words the server marks `keepable`. The mood and the word go to every request and into
-  the URL (`/generate?mood=dark&word=fox`), which fills the controls but doesn't generate. The
-  route passes the URL's values and `navigate`; tests pass their own `open` (the stream).
+  on the words the server marks `keepable`. The word goes to every request and into the URL
+  (`/generate?word=fox`), which fills the field but doesn't generate. The route passes the
+  URL's word and `navigate`; tests pass their own `open` (the stream).
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { untrack } from 'svelte';
   import { ApiError, type GenerateAttempt, type GenerateChecked, type GenerateFailed } from './api';
   import { partialNote, rateLimitMessage, sentence } from './format';
-  import { generatePath, MOODS, openGenerate, type Mood, type OpenGenerate } from './generate';
+  import { generatePath, openGenerate, type OpenGenerate } from './generate';
   import { checkSlug } from './paths';
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
-    mood: urlMood = 'any',
     word: urlWord = '',
     navigate = () => {},
     open = openGenerate,
   }: {
-    /** The mood and word of the URL, which fill the controls. */
-    mood?: Mood;
+    /** The word of the URL, which fills the field. */
     word?: string;
     /** Puts the setup in the URL (replacing the entry) when generating. */
     navigate?: (path: string) => unknown;
     open?: OpenGenerate;
   } = $props();
 
-  let mood = $state<Mood>(untrack(() => urlMood));
-  let word = $state(untrack(() => urlWord));
-  // Going back or forward to another setup refills the controls.
-  $effect(() => {
-    mood = urlMood;
-    word = urlWord;
-  });
+  // Typing overrides it; going back or forward to another setup refills the field.
+  let word = $derived(urlWord);
 
   type Status = 'idle' | 'running' | 'done' | 'failed';
 
@@ -46,23 +38,22 @@
   let error = $state<unknown>(null);
   let close: (() => void) | null = null;
 
-  // The server's message for a bad mood or word (a `400`), shown by its field.
+  // The server's message for a bad word (a `400`), shown by its field.
   const rejected = $derived(
     error instanceof ApiError && error.status === 400 && error.code !== 'bad_query' ? error : null,
   );
-  const moodError = $derived(rejected?.code === 'unknown_mood' ? sentence(rejected.message) : '');
-  const wordError = $derived(rejected && !moodError ? sentence(rejected.message) : '');
+  const wordError = $derived(rejected ? sentence(rejected.message) : '');
 
   function start() {
     if (status === 'running' || waiting) return;
     close?.();
-    navigate(generatePath({ mood, word }));
+    navigate(generatePath({ word }));
     attempts = [];
     name = null;
     error = null;
     status = 'running';
     close = open(
-      { mood, word },
+      { word },
       {
         onattempt(attempt) {
           attempts.push(attempt);
@@ -190,29 +181,6 @@
     class="mt-8 flex flex-col items-start gap-4"
   >
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <div>
-        <label for="generate-mood" class="block text-sm font-semibold text-muted">Mood</label>
-        <select
-          id="generate-mood"
-          bind:value={mood}
-          aria-invalid={moodError ? 'true' : undefined}
-          aria-describedby={moodError ? 'generate-mood-error' : undefined}
-          class="mt-1 rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper focus:border-accent focus-visible:outline-offset-2"
-        >
-          {#each MOODS as m (m)}
-            <option value={m}>{m[0].toUpperCase() + m.slice(1)}</option>
-          {/each}
-        </select>
-        {#if moodError}
-          <p
-            id="generate-mood-error"
-            role="alert"
-            class="mt-2 text-base font-medium text-verdict-red"
-          >
-            {moodError}
-          </p>
-        {/if}
-      </div>
       <div>
         <label for="generate-word" class="block text-sm font-semibold text-muted">
           Include a word (optional)

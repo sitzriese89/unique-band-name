@@ -11,7 +11,7 @@ import {
   type GenerateOptions,
 } from './generate';
 
-const any: GenerateOptions = { mood: 'any', word: '' };
+const none: GenerateOptions = { word: '' };
 
 function handlers() {
   let settle: () => void;
@@ -52,39 +52,35 @@ const green: GenerateAttempt = {
 
 describe('generateQuery', () => {
   it('leaves out the defaults, since the API refuses an empty value', () => {
-    expect(generateQuery(any)).toBe('');
-    expect(generateQuery({ mood: 'dark', word: '' })).toBe('?mood=dark');
-    expect(generateQuery({ mood: 'any', word: '  fox ' })).toBe('?word=fox');
-    expect(generateQuery({ mood: 'folk', word: 'Fox' })).toBe('?mood=folk&word=Fox');
-    expect(generateQuery({ mood: 'any', word: 'a&b' })).toBe('?word=a%26b');
+    expect(generateQuery(none)).toBe('');
+    expect(generateQuery({ word: '   ' })).toBe('');
+    expect(generateQuery({ word: '  fox ' })).toBe('?word=fox');
+    expect(generateQuery({ word: 'a&b' })).toBe('?word=a%26b');
   });
 
   it('makes the page URL and reads it back', () => {
-    const options: GenerateOptions = { mood: 'cosmic', word: 'fox' };
-    expect(generatePath(options)).toBe('/generate?mood=cosmic&word=fox');
-    expect(generatePath(any)).toBe('/generate');
+    const options: GenerateOptions = { word: 'fox' };
+    expect(generatePath(options)).toBe('/generate?word=fox');
+    expect(generatePath(none)).toBe('/generate');
     const query = new URLSearchParams(generateQuery(options));
     expect(generateOptions(query)).toEqual(options);
-    expect(generateOptions(new URLSearchParams(''))).toEqual(any);
+    expect(generateOptions(new URLSearchParams(''))).toEqual(none);
   });
 
-  it('reads the mood in any case and falls back to any for an unknown one', () => {
-    expect(generateOptions(new URLSearchParams('mood=DARK')).mood).toBe('dark');
-    expect(generateOptions(new URLSearchParams('mood=loud&word=x')).mood).toBe('any');
+  it('ignores a mood in the page URL (ADR-27)', () => {
+    expect(generateOptions(new URLSearchParams('mood=dark'))).toEqual(none);
+    expect(generateOptions(new URLSearchParams('mood=dark&word=fox'))).toEqual({ word: 'fox' });
     expect(generateOptions(new URLSearchParams('word=%20x')).word).toBe(' x');
   });
 });
 
 describe('openGenerate', () => {
-  it('sends the mood and the word', async () => {
+  it('sends the word', async () => {
     const fetchFn = vi.fn(async () => new Response(body(['event: done\ndata: {"name":null}\n\n'])));
     const { h, finished } = handlers();
-    openGenerate({ mood: 'dark', word: 'fox' }, h, fetchFn);
+    openGenerate({ word: 'fox' }, h, fetchFn);
     await finished;
-    expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
-      '/api/generate?mood=dark&word=fox',
-      expect.anything(),
-    );
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/generate?word=fox', expect.anything());
   });
 
   it('hands over each attempt, then done with the name', async () => {
@@ -102,7 +98,7 @@ describe('openGenerate', () => {
         ),
     );
     const { h, finished } = handlers();
-    openGenerate(any, h, fetchFn);
+    openGenerate(none, h, fetchFn);
     await finished;
     expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
       '/api/generate',
@@ -116,7 +112,7 @@ describe('openGenerate', () => {
   it('hands over done without a name', async () => {
     const fetchFn = vi.fn(async () => new Response(body(['event: done\ndata: {"name":null}\n\n'])));
     const { h, finished } = handlers();
-    openGenerate(any, h, fetchFn);
+    openGenerate(none, h, fetchFn);
     await finished;
     expect(h.ondone).toHaveBeenCalledExactlyOnceWith({ name: null });
   });
@@ -126,7 +122,7 @@ describe('openGenerate', () => {
       async () => new Response(body([`event: attempt\ndata: ${JSON.stringify(red)}\n\n`])),
     );
     const { h, finished } = handlers();
-    openGenerate(any, h, fetchFn);
+    openGenerate(none, h, fetchFn);
     await finished;
     expect(h.onattempt).toHaveBeenCalledOnce();
     expect(h.onerror).toHaveBeenCalledOnce();
@@ -136,7 +132,7 @@ describe('openGenerate', () => {
   it('reports an error status as an ApiError', async () => {
     const fetchFn = vi.fn(async () => new Response('Bad Gateway', { status: 502 }));
     const { h, finished } = handlers();
-    openGenerate(any, h, fetchFn);
+    openGenerate(none, h, fetchFn);
     await finished;
     const error = h.onerror.mock.calls[0][0];
     expect(error).toBeInstanceOf(ApiError);
