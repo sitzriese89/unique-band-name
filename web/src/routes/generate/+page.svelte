@@ -4,12 +4,11 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
 
-  // `/generate?mood=dark&word=fox` (SPEC §6.5) fills the controls; it doesn't start generating.
+  // `/generate?word=fox` (SPEC §6.5) fills the field; it doesn't start generating.
   const options = $derived(generateOptions(page.url.searchParams));
 </script>
 
 <GeneratePage
-  mood={options.mood}
   word={options.word}
   navigate={(path) => goto(path, { replace: true, reset: false })}
 />

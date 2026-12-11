@@ -1,9 +1,6 @@
 # Adjectives for the name generator (SPEC §6.5), written for this project.
 #
-# One adjective per line:   word | moods
-#
-#   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
-#          may be left out.
+# One adjective per line:   word
 #
 # Lowercase ASCII letters only, each word once. Lines starting with `#` and blank lines are
 # ignored. Sorted for review; the order does not matter.
@@ -11,443 +8,443 @@
 # Reviewed: no slurs, profanity, drugs or violence against people, and none of black, white,
 # grey, proud, pure, holy, savage, tribal, dead, burning or skin colors (red, yellow, brown).
 
-abandoned | dark
-airy | dreamy
-alien | cosmic
-amplified | raw
-analog | raw cosmic
-ancient | dark folk
-angry | raw
-arcane | dark dreamy
-arctic | cosmic
-ashen | dark
-astral | cosmic
-autumnal | folk
+abandoned
+airy
+alien
+amplified
+analog
+ancient
+angry
+arcane
+arctic
+ashen
+astral
+autumnal
 awake
-azure | dreamy cosmic
-barefoot | folk
-barren | dark raw
-bent | raw
-bewildered | dreamy
-binary | cosmic
-bitter | dark raw
-bleak | dark
-blooming | dreamy folk
+azure
+barefoot
+barren
+bent
+bewildered
+binary
+bitter
+bleak
+blooming
 blue
-blunt | raw
-blushing | dreamy
-bold | raw
-boundless | cosmic
-brash | raw
+blunt
+blushing
+bold
+boundless
+brash
 brave
-brazen | raw
-breathless | dreamy
-breezy | dreamy
+brazen
+breathless
+breezy
 bright
-brisk | folk
-brittle | dark
-broken | dark raw
-burnished | folk dreamy
-busted | raw
-calm | dreamy
-candlelit | dreamy dark
+brisk
+brittle
+broken
+burnished
+busted
+calm
+candlelit
 careless
-carved | folk
-cavernous | dark
-celestial | cosmic dreamy
-cerulean | dreamy cosmic
-charmed | dreamy
-cheap | raw
-chipped | raw
+carved
+cavernous
+celestial
+cerulean
+charmed
+cheap
+chipped
 clever
-clouded | dark dreamy
-cloudy | dreamy
-coastal | folk
-cobbled | folk
-cold | dark
-colossal | cosmic
-cosmic | cosmic
-cracked | raw
-crackling | raw
-crimson | dark
-crooked | dark folk
-crude | raw
-cryptic | dark
-curious | dreamy
-cursed | dark
-dappled | folk dreamy
+clouded
+cloudy
+coastal
+cobbled
+cold
+colossal
+cosmic
+cracked
+crackling
+crimson
+crooked
+crude
+cryptic
+curious
+cursed
+dappled
 daring
 deep
-dented | raw
-desolate | dark
-devoted | folk
-dewy | dreamy
-digital | cosmic
-dim | dark
-dirty | raw
-distant | cosmic dreamy
-distorted | raw
-dizzy | dreamy
-dreadful | dark
-dreamlike | dreamy
-dreary | dark
-drifting | dreamy cosmic
-drowsy | dreamy
-dusky | dark
-dusty | raw folk
+dented
+desolate
+devoted
+dewy
+digital
+dim
+dirty
+distant
+distorted
+dizzy
+dreadful
+dreamlike
+dreary
+drifting
+drowsy
+dusky
+dusty
 early
-earthen | folk
-eastern | folk
-eclipsed | cosmic dark
-eerie | dark
-electric | raw cosmic
-elegant | dreamy
-elemental | cosmic
-empty | dark
-enchanted | dreamy
-endless | cosmic
-eternal | cosmic
-ethereal | dreamy
-evergreen | folk
-faceless | dark
-faded | dark dreamy
-faint | dreamy
-fallen | dark
-faraway | dreamy cosmic
-fearless | raw
-feathered | dreamy
-feral | raw dark
-fervent | raw
-fierce | raw
-fiery | raw
+earthen
+eastern
+eclipsed
+eerie
+electric
+elegant
+elemental
+empty
+enchanted
+endless
+eternal
+ethereal
+evergreen
+faceless
+faded
+faint
+fallen
+faraway
+fearless
+feathered
+feral
+fervent
+fierce
+fiery
 final
-fleeting | dreamy
-flickering | dark dreamy
-floating | dreamy cosmic
-foggy | dark
-forbidden | dark
-forgotten | dark folk
-forlorn | dark folk
-forsaken | dark
-fragile | dreamy
-fragrant | dreamy
-frantic | raw
-frayed | raw folk
-frostbitten | dark
-frosted | dreamy
-frosty | folk
-frozen | dark cosmic
-furious | raw
-fuzzy | raw
-galactic | cosmic
-gallant | folk
-gaunt | dark
-gentle | dreamy folk
-ghastly | dark
-ghostly | dark
+fleeting
+flickering
+floating
+foggy
+forbidden
+forgotten
+forlorn
+forsaken
+fragile
+fragrant
+frantic
+frayed
+frostbitten
+frosted
+frosty
+frozen
+furious
+fuzzy
+galactic
+gallant
+gaunt
+gentle
+ghastly
+ghostly
 giant
-gilded | dreamy
-glacial | cosmic
-glassy | dreamy
-gleaming | cosmic
-glimmering | dreamy cosmic
-glittering | dreamy
-gloomy | dark
-glowing | dreamy cosmic
-golden | dreamy
-graceful | dreamy
+gilded
+glacial
+glassy
+gleaming
+glimmering
+glittering
+gloomy
+glowing
+golden
+graceful
 grand
-greasy | raw
+greasy
 green
-grim | dark
-grimy | raw
-gritty | raw
-grizzled | folk raw
-growling | raw
-hallowed | dark folk
-handmade | folk
+grim
+grimy
+gritty
+grizzled
+growling
+hallowed
+handmade
 handsome
-hardy | folk
-haunted | dark
-haunting | dark
-hazy | dreamy
-heavenly | dreamy
-heavy | raw
-hidden | dark
-highland | folk
-hoarse | raw
-hollow | dark
-homespun | folk
-homeward | folk
-honest | folk
-honeyed | dreamy folk
-hooded | dark
-howling | dark raw
-humble | folk
-humming | dreamy cosmic
-hungry | raw
-hushed | dark dreamy
-hypnotic | dreamy cosmic
-icy | dark
-idle | dreamy
-immense | cosmic
-indigo | cosmic dreamy
-industrial | raw
-infinite | cosmic
-inky | dark
-interstellar | cosmic
-invisible | dreamy
-iridescent | dreamy cosmic
-jaded | raw
-jagged | raw
-jittery | raw
-kindred | folk
-kinetic | cosmic raw
-languid | dreamy
+hardy
+haunted
+haunting
+hazy
+heavenly
+heavy
+hidden
+highland
+hoarse
+hollow
+homespun
+homeward
+honest
+honeyed
+hooded
+howling
+humble
+humming
+hungry
+hushed
+hypnotic
+icy
+idle
+immense
+indigo
+industrial
+infinite
+inky
+interstellar
+invisible
+iridescent
+jaded
+jagged
+jittery
+kindred
+kinetic
+languid
 late
-lazy | dreamy
-leafy | folk
-lean | raw
-lightless | dark
-lilac | dreamy
-limitless | cosmic
-lingering | dreamy
+lazy
+leafy
+lean
+lightless
+lilac
+limitless
+lingering
 little
-lively | folk
-lofty | dreamy
-lonely | dark
-lonesome | folk dark
-loose | raw
-lost | dark
-loud | raw
-lowland | folk
-loyal | folk
-lucid | dreamy
-luminous | cosmic dreamy
-lunar | cosmic
-magnetic | cosmic
+lively
+lofty
+lonely
+lonesome
+loose
+lost
+loud
+lowland
+loyal
+lucid
+luminous
+lunar
+magnetic
 majestic
-marbled | dreamy
-mean | raw
-meandering | folk dreamy
-mechanical | raw
-melancholy | dark dreamy
-mellow | dreamy
-merry | folk
-metallic | cosmic raw
-midnight | dark
+marbled
+mean
+meandering
+mechanical
+melancholy
+mellow
+merry
+metallic
+midnight
 mighty
-mirrored | cosmic
-misty | dreamy folk
+mirrored
+misty
 modern
-molten | cosmic raw
-moonless | dark
-moonlit | dreamy
-mossy | folk
-mournful | dark folk
-muddy | raw folk
-murky | dark
-mystic | dreamy cosmic
-nameless | dark cosmic
-nebulous | cosmic dreamy
-neon | raw
-nervous | raw
+molten
+moonless
+moonlit
+mossy
+mournful
+muddy
+murky
+mystic
+nameless
+nebulous
+neon
+nervous
 new
-nimble | folk
+nimble
 noble
-nocturnal | dark
-noisy | raw
-nomadic | folk cosmic
-northern | folk
-oaken | folk
-obscure | dark
+nocturnal
+noisy
+nomadic
+northern
+oaken
+obscure
 odd
-ominous | dark
+ominous
 open
-orbital | cosmic
-orbiting | cosmic
+orbital
+orbiting
 ordinary
-overgrown | folk dark
-painted | folk
-pale | dark
-pastel | dreamy
-pastoral | folk
-patient | folk
-peaceful | dreamy
-pearly | dreamy
-plain | folk
-plaintive | folk dark
-polar | cosmic
-polished | cosmic
+overgrown
+painted
+pale
+pastel
+pastoral
+patient
+peaceful
+pearly
+plain
+plaintive
+polar
+polished
 precious
-primal | raw
-primeval | cosmic dark
-primordial | cosmic
-prismatic | cosmic
-pulsing | cosmic raw
+primal
+primeval
+primordial
+prismatic
+pulsing
 quiet
-radiant | cosmic dreamy
-ragged | raw
-raging | raw
-rainswept | folk
-rainy | folk
-rambling | folk
+radiant
+ragged
+raging
+rainswept
+rainy
+rambling
 rapid
 rare
-rasping | raw
-rattling | raw
-reckless | raw
-reeling | raw
+rasping
+rattling
+reckless
+reeling
 regal
-remote | cosmic
-resonant | cosmic
-restless | raw dark
-roaming | folk
-roaring | raw
-robotic | cosmic
-rolling | folk
-rotten | raw
-rough | raw
-rowdy | raw
+remote
+resonant
+restless
+roaming
+roaring
+robotic
+rolling
+rotten
+rough
+rowdy
 royal
-rugged | raw folk
-ruined | dark
-rumbling | raw
-rural | folk
-rustic | folk
-rusty | raw
-sable | dark
-salty | raw folk
-satin | dreamy
-scarlet | dark
-scattered | dreamy
-scrappy | raw
-seafaring | folk
-secondhand | raw
+rugged
+ruined
+rumbling
+rural
+rustic
+rusty
+sable
+salty
+satin
+scarlet
+scattered
+scrappy
+seafaring
+secondhand
 secret
-serene | dreamy
-shadowed | dark
-shattered | dark raw
-shimmering | dreamy cosmic
-shivering | dark
-shrouded | dark
-shy | dreamy
-silent | dark cosmic
-silken | dreamy
-silvery | dreamy
-simple | folk
-sinister | dark
-sleepless | dark
-sleepy | dreamy
+serene
+shadowed
+shattered
+shimmering
+shivering
+shrouded
+shy
+silent
+silken
+silvery
+simple
+sinister
+sleepless
+sleepy
 slow
-slumbering | dreamy
-smoky | raw dark
-snarling | raw
-snowbound | folk
-snowy | dreamy folk
-soft | dreamy
-solar | cosmic
-solemn | dark
-somber | dark
-sonic | cosmic raw
-sorrowful | dark
-sour | raw
-southern | folk
-sparkling | dreamy
-spectral | dark cosmic
-spinning | cosmic
-spiraling | cosmic
-splintered | dark raw
-stark | dark raw
-starless | dark cosmic
-starlit | cosmic dreamy
-starry | cosmic dreamy
-static | raw
+slumbering
+smoky
+snarling
+snowbound
+snowy
+soft
+solar
+solemn
+somber
+sonic
+sorrowful
+sour
+southern
+sparkling
+spectral
+spinning
+spiraling
+splintered
+stark
+starless
+starlit
+starry
+static
 steady
-steely | raw
-stellar | cosmic
-still | dreamy
-stolen | raw
-stomping | raw
-stormy | folk dark
-strange | cosmic
-stubborn | folk raw
-suburban | raw
+steely
+stellar
+still
+stolen
+stomping
+stormy
+strange
+stubborn
+suburban
 sudden
-sullen | dark
-sunburnt | raw folk
-sunken | dark
-sunless | dark cosmic
-sunlit | dreamy
-supersonic | cosmic
-swaying | dreamy
-sweaty | raw
+sullen
+sunburnt
+sunken
+sunless
+sunlit
+supersonic
+swaying
+sweaty
 swift
-swirling | dreamy cosmic
-synthetic | cosmic
+swirling
+synthetic
 tall
-tangled | folk dark
-tarnished | raw dark
-tattered | dark folk
-tender | dreamy
-thatched | folk
-thorny | dark folk
-threadbare | folk
-thundering | raw
-thunderous | raw
-tidal | folk
-timeless | cosmic
-tired | raw
-torn | raw
-tough | raw
-towering | cosmic
-tranquil | dreamy
-translucent | dreamy
-trembling | dark
+tangled
+tarnished
+tattered
+tender
+thatched
+thorny
+threadbare
+thundering
+thunderous
+tidal
+timeless
+tired
+torn
+tough
+towering
+tranquil
+translucent
+trembling
 true
-turquoise | dreamy
-twinkling | dreamy cosmic
-twisted | dark
-ultraviolet | cosmic
+turquoise
+twinkling
+twisted
+ultraviolet
 unbroken
-uncharted | cosmic
-undying | dark
-unknown | cosmic
-unruly | raw
-unseen | dark
-unspoken | dark
-untamed | raw
-untold | folk
-upland | folk
-vacant | dark
-vanished | dark
-vast | cosmic
-veiled | dark
-velvety | dreamy
+uncharted
+undying
+unknown
+unruly
+unseen
+unspoken
+untamed
+untold
+upland
+vacant
+vanished
+vast
+veiled
+velvety
 vivid
-volcanic | raw cosmic
-wandering | folk
-waning | dark cosmic
-waxing | cosmic
-weary | folk dark
-weathered | folk raw
-weightless | cosmic dreamy
-western | folk
-whirling | dreamy
-whispering | dreamy dark
-wicked | dark
+volcanic
+wandering
+waning
+waxing
+weary
+weathered
+weightless
+western
+whirling
+whispering
+wicked
 wild
-windy | folk
-winged | dreamy
-wintry | folk dark
-wistful | dreamy
-withered | dark
-woeful | dark
-wooden | folk
-woolly | folk
-wordless | dreamy
-worn | raw
-woven | folk
-wretched | dark
-yearning | dreamy
+windy
+winged
+wintry
+wistful
+withered
+woeful
+wooden
+woolly
+wordless
+worn
+woven
+wretched
+yearning
 young

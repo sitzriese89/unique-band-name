@@ -422,15 +422,14 @@ and a link to its result page. The first green name is shown large, with a link 
 result (`/check/<slug>`) and "Another one". When no try is green, the page lists the tries
 with their verdicts and offers "Try again". A rate-limited try says how long to wait.
 
-The page has two controls above the button (ADR-26). **Mood** is a picker: Any (the default),
-Dark, Dreamy, Raw, Folk, Cosmic. **Include a word** is an optional text field; both go with
-every request (§7.3), and the page leaves out `mood` for Any and `word` when the field is
-blank. Each try lists its words, and a **Keep** button on every word the server marks
-`keepable` fills "Include a word" with that word and generates again (the mood stays). A
-`400` for the mood or the word is shown by that field, in the server's words. The setup is in
-the URL, `/generate?mood=dark&word=fox`, so it can be shared: the URL is updated when a
-generation starts, and opening one fills the controls without generating. An unknown `mood`
-in the URL is Any.
+The page has one control above the button (ADR-26, ADR-27). **Include a word** is an optional
+text field; it goes with every request (§7.3), and the page leaves out `word` when the field
+is blank. Each try lists its words, and a **Keep** button on every word the server marks
+`keepable` fills "Include a word" with that word and generates again. A `400` for the word is
+shown by that field, in the server's words. The setup is in the URL, `/generate?word=fox`, so
+it can be shared: the URL is updated when a generation starts, and opening one fills the field
+without generating. Anything else in the URL is ignored, so an old link with a `mood` still
+works.
 
 Generation (`crates/core`):
 
@@ -439,8 +438,8 @@ Generation (`crates/core`):
   `nouns.txt` (at least 600) and `verbs.txt` (at least 60 transitive and 40 intransitive).
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
-  - adjectives: `word | moods` (`hollow | dark`);
-  - verbs: `forms | uses | moods` (`sleep sleeps slept sleeping | intransitive | dreamy`).
+  - adjectives: `word` (`hollow`);
+  - verbs: `forms | uses` (`sleep sleeps slept sleeping | intransitive`).
     The four forms are the plain form, the third person singular, the past and the -ing
     form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
     object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
@@ -448,7 +447,7 @@ Generation (`crates/core`):
     Mountain"). A giving verb fills only the giving and intransitive slots, never a plain
     transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
     there is no `die`;
-  - nouns: `forms | kinds | moods` (`wolf wolves | creature | dark folk`). The forms are the
+  - nouns: `forms | kinds` (`wolf wolves | creature`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
     only such nouns follow "of".
@@ -461,15 +460,11 @@ Generation (`crates/core`):
     another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
-  - **Moods** (any word, none or more): `dark`, `dreamy`, `raw`, `folk`, `cosmic`; a word
-    without a mood is neutral; pronouns and the words of the frames are neutral. A name in
-    a mood draws from them (see Options below). Every mood has at least 60 adjectives, 100
-    nouns spread over all kinds, and 12 verbs.
   - Words are lowercase ASCII letters, every form once per list, and reviewed: no slurs,
     profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
     black, white, grey, proud, dawn, blood, soil, cross, front, …). A test keeps a list of
-    excluded words out, and the `dark` words are atmospheric rather than violent (no `dead`,
-    `burning`), so they combine safely with person nouns.
+    excluded words out, and no word is violent (no `dead`, `burning`), so they combine
+    safely with person nouns.
 - **Patterns**: a fixed table, picked by weight (out of 100). A slot asks for an adjective, a
   verb with a use and a form, a subject pronoun, an article, one of a few fixed words, or a
   noun of some kinds (or from a short list), in the singular, the plural, as a mass noun (no
@@ -537,15 +532,11 @@ Generation (`crates/core`):
   content word is contained in another ("Wolf and the Werewolves", "Star and the
   Starlings", "Moon" beside "Moonharbor"), whether drawn or included: such a draw is redrawn.
   Every name is a valid name (§7) whose normalized key is not empty.
-- **Options** (M5.2, ADR-21, ADR-24): `ubn_core::generate_with` takes a seed, a **mood**
-  (`any`, the default, or one of the five; parsed ignoring case) and an optional **word to
-  include**.
-  - **Mood:** every word drawn from the lists is of that mood or neutral, and at least one of
-    them carries the mood. Pronouns and frame words are neutral and don't count. Every
-    pattern stays possible; a pattern whose slot has no word of the mood is drawn again.
+- **Options** (M5.2, ADR-21, ADR-24, ADR-27): `ubn_core::generate_with` takes a seed and an
+  optional **word to include**. There are no moods (ADR-27).
   - **Word to include:** one word of 1–20 letters (any script; no spaces, digits or
-    punctuation), trimmed, validated in core. It always appears in the name and is exempt
-    from the mood; the other words follow it.
+    punctuation), trimmed, validated in core. It always appears in the name; the other words
+    follow it.
     - A **listed** word (matched ignoring case against every form: `wolf`, `wolves`,
       `slept`, `sleeps`) keeps its part of speech and kinds and may take **any of its
       forms**: it goes into a slot that could have drawn it, in the form that slot takes
@@ -558,22 +549,19 @@ Generation (`crates/core`):
       with its first letter raised (`Zephyrine`, `McKay`) into a
       modifier slot: the adjective of an adjective pattern, or the first noun of `<Noun>
       <Nouns>` ("Zephyrine Wolves", "The Zephyrine Comets").
-  - **Never fails:** retries are bounded. If no draw fits because the word's frames leave
-    no room for a word of the mood ("While He Sleeps" in `dark`), a second stage drops the
-    "at least one" rule (the other words still have the mood or none); it draws patterns,
-    pronouns and forms afresh, so it varies too ("Sleeping with Seers", "As He Slept beyond
-    the Carnival"). Last comes a fallback, `<Word> <Nouns>` (or `<Adjective> <Nouns>` without
-    a word), whose noun carries the mood. Every stage redraws well-known names.
+  - **Never fails:** retries are bounded: up to 20 patterns with 10 draws each. If none
+    fits, a fallback, `<Word> <Nouns>` (or `<Adjective> <Nouns>` without a word), takes over.
+    Every stage redraws well-known names.
   - The result is the name and its **words** in order, each with its text, whether the page
     may offer to keep it (words of the lists and the included word; not frame words or
     pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.
     Keeping a word and rerolling the rest is the same call with that word.
-- Generation first builds the pattern and the words chosen for it, each with its kinds and
-  moods, and then writes the name. `cargo run -q -p ubn-core --example generator_samples --
-  50` prints the names of seeds 0–49 for review, and takes `--mood <mood>` and `--word
-  <word>`; each PR that changes the lists or patterns lists such samples.
+- Generation first builds the pattern and the words chosen for it, each with its kinds, and
+  then writes the name. `cargo run -q -p ubn-core --example generator_samples --
+  50` prints the names of seeds 0–49 for review, and takes `--word <word>`; each PR that
+  changes the lists or patterns lists such samples.
 - Generation is a pure function of the seed and options: `ubn_core::generate_name(seed)` is
-  the case with no mood and no word. A small PRNG in the crate (SplitMix64) turns the seed into
+  the case with no word. A small PRNG in the crate (SplitMix64) turns the seed into
   picks, so the same seed and options give the same name on every platform and release, until
   the lists or patterns change. The server draws a new seed from the OS for every try.
 
@@ -590,7 +578,7 @@ a check of that name (§8.2).
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`. |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
-| `GET /api/generate?mood=&word=` | SSE stream (both parameters optional, `400` if invalid): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
+| `GET /api/generate?word=` | SSE stream (the parameter is optional, `400` if invalid): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -758,26 +746,27 @@ would (§7.1), until one is green, and streams the tries as Server-Sent Events l
 
 | Parameter | Meaning |
 |---|---|
-| `mood` | Optional: `any` (the default), `dark`, `dreamy`, `raw`, `folk` or `cosmic`, in any case (§6.5). |
+
 | `word` | Optional: one word of 1 to 20 letters to put in every name, trimmed (§6.5). |
 
-Both go to every try unchanged: `GET /api/generate?mood=dark&word=wolf`. Other parameters are
-ignored. They are validated before the stream starts; an invalid one is a `400` with the API
-error shape (`error` and `message`, as §7.1), and no try runs:
+The word goes to every try unchanged: `GET /api/generate?word=wolf`. Other parameters are
+ignored, so a `mood` from an older link does nothing (ADR-27). The word is validated before
+the stream starts; an invalid one is a `400` with the API error shape (`error` and `message`,
+as §7.1), and no try runs:
 
 | `error` | When |
 |---|---|
-| `unknown_mood` | `mood` is not one of the six (an empty `mood=` counts). |
+
 | `empty_word` | `word` is present but blank. |
 | `word_too_long` | More than 20 letters. |
 | `word_not_letters` | A space, digit, punctuation or anything else but letters. |
-| `bad_query` | A query string that can't be read (e.g. `mood` twice). |
+| `bad_query` | A query string that can't be read (e.g. `word` twice). |
 
 The page omits `word` when its field is empty.
 
 The response is `200` with `Content-Type: text/event-stream`. The tries run **one at a time**,
 at most 3 (`MAX_TRIES` in `crates/server`, `generate`). Each draws a new seed from the OS,
-makes a name with `ubn_core::generate_with` (with the request's mood and word), checks it, and sends one `attempt` event. The
+makes a name with `ubn_core::generate_with` (with the request's word), checks it, and sends one `attempt` event. The
 first try that is **green with a confidence other than `none`** (§5.2) ends the tries. Then
 comes a `done` event, always last; the server then closes the stream. While a try runs, a
 comment line (`:`) is sent every 15 seconds to keep the connection open.

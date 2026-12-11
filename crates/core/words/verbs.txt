@@ -1,6 +1,6 @@
 # Verbs for the name generator (SPEC §6.5), written for this project.
 #
-# One verb per line:   forms | uses | moods
+# One verb per line:   forms | uses
 #
 #   forms  four forms, written out (no spelling rules): the plain form, the third person
 #          singular, the past and the -ing form: `sleep sleeps slept sleeping`.
@@ -9,8 +9,6 @@
 #            intransitive  takes none: "While She Sleeps", "As They Wandered"
 #            giving        reads well with "me" and a thing: "Bring Me the Ocean"
 #                          (only with transitive)
-#   moods  none or more of: dark dreamy raw folk cosmic. No mood means neutral; the field
-#          may be left out.
 #
 # Lowercase ASCII letters only, each verb once. Lines starting with `#` and blank lines are
 # ignored. Sorted for review; the order does not matter.
@@ -18,128 +16,128 @@
 # Reviewed: no violence against people, no weapons, drugs or innuendo, and no `die`. Verbs
 # never take a person as their object (SPEC §6.5), so there is no "Bury the Widow".
 
-abandon abandons abandoned abandoning | transitive | dark
-ache aches ached aching | intransitive | dark raw
-arrive arrives arrived arriving | intransitive | cosmic
-awaken awakens awakened awakening | transitive intransitive | dreamy cosmic
-befriend befriends befriended befriending | transitive | folk
-bloom blooms bloomed blooming | intransitive | dreamy folk
-braid braids braided braiding | transitive | folk
-break breaks broke breaking | transitive intransitive | raw
-brew brews brewed brewing | transitive | folk
-bring brings brought bringing | transitive giving | folk
-burn burns burned burning | intransitive | raw dark
-bury buries buried burying | transitive | dark
-call calls called calling | transitive | folk
-carry carries carried carrying | transitive | folk
-catch catches caught catching | transitive | dreamy
-chase chases chased chasing | transitive | raw dreamy
-chart charts charted charting | transitive | cosmic
-collide collides collided colliding | intransitive | cosmic raw
-cradle cradles cradled cradling | transitive | dreamy
-crumble crumbles crumbled crumbling | intransitive | dark
-curse curses cursed cursing | transitive | dark
-dance dances danced dancing | intransitive | dreamy
-devour devours devoured devouring | transitive | dark
-drift drifts drifted drifting | intransitive | dreamy cosmic
-dream dreams dreamed dreaming | intransitive | dreamy
-dwell dwells dwelt dwelling | intransitive | dark folk
-eat eats ate eating | transitive | raw
-echo echoes echoed echoing | intransitive | dark dreamy
-eclipse eclipses eclipsed eclipsing | transitive | cosmic dark
-escape escapes escaped escaping | transitive intransitive | raw
-fade fades faded fading | intransitive | dark dreamy
-fall falls fell falling | intransitive | dark
-feed feeds fed feeding | transitive | raw folk
-fetch fetches fetched fetching | transitive giving | folk
+abandon abandons abandoned abandoning | transitive
+ache aches ached aching | intransitive
+arrive arrives arrived arriving | intransitive
+awaken awakens awakened awakening | transitive intransitive
+befriend befriends befriended befriending | transitive
+bloom blooms bloomed blooming | intransitive
+braid braids braided braiding | transitive
+break breaks broke breaking | transitive intransitive
+brew brews brewed brewing | transitive
+bring brings brought bringing | transitive giving
+burn burns burned burning | intransitive
+bury buries buried burying | transitive
+call calls called calling | transitive
+carry carries carried carrying | transitive
+catch catches caught catching | transitive
+chase chases chased chasing | transitive
+chart charts charted charting | transitive
+collide collides collided colliding | intransitive
+cradle cradles cradled cradling | transitive
+crumble crumbles crumbled crumbling | intransitive
+curse curses cursed cursing | transitive
+dance dances danced dancing | intransitive
+devour devours devoured devouring | transitive
+drift drifts drifted drifting | intransitive
+dream dreams dreamed dreaming | intransitive
+dwell dwells dwelt dwelling | intransitive
+eat eats ate eating | transitive
+echo echoes echoed echoing | intransitive
+eclipse eclipses eclipsed eclipsing | transitive
+escape escapes escaped escaping | transitive intransitive
+fade fades faded fading | intransitive
+fall falls fell falling | intransitive
+feed feeds fed feeding | transitive
+fetch fetches fetched fetching | transitive giving
 find finds found finding | transitive giving
-flee flees fled fleeing | transitive intransitive | dark raw
-flicker flickers flickered flickering | intransitive | dark dreamy
-float floats floated floating | intransitive | dreamy cosmic
-fly flies flew flying | intransitive | dreamy
-follow follows followed following | transitive | dreamy
-forget forgets forgot forgetting | transitive | dark dreamy
-gather gathers gathered gathering | transitive | folk
+flee flees fled fleeing | transitive intransitive
+flicker flickers flickered flickering | intransitive
+float floats floated floating | intransitive
+fly flies flew flying | intransitive
+follow follows followed following | transitive
+forget forgets forgot forgetting | transitive
+gather gathers gathered gathering | transitive
 give gives gave giving | transitive giving
-glide glides glided gliding | intransitive | dreamy cosmic
-glow glows glowed glowing | intransitive | cosmic dreamy
-greet greets greeted greeting | transitive | folk
-grow grows grew growing | intransitive | folk
-haunt haunts haunted haunting | transitive | dark
-hide hides hid hiding | intransitive | dark
+glide glides glided gliding | intransitive
+glow glows glowed glowing | intransitive
+greet greets greeted greeting | transitive
+grow grows grew growing | intransitive
+haunt haunts haunted haunting | transitive
+hide hides hid hiding | intransitive
 hold holds held holding | transitive
-hover hovers hovered hovering | intransitive | cosmic
-howl howls howled howling | intransitive | dark raw folk
-hum hums hummed humming | intransitive | dreamy
-hush hushes hushed hushing | transitive | dark dreamy
-ignite ignites ignited igniting | transitive intransitive | raw cosmic
-keep keeps kept keeping | transitive | folk
-kindle kindles kindled kindling | transitive | folk
-kiss kisses kissed kissing | transitive | dreamy
-launch launches launched launching | transitive | cosmic
-leave leaves left leaving | transitive | raw
-light lights lit lighting | transitive | dreamy
-linger lingers lingered lingering | intransitive | dreamy dark
-lose loses lost losing | transitive | dark
-lull lulls lulled lulling | transitive | dreamy
-melt melts melted melting | transitive intransitive | raw
-mend mends mended mending | transitive | folk
-mourn mourns mourned mourning | transitive | dark
-navigate navigates navigated navigating | transitive | cosmic
+hover hovers hovered hovering | intransitive
+howl howls howled howling | intransitive
+hum hums hummed humming | intransitive
+hush hushes hushed hushing | transitive
+ignite ignites ignited igniting | transitive intransitive
+keep keeps kept keeping | transitive
+kindle kindles kindled kindling | transitive
+kiss kisses kissed kissing | transitive
+launch launches launched launching | transitive
+leave leaves left leaving | transitive
+light lights lit lighting | transitive
+linger lingers lingered lingering | intransitive
+lose loses lost losing | transitive
+lull lulls lulled lulling | transitive
+melt melts melted melting | transitive intransitive
+mend mends mended mending | transitive
+mourn mourns mourned mourning | transitive
+navigate navigates navigated navigating | transitive
 open opens opened opening | transitive
-orbit orbits orbited orbiting | transitive | cosmic
-outrun outruns outran outrunning | transitive | raw cosmic
-outshine outshines outshone outshining | transitive | cosmic
-paint paints painted painting | transitive giving | dreamy
-polish polishes polished polishing | transitive | raw
-raise raises raised raising | transitive | folk
-rattle rattles rattled rattling | transitive intransitive | raw
-reach reaches reached reaching | transitive | cosmic
-remember remembers remembered remembering | transitive intransitive | dreamy folk
-rest rests rested resting | intransitive | dreamy
-return returns returned returning | intransitive | folk cosmic
-ride rides rode riding | transitive | raw folk
-ring rings rang ringing | transitive | folk
-rise rises rose rising | intransitive | cosmic
-roam roams roamed roaming | intransitive | folk
-rouse rouses roused rousing | transitive | raw
-run runs ran running | intransitive | raw
-rust rusts rusted rusting | intransitive | raw
-sail sails sailed sailing | transitive intransitive | folk cosmic
-sell sells sold selling | transitive giving | raw
-send sends sent sending | transitive giving | cosmic
-shake shakes shook shaking | transitive | raw
-shatter shatters shattered shattering | transitive intransitive | raw dark
-shine shines shone shining | intransitive | cosmic dreamy
-shiver shivers shivered shivering | intransitive | dark
+orbit orbits orbited orbiting | transitive
+outrun outruns outran outrunning | transitive
+outshine outshines outshone outshining | transitive
+paint paints painted painting | transitive giving
+polish polishes polished polishing | transitive
+raise raises raised raising | transitive
+rattle rattles rattled rattling | transitive intransitive
+reach reaches reached reaching | transitive
+remember remembers remembered remembering | transitive intransitive
+rest rests rested resting | intransitive
+return returns returned returning | intransitive
+ride rides rode riding | transitive
+ring rings rang ringing | transitive
+rise rises rose rising | intransitive
+roam roams roamed roaming | intransitive
+rouse rouses roused rousing | transitive
+run runs ran running | intransitive
+rust rusts rusted rusting | intransitive
+sail sails sailed sailing | transitive intransitive
+sell sells sold selling | transitive giving
+send sends sent sending | transitive giving
+shake shakes shook shaking | transitive
+shatter shatters shattered shattering | transitive intransitive
+shine shines shone shining | intransitive
+shiver shivers shivered shivering | intransitive
 show shows showed showing | transitive giving
-shroud shrouds shrouded shrouding | transitive | dark
-sing sings sang singing | transitive intransitive giving | folk
-sink sinks sank sinking | intransitive | dark
-sleep sleeps slept sleeping | intransitive | dreamy
-sleepwalk sleepwalks sleepwalked sleepwalking | intransitive | dreamy dark
-smolder smolders smoldered smoldering | intransitive | dark raw
-steal steals stole stealing | transitive giving | raw
-steer steers steered steering | transitive | folk cosmic
-stir stirs stirred stirring | transitive intransitive | dark folk
-stray strays strayed straying | intransitive | raw folk
-summon summons summoned summoning | transitive | dark cosmic
-swallow swallows swallowed swallowing | transitive | dark cosmic
-sway sways swayed swaying | intransitive | dreamy
-tame tames tamed taming | transitive | folk
-trace traces traced tracing | transitive | cosmic
-tremble trembles trembled trembling | intransitive | dark
-unearth unearths unearthed unearthing | transitive | dark
-unfold unfolds unfolded unfolding | transitive intransitive | dreamy
-unlock unlocks unlocked unlocking | transitive | cosmic
-unravel unravels unraveled unraveling | transitive intransitive | dreamy dark
-vanish vanishes vanished vanishing | intransitive | dark cosmic
-wait waits waited waiting | intransitive | folk
-wake wakes woke waking | transitive intransitive | dark
-wander wanders wandered wandering | intransitive | folk dreamy
-watch watches watched watching | transitive | dark
-weave weaves wove weaving | transitive | folk
-weep weeps wept weeping | intransitive | dark
-whisper whispers whispered whispering | intransitive | dreamy dark
-wither withers withered withering | intransitive | dark
-wreck wrecks wrecked wrecking | transitive | raw
+shroud shrouds shrouded shrouding | transitive
+sing sings sang singing | transitive intransitive giving
+sink sinks sank sinking | intransitive
+sleep sleeps slept sleeping | intransitive
+sleepwalk sleepwalks sleepwalked sleepwalking | intransitive
+smolder smolders smoldered smoldering | intransitive
+steal steals stole stealing | transitive giving
+steer steers steered steering | transitive
+stir stirs stirred stirring | transitive intransitive
+stray strays strayed straying | intransitive
+summon summons summoned summoning | transitive
+swallow swallows swallowed swallowing | transitive
+sway sways swayed swaying | intransitive
+tame tames tamed taming | transitive
+trace traces traced tracing | transitive
+tremble trembles trembled trembling | intransitive
+unearth unearths unearthed unearthing | transitive
+unfold unfolds unfolded unfolding | transitive intransitive
+unlock unlocks unlocked unlocking | transitive
+unravel unravels unraveled unraveling | transitive intransitive
+vanish vanishes vanished vanishing | intransitive
+wait waits waited waiting | intransitive
+wake wakes woke waking | transitive intransitive
+wander wanders wandered wandering | intransitive
+watch watches watched watching | transitive
+weave weaves wove weaving | transitive
+weep weeps wept weeping | intransitive
+whisper whispers whispered whispering | intransitive
+wither withers withered withering | intransitive
+wreck wrecks wrecked wrecking | transitive

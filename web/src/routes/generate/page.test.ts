@@ -21,28 +21,35 @@ describe('/generate', () => {
     goto.mockClear();
   });
 
-  it('fills the controls from the URL and waits for the button', async () => {
-    page.url = new URL('http://localhost/generate?mood=dark&word=fox');
+  it('fills the word from the URL and waits for the button', async () => {
+    page.url = new URL('http://localhost/generate?word=fox');
     render(Page);
-    expect(screen.getByLabelText('Mood')).toHaveValue('dark');
+    expect(screen.queryByLabelText('Mood')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Include a word/)).toHaveValue('fox');
     expect(fetchFn).not.toHaveBeenCalled();
 
     await fireEvent.click(screen.getByRole('button', { name: 'Generate a name' }));
-    expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
-      '/api/generate?mood=dark&word=fox',
-      expect.anything(),
-    );
-    expect(goto).toHaveBeenCalledWith('/generate?mood=dark&word=fox', {
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/generate?word=fox', expect.anything());
+    expect(goto).toHaveBeenCalledWith('/generate?word=fox', {
       replace: true,
       reset: false,
     });
   });
 
-  it('starts with Any and no word when the URL has none', () => {
+  it('ignores a mood in the URL, and the URL it writes has none', async () => {
+    page.url = new URL('http://localhost/generate?mood=dark&word=fox');
+    render(Page);
+    expect(screen.queryByLabelText('Mood')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Include a word/)).toHaveValue('fox');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Generate a name' }));
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/generate?word=fox', expect.anything());
+    expect(goto).toHaveBeenCalledWith('/generate?word=fox', { replace: true, reset: false });
+  });
+
+  it('starts with no word when the URL has none', () => {
     page.url = new URL('http://localhost/generate');
     render(Page);
-    expect(screen.getByLabelText('Mood')).toHaveValue('any');
     expect(screen.getByLabelText(/Include a word/)).toHaveValue('');
   });
 });
