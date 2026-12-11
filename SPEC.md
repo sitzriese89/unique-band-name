@@ -465,7 +465,10 @@ Generation (`crates/core`):
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
   - Words are lowercase ASCII letters, every form once per list, and filtered by the tool and its blocklist: no slurs,
     profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
-    dawn, blood, soil, cross, front, …). A test keeps a list of excluded words out.
+    dawn, blood, soil, cross, front, …). A test keeps a list of excluded words out. A skin colour (black, white,
+    grey, gray, red, yellow, brown), as an adjective or as the word to include, never comes directly
+    before a person noun ("White Brothers", "Yellow Sons"; "Black Cathedral" and "Red Ravens" are
+    fine): the generator rejects such a pair and draws again.
 - **Patterns**: a fixed table, picked by weight (out of 100). A slot asks for an adjective, a
   verb with a use and a form, a subject pronoun, an article, one of a few fixed words, or a
   noun of some kinds (or from a short list), in the singular, the plural, as a mass noun (no

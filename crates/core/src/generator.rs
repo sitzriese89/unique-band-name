@@ -985,6 +985,9 @@ fn attempt(
         };
         parts.push(part);
     }
+    if colour_before_person(&parts, custom.as_deref()) {
+        return None;
+    }
     resolve_articles(&mut parts);
     let mut stems: Vec<&str> = parts.iter().flat_map(Part::stems).collect();
     let count = stems.len();
@@ -1025,12 +1028,32 @@ fn fallback(
         custom: custom.clone(),
         included,
     };
-    let nouns = lexicon
-        .nouns
-        .iter()
-        .filter(|n| slot.takes(n) && !candidate(n).has_contained_words());
+    let nouns = lexicon.nouns.iter().filter(|n| {
+        slot.takes(n)
+            && !candidate(n).has_contained_words()
+            && !colour_before_person(&candidate(n).parts, custom.as_deref())
+    });
     let noun = pick(rng, nouns);
     candidate(noun)
+}
+
+/// Colour words that never stand directly before a person noun: `White Brothers` and `Yellow
+/// Sons` read as something else (SPEC §6.5, ADR-28). `Black Cathedral` and `Red Ravens` are fine.
+const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yellow", "brown"];
+
+/// Whether a colour adjective (or an included word that is one) is directly followed by a noun of kind person.
+fn colour_before_person(parts: &[Part], custom: Option<&str>) -> bool {
+    let is_colour = |word: &str| SKIN_COLOURS.contains(&word.to_ascii_lowercase().as_str());
+    parts.windows(2).any(|pair| match pair {
+        [
+            Part::Adjective(adjective),
+            Part::Noun(noun) | Part::Nouns(noun),
+        ] => is_colour(adjective.word) && noun.kinds.intersects(PERSON),
+        [Part::Custom, Part::Noun(noun) | Part::Nouns(noun)] => {
+            custom.is_some_and(is_colour) && noun.kinds.intersects(PERSON)
+        }
+        _ => false,
+    })
 }
 
 /// Whether `text` is one of [`AVOIDED_NAMES`].
@@ -2332,6 +2355,33 @@ mod tests {
             for seed in 0..10_000 {
                 let generated = build(&options(seed, word));
                 assert!(!generated.has_contained_words(), "{}", generated.text());
+            }
+        }
+    }
+
+    /// A skin colour never comes directly before a person noun (`White Brothers`), while the same
+    /// colour before a creature, an object or a place is fine (`Red Ravens`, `Black Cathedral`).
+    #[test]
+    fn a_colour_never_stands_before_a_person() {
+        let lexicon = lexicon();
+        let noun = |word: &str| lexicon.nouns.iter().find(|n| n.singular == word).unwrap();
+        let (bard, raven) = (noun("bard"), noun("raven"));
+        assert!(bard.kinds.intersects(PERSON) && !raven.kinds.intersects(PERSON));
+        let colour =
+            |word: &str, noun| colour_before_person(&[Part::Custom, Part::Nouns(noun)], Some(word));
+        assert!(colour("White", bard));
+        assert!(colour("yellow", bard));
+        assert!(!colour("Red", raven));
+        assert!(!colour("Scarlet", bard));
+        for word in ["white", "black", "red", "grey", "yellow", "brown"] {
+            for seed in 0..10_000 {
+                let generated = build(&options(seed, Some(word)));
+                let custom = generated.custom.clone();
+                assert!(
+                    !colour_before_person(&generated.parts, custom.as_deref()),
+                    "{}",
+                    generated.text()
+                );
             }
         }
     }
