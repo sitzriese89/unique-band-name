@@ -1,0 +1,15 @@
+[package]
+name = "wordlist"
+description = "Dev tool: builds the generator's word lists from Open English WordNet and SCOWL (ADR-28)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Not part of the server or of core: it reads a dictionary download and writes the committed
+# lists in `crates/core/words`. Core never depends on it (ADR-2).
+[dependencies]
+flate2.workspace = true
+quick-xml.workspace = true
+sha2.workspace = true

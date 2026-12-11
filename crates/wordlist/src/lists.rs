@@ -1,0 +1,476 @@
+//! Turns WordNet entries into list lines: judges each sense, reads kinds and uses off it,
+//! writes the forms, and applies the word filters (ADR-28).
+
+use std::collections::{BTreeMap, HashSet};
+
+use crate::blocklist::Blocklist;
+use crate::forms;
+use crate::rules::*;
+use crate::scowl::Levels;
+use crate::wordnet::{Entry, Synset, WordNet};
+
+/// The order kinds are written in, as core's `KIND_NAMES`.
+pub const KIND_ORDER: [&str; 8] = [
+    "creature", "person", "object", "place", "nature", "material", "abstract", "time",
+];
+
+/// A noun and its tags, before it is written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Noun {
+    pub singular: String,
+    /// `None` for a mass noun.
+    pub plural: Option<String>,
+    pub kinds: Vec<&'static str>,
+    pub plain: bool,
+}
+
+impl Noun {
+    fn line(&self) -> String {
+        let mut forms = self.singular.clone();
+        if let Some(plural) = &self.plural {
+            forms.push(' ');
+            forms.push_str(plural);
+        }
+        let mut kinds = self.kinds.join(" ");
+        if self.plain {
+            kinds.push_str(" plain");
+        }
+        format!("{forms} | {kinds}")
+    }
+}
+
+/// A verb with its four forms and uses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Verb {
+    pub forms: [String; 4],
+    pub transitive: bool,
+    pub intransitive: bool,
+    pub giving: bool,
+}
+
+impl Verb {
+    fn line(&self) -> String {
+        let mut uses = Vec::new();
+        if self.transitive {
+            uses.push("transitive");
+        }
+        if self.intransitive {
+            uses.push("intransitive");
+        }
+        if self.giving {
+            uses.push("giving");
+        }
+        format!("{} | {}", self.forms.join(" "), uses.join(" "))
+    }
+}
+
+/// What the filters and mapping make of a WordNet file.
+#[derive(Debug, Default)]
+pub struct Lists {
+    pub adjectives: Vec<String>,
+    pub nouns: Vec<Noun>,
+    pub verbs: Vec<Verb>,
+}
+
+pub struct Context<'a> {
+    pub wordnet: &'a WordNet,
+    pub levels: &'a Levels,
+    pub blocklist: &'a Blocklist,
+    /// The pinned nouns (`keep.txt`), tagged by hand.
+    pub pins: &'a [Noun],
+}
+
+impl Context<'_> {
+    /// A word that may be in a list at all: plain letters, a length, a frequency, and not
+    /// blocked.
+    fn word_ok(
+        &self,
+        word: &str,
+        pos: char,
+        band: &std::ops::RangeInclusive<u8>,
+    ) -> Result<(), &'static str> {
+        if word.is_empty() || !word.bytes().all(|b| b.is_ascii_lowercase()) {
+            return Err("not lowercase ASCII letters");
+        }
+        if !LENGTH.contains(&word.len()) {
+            return Err("length");
+        }
+        match self.levels.level(word) {
+            None => return Err("not in SCOWL"),
+            Some(level) if !band.contains(&level) => return Err("outside the frequency band"),
+            Some(_) => {}
+        }
+        if self.blocklist.blocks(word, pos) {
+            return Err("on the blocklist");
+        }
+        Ok(())
+    }
+
+    /// Whether SCOWL knows `form` as a word (any level up to 80), for the forms of a word.
+    pub(crate) fn is_word(&self, form: &str) -> bool {
+        self.levels.level(form).is_some_and(|l| l <= 80)
+    }
+
+    /// A reason to leave a sense out, whatever its part of speech: a label for slang or a
+    /// region in its definition, or a field such as law.
+    fn common_exclusion(&self, synset: &Synset) -> Option<&'static str> {
+        if let Some(label) = leading_label(&synset.definition)
+            && EXCLUDED_LABELS.iter().any(|l| label.contains(l))
+        {
+            return Some("excluded label");
+        }
+        if self.wordnet.in_domain(synset, EXCLUDED_DOMAINS) {
+            return Some("excluded field");
+        }
+        None
+    }
+
+    fn synset(&self, id: &str) -> Result<&Synset, &'static str> {
+        self.wordnet.synsets.get(id).ok_or("unknown synset")
+    }
+
+    /// The kinds of one noun sense, or why it is left out.
+    pub fn noun_sense(&self, id: &str) -> Result<NounSense, &'static str> {
+        let synset = self.synset(id)?;
+        if let Some(reason) = self.common_exclusion(synset) {
+            return Err(reason);
+        }
+        let Some(&(_, kind)) = NOUN_KINDS.iter().find(|(file, _)| *file == synset.lexfile) else {
+            return Err("category left out");
+        };
+        let is_a = |families: &[&str]| self.wordnet.is_a(id, families);
+        if (kind == "creature" && !is_a(&["animal"])) || (kind == "person" && !is_a(&["person"])) {
+            return Err("not an animal or a person");
+        }
+        if kind == "person" && !is_a(PERSON_FAMILIES) {
+            return Err("not a person that reads well in a name");
+        }
+        if is_a(EXCLUDED_NOUN_FAMILIES) {
+            return Err("excluded family");
+        }
+        if synset.lexfile == "noun.phenomenon" && !is_a(PHENOMENA) {
+            return Err("not weather, light or fire");
+        }
+        if (synset.lexfile == "noun.plant" && is_a(EXCLUDED_PLANTS))
+            || (kind == "material" && is_a(EXCLUDED_SUBSTANCES))
+        {
+            return Err("excluded family");
+        }
+        if kind == "time" && !is_a(TIME_FAMILIES) {
+            return Err("not a stretch of time");
+        }
+        let mut kinds = vec![kind];
+        if kind == "object" && is_a(PLACE_ARTIFACTS) {
+            kinds.push("place");
+        }
+        if synset.lexfile == "noun.object" && is_a(LARGE_NATURE) {
+            kinds.push("place");
+        }
+        if kind == "object" && !is_a(EVOCATIVE) && !is_a(EVERYDAY) {
+            return Err("not an everyday thing");
+        }
+        let plain = if kinds.contains(&"time") {
+            is_a(PLAIN_TIME)
+        } else {
+            kind == "object" && !is_a(EVOCATIVE)
+        };
+        let mass = match kind {
+            "material" => true,
+            "nature" => synset.lexfile == "noun.phenomenon" && !is_a(COUNTABLE_PHENOMENA),
+            "time" => is_a(MASS_TIME),
+            "abstract" => true,
+            _ => false,
+        };
+        Ok(NounSense { kinds, plain, mass })
+    }
+
+    /// The noun an entry makes, or why it is left out.
+    pub fn noun(&self, entry: &Entry) -> Result<Noun, &'static str> {
+        self.word_ok(&entry.lemma, 'n', &NOUN_BAND)?;
+        if entry.senses.is_empty() {
+            return Err("no sense");
+        }
+        let mut kinds: Vec<&'static str> = Vec::new();
+        let mut mass = false;
+        let mut evocative = false;
+        let mut tags_plain = false;
+        for (index, sense) in entry.senses.iter().take(NOUN_SENSES).enumerate() {
+            let judged = self.noun_sense(&sense.synset);
+            let judged = match judged {
+                Ok(judged) => judged,
+                // The most common sense decides: the word is dropped.
+                Err(reason) if index == 0 => return Err(reason),
+                Err(_) => continue,
+            };
+            for kind in judged.kinds.iter().copied() {
+                // A rarer sense of `wolf` is a person, of `rose` a color: only the first
+                // sense gives a creature or a person.
+                let transferred = index > 0 && matches!(kind, "creature" | "person");
+                if !transferred && !kinds.contains(&kind) {
+                    kinds.push(kind);
+                }
+            }
+            if index == 0 {
+                mass = judged.mass;
+            }
+            if judged
+                .kinds
+                .iter()
+                .any(|k| ["object", "place", "time"].contains(k))
+            {
+                tags_plain = true;
+                evocative |= !judged.plain;
+            }
+        }
+        kinds.sort_by_key(|k| KIND_ORDER.iter().position(|o| o == k));
+        // Everyday creatures, nature and times (`wolf`, `moon`, `winter`) are not dull the way
+        // everyday things are: they may be as common as level 10.
+        if !COMMON_KINDS.contains(&kinds[0])
+            && self.levels.level(&entry.lemma) < Some(*LEVEL_BAND.start())
+        {
+            return Err("too common");
+        }
+        let plain = tags_plain && !evocative;
+        let plural = if mass {
+            None
+        } else {
+            Some(
+                forms::noun_plural(&entry.lemma, &entry.forms, |f| self.is_word(f))
+                    .ok_or("no plural")?,
+            )
+        };
+        if let Some(plural) = &plural
+            && self.blocklist.blocks(plural, 'n')
+        {
+            return Err("on the blocklist");
+        }
+        Ok(Noun {
+            singular: entry.lemma.clone(),
+            plural,
+            kinds,
+            plain,
+        })
+    }
+
+    /// The verb an entry makes, or why it is left out.
+    pub fn verb(&self, entry: &Entry) -> Result<Verb, &'static str> {
+        self.word_ok(&entry.lemma, 'v', &VERB_BAND)?;
+        if EXCLUDED_VERB_ENDINGS
+            .iter()
+            .any(|e| entry.lemma.ends_with(e))
+        {
+            return Err("an ending left out");
+        }
+        let (mut transitive, mut intransitive, mut giving) = (false, false, false);
+        for (index, sense) in entry.senses.iter().take(VERB_SENSES).enumerate() {
+            let synset = self.synset(&sense.synset)?;
+            let reason = if EXCLUDED_VERB_FILES.contains(&synset.lexfile.as_str()) {
+                Some("category left out")
+            } else if index == 0
+                && DENOMINAL_GLOSSES
+                    .iter()
+                    .any(|g| synset.definition.starts_with(g))
+            {
+                Some("made from a noun")
+            } else {
+                self.common_exclusion(synset)
+            };
+            if let Some(reason) = reason {
+                if index == 0 {
+                    return Err(reason);
+                }
+                continue;
+            }
+            let has = |frames: &[&str]| sense.frames.iter().any(|f| frames.contains(&f.as_str()));
+            transitive |= has(TRANSITIVE_FRAMES);
+            intransitive |= has(INTRANSITIVE_FRAMES);
+            giving |= has(GIVING_FRAMES);
+        }
+        // Everyday verbs of motion, the body and feeling (`sleep`, `fall`, `weep`) are no dull; the
+        // other common ones (`add`, `call`, `look`) are.
+        if self.levels.level(&entry.lemma) < Some(*LEVEL_BAND.start()) {
+            let file = entry
+                .senses
+                .first()
+                .and_then(|s| self.wordnet.synsets.get(&s.synset))
+                .map_or("", |s| s.lexfile.as_str());
+            if !COMMON_VERB_FILES.contains(&file) {
+                return Err("too common");
+            }
+        }
+        // A giving verb is also transitive (core's format).
+        transitive |= giving;
+        if !transitive && !intransitive {
+            return Err("no use");
+        }
+        let forms = forms::verb_forms(&entry.lemma, &entry.forms, |f| self.is_word(f))
+            .ok_or("a form is no word")?;
+        if forms.iter().any(|f| self.blocklist.blocks(f, 'v')) {
+            return Err("on the blocklist");
+        }
+        Ok(Verb {
+            forms,
+            transitive,
+            intransitive,
+            giving,
+        })
+    }
+
+    /// Whether an adjective entry is kept, or why not.
+    pub fn adjective(&self, entry: &Entry) -> Result<(), &'static str> {
+        self.word_ok(&entry.lemma, 'a', &LEVEL_BAND)?;
+        if EXCLUDED_ADJECTIVE_ENDINGS
+            .iter()
+            .any(|e| entry.lemma.ends_with(e))
+        {
+            return Err("an ending left out");
+        }
+        let sense = entry.senses.first().ok_or("no sense")?;
+        let synset = self.synset(&sense.synset)?;
+        if synset.lexfile != "adj.all" {
+            return Err("category left out");
+        }
+        match self.common_exclusion(synset) {
+            Some(reason) => Err(reason),
+            None => Ok(()),
+        }
+    }
+
+    /// Every list, from the whole of WordNet.
+    pub fn build(&self) -> Result<Lists, String> {
+        let mut lists = Lists::default();
+        let mut seen_adjectives = HashSet::new();
+        let mut seen_verbs = HashSet::new();
+        let mut seen_nouns = HashSet::new();
+        for pin in self.pins {
+            self.check_pin(pin)?;
+            seen_nouns.insert(pin.singular.clone());
+            seen_nouns.extend(pin.plural.clone());
+            lists.nouns.push(pin.clone());
+        }
+        for entry in &self.wordnet.entries {
+            match entry.pos.as_str() {
+                "a" | "s" => {
+                    if self.adjective(entry).is_ok() && seen_adjectives.insert(entry.lemma.clone())
+                    {
+                        lists.adjectives.push(entry.lemma.clone());
+                    }
+                }
+                "n" => {
+                    let Ok(noun) = self.noun(entry) else { continue };
+                    // Every form of every noun appears once in the file.
+                    let forms: Vec<&String> = std::iter::once(&noun.singular)
+                        .chain(noun.plural.as_ref())
+                        .collect();
+                    if forms.iter().any(|f| seen_nouns.contains(*f)) {
+                        continue;
+                    }
+                    seen_nouns.extend(forms.into_iter().cloned());
+                    lists.nouns.push(noun);
+                }
+                "v" => {
+                    let Ok(verb) = self.verb(entry) else { continue };
+                    if seen_verbs.insert(verb.forms[0].clone()) {
+                        lists.verbs.push(verb);
+                    }
+                }
+                _ => {}
+            }
+        }
+        lists.adjectives.sort();
+        lists.nouns.sort_by(|a, b| a.singular.cmp(&b.singular));
+        lists.verbs.sort_by(|a, b| a.forms[0].cmp(&b.forms[0]));
+        Ok(lists)
+    }
+}
+
+/// The kinds and marks of one noun sense.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NounSense {
+    pub kinds: Vec<&'static str>,
+    pub plain: bool,
+    pub mass: bool,
+}
+
+/// The label a definition starts with: `(slang)` gives `slang`, lowercased.
+fn leading_label(definition: &str) -> Option<String> {
+    let rest = definition.strip_prefix('(')?;
+    let (label, _) = rest.split_once(')')?;
+    Some(label.to_lowercase())
+}
+
+impl Lists {
+    /// The adjective file's entry lines.
+    pub fn adjective_lines(&self) -> Vec<String> {
+        self.adjectives.clone()
+    }
+
+    /// The noun file's entry lines, grouped by main kind, each group with a comment line.
+    pub fn noun_lines(&self) -> Vec<String> {
+        let mut groups: BTreeMap<usize, Vec<&Noun>> = BTreeMap::new();
+        for noun in &self.nouns {
+            let main = KIND_ORDER
+                .iter()
+                .position(|k| *k == noun.kinds[0])
+                .unwrap_or(0);
+            groups.entry(main).or_default().push(noun);
+        }
+        let mut lines = Vec::new();
+        for (main, nouns) in groups {
+            if !lines.is_empty() {
+                lines.push(String::new());
+            }
+            lines.push(format!("# {}", KIND_ORDER[main]));
+            lines.extend(nouns.iter().map(|n| n.line()));
+        }
+        lines
+    }
+
+    pub fn verb_lines(&self) -> Vec<String> {
+        self.verbs.iter().map(Verb::line).collect()
+    }
+}
+
+impl Context<'_> {
+    /// What the tool makes of a word, sense by sense, for `--explain`.
+    pub fn explain(&self, word: &str) -> Vec<String> {
+        let mut lines = Vec::new();
+        for entry in self.wordnet.entries.iter().filter(|e| e.lemma == word) {
+            lines.push(format!(
+                "{} ({}), forms {:?}",
+                entry.lemma, entry.pos, entry.forms
+            ));
+            for (index, sense) in entry.senses.iter().enumerate() {
+                let synset = self.wordnet.synsets.get(&sense.synset);
+                let verdict = match (entry.pos.as_str(), synset) {
+                    ("n", _) => format!("{:?}", self.noun_sense(&sense.synset)),
+                    (_, Some(s)) => format!("{:?}", self.common_exclusion(s)),
+                    (_, None) => "unknown synset".into(),
+                };
+                lines.push(format!(
+                    "  sense {index}: {} {:?} frames {:?}: {verdict}",
+                    synset.map_or("?", |s| s.lexfile.as_str()),
+                    synset.map_or("", |s| s.definition.as_str()),
+                    sense.frames,
+                ));
+                if index == 0 {
+                    lines.push(format!(
+                        "    lineage: {}",
+                        self.wordnet.lineage(&sense.synset).join(" < ")
+                    ));
+                }
+            }
+            let result = match entry.pos.as_str() {
+                "n" => format!("{:?}", self.noun(entry).map(|n| n.line())),
+                "v" => format!("{:?}", self.verb(entry).map(|v| v.line())),
+                "a" | "s" => format!("{:?}", self.adjective(entry)),
+                _ => "not used".into(),
+            };
+            lines.push(format!("  => {result}"));
+        }
+        if lines.is_empty() {
+            lines.push(format!("{word:?} is not in WordNet"));
+        }
+        lines
+    }
+}

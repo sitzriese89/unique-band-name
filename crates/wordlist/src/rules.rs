@@ -1,0 +1,423 @@
+//! The tables behind the lists (ADR-28): which WordNet categories become which kinds, which
+//! fields and families of words are left out, and the rules for mass and plain nouns.
+
+/// The frequency band: SCOWL levels, lowest (most common) to highest (rarest) kept. Below it
+/// are the words everyone says all day (dull as a name), above it words few readers know.
+pub const LEVEL_BAND: std::ops::RangeInclusive<u8> = 20..=35;
+
+/// The length of a word, in letters.
+pub const LENGTH: std::ops::RangeInclusive<usize> = 3..=12;
+
+/// How many of a noun's first senses give it kinds. The first must survive the filters, or the
+/// word is dropped (a body part with a rare artifact sense stays dropped); a later sense adds
+/// kinds other than creature and person. Reading more than the first added more noise than
+/// kinds (`barrel` a place, `squirrel` a material).
+pub const NOUN_SENSES: usize = 1;
+
+/// How many of a verb's first senses give it uses. The first must survive; a later one adds
+/// the uses of its frames (a verb is often intransitive in one sense and transitive in
+/// another).
+pub const VERB_SENSES: usize = 3;
+
+/// Noun lexicographer files and the kind each gives. Files not listed are left out:
+/// `act`, `event` and `communication` (actions, happenings and messages read as noise),
+/// `noun.Tops` (the roots), `body`, `food`, `group` (institutions, peoples), `possession`
+/// (money, commerce), `quantity`, `relation`, `process`, `shape`.
+pub const NOUN_KINDS: &[(&str, &str)] = &[
+    ("noun.animal", "creature"),
+    ("noun.person", "person"),
+    ("noun.artifact", "object"),
+    ("noun.location", "place"),
+    ("noun.plant", "nature"),
+    ("noun.object", "nature"),
+    ("noun.phenomenon", "nature"),
+    ("noun.substance", "material"),
+    ("noun.time", "time"),
+    ("noun.feeling", "abstract"),
+];
+
+/// An artifact below one of these is also a place (`tower`, `harbor`, `street`).
+pub const PLACE_ARTIFACTS: &[&str] = &["structure", "building", "way", "room", "area"];
+
+/// A natural object below one of these is also a place (`moon`, `sea`, `river`, `valley`).
+pub const LARGE_NATURE: &[&str] = &[
+    "body of water",
+    "geological formation",
+    "land",
+    "celestial body",
+    "forest",
+];
+
+/// Artifacts and built places below these are evocative, so not `plain`: they may head a
+/// phrase ("Lanterns of Ash", "Daughters of the Tower"). Every other object or place is plain.
+pub const EVOCATIVE: &[&str] = &[
+    "musical instrument",
+    "jewelry",
+    "lamp",
+    "light source",
+    "bell",
+    "timepiece",
+    "mirror",
+    "crown",
+    "regalia",
+    "ship",
+    "sailing vessel",
+    "sculpture",
+    "monument",
+    "castle",
+    "tower",
+    "temple",
+    "church",
+    "cathedral",
+    "palace",
+    "fortress",
+    "bridge",
+    "ruins",
+    "lighthouse",
+    "cemetery",
+    "tomb",
+    "garden",
+    "harbor",
+    "mill",
+    "cave",
+    "fountain",
+    "scientific instrument",
+    "ornament",
+    "gate",
+];
+
+/// A time noun must be below one of these: a stretch or point of time, not every duration
+/// or rate WordNet files under time.
+pub const TIME_FAMILIES: &[&str] = &[
+    "time period",
+    "time of day",
+    "cosmic time",
+    "geological time",
+    "time unit",
+    "time interval",
+    "point in time",
+];
+
+/// A time noun below one of these is a mass noun (`midnight`, `dusk`, `eon`, `equinox`);
+/// every other time noun is countable (`hour`, `season`, `year`, `century`).
+pub const MASS_TIME: &[&str] = &["time of day", "cosmic time", "geological time"];
+
+/// A time noun below one of these is plain (`weekend`, `overtime`, `monday`).
+pub const PLAIN_TIME: &[&str] = &[
+    "weekday",
+    "weekend",
+    "day of the week",
+    "working time",
+    "workday",
+    "holiday",
+];
+
+/// A phenomenon below one of these is countable (`storm`, `wave`); other phenomena are mass
+/// nouns (`fog`, `snow`, `thunder`).
+pub const COUNTABLE_PHENOMENA: &[&str] = &["storm", "wave", "flood", "wind", "bolt", "disturbance"];
+
+/// Nouns below one of these are left out, whatever their file.
+pub const EXCLUDED_NOUN_FAMILIES: &[&str] = &[
+    "weapon",
+    "weapon system",
+    "explosive",
+    "drug",
+    "drug of abuse",
+    "narcotic",
+    "intoxicant",
+    "alcohol",
+    "poison",
+    "disease",
+    "illness",
+    "symptom",
+    "injury",
+    "wound",
+    "body fluid",
+    "body waste",
+    "excretion",
+    "sexual activity",
+    "sex organ",
+    "money",
+    "medium of exchange",
+    "payment",
+    "tax",
+    "crime",
+    "criminal",
+    "offender",
+    "contract",
+    "legal document",
+    "medical practitioner",
+    "lawyer",
+    "religion",
+    "enemy",
+    "oppressor",
+    "person of color",
+    "race",
+];
+
+/// Fields of WordNet's domain topics whose words are left out, for every part of speech.
+pub const EXCLUDED_DOMAINS: &[&str] = &[
+    "law",
+    "medicine",
+    "pathology",
+    "anatomy",
+    "physiology",
+    "obstetrics",
+    "psychiatry",
+    "psychology",
+    "psychoanalysis",
+    "economics",
+    "finance",
+    "banking",
+    "commerce",
+    "business",
+    "computer science",
+    "computing",
+    "linguistics",
+    "grammar",
+    "phonetics",
+    "mathematics",
+    "statistics",
+    "logic",
+    "geometry",
+    "chemistry",
+    "biochemistry",
+    "genetics",
+    "physics",
+    "electronics",
+    "electricity",
+    "sport",
+    "military",
+    "pharmacology",
+    "surgery",
+    "dentistry",
+    "veterinary medicine",
+    "religion",
+];
+
+/// A definition that starts with one of these labels in parentheses is left out: slang,
+/// slurs, regional or dated words and trademarks.
+pub const EXCLUDED_LABELS: &[&str] = &[
+    "slang",
+    "vulgar",
+    "offensive",
+    "derogatory",
+    "slur",
+    "disparaging",
+    "pejorative",
+    "insulting",
+    "obscene",
+    "informal",
+    "euphemistic",
+    "euphemism",
+    "rude",
+    "dialect",
+    "dated",
+    "trademark",
+    "yiddish",
+    "british",
+    "scottish",
+    "scots",
+    "irish",
+    "australian",
+    "canadian",
+    "south african",
+    "military",
+    "law",
+];
+
+/// WordNet lexicographer files of verbs that are left out: body functions, eating, buying and
+/// selling, being and having, weather, contests, and the social and mental verbs (`arrest`,
+/// `arbitrate`, `ascertain`), which read as legal or technical.
+pub const EXCLUDED_VERB_FILES: &[&str] = &[
+    "verb.consumption",
+    "verb.possession",
+    "verb.stative",
+    "verb.weather",
+    "verb.competition",
+    "verb.social",
+    "verb.cognition",
+];
+
+/// Frames (WordNet's `subcat`) of a verb with a thing as its object: `Somebody ----s
+/// something`, `Something ----s something`.
+pub const TRANSITIVE_FRAMES: &[&str] = &["vtai", "vtii"];
+
+/// Frames of a verb with no object: `Somebody ----s`, `Something ----s`.
+pub const INTRANSITIVE_FRAMES: &[&str] = &["via", "vii"];
+
+/// The frames `Somebody ----s somebody something` and `Somebody ----s something to somebody`:
+/// a verb that reads well with "me" and a thing (`give`, `send`, `bring`).
+pub const GIVING_FRAMES: &[&str] = &["ditransitive", "vtai-to"];
+
+/// A person noun must be below one of these: the travelers, believers, performers and
+/// fantastic beings that read well in a name, not every job and relation (`accountant`,
+/// `colleague`, `tenant`). Persons are the likeliest place for a slur, so this list is
+/// short on purpose.
+pub const PERSON_FAMILIES: &[&str] = &[
+    "traveler",
+    "wayfarer",
+    "religious",
+    "entertainer",
+    "poet",
+    "artist",
+    "occultist",
+    "sailor",
+    "mariner",
+    "ruler",
+    "aristocrat",
+    "noble",
+    "outcast",
+    "orphan",
+    "widow",
+    "bride",
+    "hunter",
+    "shepherd",
+    "champion",
+    "hero",
+    "saint",
+    "wise man",
+    "visionary",
+    "dreamer",
+    "imaginary being",
+    "mythical being",
+    "supernatural being",
+    "spirit",
+    "juvenile",
+    "woman",
+    "man",
+    "hermit",
+    "recluse",
+    "lover",
+    "mourner",
+    "exile",
+    "fugitive",
+    "rebel",
+    "musician",
+];
+
+/// An artifact or built place that is not evocative must be below one of these to be kept,
+/// as a plain noun: the everyday things and places (`jacket`, `suitcase`, `street`, `motel`).
+/// Other artifacts (`turbine`, `electrode`, `serviette`) are left out.
+pub const EVERYDAY: &[&str] = &[
+    "clothing",
+    "furniture",
+    "vehicle",
+    "container",
+    "tool",
+    "toy",
+    "building",
+    "way",
+    "room",
+    "shop",
+    "housing",
+    "footwear",
+    "covering",
+];
+
+/// A phenomenon must be below one of these: weather, light and fire, not every "force" or
+/// "attraction".
+pub const PHENOMENA: &[&str] = &[
+    "atmospheric phenomenon",
+    "weather",
+    "precipitation",
+    "wind",
+    "light",
+    "fire",
+    "vapor",
+    "flood",
+    "natural phenomenon",
+    "cloud",
+    "radiance",
+    "rainbow",
+];
+
+/// Plants below these are food crops, left out (`broccoli`, `banana`); flowers, trees and
+/// herbs stay.
+pub const EXCLUDED_PLANTS: &[&str] = &[
+    "vegetable",
+    "edible fruit",
+    "edible nut",
+    "legume",
+    "cereal",
+    "produce",
+    "root vegetable",
+    "grain",
+    "oilseed",
+];
+
+/// Substances below these are chemistry, biology or animal parts, left out (`ammonia`,
+/// `enzyme`, `cowhide`); metals, minerals and the like stay.
+pub const EXCLUDED_SUBSTANCES: &[&str] = &[
+    "protein",
+    "enzyme",
+    "hormone",
+    "vitamin",
+    "carbohydrate",
+    "antibody",
+    "pesticide",
+    "detergent",
+    "solvent",
+    "fertilizer",
+    "body substance",
+    "fur",
+    "leather",
+    "pelt",
+    "hide",
+    "gas",
+    "chemical",
+    "drug",
+];
+
+/// Adjectives with one of these endings are left out: participles (`assigned`, `entangled`,
+/// `exhausting`) and the `-able`, `-ive` and `-ical` families (`adjustable`, `disruptive`,
+/// `astronomical`) read as report words, not as names.
+pub const EXCLUDED_ADJECTIVE_ENDINGS: &[&str] = &[
+    "ed", "ing", "able", "ible", "ive", "ical", "ular", "ary", "th",
+];
+
+/// Verbs with one of these endings are left out (`digitize`, `amalgamate`, `electrify`): the
+/// Latin-based verbs that read as technical or legal.
+pub const EXCLUDED_VERB_ENDINGS: &[&str] = &["ize", "ise", "ify", "ate"];
+
+/// The band nouns are first read in: the common end is lowered to level 10, and
+/// [`COMMON_KINDS`] decides who may stay there.
+pub const NOUN_BAND: std::ops::RangeInclusive<u8> = 10..=40;
+
+/// Nouns of these (main) kinds may be as common as level 10: `wolf`, `moon`, `fire`, `winter`.
+/// Everyday objects, places, persons and feelings must be at level 20 or above, or they read as
+/// dull.
+pub const COMMON_KINDS: &[&str] = &["creature", "nature", "material", "time"];
+
+/// The band verbs are read in: verbs may be as common as level 10, since a common verb
+/// (`sleep`, `wake`, `fall`) is no duller than a rare one; the blocklist takes the bland ones
+/// (`go`, `make`, `get`).
+pub const VERB_BAND: std::ops::RangeInclusive<u8> = 10..=35;
+
+/// Verbs at level 10 are kept only from these files: `sleep`, `fall`, `weep`, not `add`,
+/// `call`, `look`.
+pub const COMMON_VERB_FILES: &[&str] = &["verb.motion", "verb.body", "verb.emotion"];
+
+/// A verb whose most common sense is defined like this is made from a noun (`submarine`,
+/// `peroxide`, `glamour`), not a word for an action: left out.
+pub const DENOMINAL_GLOSSES: &[&str] = &[
+    "apply ",
+    "provide ",
+    "cover ",
+    "furnish ",
+    "treat ",
+    "supply ",
+    "fit ",
+    "coat ",
+    "convert ",
+    "turn into",
+    "make into",
+    "equip ",
+    "decorate ",
+    "shape ",
+    "give a ",
+    "give the ",
+    "cause to be",
+    "become ",
+    "form ",
+];
