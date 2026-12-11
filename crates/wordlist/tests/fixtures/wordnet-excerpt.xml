@@ -9,6 +9,8 @@
   The words: wolf lantern jacket harbor sorrow midnight snow moon hour bank heart sword wizard
   accountant fox lady sheep water rose sleep dance give stop carry kill buy wander velvet
   hollow assigned black quiet sea ghost wake bring gringo ghetto sweatshop flabby swine deer paranoid crucifix.
+  Adverbs: softly slowly very often flop, each with its first sense only (members trimmed to the
+  word itself).
 -->
 <LexicalResource xmlns:dc="https://globalwordnet.github.io/schemas/dc/">
   <Lexicon id="oewn" label="Open English Wordnet" language="en" license="https://creativecommons.org/licenses/by/4.0" version="2026" url="https://github.com/globalwordnet/english-wordnet">
@@ -4264,6 +4266,41 @@
       <Definition>a living thing that has (or can develop) the ability to act or function independently</Definition>
       <SynsetRelation relType="hypernym" target="oewn-00004258-n"/>
       <SynsetRelation relType="hypernym" target="oewn-00007347-n"/>
+    </Synset>
+    <LexicalEntry id="oewn-softly-r">
+      <Lemma writtenForm="softly" partOfSpeech="r"/>
+      <Sense id="oewn-softly__4.02.00.." synset="oewn-00070566-r"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-slowly-r">
+      <Lemma writtenForm="slowly" partOfSpeech="r"/>
+      <Sense id="oewn-slowly__4.02.02.." synset="oewn-00162829-r"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-very-r">
+      <Lemma writtenForm="very" partOfSpeech="r"/>
+      <Sense id="oewn-very__4.02.00.." synset="oewn-00032295-r"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-often-r">
+      <Lemma writtenForm="often" partOfSpeech="r"/>
+      <Sense id="oewn-often__4.02.00.." synset="oewn-00035445-r"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-flop-r">
+      <Lemma writtenForm="flop" partOfSpeech="r"/>
+      <Sense id="oewn-flop__4.02.00.." synset="oewn-00343748-r"/>
+    </LexicalEntry>
+    <Synset id="oewn-00070566-r" ili="i18562" members="oewn-softly-r" partOfSpeech="r" lexfile="adv.manner">
+      <Definition>with low volume</Definition>
+    </Synset>
+    <Synset id="oewn-00162829-r" ili="i19235" members="oewn-slowly-r" partOfSpeech="r" lexfile="adv.manner">
+      <Definition>without speed (‘slow’ is sometimes used informally for ‘slowly’)</Definition>
+    </Synset>
+    <Synset id="oewn-00032295-r" ili="i18320" members="oewn-very-r" partOfSpeech="r" lexfile="adv.degree">
+      <Definition>used to give emphasis</Definition>
+    </Synset>
+    <Synset id="oewn-00035445-r" ili="i18345" members="oewn-often-r" partOfSpeech="r" lexfile="adv.frequency">
+      <Definition>many times at short intervals</Definition>
+    </Synset>
+    <Synset id="oewn-00343748-r" ili="i20495" members="oewn-flop-r" partOfSpeech="r" lexfile="adv.manner">
+      <Definition>with a flopping sound</Definition>
     </Synset>
   </Lexicon>
 </LexicalResource>

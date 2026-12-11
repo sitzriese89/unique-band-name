@@ -137,7 +137,7 @@ patterns, and a pattern picker in place of the moods (ADR-27).
 |---|---|---|---|
 | M6.1 Remove the moods | [#89][89] | M5.4 | Done (#95) |
 | M6.2 Dictionary import: word lists from Open English WordNet | [#90][90] | M6.1 | Done (#96) |
-| M6.3 More patterns and word kinds | [#91][91] | M6.2 | Open |
+| M6.3 More patterns and word kinds | [#91][91] | M6.2 | Done (#97) |
 | M6.4 Pattern choice in core and the generate API | [#92][92] | M6.3 | Open |
 | M6.5 Generator page: pattern picker | [#93][93] | M6.4, M5.4 | Open |
 

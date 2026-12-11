@@ -38,6 +38,8 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 25 | [The generate endpoint validates mood and word through core, once, before the stream](#adr-25-the-generate-endpoint-validates-mood-and-word-through-core-once-before-the-stream) | Superseded in part by ADR-27 |
 | 26 | [The generator page keeps the setup in the URL and leaves every decision to the server](#adr-26-the-generator-page-keeps-the-setup-in-the-url-and-leaves-every-decision-to-the-server) | Superseded in part by ADR-27 |
 | 27 | [Words come from a filtered dictionary import, and a pattern choice replaces the moods](#adr-27-words-come-from-a-filtered-dictionary-import-and-a-pattern-choice-replaces-the-moods) | Accepted |
+| 28 | [The word lists are generated from WordNet and SCOWL by a tool with a category table, rules and a blocklist](#adr-28-the-word-lists-are-generated-from-wordnet-and-scowl-by-a-tool-with-a-category-table-rules-and-a-blocklist) | Accepted |
+| 29 | [New shapes spell fixed words and punctuation in the slot, and the word to include never takes a punctuated one](#adr-29-new-shapes-spell-fixed-words-and-punctuation-in-the-slot-and-the-word-to-include-never-takes-a-punctuated-one) | Accepted |
 
 ---
 
@@ -974,3 +976,40 @@ regenerated list is a reviewed change like any word change: a new WordNet or SCO
 means new pinned versions and checksums in the tool, a new run and new samples. Seeds give
 different names. Supersedes in part ADR-22 (the hand-chosen compound parts and the hand-tagged
 plain nouns) and the list sizes of SPEC §6.5.
+
+## ADR-29: New shapes spell fixed words and punctuation in the slot, and the word to include never takes a punctuated one
+
+**Context.** M6.3 adds nine patterns (ADR-27): `<Adjective> as <Mass>`, `<Number> <Nouns>`,
+`<Noun>'s <Nouns>`, `<Nouns> in <Mass>`, `Children of the <Noun>`, `No <Nouns>`,
+`<Adjective>, <Adjective> <Nouns>`, `The <Noun> Is <Adjective>` and `<Adverb> <Verb>ing`. Two
+of them put punctuation inside a name, which the name rules (§7) and the page's Keep button
+have to cope with.
+
+**Decision.**
+
+- **Name rules unchanged.** `BandName::parse` accepts any text up to 100 characters with a
+  letter or digit, and normalization drops punctuation (SPEC §4.1), so `Saturn's Orchards` is
+  `saturns orchards` and `Cold, Dark Wolves` is `cold dark wolves`: one key word per written
+  word. No shape was dropped for a name-rule reason; a test pins both keys.
+- **Punctuation belongs to the slot, not the word.** A possessive slot and a comma-adjective
+  slot write `'s` or `,` after their word. The word itself stays a plain list word, so the
+  checks that read words (repeated words, a word inside another, the colour rule) are unchanged.
+- **Such a word is never the included word and never `keepable`.** The word to include is
+  letters only (SPEC §6.5, M5.1), so `Wolf's` cannot be sent back by Keep, and the included
+  word is never put in a slot that writes punctuation (the pattern is then not drawn for it,
+  or the word goes into the other adjective slot). An unknown word goes only in front of a noun,
+  not after `Is` or `as`.
+- **Adverbs** are manner adverbs ending in `ly` (WordNet's `adv.manner`), filtered like
+  adjectives: the other adverbs are degree, time and place words, or clipped nouns and
+  musical terms (`very`, `often`, `piano`, `flop`). `adverbs.txt` has about 440 words.
+- **Closed lists in core:** twelve numbers, and the words `as`, `in`, `Is`, `No`, `Children`.
+  "Children of the Corn" joins the avoided names.
+- **Two comparison shapes are limited by kind.** The mass noun of `<Adjective> as <Mass>` and
+  `<Nouns> in <Mass>` is a material or a kind of weather (and a time for `as`): feelings gave
+  names like "Skimpy as Boredom". The subject of `The <Noun> Is <Adjective>` is never a person,
+  so no colour is said of one.
+- **Weights.** The plain two-word shapes fall from 30 to 18 of 100; the nine new shapes carry 30.
+
+**Consequences.** Seeds give different names than before. The page needs no change: a word
+with punctuation has `keepable: false`. A possessor or a comma word can't be kept from the
+page; the visitor types it.

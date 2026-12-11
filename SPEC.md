@@ -436,12 +436,14 @@ Generation (`crates/core`):
 - **Word lists** are plain-text files in the repo, compiled into
   the crate (ADR-21, ADR-22, ADR-23) and, since M6.2, generated from Open English WordNet and
   SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 2,100),
-  `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
+  `adverbs.txt` (about 440), `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
   (`crates/wordlist/blocklist.txt`) and a short list of pinned nouns (`keep.txt`) are the only
   hand-made word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
   - adjectives: `word` (`hollow`);
+  - adverbs: `word` (`gently`): adverbs of manner ending in `ly`, with the filters of the
+    adjectives (ADR-29);
   - verbs: `forms | uses` (`sleep sleeps slept sleeping | intransitive`).
     The four forms are the plain form, the third person singular, the past and the -ing
     form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
@@ -479,31 +481,42 @@ Generation (`crates/core`):
 
   | Pattern | Slots | Weight | Example |
   |---|---|---|---|
-  | `<Adjective> <Noun>` | any noun, plain too | 13 | Scarlet Town |
-  | `The <Adjective> <Nouns>` | creature, person, object, place, nature, plain too | 10 | The Brisk Outlaws |
-  | `<Adjective> <Nouns>` | as above | 9 | Brittle Blossoms |
-  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 8 | Oars of Eventide |
-  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 6 | Witches of the Theater |
-  | `<Noun> <Nouns>` | place, nature, material, time, plain too; then creature, person, object | 8 | Iron Rats |
-  | `The <Noun> <Nouns>` | as above | 5 | The Fairground Wraiths |
-  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 5 | Lava and the Ravens |
-  | `<Compound>` | two nouns as one word | 3 | Sunbear |
-  | `<Verb> the <Noun>` | transitive; anything but a person or a material | 4 | Abandon the Griffin |
-  | `<Verb> the <Nouns>` | transitive; creature, object, place, nature | 4 | Outrun the Hourglasses |
-  | `While <Pronoun> <Verb>` | intransitive, present, agreeing | 4 | While They Melt |
-  | `<Nouns> <Verb> the <Noun>` | creature, person; transitive, past; a countable place | 4 | Monks Buried the Planet |
-  | `We <Verb> as <Nouns>` | intransitive, past; creature, person | 3 | We Drifted as Magpies |
-  | `<Verb> Me the <Noun>` | giving, plain form; a countable place | 3 | Send Me the Mountain |
-  | `As <Pronoun> <Verb> beyond/across the <Noun>` | intransitive, past; a countable place | 3 | As They Wandered beyond the Meadow |
+  | `<Adjective> <Noun>` | any noun, plain too | 8 | Scarlet Town |
+  | `The <Adjective> <Nouns>` | creature, person, object, place, nature, plain too | 7 | The Brisk Outlaws |
+  | `<Adjective> <Nouns>` | as above | 5 | Brittle Blossoms |
+  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 6 | Oars of Eventide |
+  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 4 | Witches of the Theater |
+  | `<Noun> <Nouns>` | place, nature, material, time, plain too; then creature, person, object | 5 | Iron Rats |
+  | `The <Noun> <Nouns>` | as above | 4 | The Fairground Wraiths |
+  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 4 | Lava and the Ravens |
+  | `<Compound>` | two nouns as one word | 2 | Sunbear |
+  | `<Verb> the <Noun>` | transitive; anything but a person or a material | 3 | Abandon the Griffin |
+  | `<Verb> the <Nouns>` | transitive; creature, object, place, nature | 3 | Outrun the Hourglasses |
+  | `<Adjective> as <Mass>` | a mass noun of material, nature, time | 4 | Cold as Iron |
+  | `<Number> <Nouns>` | one of 12 numbers; creature, person, object, place, nature | 4 | Seven Lanterns |
+  | `<Noun>'s <Nouns>` | a countable creature, person or nature noun; then creature, person, object, place, nature | 5 | Widow's Orchards |
+  | `<Nouns> in <Mass>` | creature, person, object; then a mass noun of material or nature | 4 | Wolves in Amber |
+  | `Children of the <Noun>` | a countable place, nature or creature noun | 2 | Children of the Harbor |
+  | `No <Nouns>` | creature, person, object, place, nature | 2 | No Lanterns |
+  | `<Adjective>, <Adjective> <Nouns>` | as `<Adjective> <Nouns>` | 3 | Cold, Dark Wolves |
+  | `While <Pronoun> <Verb>` | intransitive, present, agreeing | 3 | While They Melt |
+  | `<Nouns> <Verb> the <Noun>` | creature, person; transitive, past; a countable place | 3 | Monks Buried the Planet |
+  | `We <Verb> as <Nouns>` | intransitive, past; creature, person | 2 | We Drifted as Magpies |
+  | `<Verb> Me the <Noun>` | giving, plain form; a countable place | 2 | Send Me the Mountain |
+  | `As <Pronoun> <Verb> beyond/across the <Noun>` | intransitive, past; a countable place | 2 | As They Wandered beyond the Meadow |
   | `As I Lay <Verb>` | intransitive, -ing | 2 | As I Lay Dreaming |
   | `<Verb> with <Nouns>` | intransitive, -ing; creature, person | 3 | Dreaming with Wizards |
-  | `A <Noun> to <Verb>` | one of 20 time words; intransitive, plain form | 3 | A Lifetime to Vanish |
+  | `A <Noun> to <Verb>` | one of 20 time words; intransitive, plain form | 2 | A Lifetime to Vanish |
+  | `The <Noun> Is <Adjective>` | a countable creature, object, place or nature noun, never a person | 3 | The Harbor Is Quiet |
+  | `<Adverb> <Verb>ing` | an adverb of manner; intransitive, -ing | 3 | Gently Burning |
 
-  Slots take plain nouns only where the table says "plain too". The two-word shapes carry 52
-  of the 100: they read most like band names and vary the most. The eight sentence patterns
-  (M5.5) carry 25, enough to show up a few times in every ten names without crowding the
-  two-word shapes. Compounds and verb phrases are rarer (11 together): they stand out, so a
-  repeated shape is noticed sooner, and they misfire more often. A verb never takes a person
+  Slots take plain nouns only where the table says "plain too". The plain adjective and noun
+  shapes (the first eight rows) carry 43 of the 100, and the two-word ones among them 18: they
+  read most like band names, but a table of only those repeats too soon (ADR-27, ADR-29). The
+  ten sentence patterns (M5.5, M6.3) carry 25, enough to show up a few times in every ten names
+  without crowding the rest. The seven phrase shapes and two sentence shapes of M6.3 carry 30.
+  Compounds and verb phrases are rarer (8 together): they stand out, so a repeated shape is
+  noticed sooner, and they misfire more often. A verb never takes a person
   ("Bury the Widow"), and a noun modifier is never a creature ("Parrot Toads").
 - **Sentences** (ADR-23): the subject pronouns are `I`, `We`, `You`, `They`, `She`, `He`,
   fixed in the code, like the connectors and prepositions the patterns spell (`While`, `As`,
@@ -522,6 +535,19 @@ Generation (`crates/core`):
   never produced: such a draw is repeated. Words of the frames other than the drawn ones
   stay as written; "Me" and "I" are capitalized, `as`, `with`, `to`, `beyond` and `across`
   inside the name stay lowercase.
+- **More shapes** (M6.3, ADR-29): the numbers of `<Number> <Nouns>` (`Two`, `Three`, `Four`,
+  `Five`, `Six`, `Seven`, `Eight`, `Nine`, `Ten`, `Twelve`, `Thirteen`, `Forty`) and the words
+  `as`, `in`, `Is`, `No` and `Children` are fixed in the code. An `<Adjective> as <Mass>` reads
+  as a comparison, so its mass noun is a material, a kind of weather or a time, never a feeling
+  ("Cold as Iron", not "Skimpy as Boredom"). The name rules (§7) accept every new shape: the
+  apostrophe of `Widow's Orchards` and the comma of `Cold, Dark Wolves` are punctuation, which
+  the key drops (`widows orchards`, `cold dark wolves`), so each written word is one word of the
+  key. The subject of `The <Noun> Is <Adjective>` is never a person, so no colour describes one
+  ("The Sailor Is Black"); the colour rule and the `blood` and `soil` rule apply to every
+  shape. The word to include never takes a slot that writes punctuation after its word
+  (`Wolf's`, `Cold,`), and such a word is not `keepable`: the word is letters only. An unknown
+  word to include goes only in front of a noun ("Zephyrine Wolves", "Cold, Zephyrine Wolves"),
+  never after `Is` or `as`.
 - **Compounds** join two nouns into one word, `Moonharbor`. The first is one of 24 elemental
   nouns listed in the code (`ash`, `bone`, `dusk`, `ember`, `fire`, `frost`, `gold`, `iron`,
   `moon`, `night`, `rain`, `rust`, `salt`, `sea`, `smoke`, `snow`, `star`, `steel`, `stone`,
