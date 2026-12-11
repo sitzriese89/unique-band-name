@@ -1,6 +1,6 @@
 //! `cargo run -p wordlist -- --wordnet <english-wordnet-2026.xml.gz> --scowl <scowl-2020.12.07>`
 //!
-//! Writes `crates/core/words/{adjectives,nouns,verbs}.txt` (ADR-28). Options:
+//! Writes `crates/core/words/{adjectives,adverbs,nouns,verbs}.txt` (ADR-28). Options:
 //!
 //! - `--out <dir>`: where to write (default `crates/core/words`);
 //! - `--explain <word>`: say what the tool makes of a word and why, and write nothing.
@@ -96,11 +96,13 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     let lists = context.build()?;
     write(&out, "adjectives.txt", &output::adjectives(&lists))?;
+    write(&out, "adverbs.txt", &output::adverbs(&lists))?;
     write(&out, "nouns.txt", &output::nouns(&lists))?;
     write(&out, "verbs.txt", &output::verbs(&lists))?;
     println!(
-        "{} adjectives, {} nouns, {} verbs",
+        "{} adjectives, {} adverbs, {} nouns, {} verbs",
         lists.adjectives.len(),
+        lists.adverbs.len(),
         lists.nouns.len(),
         lists.verbs.len()
     );

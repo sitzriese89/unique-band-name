@@ -55,6 +55,21 @@ pub fn adjectives(lists: &Lists) -> String {
     text
 }
 
+pub fn adverbs(lists: &Lists) -> String {
+    let mut text = provenance("Adverbs for the name generator (SPEC §6.5).");
+    text.push_str(
+        "\
+#
+# One adverb per line:   word
+#
+",
+    );
+    text.push_str(COMMON_RULES);
+    text.push('\n');
+    push_lines(&mut text, &lists.adverb_lines());
+    text
+}
+
 pub fn nouns(lists: &Lists) -> String {
     let mut text = provenance("Nouns for the name generator (SPEC §6.5).");
     text.push_str(

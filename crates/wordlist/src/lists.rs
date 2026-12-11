@@ -68,6 +68,7 @@ impl Verb {
 #[derive(Debug, Default)]
 pub struct Lists {
     pub adjectives: Vec<String>,
+    pub adverbs: Vec<String>,
     pub nouns: Vec<Noun>,
     pub verbs: Vec<Verb>,
 }
@@ -340,10 +341,31 @@ impl Context<'_> {
         }
     }
 
+    /// Whether an adverb entry is kept, or why not: the filters of an adjective (letters,
+    /// length, the frequency band, the blocklist, a first sense that is no slang, region or
+    /// field). Only adverbs of manner (`adv.manner`: `softly`, `gently`) read well in front of a
+    /// verb; degree, time, place and the like (`very`, `often`, `abroad`) do not.
+    pub fn adverb(&self, entry: &Entry) -> Result<(), &'static str> {
+        self.word_ok(&entry.lemma, 'r', &LEVEL_BAND)?;
+        let sense = entry.senses.first().ok_or("no sense")?;
+        let synset = self.synset(&sense.synset)?;
+        if synset.lexfile != "adv.manner" {
+            return Err("category left out");
+        }
+        if !entry.lemma.ends_with(ADVERB_ENDING) {
+            return Err("an ending left out");
+        }
+        match self.common_exclusion(synset) {
+            Some(reason) => Err(reason),
+            None => Ok(()),
+        }
+    }
+
     /// Every list, from the whole of WordNet.
     pub fn build(&self) -> Result<Lists, String> {
         let mut lists = Lists::default();
         let mut seen_adjectives = HashSet::new();
+        let mut seen_adverbs = HashSet::new();
         let mut seen_verbs = HashSet::new();
         let mut seen_nouns = HashSet::new();
         for pin in self.pins {
@@ -358,6 +380,11 @@ impl Context<'_> {
                     if self.adjective(entry).is_ok() && seen_adjectives.insert(entry.lemma.clone())
                     {
                         lists.adjectives.push(entry.lemma.clone());
+                    }
+                }
+                "r" => {
+                    if self.adverb(entry).is_ok() && seen_adverbs.insert(entry.lemma.clone()) {
+                        lists.adverbs.push(entry.lemma.clone());
                     }
                 }
                 "n" => {
@@ -382,6 +409,7 @@ impl Context<'_> {
             }
         }
         lists.adjectives.sort();
+        lists.adverbs.sort();
         lists.nouns.sort_by(|a, b| a.singular.cmp(&b.singular));
         lists.verbs.sort_by(|a, b| a.forms[0].cmp(&b.forms[0]));
         Ok(lists)
@@ -407,6 +435,11 @@ impl Lists {
     /// The adjective file's entry lines.
     pub fn adjective_lines(&self) -> Vec<String> {
         self.adjectives.clone()
+    }
+
+    /// The adverb file's entry lines.
+    pub fn adverb_lines(&self) -> Vec<String> {
+        self.adverbs.clone()
     }
 
     /// The noun file's entry lines, grouped by main kind, each group with a comment line.
@@ -468,6 +501,7 @@ impl Context<'_> {
                 "n" => format!("{:?}", self.noun(entry).map(|n| n.line())),
                 "v" => format!("{:?}", self.verb(entry).map(|v| v.line())),
                 "a" | "s" => format!("{:?}", self.adjective(entry)),
+                "r" => format!("{:?}", self.adverb(entry)),
                 _ => "not used".into(),
             };
             lines.push(format!("  => {result}"));

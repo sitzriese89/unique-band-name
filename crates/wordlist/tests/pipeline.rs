@@ -109,6 +109,11 @@ const LEVELS: &str = "\
 20 brings
 20 brought
 20 bringing
+35 softly
+10 slowly
+20 very
+20 often
+20 flop
 ";
 
 fn wordnet() -> WordNet {
@@ -319,7 +324,12 @@ fn no_word_of_the_committed_blocklist_comes_out() {
         .flat_map(|n| std::iter::once(n.singular.clone()).chain(n.plural.clone()))
         .collect();
     let verbs: Vec<String> = lists.verbs.iter().flat_map(|v| v.forms.clone()).collect();
-    for (pos, words) in [('a', &lists.adjectives), ('n', &nouns), ('v', &verbs)] {
+    for (pos, words) in [
+        ('a', &lists.adjectives),
+        ('r', &lists.adverbs),
+        ('n', &nouns),
+        ('v', &verbs),
+    ] {
         for word in words {
             assert!(!list.blocks(word, pos), "{word:?} ({pos}) is blocked");
         }
@@ -397,4 +407,20 @@ fn body_shaming_adjectives_are_left_out_but_the_mind_and_faith_stay() {
     assert!(lists.adjectives.contains(&"paranoid".to_owned()));
     // Religious objects stay (the maintainer's call).
     assert!(noun_line(&lists, "crucifix").is_some());
+}
+
+#[test]
+fn adverbs_are_manner_words_in_ly_inside_the_band() {
+    let lists = build();
+    // `softly` is a manner adverb at level 35. `slowly` is level 10, too common; `very` is
+    // an adverb of degree and `often` one of frequency; `flop` is a manner adverb that does
+    // not end in `ly`.
+    assert_eq!(lists.adverb_lines(), ["softly"]);
+    for word in ["slowly", "very", "often", "flop"] {
+        assert!(!lists.adverbs.contains(&word.to_owned()), "{word}");
+    }
+    assert!(
+        build_with("softly", &[]).adverbs.is_empty(),
+        "the blocklist"
+    );
 }

@@ -384,6 +384,10 @@ pub const EXCLUDED_ADJECTIVE_ENDINGS: &[&str] = &[
     "ed", "ing", "able", "ible", "ive", "ical", "ular", "ary", "th",
 ];
 
+/// Adverbs must end like this: the other manner adverbs (`flop`, `retail`, `piano`, `bareback`)
+/// are clipped nouns or words from music and trade, not words to put before a verb.
+pub const ADVERB_ENDING: &str = "ly";
+
 /// Verbs with one of these endings are left out (`digitize`, `amalgamate`, `electrify`): the
 /// Latin-based verbs that read as technical or legal.
 pub const EXCLUDED_VERB_ENDINGS: &[&str] = &["ize", "ise", "ify", "ate"];
