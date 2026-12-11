@@ -2371,9 +2371,9 @@ mod tests {
     /// - words that recall the Holocaust and lynchings (gas, oven, camp, shower, chamber, bunker,
     ///   rope, noose, cotton);
     /// - drugs and their slang (weed, needle, pill, acid, dope, smoker, stoned, high, mushroom,
-    ///   poppy, dealer);
+    ///   poppy, dealer, cannabis);
     /// - slurs and dehumanizing words for people (gypsy, spade, squaw, coon, spook, monkey, ape,
-    ///   vermin, cockroach, parasite, slave, master);
+    ///   vermin, cockroach, parasite, slave, master, albino) and sexual slang (spunk);
     /// - real people, brands and names of well-known things (prince, drake, seal, sting, pink,
     ///   bush, apple, amazon, jaguar, puma, corona, oracle, camel, tesla, subway, zodiac).
     ///
@@ -2417,6 +2417,7 @@ mod tests {
         "noose",
         "cotton",
         "weed",
+        "cannabis",
         "needle",
         "pill",
         "acid",
@@ -2438,6 +2439,8 @@ mod tests {
         "cockroach",
         "parasite",
         "slave",
+        "albino",
+        "spunk",
         "master",
         "prince",
         "drake",

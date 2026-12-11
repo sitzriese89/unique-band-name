@@ -24,7 +24,6 @@
 
 # creature
 aardvark aardvarks | creature
-albino albinos | creature
 ant ants | creature
 anteater anteaters | creature
 antelope antelopes | creature
@@ -1056,7 +1055,6 @@ cacao cacaos | nature
 cactus cacti | nature
 camellia camellias | nature
 candlelight | nature
-cannabis cannabises | nature
 capacitance | nature
 caper capers | nature
 carnation carnations | nature
@@ -1439,7 +1437,6 @@ sourdough | material
 spar | material
 spill | material
 sponge | material
-spunk | material
 stalk | material
 steam | material
 steel | material
