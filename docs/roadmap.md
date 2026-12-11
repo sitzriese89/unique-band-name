@@ -140,8 +140,10 @@ patterns, and a pattern picker in place of the moods (ADR-27).
 | M6.3 More patterns and word kinds | [#91][91] | M6.2 | Done (#97) |
 | M6.4 Pattern choice in core and the generate API | [#92][92] | M6.3 | Open |
 | M6.5 Generator page: pattern picker | [#93][93] | M6.4, M5.4 | Open |
+| M6.6 Adjective classes and noun fit | [#99][99] | M6.3 | Open |
 
-Suggested waves: one at a time, M6.1 → M6.2 → M6.3 → M6.4 → M6.5. Each PR that changes words
+Suggested waves: one at a time, M6.1 → M6.2 → M6.3 → M6.6 → M6.4 → M6.5 (M6.6 and M6.4 both
+change `generator.rs`). Each PR that changes words
 or patterns lists samples for the maintainer's review.
 
 ## M7 · Online availability (v0.6.0)
@@ -200,3 +202,4 @@ Suggested waves: (1) M7.1 → (2) M7.2, M7.3 → (3) M7.4.
 [91]: https://github.com/sitzriese89/unique-band-name/issues/91
 [92]: https://github.com/sitzriese89/unique-band-name/issues/92
 [93]: https://github.com/sitzriese89/unique-band-name/issues/93
+[99]: https://github.com/sitzriese89/unique-band-name/issues/99
