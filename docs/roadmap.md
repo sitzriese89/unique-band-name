@@ -27,7 +27,8 @@ each PR names its issue with `Fixes #n`.
 4. **M3** and **M4**, then release **v0.3.0**. Released.
 5. **M5**, then release **v0.4.0**. **Now**
 6. **M6**, then release **v0.5.0**.
-7. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+7. **M7**, then release **v0.6.0**.
+8. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -127,18 +128,34 @@ include or keep (ADR-21, ADR-23).
 Suggested waves: one at a time, M5.1 → M5.5 → M5.2 → M5.3 → M5.4. Each PR that changes words or
 patterns lists samples for the maintainer's review.
 
-## M6 · Online availability (v0.5.0)
+## M6 · Dictionary words and pattern choice (v0.5.0)
+
+Words from a filtered Open English WordNet import instead of hand-written lists, more
+patterns, and a pattern picker in place of the moods (ADR-27).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M6.1 Remove the moods | [#89][89] | M5.4 | Open |
+| M6.2 Dictionary import: word lists from Open English WordNet | [#90][90] | M6.1 | Open |
+| M6.3 More patterns and word kinds | [#91][91] | M6.2 | Open |
+| M6.4 Pattern choice in core and the generate API | [#92][92] | M6.3 | Open |
+| M6.5 Generator page: pattern picker | [#93][93] | M6.4, M5.4 | Open |
+
+Suggested waves: one at a time, M6.1 → M6.2 → M6.3 → M6.4 → M6.5. Each PR that changes words
+or patterns lists samples for the maintainer's review.
+
+## M7 · Online availability (v0.6.0)
 
 Is the name still free for a domain, on Bandcamp and on social platforms?
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M6.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
-| M6.2 Bandcamp check | [#22][22] | M6.1 | Open |
-| M6.3 Social handle checks | [#23][23] | M6.1 | Open |
-| M6.4 Availability panel | [#24][24] | M6.1, M6.2, M6.3, M1.10 | Open |
+| M7.1 Availability model and domain checks | [#21][21] | M1.7 | Open |
+| M7.2 Bandcamp check | [#22][22] | M7.1 | Open |
+| M7.3 Social handle checks | [#23][23] | M7.1 | Open |
+| M7.4 Availability panel | [#24][24] | M7.1, M7.2, M7.3, M1.10 | Open |
 
-Suggested waves: (1) M6.1 → (2) M6.2, M6.3 → (3) M6.4.
+Suggested waves: (1) M7.1 → (2) M7.2, M7.3 → (3) M7.4.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -178,3 +195,8 @@ Suggested waves: (1) M6.1 → (2) M6.2, M6.3 → (3) M6.4.
 [78]: https://github.com/sitzriese89/unique-band-name/issues/78
 [79]: https://github.com/sitzriese89/unique-band-name/issues/79
 [82]: https://github.com/sitzriese89/unique-band-name/issues/82
+[89]: https://github.com/sitzriese89/unique-band-name/issues/89
+[90]: https://github.com/sitzriese89/unique-band-name/issues/90
+[91]: https://github.com/sitzriese89/unique-band-name/issues/91
+[92]: https://github.com/sitzriese89/unique-band-name/issues/92
+[93]: https://github.com/sitzriese89/unique-band-name/issues/93
