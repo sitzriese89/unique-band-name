@@ -735,3 +735,29 @@ values, what a present-but-empty parameter means, and how the words reach the pa
 **Consequences.** Clients get a stable machine-readable code per failure. A new mood is one
 change in core, and the endpoint accepts it with no server change. A `400` costs no seed and
 no check, so it doesn't count against the rate limit.
+
+## ADR-26: The generator page keeps the setup in the URL and leaves every decision to the server
+
+**Context.** ADR-21 gives the generator page a mood picker, a word to include and "Keep" on
+the words of a name (M5.4, #79). Left open: where the setup lives, when the URL changes, and
+how much the page may know about words.
+
+**Decision.**
+
+- **The URL holds the setup, and is written when a generation starts.** `/generate?mood=&word=`
+  fills the controls when the page opens (and when the visitor goes back or forward) but never
+  starts a generation by itself: a shared link shouldn't cost three checks per visitor. Starting
+  one replaces the history entry with the setup's URL (no new entry per click). The query uses
+  the same rule as the API request: `mood` is left out for Any and `word` when blank, so the
+  page never sends an empty value (ADR-25). An unknown `mood` in the URL is Any; a word in the
+  URL is not checked by the page, the server judges it when the visitor generates.
+- **Keep is the same request with another word.** It sets the field to the word's text, keeps
+  the mood and generates again. It is offered exactly on the words with `keepable: true`; the
+  page has no list of frame words and does no matching (ADR-2).
+- **Errors by the field.** A `400` with `unknown_mood` is shown by the mood picker, any other
+  400 code but `bad_query` by the word field, with the server's message (ADR-25). `bad_query`
+  can't come from the page and is shown as a general failure.
+
+**Consequences.** A bad word in a shared link shows its error only after "Generate", with the
+server's wording, and the page has no copy of the word rules. A new mood needs an entry in the
+page's mood list as well as in core; the page falls back to Any for one it doesn't know.

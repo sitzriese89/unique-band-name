@@ -204,6 +204,15 @@ export async function apiError(response: Response, what: string): Promise<ApiErr
 // ---- GET /api/generate (SPEC §7.3) ------------------------------------------------------
 // A stream of tries: random names, each checked like `GET /api/check`, until one is green.
 
+/** One word of a generated name (core's `NameWord`). */
+export interface GenerateWord {
+  text: string;
+  /** Whether the page may offer "Keep" on the word. Core decides. */
+  keepable: boolean;
+  /** Whether it is the word asked for in `word`, in the form shown. */
+  included: boolean;
+}
+
 /** Data of an `attempt` event whose check finished. */
 export interface GenerateChecked {
   /** The try, from 0. */
@@ -213,6 +222,8 @@ export interface GenerateChecked {
   /** Its normalized key. */
   key: string;
   result: CheckResult;
+  /** The name's words, in order. */
+  words: GenerateWord[];
 }
 
 /** Data of an `attempt` event whose check didn't finish. */
@@ -226,6 +237,8 @@ export interface GenerateFailed {
   message: string;
   /** Seconds to wait, with `rate_limited`. */
   retry_after?: number;
+  /** The name's words, in order. */
+  words: GenerateWord[];
 }
 
 /** Data of an `attempt` event: one try's result or error. */

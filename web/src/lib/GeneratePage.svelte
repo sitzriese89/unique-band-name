@@ -1,19 +1,42 @@
 <!--
   The generator page (`/generate`, SPEC §6.5): one button starts a `GET /api/generate` stream,
   each try is listed as its `attempt` event arrives, and the `done` event says which name, if
-  any, is offered. The page decides nothing: the name comes from `done.name`. Tests pass their
-  own `open` (the stream).
+  any, is offered. The page decides nothing: the name comes from `done.name`, and "Keep" is offered
+  on the words the server marks `keepable`. The mood and the word go to every request and into
+  the URL (`/generate?mood=dark&word=fox`), which fills the controls but doesn't generate. The
+  route passes the URL's values and `navigate`; tests pass their own `open` (the stream).
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { untrack } from 'svelte';
   import { ApiError, type GenerateAttempt, type GenerateChecked, type GenerateFailed } from './api';
   import { partialNote, rateLimitMessage, sentence } from './format';
-  import { openGenerate, type OpenGenerate } from './generate';
+  import { generatePath, MOODS, openGenerate, type Mood, type OpenGenerate } from './generate';
   import { checkSlug } from './paths';
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
 
-  let { open = openGenerate }: { open?: OpenGenerate } = $props();
+  let {
+    mood: urlMood = 'any',
+    word: urlWord = '',
+    navigate = () => {},
+    open = openGenerate,
+  }: {
+    /** The mood and word of the URL, which fill the controls. */
+    mood?: Mood;
+    word?: string;
+    /** Puts the setup in the URL (replacing the entry) when generating. */
+    navigate?: (path: string) => unknown;
+    open?: OpenGenerate;
+  } = $props();
+
+  let mood = $state<Mood>(untrack(() => urlMood));
+  let word = $state(untrack(() => urlWord));
+  // Going back or forward to another setup refills the controls.
+  $effect(() => {
+    mood = urlMood;
+    word = urlWord;
+  });
 
   type Status = 'idle' | 'running' | 'done' | 'failed';
 
@@ -23,29 +46,47 @@
   let error = $state<unknown>(null);
   let close: (() => void) | null = null;
 
+  // The server's message for a bad mood or word (a `400`), shown by its field.
+  const rejected = $derived(
+    error instanceof ApiError && error.status === 400 && error.code !== 'bad_query' ? error : null,
+  );
+  const moodError = $derived(rejected?.code === 'unknown_mood' ? sentence(rejected.message) : '');
+  const wordError = $derived(rejected && !moodError ? sentence(rejected.message) : '');
+
   function start() {
     if (status === 'running' || waiting) return;
     close?.();
+    navigate(generatePath({ mood, word }));
     attempts = [];
     name = null;
     error = null;
     status = 'running';
-    close = open({
-      onattempt(attempt) {
-        attempts.push(attempt);
+    close = open(
+      { mood, word },
+      {
+        onattempt(attempt) {
+          attempts.push(attempt);
+        },
+        ondone(done) {
+          name = done.name;
+          status = 'done';
+          close = null;
+        },
+        onerror(e) {
+          // The tries that came stay.
+          error = e;
+          status = 'failed';
+          close = null;
+        },
       },
-      ondone(done) {
-        name = done.name;
-        status = 'done';
-        close = null;
-      },
-      onerror(e) {
-        // The tries that came stay.
-        error = e;
-        status = 'failed';
-        close = null;
-      },
-    });
+    );
+  }
+
+  /** "Keep" on a word: ask for it and generate again, whatever the page is doing. */
+  function keep(text: string) {
+    if (status === 'running' || waiting) return;
+    word = text;
+    start();
   }
 
   // Leaving the page stops the stream.
@@ -102,7 +143,7 @@
         if (limited) return rateLimitMessage(limited.retry_after ?? null);
         return `No free name in ${attempts.length} ${attempts.length === 1 ? 'try' : 'tries'}.`;
       case 'failed':
-        return 'The generator failed.';
+        return rejected ? "Can't generate with these options." : 'The generator failed.';
     }
   });
 
@@ -114,6 +155,9 @@
   });
 
   const failureText = $derived.by(() => {
+    if (error instanceof ApiError && error.status === 400) {
+      return sentence(error.message);
+    }
     if (error instanceof ApiError) {
       return `The server had a problem (${error.status}). Try again in a moment.`;
     }
@@ -136,6 +180,77 @@
     No name yet? We make up a random one and check it like any other, up to three times, until one
     looks free.
   </p>
+
+  <form
+    onsubmit={(e) => {
+      e.preventDefault();
+      start();
+    }}
+    novalidate
+    class="mt-8 flex flex-col items-start gap-4"
+  >
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+      <div>
+        <label for="generate-mood" class="block text-sm font-semibold text-muted">Mood</label>
+        <select
+          id="generate-mood"
+          bind:value={mood}
+          aria-invalid={moodError ? 'true' : undefined}
+          aria-describedby={moodError ? 'generate-mood-error' : undefined}
+          class="mt-1 rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper focus:border-accent focus-visible:outline-offset-2"
+        >
+          {#each MOODS as m (m)}
+            <option value={m}>{m[0].toUpperCase() + m.slice(1)}</option>
+          {/each}
+        </select>
+        {#if moodError}
+          <p
+            id="generate-mood-error"
+            role="alert"
+            class="mt-2 text-base font-medium text-verdict-red"
+          >
+            {moodError}
+          </p>
+        {/if}
+      </div>
+      <div>
+        <label for="generate-word" class="block text-sm font-semibold text-muted">
+          Include a word (optional)
+        </label>
+        <input
+          id="generate-word"
+          type="text"
+          bind:value={word}
+          maxlength={20}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-invalid={wordError ? 'true' : undefined}
+          aria-describedby={wordError ? 'generate-word-error' : undefined}
+          class="mt-1 w-full rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper placeholder:text-faint focus:border-accent focus-visible:outline-offset-2"
+        />
+        {#if wordError}
+          <p
+            id="generate-word-error"
+            role="alert"
+            class="mt-2 text-base font-medium text-verdict-red"
+          >
+            {wordError}
+          </p>
+        {/if}
+      </div>
+    </div>
+
+    <!-- One button throughout, so keyboard focus stays on it from one name to the next. -->
+    <button
+      type="submit"
+      aria-disabled={status === 'running' || waiting ? 'true' : undefined}
+      aria-describedby={waiting ? 'generate-none-text' : undefined}
+      class="rounded-sm bg-accent px-6 py-3 font-display text-input tracking-wide text-ink uppercase hover:bg-paper aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-accent"
+    >
+      {label}
+    </button>
+  </form>
 
   {#if status === 'done' && name !== null}
     <section
@@ -187,7 +302,7 @@
         {/if}
       </p>
     </section>
-  {:else if status === 'failed'}
+  {:else if status === 'failed' && !rejected}
     <section
       aria-labelledby="generate-failed"
       class="mt-10 flex flex-col items-start gap-3"
@@ -202,17 +317,6 @@
       <p class="text-xl text-paper">{failureText}</p>
     </section>
   {/if}
-
-  <!-- One button throughout, so keyboard focus stays on it from one name to the next. -->
-  <button
-    type="button"
-    onclick={start}
-    aria-disabled={status === 'running' || waiting ? 'true' : undefined}
-    aria-describedby={waiting ? 'generate-none-text' : undefined}
-    class="mt-8 rounded-sm bg-accent px-6 py-3 font-display text-input tracking-wide text-ink uppercase hover:bg-paper aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-accent"
-  >
-    {label}
-  </button>
 
   {#if attempts.length > 0 || status === 'running'}
     <section aria-labelledby="tries-heading" class="mt-12">
@@ -249,6 +353,27 @@
               </p>
               <!-- The wait for a refused try counts down above, by the button. -->
               <p class="text-paper" data-testid="try-failure">{sentence(attempt.message)}</p>
+            {/if}
+            {#if attempt.words.some((w) => w.keepable)}
+              <ul
+                class="flex flex-wrap items-center gap-2"
+                aria-label="Keep a word of {attempt.query}"
+              >
+                {#each attempt.words.filter((w) => w.keepable) as w, i (i)}
+                  <li class="flex items-center gap-2 text-paper">
+                    {w.text}
+                    <button
+                      type="button"
+                      onclick={() => keep(w.text)}
+                      aria-label="Keep {w.text}"
+                      aria-disabled={status === 'running' || waiting ? 'true' : undefined}
+                      class="rounded-sm border-2 border-line-strong px-2 py-0.5 font-display text-sm tracking-wide text-paper uppercase hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+                    >
+                      Keep
+                    </button>
+                  </li>
+                {/each}
+              </ul>
             {/if}
             <a
               href={resolve('/check/[slug]', { slug: checkSlug(attempt.query) })}
