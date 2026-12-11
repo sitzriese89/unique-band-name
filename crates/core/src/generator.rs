@@ -444,8 +444,8 @@ const ARTICLE_TIMES: [&str; 20] = [
     "autumn",
     "century",
     "eon",
-    "epoch",
     "equinox",
+    "evening",
     "hour",
     "interlude",
     "lifetime",
@@ -453,9 +453,9 @@ const ARTICLE_TIMES: [&str; 20] = [
     "midsummer",
     "midwinter",
     "moment",
+    "morning",
     "night",
     "season",
-    "solstice",
     "summer",
     "twilight",
     "vigil",
@@ -490,9 +490,9 @@ const BLOCKED_COMPOUNDS: [&str; 8] = [
 
 /// The elemental nouns a compound starts with. Each is a listed noun (tested).
 const COMPOUND_FIRSTS: [&str; 24] = [
-    "ash", "bone", "dusk", "ember", "fire", "frost", "gold", "iron", "moon", "night", "rain",
-    "rust", "salt", "sea", "smoke", "snow", "star", "steel", "stone", "storm", "sun", "thorn",
-    "tide", "wind",
+    "ash", "ice", "mist", "ember", "fire", "frost", "gold", "iron", "moon", "sky", "rain", "rust",
+    "salt", "sea", "smoke", "snow", "star", "steel", "stone", "storm", "sun", "thorn", "tide",
+    "wind",
 ];
 
 /// The built places a compound may end with, besides creatures. Each is a listed noun.
@@ -1335,11 +1335,11 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Paint Me the Alley",
-        "The Honey Telescopes",
-        "Starlight and the Dancers",
-        "Scarlet Town",
-        "Oars of the Glacier",
+        "Divulge Me the Crypt",
+        "The Adobe Towers",
+        "Ray and the Terriers",
+        "Rebellious Cosmos",
+        "Ornaments of the Sierra",
     ];
 
     #[test]
@@ -1893,11 +1893,15 @@ mod tests {
     fn lists_have_their_minimum_sizes() {
         let lexicon = lexicon();
         assert!(
-            lexicon.adjectives.len() >= 400,
+            lexicon.adjectives.len() >= 2_000,
             "{} adjectives",
             lexicon.adjectives.len()
         );
-        assert!(lexicon.nouns.len() >= 600, "{} nouns", lexicon.nouns.len());
+        assert!(
+            lexicon.nouns.len() >= 1_500,
+            "{} nouns",
+            lexicon.nouns.len()
+        );
         let with = |uses: Tags| {
             lexicon
                 .verbs
@@ -1906,12 +1910,12 @@ mod tests {
                 .count()
         };
         assert!(
-            with(TRANSITIVE) >= 60,
+            with(TRANSITIVE) >= 1_000,
             "{} transitive verbs",
             with(TRANSITIVE)
         );
         assert!(
-            with(INTRANSITIVE) >= 40,
+            with(INTRANSITIVE) >= 500,
             "{} intransitive verbs",
             with(INTRANSITIVE)
         );
@@ -2113,6 +2117,41 @@ mod tests {
         }
     }
 
+    /// The tool's blocklist (`crates/wordlist/blocklist.txt`, ADR-28) is the list of words the
+    /// import must never produce; a hand edit of a list that brings one back fails here too.
+    #[test]
+    fn blocklisted_words_stay_out() {
+        let lexicon = lexicon();
+        let adjectives: Vec<&str> = lexicon.adjectives.iter().map(|w| w.word).collect();
+        let verbs: Vec<&str> = lexicon
+            .verbs
+            .iter()
+            .flat_map(|v| [v.base, v.third, v.past, v.ing])
+            .collect();
+        let nouns: Vec<&str> = lexicon
+            .nouns
+            .iter()
+            .flat_map(|n| std::iter::once(n.singular).chain(n.plural))
+            .collect();
+        let mut checked = 0;
+        for line in include_str!("../../wordlist/blocklist.txt")
+            .lines()
+            .map(str::trim)
+        {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (pos, word) = line.split_once(':').unwrap_or(("", line));
+            for (list_pos, words) in [("a", &adjectives), ("n", &nouns), ("v", &verbs)] {
+                if pos.is_empty() || pos == list_pos {
+                    assert!(!words.contains(&word), "{line:?} is in the {list_pos} list");
+                }
+            }
+            checked += 1;
+        }
+        assert!(checked > 500, "{checked} blocklist entries");
+    }
+
     // Options: a word to include (M5.2).
 
     fn options(seed: u64, word: Option<&str>) -> GenerateOptions {
@@ -2295,8 +2334,8 @@ mod tests {
                 Part::Nouns(noun(second)),
             ])
         };
-        assert!(and_the("star", "starling").has_contained_words());
-        assert!(and_the("wolf", "werewolf").has_contained_words(), "wolves");
+        assert!(and_the("star", "starfish").has_contained_words());
+        assert!(and_the("louse", "chalice").has_contained_words(), "lice");
         assert!(!and_the("star", "wolf").has_contained_words());
         assert!(
             name(vec![Part::Custom, Part::Nouns(noun("star"))]).has_contained_words(),

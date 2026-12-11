@@ -433,9 +433,12 @@ works.
 
 Generation (`crates/core`):
 
-- **Word lists** are plain-text files in the repo, written for this project and compiled into
-  the crate (ADR-21, ADR-22, ADR-23): `crates/core/words/adjectives.txt` (at least 400),
-  `nouns.txt` (at least 600) and `verbs.txt` (at least 60 transitive and 40 intransitive).
+- **Word lists** are plain-text files in the repo, compiled into
+  the crate (ADR-21, ADR-22, ADR-23) and, since M6.2, generated from Open English WordNet and
+  SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 2,100),
+  `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
+  (`crates/wordlist/blocklist.txt`) and a short list of pinned nouns (`keep.txt`) are the only
+  hand-made word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
   - adjectives: `word` (`hollow`);
@@ -460,7 +463,7 @@ Generation (`crates/core`):
     another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
-  - Words are lowercase ASCII letters, every form once per list, and reviewed: no slurs,
+  - Words are lowercase ASCII letters, every form once per list, and filtered by the tool and its blocklist: no slurs,
     profanity, drugs, weapons, real people, brands or hate-group words and slogans (none of
     black, white, grey, proud, dawn, blood, soil, cross, front, …). A test keeps a list of
     excluded words out, and no word is violent (no `dead`, `burning`), so they combine

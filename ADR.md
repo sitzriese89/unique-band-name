@@ -824,3 +824,133 @@ slot the word fits); the rule is set in M6.4 and, since it can be judged before 
 can be a `400` rather than a silently ignored word. Supersedes in part ADR-21 (hand-written
 lists, moods), ADR-24 (the mood exemption), ADR-25 (the `mood` parameter) and ADR-26 (the mood
 picker); the rest of those stands.
+
+## ADR-28: The word lists are generated from WordNet and SCOWL by a tool with a category table, rules and a blocklist
+
+**Context.** ADR-27 moves the vocabulary from hand-written lists to a filtered Open English
+WordNet import and leaves the details to this item (M6.2): the frequency source, the mapping
+of WordNet's categories to kinds and uses, the rule for mass and plain nouns, and the filters.
+Running the tool on the whole dictionary first showed what a filter must do. WordNet files
+`ghost` under mental images, `fire` and `thunder` under events, `water` under chemistry, its
+first sense of `bank` is a slope and of `moon` "any object resembling a moon"; every second
+word is a job (`accountant`), a body part, a food, a chemical, a legal term or a slur; and the
+verbs include dozens made from nouns (`submarine`, `peroxide`).
+
+**Decision.**
+
+- **Sources and pins.** `crates/wordlist` (a binary, no part of core) reads two downloads whose
+  versions and checksums are in the tool. *Open English WordNet 2026*
+  (`english-wordnet-2026.xml.gz`, SHA-256 `4be64823834af267cb311995bcd46fca7a64f1c7d5b5f21c3fd747f78b861c5c`,
+  CC BY 4.0) gives words, categories, verb frames, forms and the taxonomy. *SCOWL 2020.12.07*
+  (`scowl-2020.12.07.tar.gz` from SourceForge, SHA-256 `5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc`,
+  an MIT-like license: copy, modify and distribute with the copyright notice kept) gives the
+  frequency band. The tool refuses other releases. The dictionaries are not committed; the
+  generated lists are, each with a header that says so, names the command and the sources and
+  carries the CC BY 4.0 attribution; the README credits both. Tests use an excerpt of WordNet in
+  `crates/wordlist/tests/fixtures` (CC BY 4.0, attribution in its header) and never the network.
+- **Why SCOWL for frequency.** The licenses of the alternatives did not allow committing
+  derived lists without conditions: the Leipzig corpora are CC BY-NC, wordfreq's data and the
+  OpenSubtitles frequency lists are CC BY-SA (share-alike on a derived file is unclear), Peter
+  Norvig's counts are Google data under no stated license, and COCA is commercial. SCOWL's
+  copyright notice is the only condition. Its price is precision: SCOWL's *level* (10, 20, 35,
+  40, 50, …) says in how many source dictionaries a word is and how common it is, not its rank,
+  so the band is coarse. That is made up by the semantic filters below.
+- **Frequency band.** SCOWL levels 20 to 35 (10 to 40 for nouns). Level 10 is the thousand most
+  common words, dull in a name (`thing`, `look`), so adjectives, verbs and nouns start at 20.
+  Exceptions, because a common word is not dull for these: nouns of main kind creature, nature,
+  material or time (`wolf`, `moon`, `fire`, `winter`) and verbs of motion, the body and
+  feeling (`sleep`, `fall`, `weep`) may be at level 10. Nouns may reach level 40, to make up
+  for the filters. Every form of a word must be a word of SCOWL (up to level 80) too, which
+  also drops British spellings.
+- **Single word, letters, length.** Lemma of 3 to 12 lowercase ASCII letters, one word, no
+  capital: proper nouns are out by this alone.
+- **Senses.** The most common sense (the first, as OEWN orders them) must survive every filter
+  or the word is dropped (a body-part noun with a rare artifact sense stays dropped). Nouns get
+  their kinds from that sense alone: reading further senses added more noise than kinds
+  (`barrel` a place, `squirrel` a material). Verbs take the uses of the frames of their first
+  three senses that survive.
+- **Excluded for every part of speech:** a definition that starts with a label for slang,
+  vulgar, offensive, derogatory, informal, dated or regional use, a trademark or the military;
+  and a sense in the domain of law, medicine, anatomy, physiology, psychiatry, economics,
+  finance, business, computing, linguistics, mathematics, statistics, logic, chemistry,
+  genetics, physics, electronics, sport, the military, pharmacology, surgery or religion
+  (WordNet's `domain_topic`).
+- **Noun kinds** come from the sense's lexicographer file, with the taxonomy (the hypernym
+  chain) narrowing what the file is too broad for:
+
+  | WordNet file | Kind | Narrowed by |
+  |---|---|---|
+  | `noun.animal` | creature | must be an animal |
+  | `noun.person` | person | must be below one of 38 evocative families (traveler, wayfarer, religious person, entertainer, poet, artist, occultist, sailor, ruler, noble, outcast, orphan, widow, hunter, hero, saint, visionary, imaginary or supernatural being, spirit, juvenile, woman, man, hermit, lover, exile, rebel, musician, …) |
+  | `noun.artifact` | object, and place below structure, building, way, room or area | evocative (instruments, jewelry, lamps, bells, mirrors, ships, towers, castles, temples, bridges, …) or an everyday thing (clothing, furniture, vehicles, tools, toys, buildings, ways, rooms, shops); other artifacts are left out |
+  | `noun.location` | place | none |
+  | `noun.object` | nature, and place below body of water, geological formation, land, celestial body or forest | none |
+  | `noun.plant` | nature | not a food crop (vegetables, fruit, nuts, cereals) |
+  | `noun.phenomenon` | nature | below natural phenomenon, weather, precipitation, wind, light, fire, vapor or cloud |
+  | `noun.substance` | material | not chemistry, biology or an animal part (compounds, proteins, vitamins, fur, leather, …) |
+  | `noun.time` | time | below time period, time of day, cosmic or geological time, time unit, time interval or point in time |
+  | `noun.feeling` | abstract | none |
+
+  Left out are `noun.Tops`, `body`, `food`, `group` (institutions, peoples), `possession`
+  (money), `quantity`, `relation`, `process`, `shape`, and also `act`, `event`, `communication`,
+  `cognition`, `state`, `attribute` and `motive`: their words read as reports (`acreage`,
+  `arrears`, `carnage`), and only `feeling` stayed clean in the samples. Nouns below weapon,
+  drug, disease, injury, bodily fluid, sexual activity, money, crime, lawyer, doctor and a few
+  more families are left out too.
+- **Mass and countable.** WordNet has no countability. A noun is a **mass noun** (written
+  without a plural, ADR-22) when it is a material, a feeling, a weather or light phenomenon
+  other than a storm, wave, flood or wind, or a time of day or a cosmic or geological time
+  (`midnight`, `dusk`, `eon`, `equinox`); everything else is countable and gets a plural. A
+  plural that equals the singular (`sheep`) drops the word.
+- **Plain.** An artifact is `plain` unless it sits below an evocative family (the list above,
+  kept in `rules.rs`); so an unrecognized artifact is never the head of a phrase, and
+  `Suitcases of the Crypt` cannot happen. Places from `noun.location` and natural objects are
+  not plain; a time is plain below weekday, weekend, day of the week or holiday. Kept in the
+  format: the samples read worse without it.
+- **Verbs** need an object-taking frame to be `transitive` (`Somebody ----s something`,
+  `Something ----s something`), a bare one to be `intransitive` (`Somebody ----s`,
+  `Something ----s`), and the frames `Somebody ----s somebody something` or `Somebody ----s
+  something to somebody` to be `giving`. Verbs of the body, eating, buying and selling, being
+  and having, weather, contest, social life and thought (`verb.body`'s gross entries are on the
+  blocklist) are left out, as are verbs ending in `-ize`, `-ise`, `-ify` or `-ate` and verbs
+  whose first sense is defined as "apply …", "provide …", "cover …", "make into …" and the like
+  (made from a noun).
+- **Adjectives** are `adj.all` only (no pertainyms such as `agricultural`), without participle
+  and report endings (`-ed`, `-ing`, `-able`, `-ible`, `-ive`, `-ical`, `-ular`, `-ary`, `-th`).
+- **Forms.** WordNet lists the irregular forms (`wolves`, `stopped`, `stopping`, `gave given`);
+  the tool adds the spelling rules (`-s`, `-es`, `-ies`, `-ed`, `-ied`, `-ing`, dropped `e`), a
+  table of the strong verbs' simple pasts (WordNet lists `gave` and `given` alphabetically, not
+  by tense), and keeps the first candidate that SCOWL knows. The lists write every form out, so
+  core has no spelling rules.
+- **Blocklist.** `crates/wordlist/blocklist.txt` is hand-written: one lowercase word per line,
+  or `n:`, `v:` or `a:` before it for one part of speech. It holds the exclusions of ADR-21
+  (black, white, grey, proud, pure, holy, savage, tribal, dead, burning, red, yellow, brown, …),
+  slurs and insults, profanity and sex words, drugs and drinking, weapons and violence against
+  people, numbers (back in M6.3 as a closed list), and the words that samples showed as noise.
+  A word matches as a lemma or as any form. Core's tests read the same file and fail if any
+  entry is in a list.
+- **Pins.** `crates/wordlist/keep.txt` holds about 45 nouns, tagged by hand in the list format,
+  that WordNet files under categories the tool leaves out but that band names are made of
+  (`ghost`, `fire`, `fog`, `thunder`, `water`, `dream`, `echo`, `silence`, `moon`, and the
+  compound parts `gold`, `rust`, `salt`, `thorn`, `tide`, `bridge`, `hall`, `grave`). Each must
+  still be a noun of WordNet, a word of SCOWL in every form, with the plural the rules make, and
+  not blocked, or the tool stops. This is the one place where words are tagged by hand;
+  the rest of the vocabulary comes from the dictionary.
+- **Fixed data in the code that named listed words.** The compounds' first parts and the "A …
+  to …" time words (ADR-22, ADR-23) must be listed nouns. `bone` is a body part (WordNet) and
+  `dusk` and `night` are times, not nature or material, so the compound firsts `bone`, `dusk`
+  and `night` became `ice`, `mist` and `sky`; `epoch` has no plural in SCOWL and `solstice` is
+  outside the band, so they became `evening` and `morning`. Nothing else in the code changed.
+- **Sizes.** 2,148 adjectives, 1,723 nouns (262 creature, 147 person, 391 object, 304 place,
+  389 nature, 133 material, 209 abstract, 75 time, 246 plain, 428 mass) and 1,683 verbs (1,242
+  transitive, 925 intransitive, 32 giving). Fewer than "several thousand" for nouns: the
+  filters above cost more than the coarse frequency band can give back.
+
+**Consequences.** The vocabulary is about three times that of the hand-written lists, with
+every word traceable to a dictionary sense and no hand tagging except the pins. The quality
+depends on the filters, and SCOWL's coarse levels cannot tell `chalice` from `bung`; the
+blocklist (and a few hundred noun-specific entries in it) carries what categories cannot. A
+regenerated list is a reviewed change like any word change: a new WordNet or SCOWL release
+means new pinned versions and checksums in the tool, a new run and new samples. Seeds give
+different names. Supersedes in part ADR-22 (the hand-chosen compound parts and the hand-tagged
+plain nouns) and the list sizes of SPEC §6.5.
