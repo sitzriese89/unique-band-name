@@ -15,6 +15,8 @@ use crate::name::BandName;
 
 /// Adjectives, one per line: `word`.
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
+/// Adverbs, one per line: `word`.
+const ADVERBS_TXT: &str = include_str!("../words/adverbs.txt");
 /// Nouns, one per line: `singular plural | kinds`.
 const NOUNS_TXT: &str = include_str!("../words/nouns.txt");
 /// Verbs, one per line: `base third past ing | uses`.
@@ -194,6 +196,10 @@ enum Slot {
     /// A noun from this short list, in the singular: `A Winter to …`.
     Among(&'static [&'static str]),
     Adjective,
+    /// An adjective written with a comma after it: `Cold, Dark Wolves`.
+    AdjectiveComma,
+    /// An adverb of manner: `Slowly Dying`.
+    Adverb,
     /// A noun of one of these kinds, in the singular.
     Noun(Tags),
     /// A noun of one of these kinds that has no plural (`ash`, `midnight`, `sorrow`): the
@@ -202,6 +208,8 @@ enum Slot {
     /// A noun of one of these kinds that has a plural, in the singular: something countable,
     /// for "the" or "a" (`A Season`, `the Harbor`).
     One(Tags),
+    /// Like `One`, written with `'s` after it: `Wolf's Orchards`.
+    Possessive(Tags),
     /// A noun of one of these kinds, in the plural.
     Nouns(Tags),
     /// Two short nouns as one word: `Moonharbor` (see [`compound_first`]).
@@ -215,8 +223,8 @@ enum Slot {
 }
 
 use Slot::{
-    Adjective, Among, Article, Choice, Compound, Fixed, Mass, Noun as N, Nouns as Ns, One, Subject,
-    Verb as V,
+    Adjective, AdjectiveComma, Adverb, Among, Article, Choice, Compound, Fixed, Mass, Noun as N,
+    Nouns as Ns, One, Possessive, Subject, Verb as V,
 };
 
 impl Slot {
@@ -225,10 +233,11 @@ impl Slot {
         match self {
             N(kinds) => fits(noun.kinds, kinds),
             Mass(kinds) => noun.plural.is_none() && fits(noun.kinds, kinds),
-            One(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
+            One(kinds) | Possessive(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
             Among(words) => words.contains(&noun.singular),
             Ns(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
-            Fixed(_) | Choice(_) | Adjective | Compound | V(..) | Subject | Article => false,
+            Fixed(_) | Choice(_) | Adjective | AdjectiveComma | Adverb | Compound | V(..)
+            | Subject | Article => false,
         }
     }
 
@@ -242,10 +251,11 @@ impl Slot {
 
     /// Whether this slot could have drawn `part`: a word to include goes only where the
     /// generator could have put it itself, in that form (`wolves` in a plural slot, `slept` in
-    /// a past one).
+    /// a past one). Never a slot that writes punctuation after its word (`Wolf's`, `Cold,`): the
+    /// word to include is letters only, and so is every word the page offers to keep.
     fn accepts(self, part: &Part) -> bool {
         match (self, *part) {
-            (Adjective, Part::Adjective(_)) => true,
+            (Adjective, Part::Adjective(_)) | (Adverb, Part::Adverb(_)) => true,
             (N(_) | Mass(_) | One(_) | Among(_), Part::Noun(noun)) => self.takes(noun),
             (Ns(_), Part::Nouns(noun)) => self.takes(noun),
             (V(form, _), Part::Verb(verb, written)) => {
@@ -265,6 +275,23 @@ impl Slot {
     /// an adjective both read well ("Fox Lanterns", "The Velvet Comets"; ADR-21).
     fn is_modifier(self) -> bool {
         matches!(self, Adjective) || matches!(self, N(kinds) if kinds == MODIFIER)
+    }
+
+    /// Whether this slot takes a noun, in any form.
+    fn is_noun(self) -> bool {
+        matches!(
+            self,
+            N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) | Ns(_)
+        )
+    }
+
+    /// What is written right after the word of this slot, without a space: `'s`, `,`.
+    fn suffix(self) -> &'static str {
+        match self {
+            Possessive(_) => "'s",
+            AdjectiveComma => ",",
+            _ => "",
+        }
     }
 }
 
@@ -288,48 +315,50 @@ struct Pattern {
     slots: &'static [Slot],
 }
 
-/// The patterns and their weights, out of 100 (SPEC §6.5). Two-word shapes carry the most
-/// weight; sentences together about a quarter; compounds and verb phrases are rarer, as they
-/// stand out more when repeated.
-const PATTERNS: [Pattern; 19] = [
+/// The patterns and their weights, out of 100 (SPEC §6.5, ADR-29). The adjective and noun
+/// shapes carry the most weight, the two-word ones under a fifth; sentences together a quarter;
+/// compounds and verb phrases are rarer, as they stand out more when repeated. The phrases
+/// come before the sentences (see `FIRST_SENTENCE` in the tests), and the fallback pattern
+/// (`<Adjective> <Nouns>`) stays third.
+const PATTERNS: [Pattern; 28] = [
     // Velvet Harbor
     Pattern {
-        weight: 13,
+        weight: 8,
         slots: &[Adjective, N(ANY_KIND)],
     },
     // The Quiet Wolves
     Pattern {
-        weight: 10,
+        weight: 7,
         slots: &[Fixed("The"), Adjective, Ns(DESCRIBED)],
     },
     // Hollow Pines
     Pattern {
-        weight: 9,
+        weight: 5,
         slots: &[Adjective, Ns(DESCRIBED)],
     },
     // Lanterns of Ash, Dancers of Midnight
     Pattern {
-        weight: 8,
+        weight: 6,
         slots: &[Ns(HEAD), Fixed("of"), Mass(MATERIAL.or(ABSTRACT).or(TIME))],
     },
     // Daughters of the Valley, Wolves of the Moon (big nature nouns are places too)
     Pattern {
-        weight: 6,
+        weight: 4,
         slots: &[Ns(HEAD), Fixed("of"), Fixed("the"), N(PLACE)],
     },
     // Iron Wolves
     Pattern {
-        weight: 8,
+        weight: 5,
         slots: &[N(MODIFIER), Ns(HEAD)],
     },
     // The Harbor Ghosts
     Pattern {
-        weight: 5,
+        weight: 4,
         slots: &[Fixed("The"), N(MODIFIER), Ns(HEAD)],
     },
     // Velvet and the Wolves
     Pattern {
-        weight: 5,
+        weight: 4,
         slots: &[
             N(BAND.or(NATURE).or(MATERIAL)),
             Fixed("and"),
@@ -339,31 +368,71 @@ const PATTERNS: [Pattern; 19] = [
     },
     // Moonharbor
     Pattern {
-        weight: 3,
+        weight: 2,
         slots: &[Compound],
     },
     // Swallow the Moon
     Pattern {
-        weight: 4,
+        weight: 3,
         slots: &[V(Form::Base, TRANSITIVE), Fixed("the"), N(OBJECT_OF_VERB)],
     },
     // Wake the Wolves
     Pattern {
-        weight: 4,
+        weight: 3,
         slots: &[
             V(Form::Base, TRANSITIVE),
             Fixed("the"),
             Ns(SEEN.and_not(PERSON)),
         ],
     },
-    // Sentences (M5.5). While She Sleeps → While They Burn
+    // Cold as Iron, Pale as Midnight
     Pattern {
         weight: 4,
+        slots: &[Adjective, Fixed("as"), Mass(MATERIAL.or(NATURE).or(TIME))],
+    },
+    // Seven Lanterns
+    Pattern {
+        weight: 4,
+        slots: &[Choice(&NUMBERS), Ns(SEEN)],
+    },
+    // Wolf's Orchards, Widow's Lanterns
+    Pattern {
+        weight: 5,
+        slots: &[Possessive(CREATURE.or(PERSON).or(NATURE)), Ns(SEEN)],
+    },
+    // Wolves in Amber, Lanterns in Fog
+    Pattern {
+        weight: 4,
+        slots: &[Ns(HEAD), Fixed("in"), Mass(MATERIAL.or(NATURE))],
+    },
+    // Children of the Harbor, Children of the Wolf
+    Pattern {
+        weight: 2,
+        slots: &[
+            Fixed("Children"),
+            Fixed("of"),
+            Fixed("the"),
+            One(PLACE.or(NATURE).or(CREATURE)),
+        ],
+    },
+    // No Lanterns
+    Pattern {
+        weight: 2,
+        slots: &[Fixed("No"), Ns(SEEN)],
+    },
+    // Cold, Dark Wolves
+    Pattern {
+        weight: 3,
+        slots: &[AdjectiveComma, Adjective, Ns(DESCRIBED)],
+    },
+    // Sentences (M5.5). While She Sleeps → While They Burn
+    Pattern {
+        weight: 3,
         slots: &[Fixed("While"), Subject, V(Form::Present, INTRANSITIVE)],
     },
     // Oceans Ate Alaska → Wolves Ate the Harbor
     Pattern {
-        weight: 4,
+        weight: 3,
         slots: &[
             Ns(BAND),
             V(Form::Past, TRANSITIVE),
@@ -374,7 +443,7 @@ const PATTERNS: [Pattern; 19] = [
     },
     // We Came as Romans → We Came as Strangers
     Pattern {
-        weight: 3,
+        weight: 2,
         slots: &[
             Fixed("We"),
             V(Form::Past, INTRANSITIVE),
@@ -384,7 +453,7 @@ const PATTERNS: [Pattern; 19] = [
     },
     // Bring Me the Horizon → Bring Me the Ocean
     Pattern {
-        weight: 3,
+        weight: 2,
         slots: &[
             V(Form::Base, GIVING),
             Fixed("Me"),
@@ -396,7 +465,7 @@ const PATTERNS: [Pattern; 19] = [
     },
     // As They Wandered beyond the Harbor
     Pattern {
-        weight: 3,
+        weight: 2,
         slots: &[
             Fixed("As"),
             Subject,
@@ -423,7 +492,7 @@ const PATTERNS: [Pattern; 19] = [
     },
     // A Day to Remember → A Season to Wander, A Winter to Fade
     Pattern {
-        weight: 3,
+        weight: 2,
         slots: &[
             Article,
             Among(&ARTICLE_TIMES),
@@ -431,6 +500,29 @@ const PATTERNS: [Pattern; 19] = [
             V(Form::Base, INTRANSITIVE),
         ],
     },
+    // The Harbor Is Quiet: the subject is never a person, so no colour describes one ("The
+    // Sailor Is Black").
+    Pattern {
+        weight: 3,
+        slots: &[
+            Fixed("The"),
+            One(CREATURE.or(OBJECT).or(PLACE).or(NATURE)),
+            Fixed("Is"),
+            Adjective,
+        ],
+    },
+    // Slowly Dying → Gently Burning
+    Pattern {
+        weight: 3,
+        slots: &[Adverb, V(Form::Ing, INTRANSITIVE)],
+    },
+];
+
+/// The numbers of "<Number> <Nouns>": the ones that read well in front of a plural, each a
+/// word of its own. Fixed data, as they never change (SPEC §6.5).
+const NUMBERS: [&str; 12] = [
+    "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Twelve", "Thirteen",
+    "Forty",
 ];
 
 /// The prepositions of the "As …" frame: both read well before any place ("As They Wandered
@@ -465,12 +557,13 @@ const ARTICLE_TIMES: [&str; 20] = [
 
 /// Well-known band names and titles a sentence pattern could spell word for word. A name
 /// that matches one (ignoring case) is drawn again; the check would mark it red anyway.
-const AVOIDED_NAMES: [&str; 9] = [
+const AVOIDED_NAMES: [&str; 10] = [
     "a day to remember",
     "a night to remember",
     "as i lay dying",
     "blood and soil",
     "bring me the horizon",
+    "children of the corn",
     "dancing with wolves",
     "sleeping with sirens",
     "we came as romans",
@@ -542,6 +635,7 @@ fn syllables(word: &str) -> usize {
 enum Part {
     Fixed(&'static str),
     Adjective(&'static Word),
+    Adverb(&'static Word),
     Noun(&'static Noun),
     Nouns(&'static Noun),
     Compound(&'static Noun, &'static Noun),
@@ -558,7 +652,7 @@ impl Part {
     fn text(&self) -> String {
         match *self {
             Part::Fixed(word) => word.to_owned(),
-            Part::Adjective(word) => title_case(word.word),
+            Part::Adjective(word) | Part::Adverb(word) => title_case(word.word),
             Part::Noun(noun) => title_case(noun.singular),
             Part::Nouns(noun) => title_case(noun.plural.expect("a plural slot gets a plural")),
             Part::Compound(first, second) => title_case(first.singular) + second.singular,
@@ -577,7 +671,7 @@ impl Part {
     fn stems(&self) -> Vec<&'static str> {
         match *self {
             Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
-            Part::Adjective(word) => vec![word.word],
+            Part::Adjective(word) | Part::Adverb(word) => vec![word.word],
             Part::Verb(verb, _) => vec![verb.base],
             Part::Noun(noun) | Part::Nouns(noun) => vec![noun.singular],
             Part::Compound(first, second) => vec![first.singular, second.singular],
@@ -589,7 +683,7 @@ impl Part {
     fn forms(&self) -> Vec<&'static str> {
         match *self {
             Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
-            Part::Adjective(word) => vec![word.word],
+            Part::Adjective(word) | Part::Adverb(word) => vec![word.word],
             Part::Verb(verb, _) => verb_forms(verb).iter().map(|(form, _)| *form).collect(),
             Part::Noun(noun) | Part::Nouns(noun) => {
                 std::iter::once(noun.singular).chain(noun.plural).collect()
@@ -608,8 +702,7 @@ impl Part {
 /// A generated name before it is written out: the pattern and the word for each slot.
 #[derive(Debug)]
 struct Generated {
-    /// Index into [`PATTERNS`]; read by tests.
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// Index into [`PATTERNS`].
     pattern: usize,
     parts: Vec<Part>,
     /// The text of the [`Part::Custom`] in `parts`, if any: an unknown word to include.
@@ -619,17 +712,31 @@ struct Generated {
 }
 
 impl Generated {
-    fn part_text(&self, part: &Part) -> String {
-        match part {
+    /// The word of the part at `index`, without what its slot writes after it.
+    fn word_text(&self, index: usize) -> String {
+        match &self.parts[index] {
             Part::Custom => self.custom.clone().expect("a custom part has its text"),
             part => part.text(),
         }
     }
 
+    /// The text of the part at `index` as written in the name, with what its slot writes after
+    /// it (`Wolf's`, `Cold,`).
+    fn part_text(&self, index: usize) -> String {
+        self.word_text(index) + self.suffix(index)
+    }
+
+    /// What the slot of the part at `index` writes right after it.
+    fn suffix(&self, index: usize) -> &'static str {
+        PATTERNS[self.pattern]
+            .slots
+            .get(index)
+            .map_or("", |slot| slot.suffix())
+    }
+
     fn text(&self) -> String {
-        self.parts
-            .iter()
-            .map(|part| self.part_text(part))
+        (0..self.parts.len())
+            .map(|index| self.part_text(index))
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -641,9 +748,10 @@ impl Generated {
         let words: Vec<(Vec<String>, String)> = self
             .parts
             .iter()
-            .filter(|part| part.keepable())
-            .map(|part| {
-                let text = self.part_text(part).to_lowercase();
+            .enumerate()
+            .filter(|(_, part)| part.keepable())
+            .map(|(index, part)| {
+                let text = self.part_text(index).to_lowercase();
                 let mut forms: Vec<String> = part.forms().iter().map(|f| f.to_string()).collect();
                 forms.push(text.clone());
                 (forms, text)
@@ -666,8 +774,10 @@ impl Generated {
             .iter()
             .enumerate()
             .map(|(index, part)| NameWord {
-                text: self.part_text(part),
-                keepable: part.keepable(),
+                text: self.part_text(index),
+                // A word with punctuation (`Wolf's`, `Cold,`) is not one the page can send back
+                // as a word to include: it is letters only (§6.5).
+                keepable: part.keepable() && self.suffix(index).is_empty(),
                 included: self.included == Some(index),
             })
             .collect()
@@ -835,6 +945,11 @@ impl Include {
                 parts.push(Part::Adjective(adjective));
             }
         }
+        for adverb in &lexicon.adverbs {
+            if adverb.word == lower {
+                parts.push(Part::Adverb(adverb));
+            }
+        }
         for noun in &lexicon.nouns {
             if noun.singular == lower || noun.plural == Some(lower.as_str()) {
                 parts.push(Part::Noun(noun));
@@ -894,7 +1009,10 @@ impl Include {
             Include::Unknown(_) => slots
                 .iter()
                 .enumerate()
-                .filter(|(_, slot)| slot.is_modifier())
+                // In front of a noun, not after "Is" or "as" ("The Harbor Is Zephyrine").
+                .filter(|&(index, slot)| {
+                    slot.is_modifier() && slots.get(index + 1).is_some_and(|next| next.is_noun())
+                })
                 .map(|(index, _)| (index, Part::Custom))
                 .collect(),
         }
@@ -1128,7 +1246,8 @@ fn draw(
                 .iter()
                 .filter(|p| third.is_none_or(|third| p.third == third)),
         )),
-        Adjective => Part::Adjective(try_pick(rng, lexicon.adjectives.iter())?),
+        Adjective | AdjectiveComma => Part::Adjective(try_pick(rng, lexicon.adjectives.iter())?),
+        Adverb => Part::Adverb(try_pick(rng, lexicon.adverbs.iter())?),
         V(form, _) => {
             let verbs = lexicon.verbs.iter();
             let verb = try_pick(rng, verbs.filter(|v| slot.takes_verb(v)))?;
@@ -1144,7 +1263,7 @@ fn draw(
             };
             Part::Verb(verb, written)
         }
-        N(_) | Mass(_) | One(_) | Among(_) => {
+        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => {
             Part::Noun(try_pick(rng, nouns.filter(|n| slot.takes(n)))?)
         }
         Ns(_) => Part::Nouns(try_pick(rng, nouns.filter(|n| slot.takes(n)))?),
@@ -1213,6 +1332,7 @@ fn title_case(word: &str) -> String {
 /// The word lists, parsed once.
 struct Lexicon {
     adjectives: Vec<Word>,
+    adverbs: Vec<Word>,
     nouns: Vec<Noun>,
     verbs: Vec<Verb>,
 }
@@ -1221,6 +1341,7 @@ fn lexicon() -> &'static Lexicon {
     static LEXICON: OnceLock<Lexicon> = OnceLock::new();
     LEXICON.get_or_init(|| Lexicon {
         adjectives: parse_all(ADJECTIVES_TXT, parse_word),
+        adverbs: parse_all(ADVERBS_TXT, parse_word),
         nouns: parse_all(NOUNS_TXT, parse_noun),
         verbs: parse_all(VERBS_TXT, parse_verb),
     })
@@ -1363,11 +1484,11 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Divulge Me the Crypt",
-        "The Alloy Trestles",
-        "Reed and the Tabbies",
-        "Rebellious Cypress",
-        "Ornaments of the Shore",
+        "As I Lay Hunching",
+        "Ten Tangles",
+        "Defile's Countrysides",
+        "The Rebellious Trapezes",
+        "Stormhart",
     ];
 
     #[test]
@@ -1409,9 +1530,15 @@ mod tests {
 
     #[test]
     fn compounds_and_verb_phrases_are_rarer_than_two_word_shapes() {
+        // The plain two-word shapes: an adjective or a noun, then a noun.
         let two_words = PATTERNS
             .iter()
-            .filter(|p| p.slots.len() == 2)
+            .filter(|p| {
+                p.slots.len() == 2
+                    && p.slots
+                        .iter()
+                        .all(|s| matches!(s, Adjective | N(_) | Ns(_)))
+            })
             .map(|p| p.weight)
             .min()
             .unwrap();
@@ -1450,7 +1577,9 @@ mod tests {
                     (Fixed(want), Part::Fixed(got)) => assert_eq!(want, got),
                     (Choice(words), Part::Fixed(got)) => assert!(words.contains(&got)),
                     (Article, Part::Fixed(got)) => assert!(["A", "An"].contains(&got)),
-                    (Adjective, Part::Adjective(_)) | (Subject, Part::Subject(_)) => {}
+                    (Adjective | AdjectiveComma, Part::Adjective(_))
+                    | (Adverb, Part::Adverb(_))
+                    | (Subject, Part::Subject(_)) => {}
                     (V(form, uses), Part::Verb(verb, written)) => {
                         assert!(verb.uses.intersects(uses), "{text:?}: {}", verb.base);
                         let forms: &[Written] = match form {
@@ -1465,7 +1594,7 @@ mod tests {
                         assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
                     }
                     (Among(words), Part::Noun(noun)) => assert!(words.contains(&noun.singular)),
-                    (One(kinds), Part::Noun(noun)) => {
+                    (One(kinds) | Possessive(kinds), Part::Noun(noun)) => {
                         assert!(noun.kinds.intersects(kinds), "{text:?}: {}", noun.singular);
                         assert!(noun.plural.is_some(), "{text:?}");
                     }
@@ -1687,7 +1816,7 @@ mod tests {
     }
 
     /// The sentence patterns are the last ones in the table.
-    const FIRST_SENTENCE: usize = 11;
+    const FIRST_SENTENCE: usize = 18;
 
     #[test]
     fn sentences_are_about_a_quarter_of_the_weight() {
@@ -1704,11 +1833,7 @@ mod tests {
         }
         let sentences: usize = PATTERNS[FIRST_SENTENCE..].iter().map(|p| p.weight).sum();
         assert!((20..=30).contains(&sentences), "{sentences} of 100");
-        assert_eq!(
-            PATTERNS.len() - FIRST_SENTENCE,
-            8,
-            "eight sentence patterns"
-        );
+        assert_eq!(PATTERNS.len() - FIRST_SENTENCE, 10, "ten sentence patterns");
     }
 
     #[test]
@@ -1782,7 +1907,9 @@ mod tests {
         for seed in 0..2_000 {
             let name = generate_name(seed);
             for (i, word) in name.as_str().split(' ').enumerate() {
-                let small = ["of", "the", "and", "as", "with", "to"].contains(&word)
+                // A word may end in a comma or `'s` (`Cold,`, `Wolf's`).
+                let word = word.trim_end_matches(',').trim_end_matches("'s");
+                let small = ["of", "the", "and", "as", "in", "with", "to"].contains(&word)
                     || PREPOSITIONS.contains(&word);
                 if i > 0 && small {
                     continue;
@@ -1820,11 +1947,239 @@ mod tests {
         }
     }
 
+    // The patterns of M6.3 (ADR-29).
+
+    /// The patterns M6.3 added, found by their shape.
+    const AS_MASS: usize = 11;
+    const NUMBER: usize = 12;
+    const POSSESSIVE: usize = 13;
+    const IN_MASS: usize = 14;
+    const CHILDREN: usize = 15;
+    const NO: usize = 16;
+    const COMMA: usize = 17;
+    const IS: usize = FIRST_SENTENCE + 8;
+    const ADVERB: usize = FIRST_SENTENCE + 9;
+
+    #[test]
+    fn the_new_patterns_are_where_the_tests_expect_them() {
+        let shape = |index: usize| match PATTERNS[index].slots {
+            [Adjective, Fixed("as"), Mass(_)] => "as",
+            [Choice(numbers), Ns(_)] if *numbers == NUMBERS => "number",
+            [Possessive(_), Ns(_)] => "possessive",
+            [Ns(_), Fixed("in"), Mass(_)] => "in",
+            [Fixed("Children"), Fixed("of"), Fixed("the"), One(_)] => "children",
+            [Fixed("No"), Ns(_)] => "no",
+            [AdjectiveComma, Adjective, Ns(_)] => "comma",
+            [Fixed("The"), One(_), Fixed("Is"), Adjective] => "is",
+            [Adverb, V(Form::Ing, INTRANSITIVE)] => "adverb",
+            _ => "",
+        };
+        let found: Vec<&str> = [
+            AS_MASS, NUMBER, POSSESSIVE, IN_MASS, CHILDREN, NO, COMMA, IS, ADVERB,
+        ]
+        .map(shape)
+        .to_vec();
+        assert_eq!(
+            found,
+            [
+                "as",
+                "number",
+                "possessive",
+                "in",
+                "children",
+                "no",
+                "comma",
+                "is",
+                "adverb"
+            ]
+        );
+        assert_eq!(PATTERNS.len(), ADVERB + 1);
+    }
+
+    #[test]
+    fn every_new_pattern_gives_names_of_its_shape() {
+        let mut seen = HashSet::new();
+        for seed in 0..20_000 {
+            let generated = generate(seed);
+            let words: Vec<String> = (0..generated.parts.len())
+                .map(|i| generated.part_text(i))
+                .collect();
+            let text = generated.text();
+            match generated.pattern {
+                AS_MASS => {
+                    assert_eq!(words[1], "as", "{text}");
+                    assert!(matches!(generated.parts[2], Part::Noun(n) if n.plural.is_none()));
+                }
+                NUMBER => {
+                    assert!(NUMBERS.contains(&words[0].as_str()), "{text}");
+                    assert!(matches!(generated.parts[1], Part::Nouns(_)), "{text}");
+                }
+                POSSESSIVE => {
+                    let Part::Noun(owner) = generated.parts[0] else {
+                        panic!("{text}")
+                    };
+                    assert_eq!(words[0], title_case(owner.singular) + "'s", "{text}");
+                    // A possessor is never a plain thing.
+                    assert!(!owner.kinds.intersects(PLAIN), "{text}");
+                }
+                IN_MASS => assert_eq!(words[1], "in", "{text}"),
+                CHILDREN => assert_eq!(text[..15], *"Children of the", "{text}"),
+                NO => assert_eq!(words[0], "No", "{text}"),
+                COMMA => {
+                    let Part::Adjective(first) = generated.parts[0] else {
+                        panic!("{text}")
+                    };
+                    assert_eq!(words[0], title_case(first.word) + ",", "{text}");
+                    assert!(matches!(generated.parts[1], Part::Adjective(_)), "{text}");
+                }
+                IS => {
+                    let Part::Noun(subject) = generated.parts[1] else {
+                        panic!("{text}")
+                    };
+                    // No sentence says what a person is, colours included (`The Sailor Is Black`).
+                    assert!(!subject.kinds.intersects(PERSON), "{text}");
+                    assert_eq!(words[2], "Is", "{text}");
+                }
+                ADVERB => {
+                    let (Part::Adverb(adverb), Part::Verb(verb, Written::Ing)) =
+                        (generated.parts[0], generated.parts[1])
+                    else {
+                        panic!("{text}")
+                    };
+                    assert!(adverb.word.ends_with("ly"), "{text}");
+                    assert!(verb.uses.intersects(INTRANSITIVE), "{text}");
+                }
+                _ => continue,
+            }
+            seen.insert(generated.pattern);
+        }
+        assert_eq!(seen.len(), 9, "new patterns seen: {seen:?}");
+    }
+
+    #[test]
+    fn the_name_rules_accept_the_apostrophe_and_the_comma() {
+        // `BandName::parse` drops punctuation, so `Wolf's Orchards` is `wolfs orchards` and
+        // `Cold, Dark Wolves` is `cold dark wolves`: one key word per written word.
+        for seed in 0..20_000 {
+            let generated = generate(seed);
+            if ![POSSESSIVE, COMMA].contains(&generated.pattern) {
+                continue;
+            }
+            let name = generated.to_name();
+            let written = name.as_str().split(' ').count();
+            let key = name.normalized().key();
+            assert_eq!(key.split(' ').count(), written, "{}", name.as_str());
+            assert!(!key.contains(['\'', ',']), "{key}");
+        }
+        let name = BandName::parse("Saturn's Orchards").unwrap();
+        assert_eq!(name.normalized().key(), "saturns orchards");
+        let name = BandName::parse("Cold, Dark Wolves").unwrap();
+        assert_eq!(name.normalized().key(), "cold dark wolves");
+    }
+
+    #[test]
+    fn words_with_punctuation_are_never_the_included_word() {
+        for word in LISTED_WORDS.iter().chain(&UNKNOWN_WORDS) {
+            for seed in 0..500 {
+                let generated = build(&options(seed, Some(word)));
+                let index = generated.included.unwrap();
+                assert!(generated.suffix(index).is_empty(), "{}", generated.text());
+            }
+        }
+    }
+
+    #[test]
+    fn an_included_adverb_goes_before_a_verb() {
+        let mut placed = 0;
+        for seed in 0..500 {
+            let generated = build(&options(seed, Some("gently")));
+            if generated.pattern == ADVERB {
+                assert_eq!(generated.part_text(0), "Gently");
+                assert_eq!(generated.included, Some(0));
+                placed += 1;
+            }
+        }
+        assert!(placed > 0, "gently never went before a verb");
+    }
+
+    #[test]
+    fn colours_hold_in_every_pattern() {
+        // `Red, Brown Sons` and `Seven Black Sons` are one rule: no colour directly before
+        // a person, with and without an included colour, in every pattern (SPEC §6.5).
+        for seed in 0..20_000 {
+            let generated = generate(seed);
+            assert!(
+                !colour_before_person(&generated.parts, None),
+                "{}",
+                generated.text()
+            );
+        }
+        // The colours are not in the adjective list, so one only comes as the word to include,
+        // and it goes before a noun, in the slot after the comma too (`Hollow, White Bards`).
+        let lexicon = lexicon();
+        let other = lexicon
+            .adjectives
+            .iter()
+            .find(|a| a.word == "hollow")
+            .unwrap();
+        let bard = lexicon.nouns.iter().find(|n| n.singular == "bard").unwrap();
+        let comma = [Part::Adjective(other), Part::Custom, Part::Nouns(bard)];
+        assert!(
+            colour_before_person(&comma, Some("White")),
+            "Hollow, White Bards"
+        );
+        for colour in ["white", "red", "brown"] {
+            let mut commas = 0;
+            let mut numbers = 0;
+            for seed in 0..5_000 {
+                let generated = build(&options(seed, Some(colour)));
+                assert!(
+                    !colour_before_person(&generated.parts, generated.custom.as_deref()),
+                    "{}",
+                    generated.text()
+                );
+                commas += usize::from(generated.pattern == COMMA);
+                numbers += usize::from(generated.pattern == NUMBER);
+            }
+            assert!(
+                commas > 0,
+                "{colour} never went into `<Adjective>, <Adjective> <Nouns>`"
+            );
+            assert_eq!(numbers, 0, "{colour} has no slot in `<Number> <Nouns>`");
+        }
+        // Blood and soil, through the new shapes too.
+        assert!(is_avoided("Blood in Soil") && is_avoided("Soil's Blood"));
+    }
+
+    #[test]
+    fn two_word_shapes_no_longer_carry_half() {
+        let plain_two_words: usize = PATTERNS
+            .iter()
+            .filter(|p| {
+                p.slots.len() == 2
+                    && p.slots
+                        .iter()
+                        .all(|s| matches!(s, Adjective | N(_) | Ns(_)))
+            })
+            .map(|p| p.weight)
+            .sum();
+        assert!(plain_two_words <= 20, "{plain_two_words} of 100");
+        let new: usize = PATTERNS[11..FIRST_SENTENCE]
+            .iter()
+            .chain(&PATTERNS[IS..])
+            .map(|p| p.weight)
+            .sum();
+        assert!(
+            (25..=35).contains(&new),
+            "the new shapes weigh {new} of 100"
+        );
+    }
+
     // The word lists.
 
     #[test]
     fn every_line_parses() {
-        for line in entries(ADJECTIVES_TXT) {
+        for line in entries(ADJECTIVES_TXT).chain(entries(ADVERBS_TXT)) {
             parse_word(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
         }
         // Every verb line has four forms and at least one of transitive and intransitive.
@@ -1892,6 +2247,7 @@ mod tests {
     fn lists_have_no_duplicates() {
         let lexicon = lexicon();
         for (list, words) in [
+            ("adverbs", lexicon.adverbs.iter().map(|w| w.word).collect()),
             (
                 "adjectives",
                 lexicon
@@ -1920,6 +2276,11 @@ mod tests {
     #[test]
     fn lists_have_their_minimum_sizes() {
         let lexicon = lexicon();
+        assert!(
+            lexicon.adverbs.len() >= 300,
+            "{} adverbs",
+            lexicon.adverbs.len()
+        );
         assert!(
             lexicon.adjectives.len() >= 2_000,
             "{} adjectives",
@@ -1968,7 +2329,8 @@ mod tests {
             for slot in pattern.slots {
                 let count = match *slot {
                     Fixed(_) | Choice(_) | Subject | Article => continue,
-                    Adjective => lexicon.adjectives.len(),
+                    Adjective | AdjectiveComma => lexicon.adjectives.len(),
+                    Adverb => lexicon.adverbs.len(),
                     V(_, uses) => {
                         let count = lexicon.verbs.iter().filter(|v| slot.takes_verb(v)).count();
                         // "Bring Me the …" draws from the shorter list of giving verbs.
@@ -1985,7 +2347,7 @@ mod tests {
                         assert!(words.len() >= 20, "{slot:?}");
                         continue;
                     }
-                    N(_) | Mass(_) | One(_) | Ns(_) => {
+                    N(_) | Mass(_) | One(_) | Possessive(_) | Ns(_) => {
                         lexicon.nouns.iter().filter(|n| slot.takes(n)).count()
                     }
                     Compound => {
@@ -2101,6 +2463,7 @@ mod tests {
         let words: Vec<&str> = lexicon
             .adjectives
             .iter()
+            .chain(&lexicon.adverbs)
             .map(|w| w.word)
             .chain(
                 lexicon
@@ -2126,6 +2489,7 @@ mod tests {
     fn blocklisted_words_stay_out() {
         let lexicon = lexicon();
         let adjectives: Vec<&str> = lexicon.adjectives.iter().map(|w| w.word).collect();
+        let adverbs: Vec<&str> = lexicon.adverbs.iter().map(|w| w.word).collect();
         let verbs: Vec<&str> = lexicon
             .verbs
             .iter()
@@ -2145,7 +2509,12 @@ mod tests {
                 continue;
             }
             let (pos, word) = line.split_once(':').unwrap_or(("", line));
-            for (list_pos, words) in [("a", &adjectives), ("n", &nouns), ("v", &verbs)] {
+            for (list_pos, words) in [
+                ("a", &adjectives),
+                ("r", &adverbs),
+                ("n", &nouns),
+                ("v", &verbs),
+            ] {
                 if pos.is_empty() || pos == list_pos {
                     assert!(!words.contains(&word), "{line:?} is in the {list_pos} list");
                 }
@@ -2166,9 +2535,9 @@ mod tests {
 
     /// Listed words in several forms and parts of speech (`sent` fits no slot as a past, but
     /// its plain form does: "Send Me the Mountain"), and unknown words.
-    const LISTED_WORDS: [&str; 10] = [
+    const LISTED_WORDS: [&str; 11] = [
         "wolf", "wolves", "slept", "sleeps", "hollow", "static", "rust", "midnight", "foxes",
-        "sent",
+        "sent", "gently",
     ];
     const UNKNOWN_WORDS: [&str; 3] = ["Zephyrine", "Zoë", "kraken"];
 
@@ -2268,7 +2637,7 @@ mod tests {
         assert!(patterns.len() >= 4, "{} patterns", patterns.len());
         let texts: Vec<String> = names
             .iter()
-            .map(|g| g.part_text(&g.parts[g.included.unwrap()]))
+            .map(|g| g.word_text(g.included.unwrap()))
             .collect();
         let typed = texts.iter().filter(|t| *t == "Wolf").count();
         assert!(typed > 0 && typed < 50, "{typed} of 50 as typed");
@@ -2406,7 +2775,7 @@ mod tests {
             let generated = build(&options(seed, Some("zephyrine")));
             let index = generated.included.unwrap();
             assert!(matches!(generated.parts[index], Part::Custom));
-            assert_eq!(generated.part_text(&generated.parts[index]), "Zephyrine");
+            assert_eq!(generated.word_text(index), "Zephyrine");
             assert!(
                 matches!(
                     generated.parts.get(index + 1),
@@ -2428,7 +2797,15 @@ mod tests {
             assert_eq!(joined.join(" "), generated.text());
             for (word, part) in words.iter().zip(&generated.parts) {
                 let frame = matches!(part, Part::Fixed(_) | Part::Subject(_));
-                assert_eq!(word.keepable, !frame, "{}: {}", generated.text(), word.text);
+                // A word with punctuation (`Wolf's`, `Cold,`) is not offered either.
+                let punctuated = word.text.ends_with("'s") || word.text.ends_with(',');
+                assert_eq!(
+                    word.keepable,
+                    !frame && !punctuated,
+                    "{}: {}",
+                    generated.text(),
+                    word.text
+                );
                 if frame {
                     fixed += 1;
                     assert!(
@@ -2438,7 +2815,9 @@ mod tests {
                         .contains(&word.text.as_str())
                             || ["A", "An", "with", "to", "beyond", "across", "She", "He"]
                                 .contains(&word.text.as_str())
-                            || ["You", "They"].contains(&word.text.as_str()),
+                            || ["You", "They", "in", "Is", "No", "Children"]
+                                .contains(&word.text.as_str())
+                            || NUMBERS.contains(&word.text.as_str()),
                         "{}",
                         word.text
                     );
