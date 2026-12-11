@@ -444,8 +444,8 @@ const ARTICLE_TIMES: [&str; 20] = [
     "autumn",
     "century",
     "eon",
-    "epoch",
     "equinox",
+    "evening",
     "hour",
     "interlude",
     "lifetime",
@@ -453,9 +453,9 @@ const ARTICLE_TIMES: [&str; 20] = [
     "midsummer",
     "midwinter",
     "moment",
+    "morning",
     "night",
     "season",
-    "solstice",
     "summer",
     "twilight",
     "vigil",
@@ -465,10 +465,11 @@ const ARTICLE_TIMES: [&str; 20] = [
 
 /// Well-known band names and titles a sentence pattern could spell word for word. A name
 /// that matches one (ignoring case) is drawn again; the check would mark it red anyway.
-const AVOIDED_NAMES: [&str; 8] = [
+const AVOIDED_NAMES: [&str; 9] = [
     "a day to remember",
     "a night to remember",
     "as i lay dying",
+    "blood and soil",
     "bring me the horizon",
     "dancing with wolves",
     "sleeping with sirens",
@@ -490,9 +491,9 @@ const BLOCKED_COMPOUNDS: [&str; 8] = [
 
 /// The elemental nouns a compound starts with. Each is a listed noun (tested).
 const COMPOUND_FIRSTS: [&str; 24] = [
-    "ash", "bone", "dusk", "ember", "fire", "frost", "gold", "iron", "moon", "night", "rain",
-    "rust", "salt", "sea", "smoke", "snow", "star", "steel", "stone", "storm", "sun", "thorn",
-    "tide", "wind",
+    "ash", "ice", "mist", "ember", "fire", "frost", "gold", "iron", "moon", "sky", "rain", "rust",
+    "salt", "sea", "smoke", "snow", "star", "steel", "stone", "storm", "sun", "thorn", "tide",
+    "wind",
 ];
 
 /// The built places a compound may end with, besides creatures. Each is a listed noun.
@@ -985,6 +986,9 @@ fn attempt(
         };
         parts.push(part);
     }
+    if colour_before_person(&parts, custom.as_deref()) {
+        return None;
+    }
     resolve_articles(&mut parts);
     let mut stems: Vec<&str> = parts.iter().flat_map(Part::stems).collect();
     let count = stems.len();
@@ -1025,17 +1029,41 @@ fn fallback(
         custom: custom.clone(),
         included,
     };
-    let nouns = lexicon
-        .nouns
-        .iter()
-        .filter(|n| slot.takes(n) && !candidate(n).has_contained_words());
+    let nouns = lexicon.nouns.iter().filter(|n| {
+        slot.takes(n)
+            && !candidate(n).has_contained_words()
+            && !colour_before_person(&candidate(n).parts, custom.as_deref())
+            && !is_avoided(&candidate(n).text())
+    });
     let noun = pick(rng, nouns);
     candidate(noun)
 }
 
-/// Whether `text` is one of [`AVOIDED_NAMES`].
+/// Colour words that never stand directly before a person noun: `White Brothers` and `Yellow
+/// Sons` read as something else (SPEC §6.5, ADR-28). `Black Cathedral` and `Red Ravens` are fine.
+const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yellow", "brown"];
+
+/// Whether a colour adjective (or an included word that is one) is directly followed by a noun of kind person.
+fn colour_before_person(parts: &[Part], custom: Option<&str>) -> bool {
+    let is_colour = |word: &str| SKIN_COLOURS.contains(&word.to_ascii_lowercase().as_str());
+    parts.windows(2).any(|pair| match pair {
+        [
+            Part::Adjective(adjective),
+            Part::Noun(noun) | Part::Nouns(noun),
+        ] => is_colour(adjective.word) && noun.kinds.intersects(PERSON),
+        [Part::Custom, Part::Noun(noun) | Part::Nouns(noun)] => {
+            custom.is_some_and(is_colour) && noun.kinds.intersects(PERSON)
+        }
+        _ => false,
+    })
+}
+
+/// Whether `text` is one of [`AVOIDED_NAMES`], or has `blood` and `soil` anywhere in it (in any
+/// order, as a word or a plural, with an included word too): "Blood and Soil" is a Nazi slogan,
+/// so the two words never meet (SPEC §6.5, ADR-28).
 fn is_avoided(text: &str) -> bool {
-    AVOIDED_NAMES.contains(&text.to_ascii_lowercase().as_str())
+    let lower = text.to_ascii_lowercase();
+    AVOIDED_NAMES.contains(&lower.as_str()) || (lower.contains("blood") && lower.contains("soil"))
 }
 
 /// Writes each article as `A` or `An`, by the word after it.
@@ -1335,11 +1363,11 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Paint Me the Alley",
-        "The Honey Telescopes",
-        "Starlight and the Dancers",
-        "Scarlet Town",
-        "Oars of the Glacier",
+        "Divulge Me the Crypt",
+        "The Alloy Trestles",
+        "Reed and the Tabbies",
+        "Rebellious Cypress",
+        "Ornaments of the Shore",
     ];
 
     #[test]
@@ -1893,11 +1921,15 @@ mod tests {
     fn lists_have_their_minimum_sizes() {
         let lexicon = lexicon();
         assert!(
-            lexicon.adjectives.len() >= 400,
+            lexicon.adjectives.len() >= 2_000,
             "{} adjectives",
             lexicon.adjectives.len()
         );
-        assert!(lexicon.nouns.len() >= 600, "{} nouns", lexicon.nouns.len());
+        assert!(
+            lexicon.nouns.len() >= 1_500,
+            "{} nouns",
+            lexicon.nouns.len()
+        );
         let with = |uses: Tags| {
             lexicon
                 .verbs
@@ -1906,12 +1938,12 @@ mod tests {
                 .count()
         };
         assert!(
-            with(TRANSITIVE) >= 60,
+            with(TRANSITIVE) >= 1_000,
             "{} transitive verbs",
             with(TRANSITIVE)
         );
         assert!(
-            with(INTRANSITIVE) >= 40,
+            with(INTRANSITIVE) >= 500,
             "{} intransitive verbs",
             with(INTRANSITIVE)
         );
@@ -1969,17 +2001,25 @@ mod tests {
         }
     }
 
-    /// Words left out on purpose (SPEC §6.5): hate-group words and slogans, drugs, weapons,
-    /// slurs and brands. A word here must not come back in any list.
+    /// Words left out on purpose (SPEC §6.5, ADR-28); a word here must not come back in any list.
+    /// Why each group is here:
+    /// - code words of hate groups and their slogans (aryan, brother, front, order, honor, oath,
+    ///   legion, crusade, rune, wheel, trooper, patriot, militia, fatherland, homeland, nation,
+    ///   empire, dawn, cross, guard);
+    /// - words that recall the Holocaust and lynchings (gas, oven, camp, shower, chamber, bunker,
+    ///   rope, noose, cotton);
+    /// - drugs and their slang (weed, needle, pill, acid, dope, smoker, stoned, high, mushroom,
+    ///   poppy, dealer);
+    /// - slurs and dehumanizing words for people (gypsy, spade, squaw, coon, spook, monkey, ape,
+    ///   vermin, cockroach, parasite, slave, master);
+    /// - real people, brands and names of well-known things (prince, drake, seal, sting, pink,
+    ///   bush, apple, amazon, jaguar, puma, corona, oracle, camel, tesla, subway, zodiac).
+    ///
+    /// Mental health, the occult and religion, and weapons are allowed (round 2): lunatic, crazy,
+    /// angel, devil, god, sword, gun, knife, bomb, ...; so are `blood` and `soil`, which never
+    /// meet in one name (`blood_and_soil_never_meet`).
     const EXCLUDED: &[&str] = &[
-        "black",
-        "white",
-        "grey",
-        "gray",
-        "proud",
         "dawn",
-        "blood",
-        "soil",
         "cross",
         "front",
         "guard",
@@ -1987,10 +2027,6 @@ mod tests {
         "honor",
         "honour",
         "aryan",
-        "pure",
-        "holy",
-        "savage",
-        "tribal",
         "brother",
         "brotherhood",
         "knight",
@@ -2000,7 +2036,6 @@ mod tests {
         "crusader",
         "rune",
         "wheel",
-        "hammer",
         "storm trooper",
         "trooper",
         "oath",
@@ -2019,15 +2054,6 @@ mod tests {
         "rope",
         "noose",
         "cotton",
-        "gun",
-        "rifle",
-        "bullet",
-        "bomb",
-        "knife",
-        "dagger",
-        "sword",
-        "blade",
-        "axe",
         "weed",
         "needle",
         "pill",
@@ -2051,25 +2077,6 @@ mod tests {
         "parasite",
         "slave",
         "master",
-        "lunatic",
-        "crazy",
-        "insane",
-        "mad",
-        "lame",
-        "dumb",
-        "dead",
-        "dying",
-        "red",
-        "yellow",
-        "brown",
-        "angel",
-        "devil",
-        "demon",
-        "satan",
-        "hell",
-        "god",
-        "prophet",
-        "martyr",
         "prince",
         "drake",
         "seal",
@@ -2111,6 +2118,41 @@ mod tests {
         for word in EXCLUDED {
             assert!(!words.contains(word), "{word:?} is in a list");
         }
+    }
+
+    /// The tool's blocklist (`crates/wordlist/blocklist.txt`, ADR-28) is the list of words the
+    /// import must never produce; a hand edit of a list that brings one back fails here too.
+    #[test]
+    fn blocklisted_words_stay_out() {
+        let lexicon = lexicon();
+        let adjectives: Vec<&str> = lexicon.adjectives.iter().map(|w| w.word).collect();
+        let verbs: Vec<&str> = lexicon
+            .verbs
+            .iter()
+            .flat_map(|v| [v.base, v.third, v.past, v.ing])
+            .collect();
+        let nouns: Vec<&str> = lexicon
+            .nouns
+            .iter()
+            .flat_map(|n| std::iter::once(n.singular).chain(n.plural))
+            .collect();
+        let mut checked = 0;
+        for line in include_str!("../../wordlist/blocklist.txt")
+            .lines()
+            .map(str::trim)
+        {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (pos, word) = line.split_once(':').unwrap_or(("", line));
+            for (list_pos, words) in [("a", &adjectives), ("n", &nouns), ("v", &verbs)] {
+                if pos.is_empty() || pos == list_pos {
+                    assert!(!words.contains(&word), "{line:?} is in the {list_pos} list");
+                }
+            }
+            checked += 1;
+        }
+        assert!(checked > 500, "{checked} blocklist entries");
     }
 
     // Options: a word to include (M5.2).
@@ -2295,8 +2337,8 @@ mod tests {
                 Part::Nouns(noun(second)),
             ])
         };
-        assert!(and_the("star", "starling").has_contained_words());
-        assert!(and_the("wolf", "werewolf").has_contained_words(), "wolves");
+        assert!(and_the("star", "starfish").has_contained_words());
+        assert!(and_the("louse", "chalice").has_contained_words(), "lice");
         assert!(!and_the("star", "wolf").has_contained_words());
         assert!(
             name(vec![Part::Custom, Part::Nouns(noun("star"))]).has_contained_words(),
@@ -2306,6 +2348,54 @@ mod tests {
             for seed in 0..10_000 {
                 let generated = build(&options(seed, word));
                 assert!(!generated.has_contained_words(), "{}", generated.text());
+            }
+        }
+    }
+
+    /// A skin colour never comes directly before a person noun (`White Brothers`), while the same
+    /// colour before a creature, an object or a place is fine (`Red Ravens`, `Black Cathedral`).
+    #[test]
+    fn a_colour_never_stands_before_a_person() {
+        let lexicon = lexicon();
+        let noun = |word: &str| lexicon.nouns.iter().find(|n| n.singular == word).unwrap();
+        let (bard, raven) = (noun("bard"), noun("raven"));
+        assert!(bard.kinds.intersects(PERSON) && !raven.kinds.intersects(PERSON));
+        let colour =
+            |word: &str, noun| colour_before_person(&[Part::Custom, Part::Nouns(noun)], Some(word));
+        assert!(colour("White", bard));
+        assert!(colour("yellow", bard));
+        assert!(!colour("Red", raven));
+        assert!(!colour("Scarlet", bard));
+        for word in ["white", "black", "red", "grey", "yellow", "brown"] {
+            for seed in 0..10_000 {
+                let generated = build(&options(seed, Some(word)));
+                let custom = generated.custom.clone();
+                assert!(
+                    !colour_before_person(&generated.parts, custom.as_deref()),
+                    "{}",
+                    generated.text()
+                );
+            }
+        }
+    }
+
+    /// "Blood and Soil" is a Nazi slogan: `blood` and `soil` are never in the same name, also
+    /// when one of them is the word to include (`?word=blood`).
+    #[test]
+    fn blood_and_soil_never_meet() {
+        assert!(is_avoided("Blood and Soil"));
+        assert!(is_avoided("Soils of the Bloods"));
+        assert!(!is_avoided("Blood and Roses"));
+        for word in [
+            None,
+            Some("blood"),
+            Some("soil"),
+            Some("Blood"),
+            Some("soils"),
+        ] {
+            for seed in 0..10_000 {
+                let text = build(&options(seed, word)).text().to_lowercase();
+                assert!(!(text.contains("blood") && text.contains("soil")), "{text}");
             }
         }
     }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sources", "crates/server"]
+members = ["crates/core", "crates/sources", "crates/server", "crates/wordlist"]
 
 [workspace.package]
 version = "0.4.0-dev"
@@ -16,15 +16,21 @@ async-trait = "0.1.92"
 axum = "0.8.9"
 # Loads a local `.env` at server start; already in the tree through sqlx.
 dotenvy = "0.15.7"
+# Reads the gzipped WordNet release in the word list tool (`crates/wordlist`).
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 http-body-util = "0.1.5"
 # Parses `Retry-After` HTTP-dates (MusicBrainz retries); already in the tree through hyper.
 httpdate = "1.0.3"
 proptest = "1.12.0"
+# Parses the WordNet XML in the word list tool.
+quick-xml = "0.42.0"
 # rustls instead of native TLS: no system OpenSSL, so Docker and Windows builds need nothing extra.
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query", "http2"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0.156"
+# Checks the pinned checksum of the dictionary download in the word list tool.
+sha2 = "0.11.3"
 sources = { path = "crates/sources" }
 # SQLite only: runtime queries plus embedded migrations (`migrate!` needs `macros`), no TLS.
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite"] }

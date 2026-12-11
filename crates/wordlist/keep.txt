@@ -1,0 +1,62 @@
+# Nouns pinned into the generated list (ADR-28), tagged by hand in the format of the noun list
+# (`forms | kinds`; a noun without a plural is a mass noun).
+#
+# WordNet files these words under categories the tool leaves out (a ghost is a mental image, a
+# fire an event, thunder a noise, a dream cognition), under chemistry (water), or list a rare
+# sense first (OEWN puts "any object resembling a moon" before the moon), though they
+# are the words band names are made of. Each must still be a noun of WordNet, a word of SCOWL
+# in every form, and not on the blocklist; the tool stops with an error otherwise. Keep it
+# short: a word that is only a good word belongs in the tool's rules, not here.
+
+# creature
+dragon dragons | creature
+ghost ghosts | creature
+giant giants | creature
+phantom phantoms | creature
+spirit spirits | creature
+wraith wraiths | creature
+
+# object and place (the built places of a compound, ADR-22)
+bridge bridges | object place
+grave graves | place
+hall halls | object place
+
+# nature
+fire fires | nature
+flame flames | nature
+fog | nature
+moon moons | nature place
+mist | nature
+shadow shadows | nature
+smoke | nature
+thunder | nature
+thorn thorns | nature
+tide tides | nature
+
+# material
+gold | material
+rust | material
+salt | material
+water | material
+
+# time
+vigil vigils | time
+
+# abstract
+darkness | abstract
+destiny | abstract
+dream dreams | abstract
+echo echoes | abstract
+fate | abstract
+freedom | abstract
+heart hearts | abstract
+legend | abstract
+memory | abstract
+mystery mysteries | abstract
+nightmare nightmares | abstract
+silence | abstract
+solitude | abstract
+song | abstract
+vision visions | abstract
+whisper whispers | abstract
+wisdom | abstract
