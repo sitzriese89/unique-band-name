@@ -330,6 +330,10 @@ impl Context<'_> {
         if synset.lexfile != "adj.all" {
             return Err("category left out");
         }
+        let definition = synset.definition.to_lowercase();
+        if BODY_SHAMING_WORDS.iter().any(|w| definition.contains(w)) {
+            return Err("describes a body unkindly");
+        }
         match self.common_exclusion(synset) {
             Some(reason) => Err(reason),
             None => Ok(()),

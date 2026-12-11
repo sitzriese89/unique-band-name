@@ -92,6 +92,20 @@ const LEVELS: &str = "\
 20 woke
 20 waking
 20 bring
+20 gringo
+20 gringos
+20 ghetto
+20 ghettos
+20 sweatshop
+20 sweatshops
+20 flabby
+20 swine
+20 swines
+20 deer
+20 deers
+20 paranoid
+20 crucifix
+20 crucifixes
 20 brings
 20 brought
 20 bringing
@@ -228,19 +242,17 @@ fn verbs_get_four_forms_and_uses_from_their_frames() {
 }
 
 #[test]
-fn adjectives_are_kept_unless_blocked_or_ending_like_a_participle() {
+fn adjectives_are_kept_unless_ending_like_a_participle() {
     let lists = build();
-    for word in ["hollow", "quiet"] {
+    for word in ["hollow", "quiet", "black"] {
         assert!(lists.adjectives.contains(&word.to_owned()), "{word}");
     }
-    for word in ["assigned", "black"] {
-        assert!(!lists.adjectives.contains(&word.to_owned()), "{word}");
-    }
+    assert!(!lists.adjectives.contains(&"assigned".to_owned()));
 }
 
 #[test]
 fn the_frequency_band_cuts_the_common_and_the_rare() {
-    // `quiet` at level 20 is in; at 10 or 60 it would be out.
+    // `quiet` at level20 is in; at 10 or 60 it would be out.
     for (level, kept) in [(10, false), (20, true), (35, true), (60, false)] {
         let wordnet = wordnet();
         let mut levels = Levels::default();
@@ -287,13 +299,14 @@ fn everyday_creatures_and_times_may_be_common_but_things_may_not() {
 fn blocked_words_are_not_in_any_list() {
     // Without the blocklist `sword` is a noun, `kill` a verb and `black` an adjective, but
     // not through the filters of their own; with it, none of them is in the output.
-    let blocked = build();
+    let blocked = build_with("a:black\nv:kill\nn:wolf", &[]);
     let open = build_with("", &[]);
     assert!(open.adjectives.contains(&"black".to_owned()));
     assert!(verb_line(&open, "kill").is_some());
     assert!(noun_line(&open, "wolf").is_some());
     assert!(!blocked.adjectives.contains(&"black".to_owned()));
     assert_eq!(verb_line(&blocked, "kill"), None);
+    assert_eq!(noun_line(&blocked, "wolf"), None);
 }
 
 #[test]
@@ -357,4 +370,31 @@ fn pins_come_in_by_hand_and_are_checked_against_the_dictionary() {
     assert!(keep::parse("wolf | beast").is_err(), "not a kind");
     assert!(keep::parse("wolf").is_err(), "no kinds");
     assert!(keep::parse(keep::COMMITTED).is_ok());
+}
+
+#[test]
+fn nouns_with_the_plural_of_the_singular_are_dropped_not_given_a_regular_plural() {
+    // SCOWL knows `swines` and `deers`; neither is a plural.
+    let lists = build();
+    for word in ["swine", "deer", "sheep"] {
+        assert_eq!(noun_line(&lists, word), None, "{word}");
+    }
+}
+
+#[test]
+fn terms_for_groups_of_people_and_places_of_poverty_or_oppression_are_left_out() {
+    let lists = build();
+    // `gringo` is a foreigner (a disparaging term), `ghetto` a district, `sweatshop` a factory.
+    for word in ["gringo", "ghetto", "sweatshop"] {
+        assert_eq!(noun_line(&lists, word), None, "{word}");
+    }
+}
+
+#[test]
+fn body_shaming_adjectives_are_left_out_but_the_mind_and_faith_stay() {
+    let lists = build();
+    assert!(!lists.adjectives.contains(&"flabby".to_owned()));
+    assert!(lists.adjectives.contains(&"paranoid".to_owned()));
+    // Religious objects stay (the maintainer's call).
+    assert!(noun_line(&lists, "crucifix").is_some());
 }

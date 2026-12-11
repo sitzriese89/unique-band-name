@@ -231,15 +231,57 @@ fn strong_past(verb: &str) -> Option<String> {
 
 /// The plural of a noun: WordNet's irregular form or the `-s` rule, the first that is a word
 /// (`exists`). `None` if there is none, or if it is the singular (`sheep`).
+/// Nouns whose plural is the singular (`sheep`, `deer`), which SCOWL still lists with a regular
+/// `-s` (`swines`, `mooses`): they get no plural and so no place in the lists.
+const INVARIANT: &[&str] = &[
+    "bison",
+    "cod",
+    "deer",
+    "grouse",
+    "moose",
+    "salmon",
+    "sheep",
+    "shrimp",
+    "squid",
+    "swine",
+    "trout",
+    "series",
+    "species",
+    "aircraft",
+    "offspring",
+    "cattle",
+    "tuna",
+    "carp",
+];
+
+/// Nouns for which WordNet lists a learned plural that nobody writes (`tubae`, `irides`): the
+/// regular one wins.
+const REGULAR_PLURAL: &[&str] = &["tuba", "iris", "stigma"];
+
+/// A noun whose plural is its singular: one of [`INVARIANT`], or a compound ending in one
+/// (`reindeer`).
+fn is_invariant(lemma: &str) -> bool {
+    INVARIANT.contains(&lemma)
+        || ["deer", "sheep", "moose", "swine"]
+            .iter()
+            .any(|w| lemma.ends_with(w))
+}
+
 pub fn noun_plural(
     lemma: &str,
     wordnet_forms: &[String],
     exists: impl Fn(&str) -> bool,
 ) -> Option<String> {
+    if is_invariant(lemma) {
+        return None;
+    }
     let regular = regular_s(lemma);
     // The rule wins when WordNet lists it too (`cactuses` next to `cacti`).
     let mut candidates: Vec<&str> = Vec::new();
-    if wordnet_forms.is_empty() || wordnet_forms.contains(&regular) {
+    if wordnet_forms.is_empty()
+        || REGULAR_PLURAL.contains(&lemma)
+        || wordnet_forms.contains(&regular)
+    {
         candidates.push(&regular);
     }
     candidates.extend(wordnet_forms.iter().map(String::as_str));
@@ -311,6 +353,19 @@ mod tests {
         assert_eq!(plural("buzz"), "buzzes");
         assert_eq!(plural("lady"), "ladies");
         assert_eq!(plural("day"), "days");
+    }
+
+    #[test]
+    fn nouns_with_the_plural_of_the_singular_get_none() {
+        // SCOWL knows `swines` and `mooses`, but they are no plurals.
+        for word in ["swine", "deer", "moose", "sheep", "reindeer", "salmon"] {
+            assert_eq!(noun_plural(word, &[], all), None, "{word}");
+        }
+        assert!(noun_plural("wolf", &forms(&["wolves"]), all).is_some());
+        assert_eq!(
+            noun_plural("tuba", &forms(&["tubae"]), all).as_deref(),
+            Some("tubas")
+        );
     }
 
     #[test]

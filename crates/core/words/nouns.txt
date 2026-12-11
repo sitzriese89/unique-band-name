@@ -260,7 +260,6 @@ starfish starfishes | creature
 stork storks | creature
 swan swans | creature
 swift swifts | creature
-swine swines | creature
 tabby tabbies | creature
 tadpole tadpoles | creature
 tapeworm tapeworms | creature
@@ -303,7 +302,6 @@ believer believers | person
 bombshell bombshells | person
 bride brides | person
 busboy busboys | person
-buster busters | person
 cavalier cavaliers | person
 champ champs | person
 champion champions | person
@@ -332,26 +330,20 @@ entertainer entertainers | person
 escapist escapists | person
 evacuee evacuees | person
 exile exiles | person
-fag fags | person
 fiddler fiddlers | person
 friar friars | person
 fugitive fugitives | person
 gallant gallants | person
-geek geeks | person
-geezer geezers | person
 governess governesses | person
-gringo gringos | person
 guest guests | person
 headmaster headmasters | person
 headmistress headmistresses | person
 heartthrob heartthrobs | person
 heiress heiresses | person
 herald heralds | person
-heretic heretics | person
 hermit hermits | person
 hero heroes | person
 heroine heroines | person
-hobo hobos | person
 homemaker homemakers | person
 hotshot hotshots | person
 househusband househusbands | person
@@ -383,7 +375,6 @@ nomad nomads | person
 nun nuns | person
 orphan orphans | person
 outcast outcasts | person
-outsider outsiders | person
 painter painters | person
 pallbearer pallbearers | person
 performer performers | person
@@ -423,8 +414,6 @@ trespasser trespassers | person
 troubadour troubadours | person
 trumpeter trumpeters | person
 tyrant tyrants | person
-untouchable untouchables | person
-vagrant vagrants | person
 valet valets | person
 violinist violinists | person
 visionary visionaries | person
@@ -477,7 +466,6 @@ bridge bridges | object place
 broach broaches | object
 brogue brogues | object plain
 brooch brooches | object
-brothel brothels | object place plain
 bugle bugles | object
 buzzer buzzers | object
 cameo cameos | object
@@ -760,7 +748,6 @@ sundial sundials | object
 superhighway superhighways | object place plain
 swathe swathes | object plain
 sweatshirt sweatshirts | object plain
-sweatshop sweatshops | object place
 swimsuit swimsuits | object plain
 synagogue synagogues | object place
 tabernacle tabernacles | object place
@@ -792,7 +779,7 @@ trinket trinkets | object
 trombone trombones | object
 trumpet trumpets | object
 trundle trundles | object plain
-tuba tubae | object
+tuba tubas | object
 tube tubes | object place plain
 tubing tubings | object place plain
 tugboat tugboats | object
@@ -890,7 +877,6 @@ foothill foothills | place nature
 ford fords | place nature
 frontier frontiers | place
 geyser geysers | place nature
-ghetto ghettos | place
 glacier glaciers | place nature
 glade glades | place
 glen glens | place nature
@@ -918,6 +904,7 @@ highland highlands | place nature
 hillside hillsides | place nature
 hilltop hilltops | place
 hinterland hinterlands | place
+holy holies | place
 hometown hometowns | place
 horizon horizons | place
 iceberg icebergs | place nature
@@ -995,7 +982,6 @@ sea seas | place nature
 seaport seaports | place
 seashore seashores | place nature
 seaside seasides | place nature
-shantytown shantytowns | place
 shire shires | place
 shoal shoals | place nature
 shore shores | place nature
@@ -1003,7 +989,6 @@ sierra sierras | place nature
 silhouette silhouettes | place
 skyline skylines | place
 slope slopes | place nature
-slum slums | place
 spit spits | place nature
 star stars | place nature
 stopover stopovers | place
@@ -1164,7 +1149,7 @@ inessential inessentials | nature
 interrupt | nature
 inundation inundations | nature
 ion ions | nature
-iris irides | nature
+iris irises | nature
 ivy ivies | nature
 juniper junipers | nature
 kernel kernels | nature
@@ -1283,7 +1268,7 @@ sprout sprouts | nature
 spruce spruces | nature
 squall squalls | nature
 starlight | nature
-stigma stigmata | nature
+stigma stigmas | nature
 stone stones | nature
 storm storms | nature
 stratosphere stratospheres | nature

@@ -869,6 +869,12 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   their kinds from that sense alone: reading further senses added more noise than kinds
   (`barrel` a place, `squirrel` a material). Verbs take the uses of the frames of their first
   three senses that survive.
+- **Excluded nouns, by class:** below foreigner or ethnic group (terms like `gringo`), and the
+  places of poverty or oppression below ghetto, slum, sweatshop, prison, penal institution or
+  brothel. Slang for people read off the person nouns by hand (`fag`, `untouchable`, `hobo`,
+  `vagrant`, `geezer`, `geek`, `buster`) is on the blocklist. Adjectives defined as fat, thin,
+  ugly or misshapen (`flabby`) are left out; adjectives for the mind (`paranoid`) and religious
+  objects (`crucifix`) stay.
 - **Excluded for every part of speech:** a definition that starts with a label for slang,
   vulgar, offensive, derogatory, informal, dated or regional use, a trademark or the military;
   and a sense in the domain of law, medicine, anatomy, physiology, psychiatry, economics,
@@ -901,7 +907,9 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   without a plural, ADR-22) when it is a material, a feeling, a weather or light phenomenon
   other than a storm, wave, flood or wind, or a time of day or a cosmic or geological time
   (`midnight`, `dusk`, `eon`, `equinox`); everything else is countable and gets a plural. A
-  plural that equals the singular (`sheep`) drops the word.
+  noun whose plural is its singular (`sheep`, `deer`, `swine`, `moose`, `salmon`, listed in the tool) drops
+  out, though SCOWL knows `swines`; for `tuba`, `iris` and `stigma` the regular plural wins over the
+  learned one WordNet lists. Every plural is checked to be a SCOWL word.
 - **Plain.** An artifact is `plain` unless it sits below an evocative family (the list above,
   kept in `rules.rs`); so an unrecognized artifact is never the head of a phrase, and
   `Suitcases of the Crypt` cannot happen. Places from `noun.location` and natural objects are
@@ -924,7 +932,7 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   core has no spelling rules.
 - **Blocklist.** `crates/wordlist/blocklist.txt` is hand-written: one lowercase word per line,
   or `n:`, `v:` or `a:` before it for one part of speech. It holds the exclusions of ADR-21
-  (black, white, grey, proud, pure, holy, savage, tribal, dead, burning, red, yellow, brown, …),
+ ,
   slurs and insults, profanity and sex words, drugs and drinking, weapons and violence against
   people, numbers (back in M6.3 as a closed list), and the words that samples showed as noise.
   A word matches as a lemma or as any form. Core's tests read the same file and fail if any
@@ -941,9 +949,9 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   `dusk` and `night` are times, not nature or material, so the compound firsts `bone`, `dusk`
   and `night` became `ice`, `mist` and `sky`; `epoch` has no plural in SCOWL and `solstice` is
   outside the band, so they became `evening` and `morning`. Nothing else in the code changed.
-- **Sizes.** 2,148 adjectives, 1,723 nouns (262 creature, 147 person, 391 object, 304 place,
-  389 nature, 133 material, 209 abstract, 75 time, 246 plain, 428 mass) and 1,683 verbs (1,242
-  transitive, 925 intransitive, 32 giving). Fewer than "several thousand" for nouns: the
+- **Sizes.** 2,149 adjectives, 1,708 nouns (261 creature, 137 person, 389 object, 300 place,
+  389 nature, 133 material, 209 abstract, 75 time, 245 plain, 428 mass) and 1,684 verbs (1,243
+  transitive, 926 intransitive, 32 giving). Fewer than "several thousand" for nouns: the
   filters above cost more than the coarse frequency band can give back.
 
 **Consequences.** The vocabulary is about three times that of the hand-written lists, with

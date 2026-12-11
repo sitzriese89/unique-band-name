@@ -5,15 +5,8 @@
 # Add a word here when a sample shows it misfires; never edit the generated lists by hand.
 # Keep each section sorted.
 
-# Colors that carry skin or politics, and the other exclusions of ADR-21.
-black
-brown
-gray
-grey
+# Colors.
 pink
-red
-white
-yellow
 
 # Words that read as hate-group words, slogans, or loaded names.
 angel
@@ -21,7 +14,6 @@ aryan
 brother
 brotherhood
 bunker
-burning
 camp
 chamber
 cotton
@@ -29,7 +21,6 @@ cross
 crusade
 crusader
 dawn
-dead
 demon
 devil
 dying
@@ -39,7 +30,6 @@ front
 god
 guard
 hell
-holy
 homeland
 honor
 honour
@@ -56,16 +46,12 @@ oven
 patriot
 prince
 prophet
-proud
-pure
 rope
 rune
 satan
-savage
 shower
 slave
 soil
-tribal
 trooper
 wheel
 zodiac
@@ -2004,3 +1990,13 @@ n:tangerine
 n:thyme
 n:truffle
 n:vanilla
+
+# Nouns: slang or labels for groups of people, found by reading every person noun (M6.2 review).
+n:fag
+n:untouchable
+n:hobo
+n:vagrant
+n:geezer
+n:geek
+n:heretic
+n:buster

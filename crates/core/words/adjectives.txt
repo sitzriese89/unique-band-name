@@ -651,7 +651,6 @@ fireproof
 firsthand
 fitful
 fizzy
-flabby
 flagrant
 flamboyant
 flashy
@@ -849,6 +848,7 @@ hip
 historic
 hoarse
 hollow
+holy
 homeless
 homely
 homemade
@@ -1181,7 +1181,6 @@ miraculous
 mischievous
 miserly
 mislaid
-misshapen
 misty
 mobile
 mock
@@ -1476,6 +1475,7 @@ prophetic
 proportional
 prosperous
 prostrate
+proud
 proven
 provisional
 prudent
@@ -1611,6 +1611,7 @@ sassy
 satellite
 satisfactory
 saucy
+savage
 savory
 scaly
 scandalous

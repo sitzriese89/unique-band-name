@@ -153,6 +153,14 @@ pub const EXCLUDED_NOUN_FAMILIES: &[&str] = &[
     "oppressor",
     "person of color",
     "race",
+    "foreigner",
+    "ethnic group",
+    "ghetto",
+    "slum",
+    "sweatshop",
+    "prison",
+    "penal institution",
+    "brothel",
 ];
 
 /// Fields of WordNet's domain topics whose words are left out, for every part of speech.
@@ -420,4 +428,23 @@ pub const DENOMINAL_GLOSSES: &[&str] = &[
     "cause to be",
     "become ",
     "form ",
+];
+
+/// An adjective whose definition has one of these words describes a body as fat, thin, soft or
+/// ugly (`flabby`, `obese`, `scrawny`): body-shaming, left out. Illness of the mind stays
+/// (`paranoid` is a band name).
+pub const BODY_SHAMING_WORDS: &[&str] = &[
+    "obese",
+    "overweight",
+    "fatty",
+    "excess fat",
+    "flabby",
+    "out of condition",
+    "scrawny",
+    "skinny",
+    "ugly",
+    "unattractive",
+    "unpleasing to the eye",
+    "deformed",
+    "misshapen",
 ];

@@ -181,6 +181,7 @@ bump bumps bumped bumping | transitive intransitive
 buoy buoys buoyed buoying | transitive intransitive
 burble burbles burbled burbling | intransitive
 burden burdens burdened burdening | transitive
+burn burns burned burning | transitive intransitive
 burnish burnishes burnished burnishing | transitive
 burr burrs burred burring | transitive
 burst bursts burst bursting | transitive intransitive

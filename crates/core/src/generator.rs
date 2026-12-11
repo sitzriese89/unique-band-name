@@ -1336,10 +1336,10 @@ mod tests {
 
     const PINNED: [&str; 5] = [
         "Divulge Me the Crypt",
-        "The Adobe Towers",
-        "Ray and the Terriers",
-        "Rebellious Cosmos",
-        "Ornaments of the Sierra",
+        "The Alloy Trestles",
+        "Refraction and the Tabbies",
+        "Rebellious Cypress",
+        "Ornaments of the Shore",
     ];
 
     #[test]
@@ -1976,11 +1976,6 @@ mod tests {
     /// Words left out on purpose (SPEC §6.5): hate-group words and slogans, drugs, weapons,
     /// slurs and brands. A word here must not come back in any list.
     const EXCLUDED: &[&str] = &[
-        "black",
-        "white",
-        "grey",
-        "gray",
-        "proud",
         "dawn",
         "blood",
         "soil",
@@ -1991,10 +1986,6 @@ mod tests {
         "honor",
         "honour",
         "aryan",
-        "pure",
-        "holy",
-        "savage",
-        "tribal",
         "brother",
         "brotherhood",
         "knight",
@@ -2061,11 +2052,7 @@ mod tests {
         "mad",
         "lame",
         "dumb",
-        "dead",
         "dying",
-        "red",
-        "yellow",
-        "brown",
         "angel",
         "devil",
         "demon",

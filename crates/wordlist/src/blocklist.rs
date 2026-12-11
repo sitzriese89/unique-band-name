@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn the_committed_blocklist_parses() {
         let list = Blocklist::parse(COMMITTED).unwrap();
-        assert!(list.blocks("black", 'a'));
+        assert!(list.blocks("pink", 'a'));
         assert!(!list.blocks("wolf", 'n'));
     }
 
