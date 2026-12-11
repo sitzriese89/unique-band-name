@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CheckResult, GenerateAttempt } from './api';
+import { ApiError, type CheckResult, type GenerateAttempt, type GenerateWord } from './api';
 import { fixtures } from './fixtures';
-import type { GenerateHandlers } from './generate';
+import type { GenerateHandlers, GenerateOptions } from './generate';
 import GeneratePage from './GeneratePage.svelte';
 
 /** A stand-in for the event stream: the test sends the events. */
@@ -11,7 +11,9 @@ function fakeStream() {
   const stream = {
     handlers: null as GenerateHandlers | null,
     closed: false,
-    open: vi.fn((handlers: GenerateHandlers) => {
+    options: null as GenerateOptions | null,
+    open: vi.fn((options: GenerateOptions, handlers: GenerateHandlers) => {
+      stream.options = options;
       stream.handlers = handlers;
       stream.closed = false;
       return () => {
@@ -34,17 +36,23 @@ function fakeStream() {
   return stream;
 }
 
-function renderPage() {
+function renderPage(props: { mood?: GenerateOptions['mood']; word?: string } = {}) {
   const stream = fakeStream();
-  const { unmount } = render(GeneratePage, { open: stream.open });
-  return { stream, unmount };
+  const navigate = vi.fn();
+  const { unmount } = render(GeneratePage, { open: stream.open, navigate, ...props });
+  return { stream, navigate, unmount };
 }
+
+/** Words of a name: every one keepable unless it is "The". */
+const wordsOf = (name: string): GenerateWord[] =>
+  name.split(' ').map((text) => ({ text, keepable: text !== 'The', included: false }));
 
 const tried = (index: number, result: CheckResult): GenerateAttempt => ({
   index,
   query: result.query,
   key: result.key,
   result,
+  words: wordsOf(result.query),
 });
 
 const refused = (index: number, query: string): GenerateAttempt => ({
@@ -54,6 +62,7 @@ const refused = (index: number, query: string): GenerateAttempt => ({
   error: 'rate_limited',
   message: 'Too many new checks from your address. Try again in 42 seconds.',
   retry_after: 42,
+  words: wordsOf(query),
 });
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -150,6 +159,7 @@ describe('GeneratePage', () => {
       key: 'lanterns of ash',
       error: 'internal',
       message: 'the check failed',
+      words: wordsOf('Lanterns of Ash'),
     });
     await stream.attempt(tried(2, { ...none, query: 'Hollow Pines', key: 'hollow pines' }));
     await stream.done(null);
@@ -218,5 +228,125 @@ describe('GeneratePage', () => {
     await generate(stream);
     unmount();
     expect(stream.closed).toBe(true);
+  });
+
+  describe('mood, word and Keep', () => {
+    const mood = () => screen.getByLabelText('Mood');
+    const word = () => screen.getByLabelText(/Include a word/);
+
+    it('sends the mood and the word, and puts them in the URL', async () => {
+      const { stream, navigate } = renderPage();
+      await fireEvent.change(mood(), { target: { value: 'dark' } });
+      await fireEvent.input(word(), { target: { value: ' fox ' } });
+      await generate(stream);
+      expect(stream.options).toEqual({ mood: 'dark', word: ' fox ' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?mood=dark&word=fox');
+    });
+
+    it('sends nothing for Any and an empty word', async () => {
+      const { stream, navigate } = renderPage();
+      await generate(stream);
+      expect(stream.options).toEqual({ mood: 'any', word: '' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate');
+    });
+
+    it('fills the controls from the URL without generating', async () => {
+      const { stream } = renderPage({ mood: 'folk', word: 'fox' });
+      expect(mood()).toHaveValue('folk');
+      expect(word()).toHaveValue('fox');
+      await tick();
+      expect(stream.open).not.toHaveBeenCalled();
+      await generate(stream);
+      expect(stream.options).toEqual({ mood: 'folk', word: 'fox' });
+    });
+
+    it('generates when Enter is pressed in the word field', async () => {
+      const { stream } = renderPage();
+      await fireEvent.input(word(), { target: { value: 'fox' } });
+      await fireEvent.submit(word().closest('form')!);
+      expect(stream.open).toHaveBeenCalledOnce();
+    });
+
+    it('offers Keep only on keepable words, in tries with a result or an error', async () => {
+      const { stream } = renderPage();
+      await generate(stream);
+      await stream.attempt(tried(0, fixtures.redFull));
+      await stream.attempt({
+        index: 1,
+        query: 'Lanterns of Ash',
+        key: 'lanterns of ash',
+        error: 'internal',
+        message: 'the check failed',
+        words: [
+          { text: 'Lanterns', keepable: true, included: false },
+          { text: 'of', keepable: false, included: false },
+          { text: 'Ash', keepable: true, included: false },
+        ],
+      });
+      expect(within(tries()[0]).queryByRole('button', { name: 'Keep The' })).toBeNull();
+      expect(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' })).toBeVisible();
+      const keeps = within(tries()[1]).getAllByRole('button');
+      expect(keeps.map((b) => b.getAttribute('aria-label'))).toEqual(['Keep Lanterns', 'Keep Ash']);
+    });
+
+    it('fills the word on Keep and generates again with it', async () => {
+      const { stream, navigate } = renderPage({ mood: 'dark' });
+      await generate(stream);
+      await stream.attempt(tried(0, fixtures.redFull));
+      await stream.done(null);
+
+      await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
+      expect(word()).toHaveValue('Blackbird');
+      expect(stream.open).toHaveBeenCalledTimes(2);
+      expect(stream.options).toEqual({ mood: 'dark', word: 'Blackbird' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?mood=dark&word=Blackbird');
+      expect(tries()).toHaveLength(0);
+    });
+
+    it('does nothing on Keep while it is generating', async () => {
+      const { stream } = renderPage();
+      await generate(stream);
+      await stream.attempt(tried(0, fixtures.redFull));
+      await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
+      expect(stream.open).toHaveBeenCalledOnce();
+      expect(word()).toHaveValue('');
+    });
+
+    it('shows the 400 for a word by the word field, not as a failure', async () => {
+      const { stream } = renderPage();
+      await fireEvent.input(word(), { target: { value: 'fox9' } });
+      await generate(stream);
+      await stream.fail(
+        new ApiError(400, 'word_not_letters', 'the word may only have letters', null),
+      );
+      expect(word()).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('alert')).toHaveTextContent('The word may only have letters.');
+      expect(word()).toHaveAccessibleDescription('The word may only have letters.');
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+      expect(announcement()).toHaveTextContent("Can't generate with these options.");
+
+      // The error goes when the next request starts.
+      await fireEvent.click(button('Try again'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows the 400 for a mood by the mood field', async () => {
+      const { stream } = renderPage();
+      await generate(stream);
+      await stream.fail(new ApiError(400, 'unknown_mood', 'unknown mood "x"', null));
+      expect(mood()).toHaveAttribute('aria-invalid', 'true');
+      expect(mood()).toHaveAccessibleDescription('Unknown mood "x".');
+      expect(word()).not.toHaveAttribute('aria-invalid');
+    });
+
+    it('says a bad query in the failure section', async () => {
+      const { stream } = renderPage();
+      await generate(stream);
+      await stream.fail(new ApiError(400, 'bad_query', 'the query could not be read', null));
+      expect(screen.getByTestId('generate-failed')).toHaveTextContent(
+        'The query could not be read.',
+      );
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });

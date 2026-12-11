@@ -422,6 +422,16 @@ and a link to its result page. The first green name is shown large, with a link 
 result (`/check/<slug>`) and "Another one". When no try is green, the page lists the tries
 with their verdicts and offers "Try again". A rate-limited try says how long to wait.
 
+The page has two controls above the button (ADR-26). **Mood** is a picker: Any (the default),
+Dark, Dreamy, Raw, Folk, Cosmic. **Include a word** is an optional text field; both go with
+every request (§7.3), and the page leaves out `mood` for Any and `word` when the field is
+blank. Each try lists its words, and a **Keep** button on every word the server marks
+`keepable` fills "Include a word" with that word and generates again (the mood stays). A
+`400` for the mood or the word is shown by that field, in the server's words. The setup is in
+the URL, `/generate?mood=dark&word=fox`, so it can be shared: the URL is updated when a
+generation starts, and opening one fills the controls without generating. An unknown `mood`
+in the URL is Any.
+
 Generation (`crates/core`):
 
 - **Word lists** are plain-text files in the repo, written for this project and compiled into
