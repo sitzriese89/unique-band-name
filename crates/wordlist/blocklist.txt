@@ -135,6 +135,7 @@ whip
 acid
 alcoholic
 booze
+cannabis
 cocaine
 crack
 dealer
@@ -163,6 +164,7 @@ syringe
 weed
 
 # Slurs, insults and words about people that read as put-downs.
+albino
 ape
 bastard
 bigot
@@ -279,6 +281,7 @@ pussy
 sexy
 shit
 slutty
+spunk
 testicle
 tit
 toilet
