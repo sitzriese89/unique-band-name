@@ -1,9 +1,13 @@
 //! `GET /api/generate` (SPEC §6.5, §7.3): a random band name that is already checked, with
 //! each try streamed as Server-Sent Events like `/api/compare` (ADR-11, ADR-19).
 //!
+//! - The optional `mood` and `word` parameters are parsed with core ([`Mood`],
+//!   [`IncludedWord`]) before the stream starts: an unknown mood or an invalid word is a `400`
+//!   with an `ApiError`. Every try uses the same ones (ADR-21, ADR-25).
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
-//!   a name with [`ubn_core::generate_name`] and runs the same [`check::run`] as
-//!   `/api/check`, then sends an `attempt` event shaped like compare's `result` event.
+//!   a name with [`ubn_core::generate_with`] and runs the same [`check::run`] as
+//!   `/api/check`, then sends an `attempt` event shaped like compare's `result` event, plus
+//!   the name's `words`.
 //! - The first try that is green with a confidence other than `none` ends the tries: a name no
 //!   source could answer is not offered. Then a `done` event with that name, or `null` when no
 //!   try was green.
@@ -17,21 +21,58 @@
 
 use std::net::IpAddr;
 
-use axum::extract::State;
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use futures_util::stream;
-use serde::Serialize;
-use ubn_core::{Confidence, VerdictLevel, generate_name};
+use serde::{Deserialize, Serialize};
+use ubn_core::{
+    Confidence, GenerateOptions, IncludedWord, Mood, NameWord, VerdictLevel, WordError,
+    generate_with,
+};
 
 use crate::AppState;
-use crate::check::{self, Peer};
+use crate::check::{self, Peer, bad_request};
 use crate::compare::{NameOutcome, NameResult};
 use crate::rate_limit::client_key;
 
 /// The most names one generate request tries (SPEC §6.5).
 pub const MAX_TRIES: usize = 3;
+
+/// The query string of `GET /api/generate`.
+#[derive(Debug, Deserialize)]
+pub(crate) struct GenerateParams {
+    mood: Option<String>,
+    word: Option<String>,
+}
+
+/// Data of an `attempt` event: the try's [`NameResult`] and the name's words.
+#[derive(Debug, Serialize)]
+struct Attempt {
+    #[serde(flatten)]
+    result: NameResult,
+    words: Vec<WordJson>,
+}
+
+/// One word of a generated name, as core returns it ([`NameWord`]).
+#[derive(Debug, Serialize)]
+struct WordJson {
+    text: String,
+    keepable: bool,
+    included: bool,
+}
+
+impl From<&NameWord> for WordJson {
+    fn from(word: &NameWord) -> Self {
+        Self {
+            text: word.text.clone(),
+            keepable: word.keepable,
+            included: word.included,
+        }
+    }
+}
 
 /// Data of the `done` event, the last one.
 #[derive(Debug, Serialize)]
@@ -47,19 +88,31 @@ enum Step {
     End,
 }
 
-/// `GET /api/generate`: an SSE stream of `attempt` events, one per try, then `done`.
+/// `GET /api/generate?mood=<mood>&word=<word>`: an SSE stream of `attempt` events, one per
+/// try, then `done`; or `400` with an `ApiError` before any stream when `mood` or `word` is
+/// invalid. Both are optional.
 pub(crate) async fn generate(
     State(state): State<AppState>,
     headers: HeaderMap,
     Peer(peer): Peer,
+    params: Result<Query<GenerateParams>, QueryRejection>,
 ) -> Response {
+    let Query(params) = match params {
+        Ok(params) => params,
+        Err(rejection) => return bad_request("bad_query", rejection.body_text()),
+    };
+    let (mood, word) = match parse_options(&params) {
+        Ok(options) => options,
+        Err(response) => return response,
+    };
     let client = client_key(&headers, peer, state.trust_fly_client_ip);
     let events = stream::unfold(Step::Try(0), move |step| {
         let state = state.clone();
+        let word = word.clone();
         async move {
             match step {
                 Step::Try(index) => {
-                    let (attempt, next) = attempt(&state, client, index).await;
+                    let (attempt, next) = attempt(&state, client, index, mood, word).await;
                     Some((Event::default().event("attempt").json_data(attempt), next))
                 }
                 Step::Done(name) => Some((
@@ -76,9 +129,44 @@ pub(crate) async fn generate(
         .into_response()
 }
 
+/// The mood and the word of the query, validated by core; a `400` response if either is
+/// invalid. A missing parameter means `any` and no word; a present but empty one is an error.
+fn parse_options(params: &GenerateParams) -> Result<(Mood, Option<IncludedWord>), Response> {
+    let mood = match &params.mood {
+        Some(input) => input
+            .parse()
+            .map_err(|error| bad_request("unknown_mood", format!("{error}")))?,
+        None => Mood::Any,
+    };
+    let word = match &params.word {
+        Some(input) => Some(IncludedWord::parse(input).map_err(|error| {
+            let code = match error {
+                WordError::Empty => "empty_word",
+                WordError::TooLong => "word_too_long",
+                WordError::NotLetters => "word_not_letters",
+            };
+            bad_request(code, format!("{error}"))
+        })?),
+        None => None,
+    };
+    Ok((mood, word))
+}
+
 /// Try number `index`: a new name and its check, and what comes after it.
-async fn attempt(state: &AppState, client: IpAddr, index: usize) -> (NameResult, Step) {
-    let name = generate_name(state.seed());
+async fn attempt(
+    state: &AppState,
+    client: IpAddr,
+    index: usize,
+    mood: Mood,
+    word: Option<IncludedWord>,
+) -> (Attempt, Step) {
+    let generated = generate_with(&GenerateOptions {
+        seed: state.seed(),
+        mood,
+        word,
+    });
+    let words: Vec<WordJson> = generated.words().iter().map(WordJson::from).collect();
+    let name = generated.into_name();
     let query = name.as_str().to_owned();
     let key = name.normalized().key().to_owned();
     // A task of its own, as in compare: a panic stays with this try, and the check finishes
@@ -118,11 +206,14 @@ async fn attempt(state: &AppState, client: IpAddr, index: usize) -> (NameResult,
         }
     };
     (
-        NameResult {
-            index,
-            query,
-            key,
-            outcome,
+        Attempt {
+            result: NameResult {
+                index,
+                query,
+                key,
+                outcome,
+            },
+            words,
         },
         next,
     )

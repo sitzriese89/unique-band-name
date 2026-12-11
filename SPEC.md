@@ -580,7 +580,7 @@ a check of that name (§8.2).
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`. |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
-| `GET /api/generate` | SSE stream: one `attempt` event per try (the generated name with its `/api/check` result, or an error), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
+| `GET /api/generate?mood=&word=` | SSE stream (both parameters optional, `400` if invalid): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -744,30 +744,54 @@ Errors before the stream (JSON, `400`):
 
 `GET /api/generate` makes random names (§6.5) and checks each exactly as `GET /api/check`
 would (§7.1), until one is green, and streams the tries as Server-Sent Events like compare
-(§7.2, ADR-11, ADR-19). It takes no parameters (a query string is ignored) and has no `400`.
+(§7.2, ADR-11, ADR-19).
+
+| Parameter | Meaning |
+|---|---|
+| `mood` | Optional: `any` (the default), `dark`, `dreamy`, `raw`, `folk` or `cosmic`, in any case (§6.5). |
+| `word` | Optional: one word of 1 to 20 letters to put in every name, trimmed (§6.5). |
+
+Both go to every try unchanged: `GET /api/generate?mood=dark&word=wolf`. Other parameters are
+ignored. They are validated before the stream starts; an invalid one is a `400` with the API
+error shape (`error` and `message`, as §7.1), and no try runs:
+
+| `error` | When |
+|---|---|
+| `unknown_mood` | `mood` is not one of the six (an empty `mood=` counts). |
+| `empty_word` | `word` is present but blank. |
+| `word_too_long` | More than 20 letters. |
+| `word_not_letters` | A space, digit, punctuation or anything else but letters. |
+| `bad_query` | A query string that can't be read (e.g. `mood` twice). |
+
+The page omits `word` when its field is empty.
 
 The response is `200` with `Content-Type: text/event-stream`. The tries run **one at a time**,
 at most 3 (`MAX_TRIES` in `crates/server`, `generate`). Each draws a new seed from the OS,
-makes a name with `ubn_core::generate_name`, checks it, and sends one `attempt` event. The
+makes a name with `ubn_core::generate_with` (with the request's mood and word), checks it, and sends one `attempt` event. The
 first try that is **green with a confidence other than `none`** (§5.2) ends the tries. Then
 comes a `done` event, always last; the server then closes the stream. While a try runs, a
 comment line (`:`) is sent every 15 seconds to keep the connection open.
 
 ```text
 event: attempt
-data: {"index":0,"query":"The Quiet Wolves","key":"quiet wolves","result":{"query":"The Quiet Wolves","key":"quiet wolves","verdict":{"level":"red",…},"summary":{…},"checked_at":"2026-01-01T12:00:00Z","cached":false}}
+data: {"index":0,"query":"The Quiet Wolves","key":"quiet wolves","result":{"query":"The Quiet Wolves","key":"quiet wolves","verdict":{"level":"red",…},"summary":{…},"checked_at":"2026-01-01T12:00:00Z","cached":false},"words":[{"text":"The","keepable":false,"included":false},{"text":"Quiet","keepable":true,"included":false},{"text":"Wolves","keepable":true,"included":true}]}
 
 event: attempt
-data: {"index":1,"query":"Lanterns of Ash","key":"lanterns of ash","result":{"query":"Lanterns of Ash","key":"lanterns of ash","verdict":{"level":"green","rule":"none","confidence":"partial",…},"summary":{…},"checked_at":"2026-01-01T12:00:02Z","cached":false}}
+data: {"index":1,"query":"Ember Wolf","key":"ember wolf","result":{"query":"Ember Wolf","key":"ember wolf","verdict":{"level":"green","rule":"none","confidence":"partial",…},"summary":{…},"checked_at":"2026-01-01T12:00:02Z","cached":false},"words":[{"text":"Ember","keepable":true,"included":false},{"text":"Wolf","keepable":true,"included":true}]}
 
 event: done
-data: {"name":"Lanterns of Ash"}
+data: {"name":"Ember Wolf"}
 ```
 
 - Every `attempt` event has the shape of a compare `result` event (§7.2): `index` (the try,
   from 0), `query` (the generated name), `key` (its normalized key), then either `result`, a
   `CheckResult` exactly as `GET /api/check` returns it, or an error in the API error shape:
   `error` and `message`, plus `retry_after` (whole seconds) for `rate_limited`.
+- Every `attempt` event, with a result or an error, also has `words`: the name's words in
+  order, as core returns them (`ubn_core::NameWord`), each `{ "text", "keepable", "included" }`.
+  Joined by spaces, the texts are `query`. `keepable` says whether the page may offer to keep
+  the word (not `The`, `of`, `While`, `She`); `included` marks the word asked for in `word`,
+  in the form shown (`wolf` may be `Wolves`). The example is for `?word=wolf`; without parameters no word is `included`.
 - `done` carries `name`: the green try's `query`, or `null` when no try was green.
 - A try with a green verdict but `confidence: "none"` (no source answered) is not green: its
   name isn't offered, and the next try follows.
