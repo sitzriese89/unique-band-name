@@ -35,6 +35,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 22 | [Mass nouns follow "of", plain nouns never head a phrase, compounds come from short lists](#adr-22-mass-nouns-follow-of-plain-nouns-never-head-a-phrase-compounds-come-from-short-lists) | Accepted |
 | 23 | [Sentence names come from verb forms, fixed pronouns and frames](#adr-23-sentence-names-come-from-verb-forms-fixed-pronouns-and-frames) | Accepted |
 | 24 | [An included word may take any of its forms, is exempt from the mood, and never blocks a name](#adr-24-an-included-word-may-take-any-of-its-forms-is-exempt-from-the-mood-and-never-blocks-a-name) | Accepted |
+| 25 | [The generate endpoint validates mood and word through core, once, before the stream](#adr-25-the-generate-endpoint-validates-mood-and-word-through-core-once-before-the-stream) | Accepted |
 
 ---
 
@@ -708,3 +709,29 @@ and the Werewolves").
 which reads as the same word. The containment check is by letters, so it also rejects some
 harmless pairs ("Ink" beside "Drinking"); those draws are simply redrawn. In a narrow mood, a
 word with few places can give a name with no word of that mood besides the word itself.
+
+## ADR-25: The generate endpoint validates mood and word through core, once, before the stream
+
+**Context.** ADR-21 gives `GET /api/generate` the parameters `mood` and `word` and says invalid
+values are a `400` before the stream starts. Building it (M5.3, #78) left open who judges the
+values, what a present-but-empty parameter means, and how the words reach the page.
+
+**Decision.**
+
+- **Core judges, the server maps.** `mood` is parsed with `ubn_core::Mood` and `word` with
+  `ubn_core::IncludedWord`; the server only turns their errors into API error codes
+  (`unknown_mood`, `empty_word`, `word_too_long`, `word_not_letters`), with core's message.
+  The endpoint has no rules of its own (ADR-2).
+- **Validated once, used by every try.** The request is checked before the stream starts, so a
+  bad value is an ordinary `400` JSON response and never a half-open stream. All tries of a
+  request share the mood and the word; only the seed differs.
+- **Missing is a default, present is checked.** No `mood` is `any` and no `word` is no word.
+  `mood=` and `word=` (or blank) are errors, not defaults: a client that sends an empty value
+  has a bug worth surfacing, and the page can simply omit what the visitor left empty.
+- **Words on every attempt.** Each `attempt` event, whether it has a result or an error, has
+  `words`: core's `NameWord` list (`text`, `keepable`, `included`) as it is. The server adds no
+  meaning to it. Unknown query parameters are still ignored, as before.
+
+**Consequences.** Clients get a stable machine-readable code per failure. A new mood is one
+change in core, and the endpoint accepts it with no server change. A `400` costs no seed and
+no check, so it doesn't count against the rate limit.

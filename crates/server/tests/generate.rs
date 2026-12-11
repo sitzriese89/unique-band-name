@@ -21,7 +21,10 @@ use server::generate::MAX_TRIES;
 use server::{AppState, Config, app};
 use sources::Source;
 use tower::ServiceExt;
-use ubn_core::{BandName, Candidate, SourceId, SourceOutcome, UnavailableReason, generate_name};
+use ubn_core::{
+    BandName, Candidate, GenerateOptions, IncludedWord, Mood, SourceId, SourceOutcome,
+    UnavailableReason, generate_name, generate_with,
+};
 
 /// What a fake source says about a name.
 #[derive(Debug, Clone, Copy)]
@@ -137,6 +140,12 @@ impl Harness {
         self.answers.lock().unwrap().insert(key, answer);
     }
 
+    /// Makes every source answer `name` with `answer`.
+    fn answer_name(&self, name: &BandName, answer: Answer) {
+        let key = name.normalized().key().to_owned();
+        self.answers.lock().unwrap().insert(key, answer);
+    }
+
     /// The searches each source made.
     fn calls(&self) -> Vec<usize> {
         self.sources
@@ -145,12 +154,24 @@ impl Harness {
             .collect()
     }
 
-    /// `GET /api/generate`, which must be an event stream; returns all its events.
-    async fn generate(&self) -> Vec<(String, Value)> {
-        let mut request = Request::get("/api/generate").body(Body::empty()).unwrap();
+    /// `GET /api/generate` with `query` (`""` or `"?mood=dark"`).
+    async fn get(&self, query: &str) -> Response {
+        let mut request = Request::get(format!("/api/generate{query}"))
+            .body(Body::empty())
+            .unwrap();
         let peer: SocketAddr = PEER.parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
-        let response = self.router.clone().oneshot(request).await.unwrap();
+        self.router.clone().oneshot(request).await.unwrap()
+    }
+
+    /// `GET /api/generate`, which must be an event stream; returns all its events.
+    async fn generate(&self) -> Vec<(String, Value)> {
+        self.generate_with("").await
+    }
+
+    /// Like [`Harness::generate`], with a query string.
+    async fn generate_with(&self, query: &str) -> Vec<(String, Value)> {
+        let response = self.get(query).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(content_type(&response), Some("text/event-stream"));
         let body = response.into_body().collect().await.unwrap().to_bytes();
@@ -229,7 +250,10 @@ async fn a_green_first_try_is_the_name() {
     let (attempts, done) = split(&events);
     assert_eq!(attempts.len(), 1);
     let attempt = attempts[0];
-    assert_eq!(sorted_keys(attempt), ["index", "key", "query", "result"]);
+    assert_eq!(
+        sorted_keys(attempt),
+        ["index", "key", "query", "result", "words"]
+    );
     // The result is the `/api/check` result of the name.
     assert_eq!(attempt["result"]["query"], name(0).as_str());
     assert_eq!(attempt["result"]["verdict"]["level"], "green");
@@ -298,7 +322,15 @@ async fn a_rate_limited_try_ends_the_stream() {
     let refused = attempts[1];
     assert_eq!(
         sorted_keys(refused),
-        ["error", "index", "key", "message", "query", "retry_after"]
+        [
+            "error",
+            "index",
+            "key",
+            "message",
+            "query",
+            "retry_after",
+            "words"
+        ]
     );
     assert_eq!(refused["error"], "rate_limited");
     assert_eq!(refused["retry_after"], 60);
@@ -316,9 +348,164 @@ async fn a_failing_try_is_an_internal_error_and_the_next_one_follows() {
     assert_eq!(attempts.len(), 2);
     assert_eq!(
         sorted_keys(attempts[0]),
-        ["error", "index", "key", "message", "query"]
+        ["error", "index", "key", "message", "query", "words"]
     );
     assert_eq!(attempts[0]["error"], "internal");
     assert_eq!(attempts[1]["result"]["verdict"]["level"], "green");
     assert_eq!(*done, name(1).as_str());
+}
+
+/// The name of try `index` with a mood and a word, as the server makes it.
+fn name_with(index: usize, mood: Mood, word: Option<&str>) -> ubn_core::GeneratedName {
+    generate_with(&GenerateOptions {
+        seed: SEED + index as u64,
+        mood,
+        word: word.map(|word| IncludedWord::parse(word).unwrap()),
+    })
+}
+
+/// The `words` of an attempt, as (text, keepable, included).
+fn words(attempt: &Value) -> Vec<(String, bool, bool)> {
+    attempt["words"]
+        .as_array()
+        .expect("no words")
+        .iter()
+        .map(|word| {
+            assert_eq!(sorted_keys(word), ["included", "keepable", "text"]);
+            (
+                word["text"].as_str().unwrap().to_owned(),
+                word["keepable"].as_bool().unwrap(),
+                word["included"].as_bool().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn attempts_carry_the_words_of_the_name() {
+    let h = Harness::new().await;
+    h.answer(0, Answer::Taken);
+    let events = h.generate().await;
+    let (attempts, _) = split(&events);
+    assert_eq!(attempts.len(), 2);
+    for (index, attempt) in attempts.iter().enumerate() {
+        let expected: Vec<_> = name_with(index, Mood::Any, None)
+            .words()
+            .iter()
+            .map(|w| (w.text.clone(), w.keepable, w.included))
+            .collect();
+        assert_eq!(words(attempt), expected);
+        let joined: Vec<_> = expected.iter().map(|w| w.0.as_str()).collect();
+        assert_eq!(joined.join(" "), attempt["query"]);
+    }
+}
+
+#[tokio::test]
+async fn a_failed_try_still_carries_its_words() {
+    let h = Harness::new().await;
+    h.answer(0, Answer::Broken);
+    let events = h.generate().await;
+    let (attempts, _) = split(&events);
+    assert_eq!(attempts[0]["error"], "internal");
+    assert!(!words(attempts[0]).is_empty());
+}
+
+#[tokio::test]
+async fn mood_and_word_reach_every_try() {
+    let h = Harness::new().await;
+    for index in 0..2 {
+        let taken = name_with(index, Mood::Dark, Some("wolf"));
+        h.answer_name(taken.name(), Answer::Taken);
+    }
+    let events = h.generate_with("?mood=Dark&word=wolf").await;
+    let (last, attempts) = events.split_last().unwrap();
+    assert_eq!(last.0, "done");
+    assert_eq!(attempts.len(), 3);
+    // The names are those core makes for the same seeds, mood and word.
+    for (index, (_, attempt)) in attempts.iter().enumerate() {
+        let expected = name_with(index, Mood::Dark, Some("wolf"));
+        assert_eq!(attempt["query"], expected.name().as_str(), "{attempt}");
+        assert!(
+            words(attempt).iter().any(|(_, _, included)| *included),
+            "{attempt}"
+        );
+    }
+    // And differ from the names without options, so the options had an effect.
+    assert_ne!(attempts[0].1["query"], name(0).as_str());
+    assert_eq!(last.1["name"], attempts[2].1["query"]);
+}
+
+#[tokio::test]
+async fn a_mood_alone_and_a_word_alone_are_passed_through() {
+    let h = Harness::new().await;
+    let events = h.generate_with("?mood=cosmic").await;
+    let (attempts, _) = split_any(&events);
+    assert_eq!(
+        attempts[0]["query"],
+        name_with(0, Mood::Cosmic, None).name().as_str()
+    );
+    let h = Harness::new().await;
+    let events = h.generate_with("?word=%20Moon%20").await;
+    let (attempts, _) = split_any(&events);
+    assert_eq!(
+        attempts[0]["query"],
+        name_with(0, Mood::Any, Some("Moon")).name().as_str()
+    );
+}
+
+#[tokio::test]
+async fn mood_any_is_the_same_as_no_mood() {
+    let h = Harness::new().await;
+    let events = h.generate_with("?mood=any").await;
+    let (attempts, done) = split(&events);
+    assert_eq!(attempts[0]["query"], name(0).as_str());
+    assert_eq!(*done, name(0).as_str());
+}
+
+/// Like [`split`], for names made with options.
+fn split_any(events: &[(String, Value)]) -> (Vec<&Value>, &Value) {
+    let (last, attempts) = events.split_last().unwrap();
+    assert_eq!(last.0, "done");
+    (attempts.iter().map(|(_, data)| data).collect(), &last.1)
+}
+
+#[tokio::test]
+async fn bad_options_are_a_400_before_the_stream() {
+    for (query, code) in [
+        ("?mood=loud", "unknown_mood"),
+        ("?mood=", "unknown_mood"),
+        ("?word=", "empty_word"),
+        ("?word=%20%20", "empty_word"),
+        ("?word=two%20words", "word_not_letters"),
+        ("?word=r2d2", "word_not_letters"),
+        ("?word=abcdefghijklmnopqrstu", "word_too_long"),
+        ("?mood=dark&word=a-b", "word_not_letters"),
+    ] {
+        let h = Harness::new().await;
+        let response = h.get(query).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{query}");
+        assert_eq!(content_type(&response), Some("application/json"), "{query}");
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(sorted_keys(&body), ["error", "message"], "{query}");
+        assert_eq!(body["error"], code, "{query}");
+        assert!(!body["message"].as_str().unwrap().is_empty());
+        // Nothing was checked.
+        assert_eq!(h.calls(), [0, 0], "{query}");
+    }
+}
+
+#[tokio::test]
+async fn a_bad_mood_is_refused_even_with_a_good_word() {
+    let h = Harness::new().await;
+    let response = h.get("?mood=loud&word=wolf").await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn unknown_parameters_are_still_ignored() {
+    let h = Harness::new().await;
+    let events = h.generate_with("?foo=bar").await;
+    let (attempts, _) = split(&events);
+    assert_eq!(attempts[0]["query"], name(0).as_str());
 }
