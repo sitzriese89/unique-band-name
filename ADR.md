@@ -931,12 +931,18 @@ verbs include dozens made from nouns (`submarine`, `peroxide`).
   by tense), and keeps the first candidate that SCOWL knows. The lists write every form out, so
   core has no spelling rules.
 - **Blocklist.** `crates/wordlist/blocklist.txt` is hand-written: one lowercase word per line,
-  or `n:`, `v:` or `a:` before it for one part of speech. It holds the exclusions of ADR-21
- ,
-  slurs and insults, profanity and sex words, drugs and drinking, weapons and violence against
+  or `n:`, `v:` or `a:` before it for one part of speech. The word exclusions of ADR-21 (black,
+  white, grey, proud, pure, holy, savage, tribal, dead, burning, red, yellow, brown) are lifted:
+  they come through if the other filters let them. It holds slurs and insults, slang for ethnic,
+  national or religious groups (`gringo`, `fag`), profanity and sex words, drugs and drinking, weapons and violence against
   people, numbers (back in M6.3 as a closed list), and the words that samples showed as noise.
   A word matches as a lemma or as any form. Core's tests read the same file and fail if any
   entry is in a list.
+  Core keeps one rule for the colours (black, white, grey, gray, red, yellow, brown): the generator
+  never puts one directly before a person noun, as an adjective or as the word to include
+  ("White Brothers" is out, "Red Ravens" is fine), and draws again; the colours are fixed data in
+  `crates/core`. Today the filters leave the colours out of the lists anyway (frequency band,
+  category), so the rule matters for a typed word and for later list changes.
 - **Pins.** `crates/wordlist/keep.txt` holds about 45 nouns, tagged by hand in the list format,
   that WordNet files under categories the tool leaves out but that band names are made of
   (`ghost`, `fire`, `fog`, `thunder`, `water`, `dream`, `echo`, `silence`, `moon`, and the
