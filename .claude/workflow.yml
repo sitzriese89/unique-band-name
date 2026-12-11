@@ -6,9 +6,9 @@ summary: a website that checks a band name against music databases and gives a t
 
 worker:
   # Model for the background workers: inherit (= coordinator's model) | opus | sonnet | haiku | fable
-  model: inherit
+  model: sonnet
   # Reasoning effort for workers: inherit | low | medium | high | xhigh | max
-  effort: inherit
+  effort: medium
   target_dir: 'C:\t\u{n}'
   setup:
     - pnpm --dir web install
