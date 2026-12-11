@@ -31,11 +31,13 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 18 | [Popularity makes an exact match red, by each source's own threshold](#adr-18-popularity-makes-an-exact-match-red-by-each-sources-own-threshold) | Superseded in part by ADR-20 |
 | 19 | [A random name generator replaces the variants](#adr-19-a-random-name-generator-replaces-the-variants) | Accepted |
 | 20 | [Deezer is off unless the operator turns it on](#adr-20-deezer-is-off-unless-the-operator-turns-it-on) | Accepted |
-| 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Accepted |
+| 21 | [Generated names come from tagged words, with a mood and a word to include](#adr-21-generated-names-come-from-tagged-words-with-a-mood-and-a-word-to-include) | Superseded in part by ADR-27 |
 | 22 | [Mass nouns follow "of", plain nouns never head a phrase, compounds come from short lists](#adr-22-mass-nouns-follow-of-plain-nouns-never-head-a-phrase-compounds-come-from-short-lists) | Accepted |
 | 23 | [Sentence names come from verb forms, fixed pronouns and frames](#adr-23-sentence-names-come-from-verb-forms-fixed-pronouns-and-frames) | Accepted |
-| 24 | [An included word may take any of its forms, is exempt from the mood, and never blocks a name](#adr-24-an-included-word-may-take-any-of-its-forms-is-exempt-from-the-mood-and-never-blocks-a-name) | Accepted |
-| 25 | [The generate endpoint validates mood and word through core, once, before the stream](#adr-25-the-generate-endpoint-validates-mood-and-word-through-core-once-before-the-stream) | Accepted |
+| 24 | [An included word may take any of its forms, is exempt from the mood, and never blocks a name](#adr-24-an-included-word-may-take-any-of-its-forms-is-exempt-from-the-mood-and-never-blocks-a-name) | Superseded in part by ADR-27 |
+| 25 | [The generate endpoint validates mood and word through core, once, before the stream](#adr-25-the-generate-endpoint-validates-mood-and-word-through-core-once-before-the-stream) | Superseded in part by ADR-27 |
+| 26 | [The generator page keeps the setup in the URL and leaves every decision to the server](#adr-26-the-generator-page-keeps-the-setup-in-the-url-and-leaves-every-decision-to-the-server) | Superseded in part by ADR-27 |
+| 27 | [Words come from a filtered dictionary import, and a pattern choice replaces the moods](#adr-27-words-come-from-a-filtered-dictionary-import-and-a-pattern-choice-replaces-the-moods) | Accepted |
 
 ---
 
@@ -761,3 +763,64 @@ how much the page may know about words.
 **Consequences.** A bad word in a shared link shows its error only after "Generate", with the
 server's wording, and the page has no copy of the word rules. A new mood needs an entry in the
 page's mood list as well as in core; the page falls back to Any for one it doesn't know.
+
+## ADR-27: Words come from a filtered dictionary import, and a pattern choice replaces the moods
+
+**Context.** After M5 the generator draws from about 1,400 hand-written words (ADR-21, ADR-22,
+ADR-23). The maintainer finds the vocabulary too basic and wants more patterns. Writing and
+tagging words by hand doesn't scale to the size and range wanted, and the moods only work
+because every word was tagged by hand. The maintainer chose to take the words from a real
+dictionary, to drop the moods, and to let the visitor choose the pattern instead.
+
+**Decision.**
+
+- **The words come from Open English WordNet**, a maintained, openly licensed (CC BY 4.0)
+  English dictionary that gives each word its part of speech and a semantic category. A
+  pinned release is imported **once, at development time**, by a tool in its own workspace
+  crate (`crates/wordlist`, a binary). The tool writes the word lists in the format of
+  ADR-21, and the lists are committed. Core still compiles them in and never reads a
+  dictionary or the network (ADR-2). Regenerating the lists is a deliberate change to the
+  committed files, reviewed by samples like any word change.
+- **The hand-written lists are replaced, not extended.** Every adjective, noun and verb comes
+  from the import. What stays fixed data in the code is grammar, not vocabulary: the
+  pronouns, connectors and prepositions the patterns spell (ADR-23), and short closed lists
+  such as numbers.
+- **The tool maps the dictionary onto the generator's tags.** Noun kinds come from WordNet's
+  categories (animal to creature, person to person, artifact to object, location to place,
+  substance to material, time to time, and so on). Verb uses come from WordNet's verb frames
+  (takes an object, takes none, gives something to somebody). The forms (plurals, verb forms)
+  come from WordNet's irregular forms plus spelling rules in the tool, so the committed lists
+  still have every form written out and core still has no spelling rules. Where WordNet has no
+  answer (mass or countable, the "plain" marker of ADR-22), the tool uses a rule chosen in
+  M6.2 and checked by samples.
+- **Filters decide quality.** A dictionary has tens of thousands of words, most of them wrong
+  for a band name. The tool keeps one-word entries of plain letters within a length range and
+  a word-frequency band (common enough to be read at a glance, not so common that they're
+  dull), drops whole categories (body, medicine, law, commerce and similar), and drops every
+  word on a committed, hand-written **blocklist** (slurs, profanity, drugs, violence against
+  people and the exclusions of ADR-21). The frequency source is chosen in M6.2, with a license
+  that allows committing the derived lists. The goal is several thousand words per part of
+  speech, each list reviewed by samples.
+- **The moods are removed** from the word lists, from `ubn_core`'s options, from the API
+  (`mood` becomes an unknown parameter and is ignored, so old shared links still open) and from
+  the page. A mood can't be derived from a dictionary entry well enough to be useful.
+- **The visitor may choose the pattern.** Every pattern gets a stable id and a label with an
+  example. `ubn_core` takes an optional pattern; `GET /api/generate?pattern=<id>&word=<word>`
+  passes it, and `GET /api/patterns` lists the ids, labels and examples, so the page has no
+  copy of the table (unlike the moods, ADR-26). Without a pattern, one is drawn by weight as
+  today. A visitor chooses from the fixed table; free composition of slots is out of scope,
+  since agreement (plurals, verb forms, articles) is only right for shapes the table defines.
+- **More patterns and word kinds.** The import also makes adverbs available, and closed lists
+  add numbers and possessives, for new shapes such as `<Adjective> as <Mass>`,
+  `<Number> <Nouns>`, `<Noun>'s <Nouns>` and `The <Noun> Is <Adjective>`. The two-word shapes'
+  share of the weights shrinks as the table grows.
+
+**Consequences.** The vocabulary grows by an order of magnitude without hand tagging, at the
+price of less control over each word: misfires are fought with filters, the blocklist and
+sample review rather than by writing every word. Seeds give different names than in v0.4.0.
+The repo carries derived dictionary data, so CC BY 4.0 attribution goes into the word list
+headers and the README. A chosen pattern plus an included word can conflict (a pattern with no
+slot the word fits); the rule is set in M6.4 and, since it can be judged before any try, it
+can be a `400` rather than a silently ignored word. Supersedes in part ADR-21 (hand-written
+lists, moods), ADR-24 (the mood exemption), ADR-25 (the `mood` parameter) and ADR-26 (the mood
+picker); the rest of those stands.
