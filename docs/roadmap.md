@@ -28,7 +28,8 @@ each PR names its issue with `Fixes #n`.
 5. **M5**, then release **v0.4.0**. **Now**
 6. **M6**, then release **v0.5.0**.
 7. **M7**, then release **v0.6.0**.
-8. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+8. **M8**, then release **v0.7.0**.
+9. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -141,10 +142,12 @@ patterns, and a pattern picker in place of the moods (ADR-27).
 | M6.4 Pattern choice in core and the generate API | [#92][92] | M6.3 | Open |
 | M6.5 Generator page: pattern picker | [#93][93] | M6.4, M5.4 | Open |
 | M6.6 Adjective classes and noun fit | [#99][99] | M6.3 | Open |
+| M6.7 Generator rule fixes: possessives, giving verbs, rare plurals | [#100][100] | M6.6 | Open |
+| M6.8 Generator measurements | [#101][101] | M6.4 | Open |
 
-Suggested waves: one at a time, M6.1 → M6.2 → M6.3 → M6.6 → M6.4 → M6.5 (M6.6 and M6.4 both
-change `generator.rs`). Each PR that changes words
-or patterns lists samples for the maintainer's review.
+Suggested waves: one at a time, M6.1 → M6.2 → M6.3 → M6.6 → M6.7 → M6.4 (these all change
+`generator.rs`) → M6.5, M6.8 (in parallel: the page and a core example). Each PR that changes
+words or patterns lists samples for the maintainer's review.
 
 ## M7 · Online availability (v0.6.0)
 
@@ -158,6 +161,26 @@ Is the name still free for a domain, on Bandcamp and on social platforms?
 | M7.4 Availability panel | [#24][24] | M7.1, M7.2, M7.3, M1.10 | Open |
 
 Suggested waves: (1) M7.1 → (2) M7.2, M7.3 → (3) M7.4.
+
+## M8 · Name quality (v0.7.0)
+
+Stronger words, names that hang together, patterns as data and a complexity setting. Follows
+from samples of the M6 generator: bookish words, word pairs that don't belong together, and
+frames that wear out quickly.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M8.1 Patterns as data | [#102][102] | M6.4, M6.8 | Open |
+| M8.2 Word scores and weighted picks | [#103][103] | M6.6, M6.8 | Open |
+| M8.3 Best of N candidates | [#104][104] | M8.2 | Open |
+| M8.4 Themes | [#105][105] | M6.6, M8.2 | Open |
+| M8.5 Idiom lists and new shapes from real band names | [#106][106] | M8.1 | Open |
+| M8.6 Grammar and a complexity setting | [#107][107] | M8.1 | Open |
+| M8.7 Generator page: complexity control | [#108][108] | M8.6, M6.5 | Open |
+
+Suggested waves: one at a time, M8.1 → M8.2 → M8.3 → M8.4 → M8.5 → M8.6 → M8.7: all but the
+last change the word lists or the generator. M8.5's dump tool can start earlier, on its own.
+Each PR shows the M6.8 stats before and after, next to its samples.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -203,3 +226,12 @@ Suggested waves: (1) M7.1 → (2) M7.2, M7.3 → (3) M7.4.
 [92]: https://github.com/sitzriese89/unique-band-name/issues/92
 [93]: https://github.com/sitzriese89/unique-band-name/issues/93
 [99]: https://github.com/sitzriese89/unique-band-name/issues/99
+[100]: https://github.com/sitzriese89/unique-band-name/issues/100
+[101]: https://github.com/sitzriese89/unique-band-name/issues/101
+[102]: https://github.com/sitzriese89/unique-band-name/issues/102
+[103]: https://github.com/sitzriese89/unique-band-name/issues/103
+[104]: https://github.com/sitzriese89/unique-band-name/issues/104
+[105]: https://github.com/sitzriese89/unique-band-name/issues/105
+[106]: https://github.com/sitzriese89/unique-band-name/issues/106
+[107]: https://github.com/sitzriese89/unique-band-name/issues/107
+[108]: https://github.com/sitzriese89/unique-band-name/issues/108
