@@ -168,9 +168,15 @@ async fn a_slow_answer_is_a_timeout() {
 
 #[tokio::test]
 async fn a_dead_server_is_an_error() {
-    let server = MockServer::start().await;
-    let social = client(&server);
-    drop(server);
+    // A port nothing listens on. (Not a dropped MockServer: wiremock reuses its servers, and
+    // a request to a dropped one could reach another test's.)
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let mut config = SocialConfig::new(CONTACT, Some(KEY.to_owned()));
+    config.base_url = format!("http://127.0.0.1:{port}/youtube/v3/");
+    config.min_interval = Duration::ZERO;
+    let social = SocialHandles::new(config).unwrap();
     assert_eq!(
         social.check(&youtube("blackbird")).await,
         unknown(UnknownReason::Error)
