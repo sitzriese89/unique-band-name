@@ -16,6 +16,8 @@ export interface GenerateHandlers {
 
 /** What the visitor asked for. */
 export interface GenerateOptions {
+  /** A pattern id from `GET /api/patterns`; blank means Any (no `pattern` parameter). */
+  pattern: string;
   /** As typed; blank means no word. */
   word: string;
 }
@@ -24,26 +26,30 @@ export interface GenerateOptions {
 export type OpenGenerate = (options: GenerateOptions, handlers: GenerateHandlers) => () => void;
 
 /**
- * The query string for a word: `?word=fox`, with a blank word left out, since the API refuses
- * an empty value (SPEC §7.3). Empty when nothing is asked for. Used for the API request and for
- * the page's own URL.
+ * The query string of a setup: `?pattern=nouns-of-mass&word=fox`, with a blank pattern (Any)
+ * or word left out, since the API refuses an empty value (SPEC §7.3). Empty when nothing is
+ * asked for. Used for the API request and for the page's own URL.
  */
-export function generateQuery({ word }: GenerateOptions): string {
-  return word.trim() !== '' ? `?word=${encodeURIComponent(word.trim())}` : '';
+export function generateQuery({ pattern, word }: GenerateOptions): string {
+  const parts: string[] = [];
+  if (pattern.trim() !== '') parts.push(`pattern=${encodeURIComponent(pattern.trim())}`);
+  if (word.trim() !== '') parts.push(`word=${encodeURIComponent(word.trim())}`);
+  return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
-/** The shareable URL of a setup: `/generate?word=fox`. */
+/** The shareable URL of a setup: `/generate?pattern=nouns-of-mass&word=fox`. */
 export function generatePath(options: GenerateOptions): string {
   return `/generate${generateQuery(options)}`;
 }
 
 /**
- * The options of a page URL's query. The word is passed on as it is, for the server to judge
- * when the visitor generates. Anything else, such as the `mood` of an old link, is ignored
+ * The options of a page URL's query. The pattern and the word are passed on as they are: the
+ * page checks the pattern against the loaded list, and the server judges the word when the
+ * visitor generates. Anything else, such as the `mood` of an old link, is ignored
  * (ADR-27).
  */
 export function generateOptions(params: Pick<URLSearchParams, 'get'>): GenerateOptions {
-  return { word: params.get('word') ?? '' };
+  return { pattern: params.get('pattern') ?? '', word: params.get('word') ?? '' };
 }
 
 /** Streams `GET /api/generate` to `handlers`. Call the returned function to stop. */

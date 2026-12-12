@@ -1,7 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type CheckResult, type GenerateAttempt, type GenerateWord } from './api';
+import {
+  ApiError,
+  type CheckResult,
+  type GenerateAttempt,
+  type GenerateWord,
+  type Pattern,
+} from './api';
 import { fixtures } from './fixtures';
 import type { GenerateHandlers, GenerateOptions } from './generate';
 import GeneratePage from './GeneratePage.svelte';
@@ -36,11 +42,25 @@ function fakeStream() {
   return stream;
 }
 
-function renderPage(props: { word?: string } = {}) {
+/** A few patterns, as `GET /api/patterns` lists them. */
+const patternList: Pattern[] = [
+  { id: 'adjective-noun', label: 'Adjective Noun', example: 'Scarlet Town' },
+  { id: 'nouns-of-mass', label: 'Nouns of Mass', example: 'Oars of Eventide' },
+  { id: 'compound', label: 'Compound', example: 'Moonlight' },
+];
+
+function renderPage(
+  props: {
+    pattern?: string;
+    word?: string;
+    loadPatterns?: () => Promise<Pattern[]>;
+  } = {},
+) {
   const stream = fakeStream();
   const navigate = vi.fn();
-  const { unmount } = render(GeneratePage, { open: stream.open, navigate, ...props });
-  return { stream, navigate, unmount };
+  const loadPatterns = props.loadPatterns ?? vi.fn(async () => patternList);
+  const { unmount } = render(GeneratePage, { open: stream.open, navigate, loadPatterns, ...props });
+  return { stream, navigate, unmount, loadPatterns };
 }
 
 /** Words of a name: every one keepable unless it is "The". */
@@ -236,21 +256,20 @@ describe('GeneratePage', () => {
     it('has no mood control', () => {
       renderPage();
       expect(screen.queryByLabelText('Mood')).not.toBeInTheDocument();
-      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     });
 
     it('sends the word, and puts it in the URL', async () => {
       const { stream, navigate } = renderPage();
       await fireEvent.input(word(), { target: { value: ' fox ' } });
       await generate(stream);
-      expect(stream.options).toEqual({ word: ' fox ' });
+      expect(stream.options).toEqual({ pattern: '', word: ' fox ' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
     });
 
     it('sends nothing for an empty word', async () => {
       const { stream, navigate } = renderPage();
       await generate(stream);
-      expect(stream.options).toEqual({ word: '' });
+      expect(stream.options).toEqual({ pattern: '', word: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
@@ -260,7 +279,7 @@ describe('GeneratePage', () => {
       await tick();
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ word: 'fox' });
+      expect(stream.options).toEqual({ pattern: '', word: 'fox' });
     });
 
     it('generates when Enter is pressed in the word field', async () => {
@@ -301,7 +320,7 @@ describe('GeneratePage', () => {
       await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
       expect(word()).toHaveValue('Blackbird');
       expect(stream.open).toHaveBeenCalledTimes(2);
-      expect(stream.options).toEqual({ word: 'Blackbird' });
+      expect(stream.options).toEqual({ pattern: '', word: 'Blackbird' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=Blackbird');
       expect(tries()).toHaveLength(0);
     });
@@ -341,6 +360,146 @@ describe('GeneratePage', () => {
         'The query could not be read.',
       );
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('pattern picker', () => {
+    const picker = () => screen.getByLabelText('Pattern') as HTMLSelectElement;
+    const optionNames = () =>
+      within(picker())
+        .getAllByRole('option')
+        .map((o) => o.textContent);
+    const choose = (id: string) => fireEvent.change(picker(), { target: { value: id } });
+
+    it('offers Any and every pattern from the API, with label and example', async () => {
+      renderPage();
+      expect(await screen.findByRole('option', { name: /Nouns of Mass/ })).toBeVisible();
+      expect(optionNames()).toEqual([
+        'Any',
+        'Adjective Noun — Scarlet Town',
+        'Nouns of Mass — Oars of Eventide',
+        'Compound — Moonlight',
+      ]);
+      expect(picker()).toHaveValue('');
+      expect(picker()).toBeEnabled();
+    });
+
+    it('sends no pattern for Any, and the chosen one with the word', async () => {
+      const { stream, navigate } = renderPage();
+      await screen.findByRole('option', { name: /Nouns of Mass/ });
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate');
+
+      await stream.done(null);
+      await choose('nouns-of-mass');
+      await fireEvent.input(screen.getByLabelText(/Include a word/), { target: { value: 'fox' } });
+      await fireEvent.click(button('Try again'));
+      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?pattern=nouns-of-mass&word=fox');
+
+      // Back to Any: the parameter is left out again.
+      await stream.done(null);
+      await choose('');
+      await fireEvent.click(button('Try again'));
+      expect(stream.options).toEqual({ pattern: '', word: 'fox' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
+    });
+
+    it('fills the picker from the URL without generating', async () => {
+      const { stream } = renderPage({ pattern: 'nouns-of-mass', word: 'fox' });
+      await waitFor(() => expect(picker()).toHaveValue('nouns-of-mass'));
+      expect(screen.getByLabelText(/Include a word/)).toHaveValue('fox');
+      expect(stream.open).not.toHaveBeenCalled();
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox' });
+    });
+
+    it('falls back to Any for an id the list does not have, and the URL drops it', async () => {
+      const { stream, navigate } = renderPage({ pattern: 'no-such-pattern' });
+      await waitFor(() => expect(picker()).toBeEnabled());
+      expect(picker()).toHaveValue('');
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate');
+    });
+
+    it('holds a pattern from the URL while the list loads, and waits to generate', async () => {
+      let resolve!: (list: Pattern[]) => void;
+      const loadPatterns = () => new Promise<Pattern[]>((r) => (resolve = r));
+      const { stream } = renderPage({ pattern: 'compound', loadPatterns });
+      expect(picker()).toBeDisabled();
+      expect(button('Generate a name')).toHaveAttribute('aria-disabled', 'true');
+      await fireEvent.click(button('Generate a name'));
+      expect(stream.open).not.toHaveBeenCalled();
+
+      resolve(patternList);
+      await waitFor(() => expect(picker()).toHaveValue('compound'));
+      expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: 'compound', word: '' });
+    });
+
+    it('does not wait for the list when the URL has no pattern', async () => {
+      const { stream } = renderPage({ loadPatterns: () => new Promise<Pattern[]>(() => {}) });
+      expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: '', word: '' });
+    });
+
+    it('still works with Any when the list fails to load, and says so', async () => {
+      const loadPatterns = vi.fn(async () => {
+        throw new ApiError(500, null, 'GET /api/patterns failed with status 500', null);
+      });
+      const { stream, navigate } = renderPage({ pattern: 'compound', loadPatterns });
+      expect(await screen.findByTestId('patterns-failed')).toHaveTextContent(
+        "The patterns couldn't be loaded, so the pattern is Any.",
+      );
+      expect(optionNames()).toEqual(['Any']);
+      expect(picker()).toBeEnabled();
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate');
+    });
+
+    it.each([
+      ['empty_pattern', 'the pattern is empty'],
+      ['unknown_pattern', 'there is no pattern "x"'],
+    ])('shows a %s 400 by the picker', async (code, message) => {
+      const { stream } = renderPage();
+      await screen.findByRole('option', { name: /Compound/ });
+      await generate(stream);
+      await stream.fail(new ApiError(400, code, message, null));
+      const text = message[0].toUpperCase() + message.slice(1) + '.';
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(picker()).toHaveAttribute('aria-invalid', 'true');
+      expect(picker()).toHaveAccessibleDescription(text);
+      expect(screen.getByLabelText(/Include a word/)).not.toHaveAttribute('aria-invalid');
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+
+      await fireEvent.click(button('Try again'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows word_does_not_fit by the word field, and Keep keeps the pattern', async () => {
+      const { stream } = renderPage({ pattern: 'compound', word: 'fox' });
+      await waitFor(() => expect(picker()).toHaveValue('compound'));
+      await generate(stream);
+      const message = 'the word "fox" does not fit the pattern "Compound"';
+      await stream.fail(new ApiError(400, 'word_does_not_fit', message, null));
+      const text = 'The word "fox" does not fit the pattern "Compound".';
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(screen.getByLabelText(/Include a word/)).toHaveAttribute('aria-invalid', 'true');
+      expect(picker()).not.toHaveAttribute('aria-invalid');
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+
+      // A word kept from an earlier name goes out with the same pattern.
+      await fireEvent.click(button('Try again'));
+      await stream.attempt(tried(0, fixtures.redFull));
+      await stream.done(null);
+      await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
+      expect(stream.options).toEqual({ pattern: 'compound', word: 'Blackbird' });
+      expect(picker()).toHaveValue('compound');
     });
   });
 });

@@ -11,7 +11,7 @@ import {
   type GenerateOptions,
 } from './generate';
 
-const none: GenerateOptions = { word: '' };
+const none: GenerateOptions = { pattern: '', word: '' };
 
 function handlers() {
   let settle: () => void;
@@ -53,14 +53,19 @@ const green: GenerateAttempt = {
 describe('generateQuery', () => {
   it('leaves out the defaults, since the API refuses an empty value', () => {
     expect(generateQuery(none)).toBe('');
-    expect(generateQuery({ word: '   ' })).toBe('');
-    expect(generateQuery({ word: '  fox ' })).toBe('?word=fox');
-    expect(generateQuery({ word: 'a&b' })).toBe('?word=a%26b');
+    expect(generateQuery({ pattern: '', word: '   ' })).toBe('');
+    expect(generateQuery({ pattern: ' ', word: '' })).toBe('');
+    expect(generateQuery({ pattern: '', word: '  fox ' })).toBe('?word=fox');
+    expect(generateQuery({ pattern: '', word: 'a&b' })).toBe('?word=a%26b');
+    expect(generateQuery({ pattern: 'compound', word: '' })).toBe('?pattern=compound');
+    expect(generateQuery({ pattern: 'nouns-of-mass', word: 'fox' })).toBe(
+      '?pattern=nouns-of-mass&word=fox',
+    );
   });
 
   it('makes the page URL and reads it back', () => {
-    const options: GenerateOptions = { word: 'fox' };
-    expect(generatePath(options)).toBe('/generate?word=fox');
+    const options: GenerateOptions = { pattern: 'nouns-of-mass', word: 'fox' };
+    expect(generatePath(options)).toBe('/generate?pattern=nouns-of-mass&word=fox');
     expect(generatePath(none)).toBe('/generate');
     const query = new URLSearchParams(generateQuery(options));
     expect(generateOptions(query)).toEqual(options);
@@ -69,7 +74,10 @@ describe('generateQuery', () => {
 
   it('ignores a mood in the page URL (ADR-27)', () => {
     expect(generateOptions(new URLSearchParams('mood=dark'))).toEqual(none);
-    expect(generateOptions(new URLSearchParams('mood=dark&word=fox'))).toEqual({ word: 'fox' });
+    expect(generateOptions(new URLSearchParams('mood=dark&word=fox'))).toEqual({
+      pattern: '',
+      word: 'fox',
+    });
     expect(generateOptions(new URLSearchParams('word=%20x')).word).toBe(' x');
   });
 });
@@ -78,9 +86,20 @@ describe('openGenerate', () => {
   it('sends the word', async () => {
     const fetchFn = vi.fn(async () => new Response(body(['event: done\ndata: {"name":null}\n\n'])));
     const { h, finished } = handlers();
-    openGenerate({ word: 'fox' }, h, fetchFn);
+    openGenerate({ pattern: '', word: 'fox' }, h, fetchFn);
     await finished;
     expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/generate?word=fox', expect.anything());
+  });
+
+  it('sends the pattern, before the word', async () => {
+    const fetchFn = vi.fn(async () => new Response(body(['event: done\ndata: {"name":null}\n\n'])));
+    const { h, finished } = handlers();
+    openGenerate({ pattern: 'nouns-of-mass', word: 'fox' }, h, fetchFn);
+    await finished;
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
+      '/api/generate?pattern=nouns-of-mass&word=fox',
+      expect.anything(),
+    );
   });
 
   it('hands over each attempt, then done with the name', async () => {

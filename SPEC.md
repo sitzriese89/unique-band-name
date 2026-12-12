@@ -422,14 +422,25 @@ and a link to its result page. The first green name is shown large, with a link 
 result (`/check/<slug>`) and "Another one". When no try is green, the page lists the tries
 with their verdicts and offers "Try again". A rate-limited try says how long to wait.
 
-The page has one control above the button (ADR-26, ADR-27). **Include a word** is an optional
-text field; it goes with every request (§7.3), and the page leaves out `word` when the field
-is blank. Each try lists its words, and a **Keep** button on every word the server marks
-`keepable` fills "Include a word" with that word and generates again. A `400` for the word is
-shown by that field, in the server's words. The setup is in the URL, `/generate?word=fox`, so
-it can be shared: the URL is updated when a generation starts, and opening one fills the field
-without generating. Anything else in the URL is ignored, so an old link with a `mood` still
-works.
+The page has two controls above the button (ADR-26, ADR-27, ADR-32). **Pattern** is a picker
+with "Any" and every pattern of `GET /api/patterns` (§7.4), each shown as its label and
+example; the page has no copy of the table, and the labels are the server's. Any sends no
+`pattern`. All patterns are offered whatever the word, even those that refuse most words.
+**Include a word** is an optional text field. Both go with every request (§7.3), and the page
+leaves out `pattern` for Any and `word` when the field is blank. Each try lists its words, and
+a **Keep** button on every word the server marks `keepable` fills "Include a word" with that
+word and generates again, with the pattern unchanged. A `400` is shown in the server's words by
+its field: `empty_pattern` and `unknown_pattern` by the picker, `word_does_not_fit` and the word
+errors by the word field (the message names both the word and the pattern); `bad_query` is a
+general failure.
+
+The setup is in the URL, `/generate?pattern=nouns-of-mass&word=fox`, so it can be shared: the
+URL is updated when a generation starts, and opening one fills the controls without generating.
+The page checks the `pattern` only against the list it loaded: an id the list doesn't have is
+Any, and the URL it writes then has no `pattern`. While the list is loading, a `pattern` from the
+URL is held and "Generate a name" waits for it (a URL without one doesn't wait). If the list
+fails to load, the picker has only "Any", says so, and the page works as before. Anything else
+in the URL is ignored, so an old link with a `mood` still works.
 
 Generation (`crates/core`):
 
