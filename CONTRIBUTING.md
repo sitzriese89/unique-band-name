@@ -45,6 +45,7 @@ is git-ignored; variables already set in the environment win over it.
 | `LASTFM_API_KEY` | none | A Last.fm API key (last.fm/api/account/create), a secret. Without it Last.fm is not used; results are not partial. |
 | `YOUTUBE_API_KEY` | none | A YouTube Data API v3 key (console.cloud.google.com, a secret) for the YouTube handle check in the `availability` section (SPEC §3.9, ADR-35); 1 quota unit per uncached check. Without it YouTube is listed as `not_checked`. Instagram and TikTok are never checked. |
 | `DEEZER_ENABLED` | `false` | `true` (or `1`, `yes`) turns Deezer on. Deezer grants API access only to applications it approves (ADR-20): turn it on only with an approved app. Off, Deezer is not used; results are not partial. |
+| `BANDCAMP_ENABLED` | `true` | `false` (or `0`, `no`) turns off the check of `<name>.bandcamp.com` in the `availability` section (SPEC §3.9, ADR-34). No key needed. |
 | `DOMAIN_TLDS` | `com,band,music` | Comma-separated TLDs whose `<name>.<tld>` is checked over RDAP for the `availability` section (SPEC §3.9). Each needs a row in the RDAP table in `crates/sources/src/rdap.rs` (`audio`, `band`, `com`, `fm`, `live`, `music`, `net`, `org`, `rocks`, `studio`); any other stops the server at startup. No key needed. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Uncached checks a client IP may make per minute, a positive integer; more get `429` (SPEC §8.2). Cached checks are free. |
 | `TRUST_FLY_CLIENT_IP` | `true` on Fly (`FLY_APP_NAME` set), else `false` | Take the client IP for the rate limit from the `Fly-Client-IP` header instead of the TCP peer. Only turn it on behind Fly's proxy: elsewhere clients could fake the header. |
@@ -247,6 +248,21 @@ files are recorded; the status of each is in `crates/sources/tests/fixtures/rdap
 The error cases (429, 5xx, a bad `200`, a timeout) are built in `crates/sources/tests/rdap.rs`.
 To add a TLD, add its row to `RDAP_SERVERS` from <https://data.iana.org/rdap/dns.json> (with
 the date in the comment), and record it if you want a fixture.
+
+#### Bandcamp (address probe)
+
+The recorder asks four `<handle>.bandcamp.com` front pages (a free address, a taken one that
+answers `200`, one that redirects to its own page, one Bandcamp holds back) and saves the status
+and `Location` of each, without following redirects, to `fixtures/bandcamp/probes.json`:
+
+```bash
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_bandcamp
+```
+
+It sends the client's User-Agent, one request every 2 seconds, and stops without saving when a
+handle answers differently from its row (edit `PROBES` in the script). The search page is not
+recorded: Bandcamp's `robots.txt` disallows it (ADR-34). The error cases are built in
+`crates/sources/tests/bandcamp.rs`.
 
 ## Pull requests
 

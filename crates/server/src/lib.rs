@@ -28,9 +28,10 @@ use check::InFlight;
 use rate_limit::RateLimiter;
 use serde::Serialize;
 use sources::{
-    AvailabilityCheck, Deezer, DeezerConfig, Discogs, DiscogsConfig, LastFm, LastFmConfig,
-    ListenBrainz, ListenBrainzConfig, ListenerCounts, MusicBrainz, MusicBrainzConfig, Rdap,
-    RdapConfig, SocialConfig, SocialHandles, Source, Spotify, SpotifyConfig,
+    AvailabilityCheck, Bandcamp, BandcampConfig, Deezer, DeezerConfig, Discogs, DiscogsConfig,
+    LastFm, LastFmConfig, ListenBrainz, ListenBrainzConfig, ListenerCounts, MusicBrainz,
+    MusicBrainzConfig, Rdap, RdapConfig, SocialConfig, SocialHandles, Source, Spotify,
+    SpotifyConfig,
 };
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -68,6 +69,10 @@ pub struct Config {
     /// Deezer grants API access only to applications it approves (ADR-20); off, it reports
     /// itself `not_configured`, sends nothing and doesn't lower a verdict's confidence.
     pub deezer_enabled: bool,
+    /// Whether `<handle>.bandcamp.com` is probed for the availability section
+    /// (`BANDCAMP_ENABLED`, `true` or `false`, default `true`; SPEC §3.9, ADR-34). Off, Bandcamp
+    /// has no entry and nothing is sent.
+    pub bandcamp_enabled: bool,
     /// The TLDs whose domain `<handle>.<tld>` is checked over RDAP (`DOMAIN_TLDS`, comma
     /// separated, lower case without dots; default [`Config::DEFAULT_DOMAIN_TLDS`]). Each must
     /// have an RDAP server in `sources::rdap::RDAP_SERVERS`: another TLD stops the server at
@@ -142,6 +147,7 @@ impl Config {
         let trust_fly_client_ip =
             switch("TRUST_FLY_CLIENT_IP")?.unwrap_or_else(|| text("FLY_APP_NAME").is_some());
         let deezer_enabled = switch("DEEZER_ENABLED")?.unwrap_or(false);
+        let bandcamp_enabled = switch("BANDCAMP_ENABLED")?.unwrap_or(true);
         let domain_tlds = match text("DOMAIN_TLDS") {
             Some(value) => parse_tlds(&value)?,
             None => Self::DEFAULT_DOMAIN_TLDS.map(str::to_owned).to_vec(),
@@ -157,6 +163,7 @@ impl Config {
             lastfm_api_key: text("LASTFM_API_KEY"),
             youtube_api_key: text("YOUTUBE_API_KEY"),
             deezer_enabled,
+            bandcamp_enabled,
             domain_tlds,
             rate_limit_per_minute,
             trust_fly_client_ip,
@@ -184,6 +191,7 @@ impl Default for Config {
             lastfm_api_key: None,
             youtube_api_key: None,
             deezer_enabled: false,
+            bandcamp_enabled: true,
             domain_tlds: Self::DEFAULT_DOMAIN_TLDS.map(str::to_owned).to_vec(),
             rate_limit_per_minute: rate_limit::DEFAULT_PER_MINUTE,
             trust_fly_client_ip: false,
@@ -207,6 +215,7 @@ impl fmt::Debug for Config {
             .field("lastfm_api_key", &redacted(&self.lastfm_api_key))
             .field("youtube_api_key", &redacted(&self.youtube_api_key))
             .field("deezer_enabled", &self.deezer_enabled)
+            .field("bandcamp_enabled", &self.bandcamp_enabled)
             .field("domain_tlds", &self.domain_tlds)
             .field("rate_limit_per_minute", &self.rate_limit_per_minute)
             .field("trust_fly_client_ip", &self.trust_fly_client_ip)
@@ -399,6 +408,8 @@ impl AppState {
                 .map_err(|error| OpenError::Source(error.to_string()))?,
         )
         .map_err(source_error)?;
+        let bandcamp = Bandcamp::new(BandcampConfig::new(contact_url, config.bandcamp_enabled))
+            .map_err(source_error)?;
         let social = SocialHandles::new(SocialConfig::new(
             contact_url,
             config.youtube_api_key.clone(),
@@ -406,7 +417,11 @@ impl AppState {
         .map_err(source_error)?;
         Ok(Self::new(cache, sources)
             .with_listenbrainz(Arc::new(listenbrainz))
-            .with_availability(vec![Arc::new(domains), Arc::new(social)])
+            .with_availability(vec![
+                Arc::new(domains),
+                Arc::new(bandcamp),
+                Arc::new(social),
+            ])
             .with_rate_limit(config.rate_limit_per_minute)
             .with_trust_fly_client_ip(config.trust_fly_client_ip))
     }
@@ -651,6 +666,24 @@ mod tests {
         }
         let error = Config::from_vars(vars(&[("DEEZER_ENABLED", "maybe")])).unwrap_err();
         assert!(error.contains("DEEZER_ENABLED"), "{error}");
+    }
+
+    #[test]
+    fn bandcamp_is_on_unless_disabled() {
+        let enabled = |pairs: &[(&str, &str)]| {
+            Config::from_vars(vars(pairs))
+                .map(|config| config.bandcamp_enabled)
+                .unwrap()
+        };
+        assert!(Config::default().bandcamp_enabled);
+        assert!(enabled(&[]));
+        assert!(enabled(&[("BANDCAMP_ENABLED", "")]));
+        assert!(enabled(&[("BANDCAMP_ENABLED", "true")]));
+        for off in ["false", "0", "No"] {
+            assert!(!enabled(&[("BANDCAMP_ENABLED", off)]), "{off}");
+        }
+        let error = Config::from_vars(vars(&[("BANDCAMP_ENABLED", "maybe")])).unwrap_err();
+        assert!(error.contains("BANDCAMP_ENABLED"), "{error}");
     }
 
     #[test]

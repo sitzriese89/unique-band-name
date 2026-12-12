@@ -72,7 +72,7 @@ real external APIs (§7).
 |---|---|---|
 | v1 | MusicBrainz, Discogs | Existence: which artists use the name, plus country, years, type and release counts. |
 | v3 | Spotify, Last.fm, Deezer, ListenBrainz | Popularity: followers, fans and listeners. The verdict rules are tuned again then. |
-| v4 | Bandcamp, social handles, domains | Availability: is the name free where a band needs it online (§3.9). Domains (RDAP) first; Bandcamp and the handles rely on scraping or probing, so they break first. |
+| v4 | Bandcamp, social handles, domains | Availability: is the name free where a band needs it online (§3.9). Domains (RDAP) first; Bandcamp (the address only, its search is closed to bots, ADR-34) and the handles rely on probing, so they break first. |
 | Later | Trademark registers (USPTO, EUIPO) | Possibly an automated source. Until then, links only (§5.4). |
 
 ### 3.2 MusicBrainz
@@ -191,18 +191,20 @@ returns an **unavailable** marker with a reason (error, timeout, rate-limited).
 
 ### 3.9 Availability (M7)
 
-Is the name free where a band needs it online? Domains first (M7.1); Bandcamp (M7.2) and
-Instagram, TikTok and YouTube handles (M7.3, ADR-35) follow on the same model (ADR-33).
+Is the name free where a band needs it online? Domains first (M7.1); the Bandcamp address (M7.2,
+ADR-34) and Instagram, TikTok and YouTube handles (M7.3, ADR-35) follow on the same model
+(ADR-33).
 
 - **Not a verdict input.** Whether a handle is free never changes the verdict, its confidence,
   `based_on` or `unavailable` (§5): a taken domain doesn't make a name worse, and a registry
   being down doesn't make a check partial. It is a separate `availability` section of the
   result (§7.1).
-- **The model** (`ubn_core`): an `Availability` is a `platform` (`domain`, and later
-  `bandcamp`, `instagram`, `tiktok`, `youtube`), the `handle` checked (a full domain such as
+- **The model** (`ubn_core`): an `Availability` is a `platform` (`domain`, `bandcamp`,
+  `instagram`, `tiktok`, `youtube`), the `handle` checked (a full domain such as
   `blackbird.com` for a domain, the bare handle for an account), its `url` and a `status`:
   `free`, `taken` or `unknown`. An unknown status has a `reason`: `timeout`, `rate_limited`,
-  `error` or `not_checked` (no request was made: look it up by hand, see the social handles). It is not a candidate and there are no matches.
+  `error` or `not_checked` (no request was made: look it up by hand, see the social handles). It is not a
+  candidate and there are no matches.
 - **The handle** is the name's compact key (§4.1) when that is only lowercase ASCII letters and
   digits and at most 63 characters, a valid DNS label: `The Black Bird!` → `blackbird`,
   `Motörhead` → `motorhead`. Otherwise there is no usable handle: a name with a letter that is
@@ -223,7 +225,7 @@ Instagram, TikTok and YouTube handles (M7.3, ADR-35) follow on the same model (A
   `https://www.tiktok.com/@<handle>`, `https://www.youtube.com/@<handle>`). A platform has an
   entry only if it could have such an account: YouTube 3 to 30 characters, Instagram 1 to 30,
   TikTok 2 to 24 (so `U2` has no YouTube entry and a 25-character name no TikTok entry); a name
-  no platform can have gets none. In that order, after the domains.
+  no platform can have gets none. In that order, after the domains and Bandcamp.
   - **YouTube** is asked through the official YouTube Data API v3,
     `GET https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=@<handle>&key=…`
     (1 quota unit). A channel in `items`: `taken`. A `200` without `items`: `free`. Quota or
@@ -246,6 +248,21 @@ Instagram, TikTok and YouTube handles (M7.3, ADR-35) follow on the same model (A
   after 6 s in all, throttle wait included, and is then `unknown`. Lookups run at the same
   time as the sources, and a check of one name sends one request per TLD, each to its own
   registry. Availability takes no slot of the client's rate limit (§8.2).
+- **Bandcamp** (M7.2, ADR-34). Only the address `<handle>.bandcamp.com` is checked, as the
+  `bandcamp` platform; **Bandcamp artists are not searched**: `robots.txt` disallows `/search`
+  for automated clients (`User-agent: *`, 12 December 2026), so there is no Bandcamp source, no
+  candidate and no scraping of the search page. The probe is `GET https://<handle>.bandcamp.com/`
+  without following redirects, read from the status and the `Location` header alone: a `303`
+  to `https://bandcamp.com/signup?new_domain=<handle>` is `free`; `200`, or a redirect that
+  stays on `<handle>.bandcamp.com`, is `taken`; `429` is `unknown`, `rate_limited`; a timeout
+  is `unknown`, `timeout`; anything else (another status, a block or captcha answer, another
+  redirect such as to `https://bandcamp.com`, a network error) is `unknown`, `error`. `free`
+  means nobody has the address: Bandcamp can still refuse it at sign-up. **This is fragile**: it
+  relies on an undocumented redirect. If Bandcamp changes it, answers turn `unknown`, never a
+  wrong `free` or `taken` (only the two exact shapes count). One request per name through a
+  global throttle of 1 per second, the same User-Agent, a 5 s timeout, no slot of the client's
+  rate limit; `BANDCAMP_ENABLED` (§8.3) turns it off. The handle is the compact key as for
+  domains, so a name without a usable handle isn't looked up.
 - **Unknown is a result, not a failure.** The check stays `200` and complete, and an unknown
   entry is never cached (§8.1).
 - Every other platform plugs in the same way: a check that lists its targets for a name and
@@ -852,7 +869,7 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
   fetched, so a result built from a 6-day-old cache entry says so. With no source available it
   is the time of the check.
 - `availability` (§3.9) has one entry per platform and handle checked, in the order of the
-  checks and, for domains, of the configured TLDs (§8.3): `platform` (`domain`; later
+  checks and, for domains, of the configured TLDs (§8.3): `platform` (`domain`,
   `bandcamp`, `instagram`, `tiktok`, `youtube`), `handle` (the domain, e.g. `blackbird.com`, or
   the bare handle), `url` (where it lives; for a free one, where it would be) and `status`
   (`free`, `taken` or `unknown`), plus `reason` (`timeout`, `rate_limited`, `error` or
@@ -1100,7 +1117,9 @@ The weights are not part of the API. The ids, in order: `adjective-noun`, `the-a
 ### 8.3 Configuration
 
 Environment variables: `DISCOGS_TOKEN`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`,
-`LASTFM_API_KEY`, `YOUTUBE_API_KEY` (the YouTube handle check, §3.9), `DEEZER_ENABLED` (`true` or `false`, default `false`: search Deezer; §3.8),
+`LASTFM_API_KEY`, `YOUTUBE_API_KEY` (the YouTube handle check, §3.9), `DEEZER_ENABLED` (`true` or
+`false`, default `false`: search Deezer; §3.8),
+`BANDCAMP_ENABLED` (`true` or `false`, default `true`: probe `<name>.bandcamp.com`; §3.9),
 `DOMAIN_TLDS` (comma-separated TLDs whose domain is checked over RDAP, default
 `com,band,music`; each needs a row in the RDAP table, §3.9),
 `DATABASE_PATH` (default `./data/cache.sqlite`),
