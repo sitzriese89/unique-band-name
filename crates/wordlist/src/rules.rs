@@ -284,21 +284,12 @@ pub const PLURAL_MAX_LEVEL: u8 = 40;
 /// purpose: a word that is only rare belongs to the level rule.
 pub const NO_PLURAL: &[&str] = &[
     "cosmos",
-    "macrocosm",
     "countryside",
     "stratosphere",
     "decor",
     "tinsel",
     "filigree",
-    "strapless",
-    "modeling",
     "bedrock",
-    "fuzz",
-    "thrift",
-    "everlasting",
-    "inessential",
-    "bittersweet",
-    "detox",
 ];
 
 /// A person noun must be below one of these: the travelers, believers, performers and

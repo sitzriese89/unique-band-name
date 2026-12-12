@@ -1135,10 +1135,18 @@ airmail, cable, affix and append) and plurals nobody uses ("Twelve Cosmoses", "T
   (`painters`, `surfers`, `bagpipes`, `chimpanzees`); from 50 on are the rare ones (`aardvarks`,
   `seers`, `jackdaws`, `mongooses`, `pollens`). A cut at 35 would have dropped 207 more, the plurals of `painters` and `surfers`. A blocked plural still blocks the word. Pinned nouns (`keep.txt`) keep the plural they
   are written with (`wraiths`). The level is too coarse for `cosmoses` and `countrysides`, which
-  SCOWL rates 35 like `lanterns`, so `NO_PLURAL` lists 16 such nouns by hand. Together 87 nouns lost their plural.
+  SCOWL rates 35 like `lanterns`, so `NO_PLURAL` lists 7 such nouns by hand. Together 87 nouns lost their plural.
+  A noun without a plural moves into the mass slots of `as`, `in` and `of`, which showed that many
+  of these words are no good there: adjectives and clipped or technical words in noun form
+  ("Ghosts in Everlasting", "Straw as Flamboyant", "Muddy as Sallow", "Homemakers of the Holy",
+  "Fountains of Pubescence"). 30 of the 87 went to the blocklist as nouns (`everlasting`,
+  `flamboyant`, `ornamental`, `sallow`, `madder`, `thrift`, `pubescence`, `midstream`,
+  `bittersweet`, `inessential`, `holy`, `dying`, `strapless`, `modeling`, `fuzz`, `macrocosm`,
+  `suburbia`, `leisure`, and a few more) and are in no list; 57 stay as mass nouns (`pollen`,
+  `wartime`, `cosmos`, `bedrock`, `greenery`, `heather`, `daylight`, `prehistory`).
 
-**Consequences.** Seeds give different names than before. 87 more nouns are mass nouns (514, from
-427), which gives them places the slots for plurals never had: "Wolves in Cosmos", "Cold as
+**Consequences.** Seeds give different names than before. 57 more nouns are mass nouns (484, from
+427; 1,678 nouns in all, from 1,708), which gives them places the slots for plurals never had: "Wolves in Cosmos", "Cold as
 Bedrock", "Lanterns of Wartime". A creature or person without a plural fills only the singular
 slots ("Pale Wraith", never "Wraiths"). `GIVING_VERBS` and `NO_PLURAL` are hand-made word data
 next to the blocklist and the adjective classes (ADR-30) and are what to review when the
