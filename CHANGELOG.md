@@ -7,6 +7,28 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
+Is the name still free online? A check now shows the domains, Bandcamp and social handles.
+
+### Added
+
+- "Online" section on the result page, and a compact row on each compare card: whether the
+  name is free as a `.com`, `.band` and `.music` domain, as a Bandcamp address, and on
+  Instagram, TikTok and YouTube, each with a link. It is never part of the verdict and uses
+  none of its colours (ADR-33).
+- Domains are looked up over RDAP at the registries. `DOMAIN_TLDS` chooses the TLDs (default
+  `com,band,music`) (ADR-33).
+- Bandcamp: whether `<name>.bandcamp.com` is taken, from the address's redirect alone.
+  Bandcamp's search is closed to automated clients, so Bandcamp artists are not searched.
+  `BANDCAMP_ENABLED=false` turns it off (ADR-34).
+- YouTube handles are checked through the YouTube Data API when `YOUTUBE_API_KEY` is set.
+  Instagram and TikTok are never checked automatically, as their terms forbid it: they show
+  "Look it up" with a link, and so does YouTube without a key (ADR-35).
+- `GET /api/check` and `GET /api/compare` return an `availability` list per name, with the
+  status `free`, `taken` or `unknown` and, when unknown, a `reason` (`timeout`,
+  `rate_limited`, `error` or `not_checked`). Known answers are cached for a day.
+
 ## [0.5.0] - 2026-12-12
 
 Pick the shape of a generated name, and words that go together.
