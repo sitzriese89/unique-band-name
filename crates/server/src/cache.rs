@@ -8,6 +8,10 @@
 //! The current time is a parameter of [`Cache::get_fresh`] and [`Cache::put`], so callers use
 //! one timestamp per request and tests control expiry.
 //!
+//! Availability results (domains, later handles) have a table of their own, keyed by platform
+//! and handle, fresh for [`AVAILABILITY_TTL`] (1 day); only known answers are stored
+//! ([`Cache::get_availability`], [`Cache::put_availability`], ADR-33).
+//!
 //! Deezer's results are never stored ([`is_cached`]). ListenBrainz listener counts have a
 //! table of their own, one row per MusicBrainz artist ([`Cache::get_listener_counts`],
 //! [`Cache::put_listener_counts`]), with the same [`TTL`]: the MusicBrainz results are stored
@@ -32,11 +36,19 @@ use sqlx::Row;
 use sqlx::sqlite::{
     SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions, SqliteSynchronous,
 };
-use ubn_core::{Candidate, NormalizedName, SourceId, SourceOutcome};
+use ubn_core::{
+    Availability, AvailabilityTarget, Candidate, NormalizedName, SourceId, SourceOutcome,
+};
 
 /// How long a cached source result stays fresh (SPEC §8.1). An entry is fresh while it is
 /// younger than this: exactly 7 days after it was fetched it is a miss.
 pub const TTL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+
+/// How long a cached availability result stays fresh (SPEC §8.1, ADR-33): 1 day. A domain
+/// changes hands rarely, so a day keeps the registries out of most checks. It is shorter than
+/// [`TTL`] because a visitor acts on "free" (goes and registers it), and the answer shouldn't
+/// be a week old when they do.
+pub const AVAILABILITY_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Whether `source`'s results are cached. Deezer's never are: its API terms allow no local
 /// copy of its content (ADR-17, ADR-18), so Deezer is asked on every check.
@@ -250,6 +262,70 @@ impl Cache {
         tx.commit().await?;
         Ok(())
     }
+
+    /// The cached availability of `target`, if there is one younger than [`AVAILABILITY_TTL`]
+    /// at `now`. A row that can't be decoded, or whose answer isn't known, is a miss.
+    pub async fn get_availability(
+        &self,
+        target: &AvailabilityTarget,
+        now: SystemTime,
+    ) -> Result<Option<Availability>, CacheError> {
+        let row = sqlx::query(
+            "SELECT result, fetched_at FROM availability_results
+             WHERE platform = ?1 AND handle = ?2",
+        )
+        .bind(target.platform.as_str())
+        .bind(&target.handle)
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let decoded = (
+            row.try_get::<String, _>("result"),
+            row.try_get::<i64, _>("fetched_at"),
+        );
+        let (Ok(json), Ok(fetched_at)) = decoded else {
+            tracing::warn!(platform = %target.platform, handle = target.handle, "unreadable availability row, ignored");
+            return Ok(None);
+        };
+        if unix_seconds(now) >= fetched_at.saturating_add(AVAILABILITY_TTL.as_secs() as i64) {
+            return Ok(None);
+        }
+        match serde_json::from_str::<Availability>(&json) {
+            Ok(result) if result.status.is_known() => Ok(Some(result)),
+            Ok(_) | Err(_) => {
+                tracing::warn!(platform = %target.platform, handle = target.handle, "undecodable availability row, ignored");
+                Ok(None)
+            }
+        }
+    }
+
+    /// Stores `result`, fetched at `now`, replacing any earlier entry. An unknown result is
+    /// not stored (SPEC §8.1) and leaves an earlier entry alone.
+    pub async fn put_availability(
+        &self,
+        result: &Availability,
+        now: SystemTime,
+    ) -> Result<(), CacheError> {
+        if !result.status.is_known() {
+            return Ok(());
+        }
+        let json = serde_json::to_string(result).map_err(CacheError::Encode)?;
+        sqlx::query(
+            "INSERT INTO availability_results (platform, handle, result, fetched_at)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (platform, handle)
+             DO UPDATE SET result = excluded.result, fetched_at = excluded.fetched_at",
+        )
+        .bind(result.platform.as_str())
+        .bind(&result.handle)
+        .bind(json)
+        .bind(unix_seconds(now))
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }
 
 /// `time` in whole seconds since the unix epoch; times before it count as 0.
@@ -314,7 +390,7 @@ impl From<sqlx::migrate::MigrateError> for CacheError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ubn_core::{UnavailableReason, normalize};
+    use ubn_core::{AvailabilityStatus, UnavailableReason, UnknownReason, normalize};
 
     /// A fixed "now": 2026-01-01T00:00:00Z.
     fn t0() -> SystemTime {
@@ -767,5 +843,117 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(got, second);
+    }
+    fn domain_result(handle: &str, tld: &str, status: AvailabilityStatus) -> Availability {
+        AvailabilityTarget::domain(handle, tld).with_status(status)
+    }
+
+    #[tokio::test]
+    async fn availability_hits_return_what_was_stored() {
+        let cache = cache().await;
+        let taken = domain_result("blackbird", "com", AvailabilityStatus::Taken);
+        let free = domain_result("blackbird", "band", AvailabilityStatus::Free);
+        cache.put_availability(&taken, t0()).await.unwrap();
+        cache.put_availability(&free, t0()).await.unwrap();
+        let later = t0() + Duration::from_secs(60);
+        let get = |target: AvailabilityTarget| {
+            let cache = cache.clone();
+            async move { cache.get_availability(&target, later).await.unwrap() }
+        };
+        assert_eq!(
+            get(AvailabilityTarget::domain("blackbird", "com")).await,
+            Some(taken)
+        );
+        assert_eq!(
+            get(AvailabilityTarget::domain("blackbird", "band")).await,
+            Some(free)
+        );
+        assert_eq!(
+            get(AvailabilityTarget::domain("blackbird", "music")).await,
+            None
+        );
+        assert_eq!(get(AvailabilityTarget::domain("weezer", "com")).await, None);
+    }
+
+    #[tokio::test]
+    async fn availability_expires_exactly_one_day_after_fetching() {
+        let cache = cache().await;
+        let target = AvailabilityTarget::domain("blackbird", "com");
+        cache
+            .put_availability(&target.with_status(AvailabilityStatus::Free), t0())
+            .await
+            .unwrap();
+        let just_before = t0() + AVAILABILITY_TTL - Duration::from_secs(1);
+        assert!(
+            cache
+                .get_availability(&target, just_before)
+                .await
+                .unwrap()
+                .is_some()
+        );
+        let at_expiry = t0() + AVAILABILITY_TTL;
+        assert_eq!(
+            cache.get_availability(&target, at_expiry).await.unwrap(),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn an_unknown_availability_is_not_stored_and_keeps_the_older_entry() {
+        let cache = cache().await;
+        let target = AvailabilityTarget::domain("blackbird", "com");
+        let unknown = target.with_status(AvailabilityStatus::Unknown {
+            reason: UnknownReason::Timeout,
+        });
+        cache.put_availability(&unknown, t0()).await.unwrap();
+        assert_eq!(cache.get_availability(&target, t0()).await.unwrap(), None);
+
+        let taken = target.with_status(AvailabilityStatus::Taken);
+        cache.put_availability(&taken, t0()).await.unwrap();
+        cache
+            .put_availability(&unknown, t0() + Duration::from_secs(5))
+            .await
+            .unwrap();
+        assert_eq!(
+            cache.get_availability(&target, t0()).await.unwrap(),
+            Some(taken)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_newer_availability_replaces_the_older_one() {
+        let cache = cache().await;
+        let target = AvailabilityTarget::domain("blackbird", "com");
+        cache
+            .put_availability(&target.with_status(AvailabilityStatus::Free), t0())
+            .await
+            .unwrap();
+        let taken = target.with_status(AvailabilityStatus::Taken);
+        cache
+            .put_availability(&taken, t0() + Duration::from_secs(10))
+            .await
+            .unwrap();
+        assert_eq!(
+            cache
+                .get_availability(&target, t0() + Duration::from_secs(20))
+                .await
+                .unwrap(),
+            Some(taken)
+        );
+    }
+
+    #[tokio::test]
+    async fn an_undecodable_availability_row_is_a_miss() {
+        let cache = cache().await;
+        sqlx::query(
+            "INSERT INTO availability_results (platform, handle, result, fetched_at)
+             VALUES ('domain', 'blackbird.com', 'not json', ?1)",
+        )
+        .bind(unix_seconds(t0()))
+        .execute(&cache.pool)
+        .await
+        .unwrap();
+        let target = AvailabilityTarget::domain("blackbird", "com");
+        assert_eq!(cache.get_availability(&target, t0()).await.unwrap(), None);
     }
 }

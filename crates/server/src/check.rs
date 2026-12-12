@@ -15,6 +15,11 @@
 //!   cache alone is free, and so is asking a source that isn't configured (Discogs without a
 //!   token): that sends nothing. Deezer's search and ListenBrainz's counts don't count either:
 //!   each is one request through its own global throttle (ADR-18).
+//! - Availability (SPEC §3.9, ADR-33) is looked up beside the sources, by [`crate::availability`],
+//!   and is a section of its own: it never changes the verdict, its confidence or the source
+//!   lists, and a lookup that fails is `unknown`, never a failed or partial check. It takes no
+//!   rate limit slot. [`run`] includes it (`/api/check`, `/api/compare`);
+//!   [`run_without_availability`] leaves it out (`/api/generate`, to keep tries cheap).
 //! - ListenBrainz failing leaves the counts unknown and MusicBrainz available; its counts are
 //!   stored only when it answered.
 //! - An unavailable source makes the result partial, never an error: the response is still
@@ -41,8 +46,8 @@ use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
 use sources::Source;
 use ubn_core::{
-    BandName, MatchSummary, NameError, NormalizedName, SourceId, SourceOutcome, Verdict, summarize,
-    verdict,
+    Availability, BandName, MatchSummary, NameError, NormalizedName, SourceId, SourceOutcome,
+    Verdict, summarize, verdict,
 };
 
 use crate::cache::is_cached;
@@ -69,6 +74,13 @@ pub struct CheckResult {
     /// cached, so they were asked again; for a source that isn't configured (Discogs without a
     /// token) that costs no upstream call.
     pub cached: bool,
+    /// Whether the name is free online (SPEC §3.9, ADR-33): one entry per platform and handle
+    /// checked, in order, separate from the verdict, which it never changes. Empty when nothing
+    /// is checked: the name has no usable handle, or no check is configured. Left out of the
+    /// JSON (`None`) when the check didn't ask, as for the tries of `/api/generate`. Its
+    /// answers aren't part of `checked_at` or `cached`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub availability: Option<Vec<Availability>>,
 }
 
 /// The query string of `GET /api/check`.
@@ -177,12 +189,31 @@ impl IntoResponse for RateLimited {
 }
 
 /// Checks `name` against every source of `state`, through the cache, for `client` (the key
-/// from [`client_key`]). If that needs a source search and `client` has no uncached check
-/// left, nothing is searched and the check is [`RateLimited`].
+/// from [`client_key`]), and looks up its availability. If that needs a source search and
+/// `client` has no uncached check left, nothing is searched and the check is [`RateLimited`].
 pub async fn run(
     state: &AppState,
     name: &BandName,
     client: IpAddr,
+) -> Result<CheckResult, RateLimited> {
+    run_with(state, name, client, true).await
+}
+
+/// [`run`] without the availability lookup: the result's `availability` is `None`. For the
+/// tries of the generator, which check many names and want each cheap and fast (ADR-33).
+pub async fn run_without_availability(
+    state: &AppState,
+    name: &BandName,
+    client: IpAddr,
+) -> Result<CheckResult, RateLimited> {
+    run_with(state, name, client, false).await
+}
+
+async fn run_with(
+    state: &AppState,
+    name: &BandName,
+    client: IpAddr,
+    with_availability: bool,
 ) -> Result<CheckResult, RateLimited> {
     let now = state.now();
     let key = name.normalized();
@@ -213,6 +244,13 @@ pub async fn run(
             })?;
     }
 
+    let availability = async {
+        if with_availability {
+            Some(crate::availability::lookup(state, name).await)
+        } else {
+            None
+        }
+    };
     let answers = join_all(
         state
             .sources
@@ -228,8 +266,8 @@ pub async fn run(
                 }
                 answer
             }),
-    )
-    .await;
+    );
+    let (answers, availability) = tokio::join!(answers, availability);
 
     let available: Vec<&Answer> = answers
         .iter()
@@ -266,6 +304,7 @@ pub async fn run(
         summary,
         checked_at: rfc3339(checked_at),
         cached,
+        availability,
     })
 }
 

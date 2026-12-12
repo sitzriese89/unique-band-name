@@ -49,6 +49,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     })?;
     tracing::info!("cache at {}", config.database_path.display());
     tracing::info!(
+        "domain availability checked over RDAP for: {}",
+        config.domain_tlds.join(", ")
+    );
+    tracing::info!(
         "rate limit: {} uncached checks per client IP per minute; client IP from {}",
         config.rate_limit_per_minute,
         if config.trust_fly_client_ip {

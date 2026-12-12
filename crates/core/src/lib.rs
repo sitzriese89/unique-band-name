@@ -4,6 +4,7 @@
 //! Nothing in this crate does IO, async or HTTP (ADR-2). It takes source results as plain data
 //! and returns classifications and verdicts, so everything here is unit-testable.
 
+mod availability;
 mod generator;
 mod matching;
 mod name;
@@ -11,6 +12,10 @@ mod source;
 mod stats;
 mod verdict;
 
+pub use availability::{
+    Availability, AvailabilityStatus, AvailabilityTarget, MAX_HANDLE_CHARS, Platform,
+    UnknownReason, handle,
+};
 pub use generator::{
     ContentWord, GenerateError, GenerateOptions, GeneratedName, IncludedWord, Lemma,
     MAX_WORD_CHARS, NameWord, PatternError, PatternId, PatternInfo, WordError, WordList,
