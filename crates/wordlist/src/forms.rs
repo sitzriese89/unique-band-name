@@ -6,6 +6,8 @@
 //! spelling rules below, and keeps one that SCOWL knows as a word. The committed lists have
 //! every form written out, so core needs none of this.
 
+use crate::rules::{NO_PLURAL, PLURAL_MAX_LEVEL};
+
 /// The simple past of the strong verbs. WordNet gives `gave given` or `took taken` without
 /// saying which is which; this table does.
 const IRREGULAR_PAST: &[(&str, &str)] = &[
@@ -292,6 +294,13 @@ pub fn noun_plural(
         .map(str::to_owned)
 }
 
+/// Whether people write the plural of `lemma`, which SCOWL rates at `level` (`None` if it does
+/// not know it): no rarer than [`PLURAL_MAX_LEVEL`], and the noun not one of [`NO_PLURAL`]. A
+/// noun without such a plural is written without one (`cosmos`, `livestock`).
+pub fn plural_is_used(lemma: &str, level: Option<u8>) -> bool {
+    !NO_PLURAL.contains(&lemma) && level.is_some_and(|l| l <= PLURAL_MAX_LEVEL)
+}
+
 /// The four forms of a verb, written out: plain, third person, past, -ing. `None` if a form
 /// is no word (a British spelling, a typo) or the past is unclear.
 pub fn verb_forms(
@@ -340,6 +349,19 @@ mod tests {
 
     fn forms(items: &[&str]) -> Vec<String> {
         items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_plural_rarer_than_the_level_or_on_the_list_is_not_used() {
+        // SCOWL levels: 35 `lanterns`, 40 `painters`, 50 `aardvarks`, 80 `furnitures`.
+        assert!(plural_is_used("lantern", Some(35)));
+        assert!(plural_is_used("painter", Some(40)));
+        assert!(!plural_is_used("aardvark", Some(50)));
+        assert!(!plural_is_used("furniture", Some(80)));
+        assert!(!plural_is_used("lantern", None), "SCOWL does not know it");
+        // Common in SCOWL (level 35), and nobody writes them.
+        assert!(!plural_is_used("cosmos", Some(35)));
+        assert!(!plural_is_used("countryside", Some(35)));
     }
 
     #[test]

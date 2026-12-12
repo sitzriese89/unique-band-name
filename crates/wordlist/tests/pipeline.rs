@@ -109,6 +109,10 @@ const LEVELS: &str = "\
 20 crucifix
 20 crucifixes
 20 brings
+20 convey
+20 conveys
+20 conveyed
+20 conveying
 20 brought
 20 bringing
 35 softly
@@ -273,9 +277,6 @@ fn verbs_get_four_forms_and_uses_from_their_frames() {
         verb_line(&lists, "carry")
             .is_some_and(|l| l.starts_with("carry carries carried carrying |"))
     );
-    // `bring` has no frame with something given in its first senses; `give` is a verb of
-    // possession and left out.
-    assert_eq!(verb_line(&lists, "give"), None);
     // `buy` is a verb of possession, left out like selling and paying.
     assert_eq!(verb_line(&lists, "buy"), None);
 }
@@ -414,6 +415,97 @@ fn pins_come_in_by_hand_and_are_checked_against_the_dictionary() {
     assert!(keep::parse("wolf | beast").is_err(), "not a kind");
     assert!(keep::parse("wolf").is_err(), "no kinds");
     assert!(keep::parse(keep::COMMITTED).is_ok());
+}
+
+/// The fixture levels with `word` at `level` instead of the one it has.
+fn levels_with(word: &str, level: u8) -> Levels {
+    let mut levels = Levels::default();
+    for line in LEVELS.lines() {
+        let (at, listed) = line.split_once(' ').expect("`level word`");
+        if listed != word {
+            levels.add(at.parse().expect("a level"), listed.as_bytes());
+        }
+    }
+    levels.add(level, word.as_bytes());
+    levels
+}
+
+fn build_with_levels(levels: &Levels) -> Lists {
+    let wordnet = wordnet();
+    let blocklist = Blocklist::parse(blocklist::COMMITTED).expect("a valid blocklist");
+    Context {
+        wordnet: &wordnet,
+        levels,
+        blocklist: &blocklist,
+        pins: &[],
+        classes: &hand(),
+    }
+    .build()
+    .expect("the lists")
+}
+
+#[test]
+fn a_plural_rated_rare_by_scowl_is_dropped_and_the_noun_has_none() {
+    // `lanterns` is a plural up to level 40; at 50 or 80 the noun is written without one.
+    for (level, line) in [
+        (35, "lantern lanterns | object"),
+        (40, "lantern lanterns | object"),
+        (50, "lantern | object"),
+        (80, "lantern | object"),
+    ] {
+        let lists = build_with_levels(&levels_with("lanterns", level));
+        assert_eq!(
+            noun_line(&lists, "lantern").as_deref(),
+            Some(line),
+            "plural at level {level}"
+        );
+    }
+}
+
+#[test]
+fn a_plural_nobody_writes_is_dropped_whatever_its_level() {
+    // The hand list of `NO_PLURAL`: SCOWL rates `cosmoses` and `countrysides` at 35. The word
+    // itself must still pass the filters, so it is the rule that is checked here.
+    assert!(wordlist::rules::NO_PLURAL.contains(&"cosmos"));
+    assert!(wordlist::rules::NO_PLURAL.contains(&"countryside"));
+    for word in wordlist::rules::NO_PLURAL {
+        assert!(
+            word.bytes().all(|b| b.is_ascii_lowercase()),
+            "{word} is lowercase letters"
+        );
+        assert!(!wordlist::forms::plural_is_used(word, Some(20)), "{word}");
+    }
+}
+
+#[test]
+fn only_the_giving_list_gives_giving_and_other_verbs_stay_transitive() {
+    let lists = build();
+    // On the list: `give` is a verb of possession (left out before) and `bring` has no giving
+    // frame in its first senses; both are giving verbs now.
+    assert_eq!(
+        verb_line(&lists, "give").as_deref(),
+        Some("give gives gave giving | transitive giving")
+    );
+    assert!(
+        verb_line(&lists, "bring").is_some_and(|l| l.ends_with("| transitive giving")),
+        "{:?}",
+        verb_line(&lists, "bring")
+    );
+    // Off the list: `convey` has a giving frame (`Somebody ----s something to somebody`) in
+    // its first sense, so it stays transitive but loses `giving`.
+    assert_eq!(
+        verb_line(&lists, "convey").as_deref(),
+        Some("convey conveys conveyed conveying | transitive")
+    );
+    // Nothing else has `giving`.
+    for line in lists.verb_lines() {
+        let base = line.split(' ').next().unwrap();
+        assert_eq!(
+            line.ends_with(" giving"),
+            wordlist::rules::GIVING_VERBS.contains(&base),
+            "{line}"
+        );
+    }
 }
 
 #[test]
