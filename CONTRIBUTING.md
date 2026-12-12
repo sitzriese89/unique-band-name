@@ -234,6 +234,7 @@ stays as it is (see `crates/sources/tests/fixtures/listenbrainz/README.md`).
 - A design change? Add or supersede a record in [ADR.md](ADR.md) in the same PR.
 - User-facing behaviour changed? Update README or SPEC.md.
 - Finishes a roadmap item? Set its Status in [docs/roadmap.md](docs/roadmap.md) in the same PR.
+- Changes the word lists or the generator patterns? Paste the output of `cargo run -q -p ubn-core --example generator_stats -- 1000` before and after, next to the samples from `generator_samples` (SPEC §6.5).
 - By contributing you agree that your contribution is dual-licensed under the project's
   MIT and Apache-2.0 licenses.
 

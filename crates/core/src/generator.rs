@@ -813,7 +813,7 @@ fn joins_well(first: &str, second: &str) -> bool {
 }
 
 /// A rough syllable count: groups of vowels, not counting a final silent `e` (`stone`).
-fn syllables(word: &str) -> usize {
+pub(crate) fn syllables(word: &str) -> usize {
     let vowel = |b: u8| b"aeiouy".contains(&b);
     let bytes = word.as_bytes();
     let groups = bytes
@@ -887,6 +887,30 @@ impl Part {
                 std::iter::once(noun.singular).chain(noun.plural).collect()
             }
             Part::Compound(first, second) => vec![first.singular, second.singular],
+        }
+    }
+
+    /// The listed words in this part as [`Lemma`]s: their base forms and the lists they come
+    /// from. A custom word is its own lemma, in no list. None for fixed words and pronouns.
+    fn lemmas(&self, custom: Option<&str>) -> Vec<Lemma> {
+        let lemma = |list, word: &str| Lemma {
+            list: Some(list),
+            word: word.to_owned(),
+        };
+        match *self {
+            Part::Fixed(_) | Part::Subject(_) => vec![],
+            Part::Custom => vec![Lemma {
+                list: None,
+                word: custom.unwrap_or_default().to_lowercase(),
+            }],
+            Part::Adjective(adjective) => vec![lemma(WordList::Adjectives, adjective.word)],
+            Part::Adverb(word) => vec![lemma(WordList::Adverbs, word.word)],
+            Part::Verb(verb, _) => vec![lemma(WordList::Verbs, verb.base)],
+            Part::Noun(noun) | Part::Nouns(noun) => vec![lemma(WordList::Nouns, noun.singular)],
+            Part::Compound(first, second) => vec![
+                lemma(WordList::Nouns, first.singular),
+                lemma(WordList::Nouns, second.singular),
+            ],
         }
     }
 
@@ -965,6 +989,19 @@ impl Generated {
 
     fn to_name(&self) -> BandName {
         BandName::parse(&self.text()).expect("a name made from the word lists is valid")
+    }
+
+    /// The content words in order (see [`ContentWord`]).
+    fn content_words(&self) -> Vec<ContentWord> {
+        self.parts
+            .iter()
+            .enumerate()
+            .filter(|(_, part)| part.keepable())
+            .map(|(index, part)| ContentWord {
+                text: self.word_text(index).to_lowercase(),
+                lemmas: part.lemmas(self.custom.as_deref()),
+            })
+            .collect()
     }
 
     fn words(&self) -> Vec<NameWord> {
@@ -1062,6 +1099,12 @@ impl PatternId {
     pub fn label(&self) -> &'static str {
         PATTERNS[self.0].label
     }
+
+    /// The weight of the pattern, out of 100 over all patterns, when the pattern is drawn
+    /// rather than chosen.
+    pub fn weight(&self) -> usize {
+        PATTERNS[self.0].weight
+    }
 }
 
 /// Why a pattern id is refused. The API answers both with `400`.
@@ -1146,7 +1189,9 @@ impl std::error::Error for GenerateError {}
 #[derive(Debug, Clone)]
 pub struct GeneratedName {
     name: BandName,
+    pattern: PatternId,
     words: Vec<NameWord>,
+    content_words: Vec<ContentWord>,
 }
 
 impl GeneratedName {
@@ -1159,9 +1204,87 @@ impl GeneratedName {
         &self.words
     }
 
+    /// The pattern the name was made from, drawn or chosen.
+    pub fn pattern(&self) -> PatternId {
+        self.pattern
+    }
+
+    /// The content words in order, for measuring the generator (SPEC §6.5).
+    pub fn content_words(&self) -> &[ContentWord] {
+        &self.content_words
+    }
+
     pub fn into_name(self) -> BandName {
         self.name
     }
+}
+
+/// One of the four word lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum WordList {
+    Adjectives,
+    Adverbs,
+    Nouns,
+    Verbs,
+}
+
+impl WordList {
+    /// Every list, in the order the stats print them.
+    pub const ALL: [WordList; 4] = [
+        WordList::Adjectives,
+        WordList::Adverbs,
+        WordList::Nouns,
+        WordList::Verbs,
+    ];
+
+    /// The plural name, as in the file name (`nouns`).
+    pub fn name(&self) -> &'static str {
+        match self {
+            WordList::Adjectives => "adjectives",
+            WordList::Adverbs => "adverbs",
+            WordList::Nouns => "nouns",
+            WordList::Verbs => "verbs",
+        }
+    }
+
+    /// The number of entries in the list.
+    pub fn len(&self) -> usize {
+        let lexicon = lexicon();
+        match self {
+            WordList::Adjectives => lexicon.adjectives.len(),
+            WordList::Adverbs => lexicon.adverbs.len(),
+            WordList::Nouns => lexicon.nouns.len(),
+            WordList::Verbs => lexicon.verbs.len(),
+        }
+    }
+
+    /// Never true: the lists are compiled in and not empty.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// A word of a generated name that is not a frame word: one drawn from the lists, or the
+/// word to include when it is not in them. The fixed words of a pattern (`The`, `of`, `As`,
+/// `Seven`, `A`), pronouns and numbers are not content words, and neither is the punctuation
+/// a slot writes after a word (`'s`, `,`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentWord {
+    /// The word as written in the name, in lowercase and without punctuation: `wolves`,
+    /// `sunbear` (a compound is one word).
+    pub text: String,
+    /// The words of the lists it is made of, by base form: `wolf`; `sun` and `bear`. The
+    /// included word, when it is not listed, is its own lemma.
+    pub lemmas: Vec<Lemma>,
+}
+
+/// A word by its base form and the list it is from.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Lemma {
+    /// `None` for a word to include that is not in the lists.
+    pub list: Option<WordList>,
+    /// The base form: the singular of a noun, the plain form of a verb.
+    pub word: String,
 }
 
 /// One word of a generated name.
@@ -1204,7 +1327,9 @@ pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, Generat
     let generated = try_build(options)?;
     Ok(GeneratedName {
         name: generated.to_name(),
+        pattern: PatternId(generated.pattern),
         words: generated.words(),
+        content_words: generated.content_words(),
     })
 }
 

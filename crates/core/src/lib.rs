@@ -8,11 +8,13 @@ mod generator;
 mod matching;
 mod name;
 mod source;
+mod stats;
 mod verdict;
 
 pub use generator::{
-    GenerateError, GenerateOptions, GeneratedName, IncludedWord, MAX_WORD_CHARS, NameWord,
-    PatternError, PatternId, PatternInfo, WordError, generate_name, generate_with, patterns,
+    ContentWord, GenerateError, GenerateOptions, GeneratedName, IncludedWord, Lemma,
+    MAX_WORD_CHARS, NameWord, PatternError, PatternId, PatternInfo, WordError, WordList,
+    generate_name, generate_with, patterns,
 };
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,
@@ -23,6 +25,7 @@ pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
+pub use stats::{CONTENT_WORD_DEFINITION, GeneratorStats, Sample};
 pub use verdict::{
     Confidence, PopularityMetric, RED_MIN_DEEZER_FANS, RED_MIN_LASTFM_LISTENERS,
     RED_MIN_LISTENBRAINZ_LISTENERS, RED_MIN_RELEASES, RED_MIN_SPOTIFY_FOLLOWERS,
