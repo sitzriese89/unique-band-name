@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 
 use crate::name::BandName;
 
-/// Adjectives, one per line: `word`.
+/// Adjectives, one per line: `word | classes`.
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
 /// Adverbs, one per line: `word`.
 const ADVERBS_TXT: &str = include_str!("../words/adverbs.txt");
@@ -37,6 +37,10 @@ impl Tags {
 
     const fn and_not(self, other: Tags) -> Tags {
         Tags(self.0 & !other.0)
+    }
+
+    const fn and(self, other: Tags) -> Tags {
+        Tags(self.0 & other.0)
     }
 
     fn intersects(self, other: Tags) -> bool {
@@ -95,10 +99,105 @@ fn fits(noun: Tags, slot: Tags) -> bool {
     noun.and_not(PLAIN).intersects(slot) && (!noun.intersects(PLAIN) || slot.intersects(PLAIN))
 }
 
-/// An adjective: one form.
+/// An adverb: one form.
 #[derive(Debug)]
 struct Word {
     word: &'static str,
+}
+
+/// An adjective: one form and what it describes.
+#[derive(Debug)]
+struct ListedAdjective {
+    word: &'static str,
+    classes: Tags,
+}
+
+/// What an adjective describes (ADR-30). The list names one or more per adjective, and
+/// [`fits_noun`] says which nouns it goes with.
+const CLASS_NAMES: [&str; 9] = [
+    "light",
+    "temperature",
+    "texture",
+    "sound",
+    "age",
+    "size",
+    "mood",
+    "character",
+    "sacred",
+];
+/// Colour and brightness: `pale`, `golden`, `dim`.
+const LIGHT: Tags = Tags::bit(0);
+/// `cold`, `frozen`.
+const TEMPERATURE: Tags = Tags::bit(1);
+/// Surface and substance: `rocky`, `foamy`, `brittle`.
+const TEXTURE: Tags = Tags::bit(2);
+/// `quiet`, `silent`.
+const SOUND: Tags = Tags::bit(3);
+/// Time and decay: `ancient`, `young`.
+const AGE: Tags = Tags::bit(4);
+/// Size and shape: `tiny`, `vast`, `crooked`.
+const SIZE: Tags = Tags::bit(5);
+/// Feeling and atmosphere: `lonely`, `mellow`, `restless`.
+const MOOD: Tags = Tags::bit(6);
+/// Temperament and conduct: `rebellious`, `nosy`, `graceless`.
+const CHARACTER: Tags = Tags::bit(7);
+/// Holy and profane: `hallowed`, `blasphemous`.
+const SACRED: Tags = Tags::bit(8);
+/// The classes of the senses, the only ones that follow "as": `Cold as Iron`.
+const SENSORY: Tags = LIGHT.or(TEMPERATURE).or(TEXTURE).or(SOUND);
+
+/// Every kind of noun, plain ones aside.
+const EVERY_KIND: Tags = Tags(0xFF);
+
+/// The kinds of noun each class goes with (ADR-30).
+const CLASS_FITS: [(Tags, Tags); 9] = [
+    (
+        LIGHT,
+        CREATURE
+            .or(OBJECT)
+            .or(PLACE)
+            .or(NATURE)
+            .or(MATERIAL)
+            .or(TIME),
+    ),
+    (
+        TEMPERATURE,
+        CREATURE
+            .or(OBJECT)
+            .or(PLACE)
+            .or(NATURE)
+            .or(MATERIAL)
+            .or(TIME),
+    ),
+    (TEXTURE, OBJECT.or(PLACE).or(NATURE).or(MATERIAL)),
+    (
+        SOUND,
+        CREATURE.or(PERSON).or(OBJECT).or(PLACE).or(NATURE).or(TIME),
+    ),
+    (AGE, EVERY_KIND),
+    (SIZE, CREATURE.or(OBJECT).or(PLACE).or(NATURE)),
+    (
+        MOOD,
+        PERSON
+            .or(CREATURE)
+            .or(PLACE)
+            .or(NATURE)
+            .or(TIME)
+            .or(ABSTRACT),
+    ),
+    (CHARACTER, PERSON.or(CREATURE)),
+    (SACRED, PERSON.or(OBJECT).or(PLACE).or(ABSTRACT)),
+];
+
+/// Whether an adjective with `classes` goes with a noun with `kinds`: one of its classes allows
+/// one of the noun's kinds. A plain noun counts by its kind (`Rusty Envelopes` is an object).
+/// Adjectives are never drawn for a noun they do not fit, so "Runny Snipe" and "Gummy
+/// Goldfishes" do not come out.
+fn fits_noun(classes: Tags, kinds: Tags) -> bool {
+    let kinds = kinds.and_not(PLAIN);
+    CLASS_FITS
+        .iter()
+        .any(|(class, allowed)| classes.intersects(*class) && kinds.intersects(*allowed))
 }
 
 /// How a verb can be used. A slot asks for one of these.
@@ -195,9 +294,13 @@ enum Slot {
     Choice(&'static [&'static str]),
     /// A noun from this short list, in the singular: `A Winter to …`.
     Among(&'static [&'static str]),
+    /// An adjective that goes with the noun it describes (`fits_noun`).
     Adjective,
-    /// An adjective written with a comma after it: `Cold, Dark Wolves`.
+    /// An adjective written with a comma after it: `Cold, Dark Wolves`. The next adjective
+    /// has other classes.
     AdjectiveComma,
+    /// An adjective of a sensory class only (`Cold as Iron`, not `Dramatic as Carbon`).
+    Sensory,
     /// An adverb of manner: `Slowly Dying`.
     Adverb,
     /// A noun of one of these kinds, in the singular.
@@ -224,7 +327,7 @@ enum Slot {
 
 use Slot::{
     Adjective, AdjectiveComma, Adverb, Among, Article, Choice, Compound, Fixed, Mass, Noun as N,
-    Nouns as Ns, One, Possessive, Subject, Verb as V,
+    Nouns as Ns, One, Possessive, Sensory, Subject, Verb as V,
 };
 
 impl Slot {
@@ -236,8 +339,8 @@ impl Slot {
             One(kinds) | Possessive(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
             Among(words) => words.contains(&noun.singular),
             Ns(kinds) => noun.plural.is_some() && fits(noun.kinds, kinds),
-            Fixed(_) | Choice(_) | Adjective | AdjectiveComma | Adverb | Compound | V(..)
-            | Subject | Article => false,
+            Fixed(_) | Choice(_) | Adjective | AdjectiveComma | Sensory | Adverb | Compound
+            | V(..) | Subject | Article => false,
         }
     }
 
@@ -256,6 +359,7 @@ impl Slot {
     fn accepts(self, part: &Part) -> bool {
         match (self, *part) {
             (Adjective, Part::Adjective(_)) | (Adverb, Part::Adverb(_)) => true,
+            (Sensory, Part::Adjective(adjective)) => adjective.classes.intersects(SENSORY),
             (N(_) | Mass(_) | One(_) | Among(_), Part::Noun(noun)) => self.takes(noun),
             (Ns(_), Part::Nouns(noun)) => self.takes(noun),
             (V(form, _), Part::Verb(verb, written)) => {
@@ -388,7 +492,7 @@ const PATTERNS: [Pattern; 28] = [
     // Cold as Iron, Pale as Midnight
     Pattern {
         weight: 4,
-        slots: &[Adjective, Fixed("as"), Mass(MATERIAL.or(NATURE).or(TIME))],
+        slots: &[Sensory, Fixed("as"), Mass(MATERIAL.or(NATURE).or(TIME))],
     },
     // Seven Lanterns
     Pattern {
@@ -634,7 +738,7 @@ fn syllables(word: &str) -> usize {
 #[derive(Debug, Clone, Copy)]
 enum Part {
     Fixed(&'static str),
-    Adjective(&'static Word),
+    Adjective(&'static ListedAdjective),
     Adverb(&'static Word),
     Noun(&'static Noun),
     Nouns(&'static Noun),
@@ -652,7 +756,8 @@ impl Part {
     fn text(&self) -> String {
         match *self {
             Part::Fixed(word) => word.to_owned(),
-            Part::Adjective(word) | Part::Adverb(word) => title_case(word.word),
+            Part::Adjective(adjective) => title_case(adjective.word),
+            Part::Adverb(word) => title_case(word.word),
             Part::Noun(noun) => title_case(noun.singular),
             Part::Nouns(noun) => title_case(noun.plural.expect("a plural slot gets a plural")),
             Part::Compound(first, second) => title_case(first.singular) + second.singular,
@@ -671,7 +776,8 @@ impl Part {
     fn stems(&self) -> Vec<&'static str> {
         match *self {
             Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
-            Part::Adjective(word) | Part::Adverb(word) => vec![word.word],
+            Part::Adjective(adjective) => vec![adjective.word],
+            Part::Adverb(word) => vec![word.word],
             Part::Verb(verb, _) => vec![verb.base],
             Part::Noun(noun) | Part::Nouns(noun) => vec![noun.singular],
             Part::Compound(first, second) => vec![first.singular, second.singular],
@@ -683,7 +789,8 @@ impl Part {
     fn forms(&self) -> Vec<&'static str> {
         match *self {
             Part::Fixed(_) | Part::Subject(_) | Part::Custom => vec![],
-            Part::Adjective(word) | Part::Adverb(word) => vec![word.word],
+            Part::Adjective(adjective) => vec![adjective.word],
+            Part::Adverb(word) => vec![word.word],
             Part::Verb(verb, _) => verb_forms(verb).iter().map(|(form, _)| *form).collect(),
             Part::Noun(noun) | Part::Nouns(noun) => {
                 std::iter::once(noun.singular).chain(noun.plural).collect()
@@ -1085,25 +1192,30 @@ fn attempt(
     rng: &mut SplitMix64,
 ) -> Option<Generated> {
     let slots = PATTERNS[pattern].slots;
-    let mut parts: Vec<Part> = Vec::with_capacity(slots.len());
-    for (index, slot) in slots.iter().enumerate() {
-        let part = match forced {
-            Some((at, part)) if at == index => part,
-            _ => {
-                // A pronoun before an included present verb agrees with it ("She Sleeps").
-                let third = match (forced, slots.get(index + 1)) {
-                    (Some((at, Part::Verb(_, written))), Some(V(Form::Present, _)))
-                        if at == index + 1 =>
-                    {
-                        Some(written == Written::Third)
-                    }
-                    _ => None,
-                };
-                draw(*slot, parts.last(), third, lexicon, rng)?
-            }
-        };
-        parts.push(part);
+    // The words chosen so far, and the word to include from the start: an adjective is drawn
+    // for the noun it describes, and a noun for the adjectives that describe it, whichever
+    // of the two comes first.
+    let mut known: Vec<Option<Part>> = vec![None; slots.len()];
+    if let Some((at, part)) = forced {
+        known[at] = Some(part);
     }
+    for index in 0..slots.len() {
+        if known[index].is_some() {
+            continue;
+        }
+        // A pronoun before an included present verb agrees with it ("She Sleeps").
+        let third = match (forced, slots.get(index + 1)) {
+            (Some((at, Part::Verb(_, written))), Some(V(Form::Present, _))) if at == index + 1 => {
+                Some(written == Written::Third)
+            }
+            _ => None,
+        };
+        known[index] = Some(draw(slots, index, &known, third, lexicon, rng)?);
+    }
+    let mut parts: Vec<Part> = known
+        .into_iter()
+        .map(|part| part.expect("every slot has a word"))
+        .collect();
     if colour_before_person(&parts, custom.as_deref()) {
         return None;
     }
@@ -1132,13 +1244,31 @@ fn fallback(
     rng: &mut SplitMix64,
 ) -> Generated {
     let slot = PATTERNS[FALLBACK_PATTERN].slots[1];
-    let (first, custom, included) = match &options.word {
-        Some(word) => (Part::Custom, Some(word_case(word.as_str())), Some(0)),
-        None => (
-            Part::Adjective(pick(rng, lexicon.adjectives.iter())),
-            None,
-            None,
-        ),
+    // What the first word describes, when it is a listed adjective: the noun must fit it.
+    let (first, custom, included, classes) = match &options.word {
+        Some(word) => {
+            let lower = word.as_str().to_lowercase();
+            let classes = lexicon
+                .adjectives
+                .iter()
+                .find(|a| a.word == lower)
+                .map(|a| a.classes);
+            (
+                Part::Custom,
+                Some(word_case(word.as_str())),
+                Some(0),
+                classes,
+            )
+        }
+        None => {
+            let adjective = pick(rng, lexicon.adjectives.iter());
+            (
+                Part::Adjective(adjective),
+                None,
+                None,
+                Some(adjective.classes),
+            )
+        }
     };
     // A noun that the first word is not in, and that is not in the first word.
     let candidate = |noun: &'static Noun| Generated {
@@ -1149,6 +1279,7 @@ fn fallback(
     };
     let nouns = lexicon.nouns.iter().filter(|n| {
         slot.takes(n)
+            && classes.is_none_or(|classes| fits_noun(classes, n.kinds))
             && !candidate(n).has_contained_words()
             && !colour_before_person(&candidate(n).parts, custom.as_deref())
             && !is_avoided(&candidate(n).text())
@@ -1225,16 +1356,108 @@ fn pick_pattern(rng: &mut SplitMix64, allowed: impl Fn(usize) -> bool) -> usize 
     unreachable!("the pick is below the total weight")
 }
 
-/// Draws a part for `slot`. `previous` is the part before it, which a
-/// present-tense verb agrees with; `third` asks a subject pronoun for the third person
-/// singular or not. `None` when no word fits.
+impl Slot {
+    /// Whether this slot takes an adjective that describes a noun.
+    fn is_adjective(self) -> bool {
+        matches!(self, Adjective | AdjectiveComma | Sensory)
+    }
+
+    /// The classes of `adjective` that count in this slot: all of them, but in front of "as"
+    /// only the sensory ones (`Cold as Iron`, not `Dramatic as Carbon`).
+    fn classes_of(self, adjective: &ListedAdjective) -> Tags {
+        match self {
+            Sensory => adjective.classes.and(SENSORY),
+            _ => adjective.classes,
+        }
+    }
+}
+
+/// The noun slot the adjective slot at `index` describes: the next noun slot after it, past
+/// fixed words and other adjectives (`Cold, Dark Wolves`, `Cold as Iron`); or, when nothing
+/// follows, the one before it (`The Harbor Is Quiet`).
+fn described_slot(slots: &[Slot], index: usize) -> Option<usize> {
+    for (at, slot) in slots.iter().enumerate().skip(index + 1) {
+        if slot.is_noun() {
+            return Some(at);
+        }
+        if !slot.is_adjective() && !matches!(slot, Fixed(_)) {
+            break;
+        }
+    }
+    for (at, slot) in slots.iter().enumerate().take(index).rev() {
+        if slot.is_noun() {
+            return Some(at);
+        }
+        if !matches!(slot, Fixed(_)) {
+            break;
+        }
+    }
+    None
+}
+
+/// Whether `adjective` may fill the adjective slot at `index`, given the parts known so far: it
+/// goes with the noun it describes if that is known, and shares no class with another
+/// adjective of the same noun (`Cold, Dark Wolves`, not `Pale, Golden Wolves`).
+fn adjective_fits(
+    slots: &[Slot],
+    index: usize,
+    known: &[Option<Part>],
+    adjective: &ListedAdjective,
+) -> bool {
+    let classes = slots[index].classes_of(adjective);
+    if classes == Tags::default() {
+        return false;
+    }
+    let Some(noun_at) = described_slot(slots, index) else {
+        return true;
+    };
+    if let Some(Part::Noun(noun) | Part::Nouns(noun)) = known[noun_at]
+        && !fits_noun(classes, noun.kinds)
+    {
+        return false;
+    }
+    slots.iter().enumerate().all(|(other, slot)| {
+        other == index
+            || !slot.is_adjective()
+            || described_slot(slots, other) != Some(noun_at)
+            || match known[other] {
+                Some(Part::Adjective(sibling)) => !classes.intersects(slot.classes_of(sibling)),
+                _ => true,
+            }
+    })
+}
+
+/// Whether `noun` may fill the noun slot at `index`: it goes with every adjective known so far
+/// that describes it.
+fn noun_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) -> bool {
+    slots.iter().enumerate().all(|(at, slot)| {
+        !slot.is_adjective()
+            || described_slot(slots, at) != Some(index)
+            || match known[at] {
+                Some(Part::Adjective(adjective)) => {
+                    fits_noun(slot.classes_of(adjective), noun.kinds)
+                }
+                _ => true,
+            }
+    })
+}
+
+/// Draws a part for the slot at `index` of `slots`. `known` holds the parts chosen so far
+/// (and the word to include), the part before the slot among them, which a present-tense
+/// verb agrees with; `third` asks a subject pronoun for the third person singular or not.
+/// An adjective is drawn from those that fit the noun it describes if that is known, a noun
+/// from those that fit its adjectives, so no draw is thrown away for a pair that does not
+/// fit (ADR-30). `None` when no word fits.
 fn draw(
-    slot: Slot,
-    previous: Option<&Part>,
+    slots: &[Slot],
+    index: usize,
+    known: &[Option<Part>],
     third: Option<bool>,
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
 ) -> Option<Part> {
+    let slot = slots[index];
+    let previous = index.checked_sub(1).and_then(|i| known[i].as_ref());
     let nouns = lexicon.nouns.iter();
     Some(match slot {
         Fixed(word) => Part::Fixed(word),
@@ -1246,7 +1469,13 @@ fn draw(
                 .iter()
                 .filter(|p| third.is_none_or(|third| p.third == third)),
         )),
-        Adjective | AdjectiveComma => Part::Adjective(try_pick(rng, lexicon.adjectives.iter())?),
+        Adjective | AdjectiveComma | Sensory => Part::Adjective(try_pick(
+            rng,
+            lexicon
+                .adjectives
+                .iter()
+                .filter(|a| adjective_fits(slots, index, known, a)),
+        )?),
         Adverb => Part::Adverb(try_pick(rng, lexicon.adverbs.iter())?),
         V(form, _) => {
             let verbs = lexicon.verbs.iter();
@@ -1263,10 +1492,14 @@ fn draw(
             };
             Part::Verb(verb, written)
         }
-        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => {
-            Part::Noun(try_pick(rng, nouns.filter(|n| slot.takes(n)))?)
-        }
-        Ns(_) => Part::Nouns(try_pick(rng, nouns.filter(|n| slot.takes(n)))?),
+        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => Part::Noun(try_pick(
+            rng,
+            nouns.filter(|n| slot.takes(n) && noun_fits(slots, index, known, n)),
+        )?),
+        Ns(_) => Part::Nouns(try_pick(
+            rng,
+            nouns.filter(|n| slot.takes(n) && noun_fits(slots, index, known, n)),
+        )?),
         Compound => {
             let firsts = nouns.clone().filter(|n| compound_first(n));
             let seconds = nouns.filter(|n| compound_second(n));
@@ -1331,7 +1564,7 @@ fn title_case(word: &str) -> String {
 
 /// The word lists, parsed once.
 struct Lexicon {
-    adjectives: Vec<Word>,
+    adjectives: Vec<ListedAdjective>,
     adverbs: Vec<Word>,
     nouns: Vec<Noun>,
     verbs: Vec<Verb>,
@@ -1340,7 +1573,7 @@ struct Lexicon {
 fn lexicon() -> &'static Lexicon {
     static LEXICON: OnceLock<Lexicon> = OnceLock::new();
     LEXICON.get_or_init(|| Lexicon {
-        adjectives: parse_all(ADJECTIVES_TXT, parse_word),
+        adjectives: parse_all(ADJECTIVES_TXT, parse_adjective),
         adverbs: parse_all(ADVERBS_TXT, parse_word),
         nouns: parse_all(NOUNS_TXT, parse_noun),
         verbs: parse_all(VERBS_TXT, parse_verb),
@@ -1372,6 +1605,19 @@ fn check_word(word: &str) -> Result<(), String> {
     } else {
         Err(format!("{word:?} is not a lowercase ASCII word"))
     }
+}
+
+/// `word | classes`: at least one class, each once.
+fn parse_adjective(line: &'static str) -> Result<ListedAdjective, String> {
+    let [word, classes] = fields(line)[..] else {
+        return Err("expected `word | classes`".into());
+    };
+    check_word(word)?;
+    let classes = Tags::parse(classes, &CLASS_NAMES)?;
+    if classes == Tags::default() {
+        return Err("an adjective needs at least one class".into());
+    }
+    Ok(ListedAdjective { word, classes })
 }
 
 /// `word`.
@@ -1487,7 +1733,7 @@ mod tests {
         "As I Lay Hunching",
         "Ten Tangles",
         "Defile's Countrysides",
-        "The Rebellious Trapezes",
+        "The Regretful Habitats",
         "Stormhart",
     ];
 
@@ -1580,6 +1826,9 @@ mod tests {
                     (Adjective | AdjectiveComma, Part::Adjective(_))
                     | (Adverb, Part::Adverb(_))
                     | (Subject, Part::Subject(_)) => {}
+                    (Sensory, Part::Adjective(adjective)) => {
+                        assert!(adjective.classes.intersects(SENSORY), "{text:?}");
+                    }
                     (V(form, uses), Part::Verb(verb, written)) => {
                         assert!(verb.uses.intersects(uses), "{text:?}: {}", verb.base);
                         let forms: &[Written] = match form {
@@ -1963,7 +2212,7 @@ mod tests {
     #[test]
     fn the_new_patterns_are_where_the_tests_expect_them() {
         let shape = |index: usize| match PATTERNS[index].slots {
-            [Adjective, Fixed("as"), Mass(_)] => "as",
+            [Sensory, Fixed("as"), Mass(_)] => "as",
             [Choice(numbers), Ns(_)] if *numbers == NUMBERS => "number",
             [Possessive(_), Ns(_)] => "possessive",
             [Ns(_), Fixed("in"), Mass(_)] => "in",
@@ -2179,7 +2428,10 @@ mod tests {
 
     #[test]
     fn every_line_parses() {
-        for line in entries(ADJECTIVES_TXT).chain(entries(ADVERBS_TXT)) {
+        for line in entries(ADJECTIVES_TXT) {
+            parse_adjective(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
+        }
+        for line in entries(ADVERBS_TXT) {
             parse_word(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
         }
         // Every verb line has four forms and at least one of transitive and intransitive.
@@ -2282,7 +2534,7 @@ mod tests {
             lexicon.adverbs.len()
         );
         assert!(
-            lexicon.adjectives.len() >= 2_000,
+            lexicon.adjectives.len() >= 800,
             "{} adjectives",
             lexicon.adjectives.len()
         );
@@ -2330,6 +2582,11 @@ mod tests {
                 let count = match *slot {
                     Fixed(_) | Choice(_) | Subject | Article => continue,
                     Adjective | AdjectiveComma => lexicon.adjectives.len(),
+                    Sensory => lexicon
+                        .adjectives
+                        .iter()
+                        .filter(|a| a.classes.intersects(SENSORY))
+                        .count(),
                     Adverb => lexicon.adverbs.len(),
                     V(_, uses) => {
                         let count = lexicon.verbs.iter().filter(|v| slot.takes_verb(v)).count();
@@ -2466,8 +2723,8 @@ mod tests {
         let words: Vec<&str> = lexicon
             .adjectives
             .iter()
-            .chain(&lexicon.adverbs)
             .map(|w| w.word)
+            .chain(lexicon.adverbs.iter().map(|w| w.word))
             .chain(
                 lexicon
                     .verbs
@@ -2539,8 +2796,8 @@ mod tests {
     /// Listed words in several forms and parts of speech (`sent` fits no slot as a past, but
     /// its plain form does: "Send Me the Mountain"), and unknown words.
     const LISTED_WORDS: [&str; 11] = [
-        "wolf", "wolves", "slept", "sleeps", "hollow", "static", "rust", "midnight", "foxes",
-        "sent", "gently",
+        "wolf", "wolves", "slept", "sleeps", "hollow", "iron", "rust", "midnight", "foxes", "sent",
+        "gently",
     ];
     const UNKNOWN_WORDS: [&str; 3] = ["Zephyrine", "Zoë", "kraken"];
 
@@ -2886,6 +3143,427 @@ mod tests {
             ),
             "the fallback is <Adjective> <Nouns>"
         );
+    }
+
+    // Adjective classes and noun fit (M6.6, ADR-30).
+
+    fn class_tags(names: &str) -> Tags {
+        Tags::parse(names, &CLASS_NAMES).unwrap()
+    }
+
+    fn kind_tags(names: &str) -> Tags {
+        Tags::parse(names, &KIND_NAMES).unwrap()
+    }
+
+    /// Each adjective of a name with the noun it describes: the next noun after it, or in a
+    /// sentence ("The Harbor Is Quiet") the one before it.
+    fn described(generated: &Generated) -> Vec<(&'static ListedAdjective, &'static Noun)> {
+        let noun_of = |part: &Part| match *part {
+            Part::Noun(noun) | Part::Nouns(noun) => Some(noun),
+            _ => None,
+        };
+        let mut pairs = Vec::new();
+        for (index, part) in generated.parts.iter().enumerate() {
+            let Part::Adjective(adjective) = *part else {
+                continue;
+            };
+            let noun = generated.parts[index + 1..]
+                .iter()
+                .find_map(noun_of)
+                .or_else(|| generated.parts[..index].iter().rev().find_map(noun_of));
+            if let Some(noun) = noun {
+                pairs.push((adjective, noun));
+            }
+        }
+        pairs
+    }
+
+    #[test]
+    fn the_fit_table_says_which_nouns_a_class_goes_with() {
+        // The table of ADR-30, row by row: (class, kinds it fits, kinds it does not).
+        let table = [
+            (
+                "light",
+                "creature object place nature material time",
+                "person abstract",
+            ),
+            (
+                "temperature",
+                "creature object place nature material time",
+                "person abstract",
+            ),
+            (
+                "size",
+                "creature object place nature",
+                "person material abstract time",
+            ),
+            (
+                "texture",
+                "object place nature material",
+                "creature person abstract time",
+            ),
+            (
+                "sound",
+                "creature person object place nature time",
+                "material abstract",
+            ),
+            (
+                "age",
+                "creature person object place nature material abstract time",
+                "",
+            ),
+            (
+                "mood",
+                "creature person place nature abstract time",
+                "object material",
+            ),
+            (
+                "character",
+                "creature person",
+                "object place nature material abstract time",
+            ),
+            (
+                "sacred",
+                "person object place abstract",
+                "creature nature material time",
+            ),
+        ];
+        for (class, fits_kinds, not_kinds) in table {
+            for kind in fits_kinds.split_whitespace() {
+                assert!(
+                    fits_noun(class_tags(class), kind_tags(kind)),
+                    "{class} should fit {kind}"
+                );
+            }
+            for kind in not_kinds.split_whitespace() {
+                assert!(
+                    !fits_noun(class_tags(class), kind_tags(kind)),
+                    "{class} should not fit {kind}"
+                );
+            }
+        }
+        // One class of several is enough; a noun with several kinds fits if one kind does.
+        assert!(fits_noun(
+            class_tags("character sound"),
+            kind_tags("object")
+        ));
+        assert!(fits_noun(
+            class_tags("character"),
+            kind_tags("person place")
+        ));
+        // A plain noun counts by its kind.
+        assert!(fits_noun(class_tags("texture"), kind_tags("object plain")));
+        assert!(!fits_noun(
+            class_tags("character"),
+            kind_tags("object plain")
+        ));
+        // No class fits nothing.
+        assert!(!fits_noun(Tags::default(), kind_tags("object")));
+    }
+
+    #[test]
+    fn the_list_format_has_classes() {
+        let pale = parse_adjective("pale | light").unwrap();
+        assert_eq!((pale.word, pale.classes), ("pale", class_tags("light")));
+        let hollow = parse_adjective("hollow | texture size").unwrap();
+        assert_eq!(hollow.classes, class_tags("texture size"));
+        assert!(parse_adjective("pale | light  mood ").is_ok(), "spaces");
+        assert!(parse_adjective("pale").is_err(), "no classes");
+        assert!(parse_adjective("pale | ").is_err(), "empty classes");
+        assert!(parse_adjective("pale | glow").is_err(), "an unknown class");
+        assert!(parse_adjective("pale | Light").is_err(), "upper case");
+        assert!(
+            parse_adjective("pale | light light").is_err(),
+            "class twice"
+        );
+        assert!(
+            parse_adjective("pale | light | mood").is_err(),
+            "a third field"
+        );
+        assert!(parse_adjective("Pale | light").is_err(), "uppercase word");
+        assert!(parse_adjective("pale-ish | light").is_err(), "not letters");
+        // Adverbs stay one word per line.
+        assert!(parse_word("softly | light").is_err());
+        // Every adjective of the list has a class.
+        for adjective in &lexicon().adjectives {
+            assert_ne!(adjective.classes, Tags::default(), "{}", adjective.word);
+        }
+    }
+
+    #[test]
+    fn the_adjective_list_is_classed_and_big_enough() {
+        let lexicon = lexicon();
+        assert!(
+            lexicon.adjectives.len() >= 800,
+            "{} adjectives",
+            lexicon.adjectives.len()
+        );
+        // Every class has words, and every slot has an adjective for most nouns.
+        for (index, class) in CLASS_NAMES.iter().enumerate() {
+            let count = lexicon
+                .adjectives
+                .iter()
+                .filter(|a| a.classes.contains(Tags::bit(index)))
+                .count();
+            assert!(count >= 10, "{count} adjectives of class {class}");
+        }
+        for (kind, name) in KIND_NAMES[..KIND_COUNT].iter().enumerate() {
+            let noun = Tags::bit(kind);
+            let count = lexicon
+                .adjectives
+                .iter()
+                .filter(|a| fits_noun(a.classes, noun))
+                .count();
+            assert!(count >= 100, "{count} adjectives for {name}");
+        }
+    }
+
+    #[test]
+    fn every_adjective_noun_pair_fits() {
+        let mut pairs = 0;
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            for (adjective, noun) in described(&generated) {
+                pairs += 1;
+                assert!(
+                    fits_noun(adjective.classes, noun.kinds),
+                    "{}: {} does not go with {}",
+                    generated.text(),
+                    adjective.word,
+                    noun.singular
+                );
+            }
+        }
+        assert!(pairs > 2_500, "{pairs} pairs seen");
+    }
+
+    #[test]
+    fn adjectives_after_as_are_sensory() {
+        let mut seen = 0;
+        for seed in 0..20_000 {
+            let generated = generate(seed);
+            if generated.pattern != AS_MASS {
+                continue;
+            }
+            seen += 1;
+            let (Part::Adjective(adjective), Part::Noun(noun)) =
+                (generated.parts[0], generated.parts[2])
+            else {
+                panic!("{}", generated.text())
+            };
+            let sensory = adjective.classes.and(SENSORY);
+            assert_ne!(sensory, Tags::default(), "{}", generated.text());
+            // The class that makes it fit is a sensory one: "Dramatic as Carbon" is out.
+            assert!(fits_noun(sensory, noun.kinds), "{}", generated.text());
+        }
+        assert!(seen > 100, "{seen} names of the shape");
+    }
+
+    #[test]
+    fn the_two_comma_adjectives_differ_in_class() {
+        let mut seen = 0;
+        for seed in 0..30_000 {
+            let generated = generate(seed);
+            if generated.pattern != COMMA {
+                continue;
+            }
+            seen += 1;
+            let (Part::Adjective(first), Part::Adjective(second), Part::Nouns(noun)) =
+                (generated.parts[0], generated.parts[1], generated.parts[2])
+            else {
+                panic!("{}", generated.text())
+            };
+            assert!(
+                !first.classes.intersects(second.classes),
+                "{}: {:?} and {:?}",
+                generated.text(),
+                first.classes,
+                second.classes
+            );
+            assert!(fits_noun(first.classes, noun.kinds), "{}", generated.text());
+            assert!(
+                fits_noun(second.classes, noun.kinds),
+                "{}",
+                generated.text()
+            );
+        }
+        assert!(seen > 100, "{seen} names of the shape");
+    }
+
+    #[test]
+    fn a_sentence_adjective_fits_its_subject() {
+        let mut seen = 0;
+        for seed in 0..30_000 {
+            let generated = generate(seed);
+            if generated.pattern != IS {
+                continue;
+            }
+            seen += 1;
+            let (Part::Noun(subject), Part::Adjective(adjective)) =
+                (generated.parts[1], generated.parts[3])
+            else {
+                panic!("{}", generated.text())
+            };
+            assert!(
+                fits_noun(adjective.classes, subject.kinds),
+                "{}",
+                generated.text()
+            );
+        }
+        assert!(seen > 100, "{seen} names of the shape");
+    }
+
+    #[test]
+    fn a_listed_adjective_keeps_its_classes_and_the_other_words_fit_it() {
+        let lexicon = lexicon();
+        // `loud` is sound, `holy` sacred, `rocky` texture, `pale` light.
+        for word in ["loud", "holy", "rocky", "pale", "lonely", "hollow"] {
+            let adjective = lexicon
+                .adjectives
+                .iter()
+                .find(|a| a.word == word)
+                .unwrap_or_else(|| panic!("{word} is not in the list"));
+            let mut as_adjective = 0;
+            for seed in 0..400 {
+                let generated = build(&options(seed, Some(word)));
+                let index = generated.included.unwrap();
+                if let Part::Adjective(included) = generated.parts[index] {
+                    assert!(std::ptr::eq(included, adjective), "{}", generated.text());
+                    as_adjective += 1;
+                }
+                for (a, noun) in described(&generated) {
+                    assert!(
+                        fits_noun(a.classes, noun.kinds),
+                        "{word}: {} does not go with {}",
+                        a.word,
+                        noun.singular
+                    );
+                }
+            }
+            assert!(
+                as_adjective > 50,
+                "{word} was an adjective {as_adjective} times"
+            );
+        }
+    }
+
+    #[test]
+    fn a_listed_noun_gets_adjectives_that_fit_it() {
+        for word in ["wolf", "midnight", "harbor", "sorrow", "wizard", "iron"] {
+            let mut pairs = 0;
+            for seed in 0..400 {
+                let generated = build(&options(seed, Some(word)));
+                for (adjective, noun) in described(&generated) {
+                    pairs += 1;
+                    assert!(
+                        fits_noun(adjective.classes, noun.kinds),
+                        "{}: {} does not go with {}",
+                        generated.text(),
+                        adjective.word,
+                        noun.singular
+                    );
+                }
+            }
+            assert!(pairs > 20, "{word} met {pairs} adjectives");
+        }
+    }
+
+    #[test]
+    fn an_unknown_word_fits_any_noun() {
+        // An unknown word has no class, so any noun may follow it and the other adjective of a
+        // comma pair is free.
+        let mut kinds = Tags::default();
+        let mut comma = 0;
+        for seed in 0..3_000 {
+            let generated = build(&options(seed, Some("zephyrine")));
+            let index = generated.included.unwrap();
+            assert!(matches!(generated.parts[index], Part::Custom));
+            if let Some(Part::Noun(noun) | Part::Nouns(noun)) = generated.parts.get(index + 1) {
+                kinds = kinds.or(noun.kinds.and_not(PLAIN));
+            }
+            comma += usize::from(generated.pattern == COMMA);
+            for (adjective, noun) in described(&generated) {
+                assert!(
+                    fits_noun(adjective.classes, noun.kinds),
+                    "{}",
+                    generated.text()
+                );
+            }
+        }
+        // Creatures, persons, objects, places, nature, materials and times all came after it.
+        assert!(kinds.contains(kind_tags("creature person object place nature time")));
+        assert!(comma > 0, "an unknown word never went into the comma shape");
+    }
+
+    #[test]
+    fn the_fallback_respects_fit_for_listed_words() {
+        let lexicon = lexicon();
+        // Without a word: a random adjective and a noun that goes with it.
+        for seed in 0..500 {
+            let generated = fallback(&options(seed, None), lexicon, &mut SplitMix64(seed));
+            let (Part::Adjective(adjective), Part::Nouns(noun)) =
+                (generated.parts[0], generated.parts[1])
+            else {
+                panic!("{}", generated.text())
+            };
+            assert!(
+                fits_noun(adjective.classes, noun.kinds),
+                "{}",
+                generated.text()
+            );
+        }
+        // With a listed adjective as the word: its classes decide the noun.
+        for word in ["loud", "holy", "rocky", "lonely"] {
+            let adjective = lexicon.adjectives.iter().find(|a| a.word == word).unwrap();
+            for seed in 0..200 {
+                let generated =
+                    fallback(&options(seed, Some(word)), lexicon, &mut SplitMix64(seed));
+                let Part::Nouns(noun) = generated.parts[1] else {
+                    panic!("{}", generated.text())
+                };
+                assert!(
+                    fits_noun(adjective.classes, noun.kinds),
+                    "{}",
+                    generated.text()
+                );
+            }
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn adjective_noun_pairs_fit_for_any_seed_and_word(
+            seed in any::<u64>(),
+            word in prop_oneof![
+                Just(None),
+                proptest::sample::select(&LISTED_WORDS[..]).prop_map(|w| Some(w.to_owned())),
+                proptest::sample::select(&["loud", "holy", "rocky", "lonely"][..])
+                    .prop_map(|w| Some(w.to_owned())),
+                "\\p{L}{1,20}".prop_map(Some),
+            ],
+        ) {
+            let word = word.and_then(|w| IncludedWord::parse(&w).ok());
+            let generated = build(&GenerateOptions { seed, word });
+            for (adjective, noun) in described(&generated) {
+                prop_assert!(
+                    fits_noun(adjective.classes, noun.kinds),
+                    "{}: {} with {}",
+                    generated.text(),
+                    adjective.word,
+                    noun.singular
+                );
+            }
+        }
+
+        #[test]
+        fn a_class_that_goes_with_every_kind_fits_every_noun(
+            kinds in 1u16..0x100,
+            extra in 0u16..0x200,
+        ) {
+            // `age` goes with every kind, whatever else the adjective is.
+            let classes = class_tags("age").or(Tags(extra).and(Tags(0x1FF)));
+            prop_assert!(fits_noun(classes, Tags(kinds)));
+        }
     }
 
     proptest! {

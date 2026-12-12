@@ -5,10 +5,14 @@
   words the tests of crates/wordlist look at, the synsets of their first three senses, the
   hypernyms of those up to the root, and their domain topics. The members of those synsets
   are bare entries (lemma only). Definitions, ids and frames are unchanged; relations other than
-  hypernym and domain_topic, pronunciations and examples are left out to keep the file small.
+  hypernym and domain_topic (and, for the adjective-class words below, attribute and similar),
+  pronunciations and examples are left out to keep the file small.
   The words: wolf lantern jacket harbor sorrow midnight snow moon hour bank heart sword wizard
   accountant fox lady sheep water rose sleep dance give stop carry kill buy wander velvet
   hollow assigned black quiet sea ghost wake bring gringo ghetto sweatshop flabby swine deer paranoid crucifix.
+  Adjective classes (M6.6): tiny small loud rocky rough, each with its first sense only, the
+  synsets they point to through `attribute` and `similar` (the relations are kept for these
+  and cut down to what the tests read), and the attribute nouns size and volume.
   Adverbs: softly slowly very often flop, each with its first sense only (members trimmed to the
   word itself).
 -->
@@ -4301,6 +4305,64 @@
     </Synset>
     <Synset id="oewn-00343748-r" ili="i20495" members="oewn-flop-r" partOfSpeech="r" lexfile="adv.manner">
       <Definition>with a flopping sound</Definition>
+    </Synset>
+    <LexicalEntry id="oewn-tiny-a">
+      <Lemma writtenForm="tiny" partOfSpeech="a"/>
+      <Sense id="oewn-tiny__5.00.00.small.00" synset="oewn-01395201-s"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-small-a">
+      <Lemma writtenForm="small" partOfSpeech="a"/>
+      <Sense id="oewn-small__3.00.00.." synset="oewn-01394303-a"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-loud-a">
+      <Lemma writtenForm="loud" partOfSpeech="a"/>
+      <Sense id="oewn-loud__3.00.00.." synset="oewn-01455372-a"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-rocky-a">
+      <Lemma writtenForm="rocky" partOfSpeech="a"/>
+      <Sense id="oewn-rocky__5.00.00.rough.00" synset="oewn-02249732-s"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-rough-a">
+      <Lemma writtenForm="rough" partOfSpeech="a"/>
+      <Sense id="oewn-rough__3.00.00.." synset="oewn-02246206-a"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-size-n">
+      <Lemma writtenForm="size" partOfSpeech="n"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-volume-n">
+      <Lemma writtenForm="volume" partOfSpeech="n"/>
+    </LexicalEntry>
+    <LexicalEntry id="oewn-loudness-n">
+      <Lemma writtenForm="loudness" partOfSpeech="n"/>
+    </LexicalEntry>
+    <Synset id="oewn-01394303-a" ili="i7579" members="oewn-small-a" partOfSpeech="a" lexfile="adj.all">
+      <Definition>limited or below average in number or quantity or magnitude or extent</Definition>
+      <SynsetRelation relType="attribute" target="oewn-05106204-n"/>
+      <SynsetRelation relType="similar" target="oewn-01395201-s"/>
+    </Synset>
+    <Synset id="oewn-01395201-s" ili="i7582" members="oewn-tiny-a" partOfSpeech="s" lexfile="adj.all">
+      <Definition>very small</Definition>
+      <SynsetRelation relType="similar" target="oewn-01394303-a"/>
+    </Synset>
+    <Synset id="oewn-01455372-a" ili="i7945" members="oewn-loud-a" partOfSpeech="a" lexfile="adj.all">
+      <Definition>characterized by or producing sound of great volume or intensity</Definition>
+      <SynsetRelation relType="attribute" target="oewn-04997456-n"/>
+    </Synset>
+    <Synset id="oewn-02249732-s" ili="i12393" members="oewn-rocky-a" partOfSpeech="s" lexfile="adj.all">
+      <Definition>abounding in rocks or stones</Definition>
+      <SynsetRelation relType="similar" target="oewn-02246206-a"/>
+    </Synset>
+    <Synset id="oewn-02246206-a" ili="i12374" members="oewn-rough-a" partOfSpeech="a" lexfile="adj.all">
+      <Definition>having or caused by an irregular surface</Definition>
+      <SynsetRelation relType="similar" target="oewn-02249732-s"/>
+    </Synset>
+    <Synset id="oewn-05106204-n" ili="i63794" members="oewn-size-n" partOfSpeech="n" lexfile="noun.attribute">
+      <Definition>the physical magnitude of something (how big it is)</Definition>
+      <SynsetRelation relType="attribute" target="oewn-01394303-a"/>
+    </Synset>
+    <Synset id="oewn-04997456-n" ili="i63225" members="oewn-volume-n oewn-loudness-n" partOfSpeech="n" lexfile="noun.attribute">
+      <Definition>the magnitude of sound (usually in a specified direction)</Definition>
+      <SynsetRelation relType="attribute" target="oewn-01455372-a"/>
     </Synset>
   </Lexicon>
 </LexicalResource>

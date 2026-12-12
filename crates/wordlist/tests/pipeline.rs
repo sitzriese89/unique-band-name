@@ -5,8 +5,10 @@ use std::fs::File;
 use std::io::BufReader;
 
 use wordlist::blocklist::{self, Blocklist};
+use wordlist::classes::{self, HandClass, Source};
 use wordlist::keep;
 use wordlist::lists::{Context, Lists, Noun};
+use wordlist::output;
 use wordlist::scowl::Levels;
 use wordlist::wordnet::{self, WordNet};
 
@@ -114,6 +116,11 @@ const LEVELS: &str = "\
 20 very
 20 often
 20 flop
+20 tiny
+20 small
+20 loud
+20 rocky
+20 rough
 ";
 
 fn wordnet() -> WordNet {
@@ -133,7 +140,23 @@ fn levels() -> Levels {
     levels
 }
 
+/// Classes by hand for the fixture words the attribute and the keywords leave without one:
+/// `paranoid` ("suffering from paranoia") and `quiet` ("an absence of agitation") would be left
+/// out, and the tests of the filters need them kept.
+const HAND: &str = "\
+paranoid | mood | a feeling of the mind
+quiet | sound | no noise
+";
+
+fn hand() -> Vec<HandClass> {
+    classes::parse(HAND).expect("a valid hand file")
+}
+
 fn build_with(blocklist: &str, pins: &[Noun]) -> Lists {
+    build_with_hand(blocklist, pins, &hand()).expect("the lists")
+}
+
+fn build_with_hand(blocklist: &str, pins: &[Noun], hand: &[HandClass]) -> Result<Lists, String> {
     let wordnet = wordnet();
     let levels = levels();
     let blocklist = Blocklist::parse(blocklist).expect("a valid blocklist");
@@ -142,13 +165,24 @@ fn build_with(blocklist: &str, pins: &[Noun]) -> Lists {
         levels: &levels,
         blocklist: &blocklist,
         pins,
+        classes: hand,
     }
     .build()
-    .expect("the lists")
 }
 
 fn build() -> Lists {
     build_with(blocklist::COMMITTED, &[])
+}
+
+fn adjective_line(lists: &Lists, word: &str) -> Option<String> {
+    lists
+        .adjective_lines()
+        .into_iter()
+        .find(|l| l.split(' ').next() == Some(word))
+}
+
+fn has_adjective(lists: &Lists, word: &str) -> bool {
+    adjective_line(lists, word).is_some()
 }
 
 fn noun_line(lists: &Lists, word: &str) -> Option<String> {
@@ -250,31 +284,28 @@ fn verbs_get_four_forms_and_uses_from_their_frames() {
 fn adjectives_are_kept_unless_ending_like_a_participle() {
     let lists = build();
     for word in ["hollow", "quiet", "black"] {
-        assert!(lists.adjectives.contains(&word.to_owned()), "{word}");
+        assert!(has_adjective(&lists, word), "{word}");
     }
-    assert!(!lists.adjectives.contains(&"assigned".to_owned()));
+    assert!(!has_adjective(&lists, "assigned"));
 }
 
 #[test]
 fn the_frequency_band_cuts_the_common_and_the_rare() {
-    // `quiet` at level20 is in; at 10 or 60 it would be out.
+    // `loud` at level20 is in; at 10 or 60 it would be out.
     for (level, kept) in [(10, false), (20, true), (35, true), (60, false)] {
         let wordnet = wordnet();
         let mut levels = Levels::default();
-        levels.add(level, b"quiet");
+        levels.add(level, b"loud");
         let blocklist = Blocklist::default();
         let context = Context {
             wordnet: &wordnet,
             levels: &levels,
             blocklist: &blocklist,
             pins: &[],
+            classes: &[],
         };
         let lists = context.build().expect("the lists");
-        assert_eq!(
-            lists.adjectives.contains(&"quiet".to_owned()),
-            kept,
-            "level {level}"
-        );
+        assert_eq!(has_adjective(&lists, "loud"), kept, "level {level}");
     }
 }
 
@@ -292,6 +323,7 @@ fn everyday_creatures_and_times_may_be_common_but_things_may_not() {
         levels: &levels,
         blocklist: &blocklist,
         pins: &[],
+        classes: &[],
     }
     .build()
     .expect("the lists");
@@ -306,10 +338,10 @@ fn blocked_words_are_not_in_any_list() {
     // not through the filters of their own; with it, none of them is in the output.
     let blocked = build_with("a:black\nv:kill\nn:wolf", &[]);
     let open = build_with("", &[]);
-    assert!(open.adjectives.contains(&"black".to_owned()));
+    assert!(has_adjective(&open, "black"));
     assert!(verb_line(&open, "kill").is_some());
     assert!(noun_line(&open, "wolf").is_some());
-    assert!(!blocked.adjectives.contains(&"black".to_owned()));
+    assert!(!has_adjective(&blocked, "black"));
     assert_eq!(verb_line(&blocked, "kill"), None);
     assert_eq!(noun_line(&blocked, "wolf"), None);
 }
@@ -324,8 +356,9 @@ fn no_word_of_the_committed_blocklist_comes_out() {
         .flat_map(|n| std::iter::once(n.singular.clone()).chain(n.plural.clone()))
         .collect();
     let verbs: Vec<String> = lists.verbs.iter().flat_map(|v| v.forms.clone()).collect();
+    let adjectives: Vec<String> = lists.adjectives.iter().map(|a| a.word.clone()).collect();
     for (pos, words) in [
-        ('a', &lists.adjectives),
+        ('a', &adjectives),
         ('r', &lists.adverbs),
         ('n', &nouns),
         ('v', &verbs),
@@ -337,7 +370,7 @@ fn no_word_of_the_committed_blocklist_comes_out() {
     // And each entry, as written, is a word of the lists it names.
     for (pos, word) in list.entries() {
         let lists_it_covers: Vec<(char, &Vec<String>)> =
-            [('a', &lists.adjectives), ('n', &nouns), ('v', &verbs)]
+            [('a', &adjectives), ('n', &nouns), ('v', &verbs)]
                 .into_iter()
                 .filter(|(p, _)| pos.is_none_or(|only| only == *p))
                 .collect();
@@ -366,6 +399,7 @@ fn pins_come_in_by_hand_and_are_checked_against_the_dictionary() {
             levels: &levels,
             blocklist: &blocklist,
             pins: &pins,
+            classes: &[],
         }
         .build()
     };
@@ -403,8 +437,8 @@ fn terms_for_groups_of_people_and_places_of_poverty_or_oppression_are_left_out()
 #[test]
 fn body_shaming_adjectives_are_left_out_but_the_mind_and_faith_stay() {
     let lists = build();
-    assert!(!lists.adjectives.contains(&"flabby".to_owned()));
-    assert!(lists.adjectives.contains(&"paranoid".to_owned()));
+    assert!(!has_adjective(&lists, "flabby"));
+    assert!(has_adjective(&lists, "paranoid"));
     // Religious objects stay (the maintainer's call).
     assert!(noun_line(&lists, "crucifix").is_some());
 }
@@ -422,5 +456,231 @@ fn adverbs_are_manner_words_in_ly_inside_the_band() {
     assert!(
         build_with("softly", &[]).adverbs.is_empty(),
         "the blocklist"
+    );
+}
+
+// Adjective classes (M6.6, ADR-30).
+
+fn classes_of(lists: &Lists, word: &str) -> Option<String> {
+    adjective_line(lists, word).and_then(|line| {
+        line.split_once(" | ")
+            .map(|(_, classes)| classes.to_owned())
+    })
+}
+
+fn source_of(lists: &Lists, word: &str) -> Option<Source> {
+    lists
+        .adjectives
+        .iter()
+        .find(|a| a.word == word)
+        .map(|a| a.source)
+}
+
+#[test]
+fn the_attribute_of_the_first_sense_gives_the_classes() {
+    // `loud` is a value of `volume`, which is sound.
+    let lists = build();
+    assert_eq!(classes_of(&lists, "loud").as_deref(), Some("sound"));
+    assert_eq!(source_of(&lists, "loud"), Some(Source::Attribute));
+}
+
+#[test]
+fn a_satellite_reaches_the_attribute_of_its_head_through_similar() {
+    let wordnet = wordnet();
+    // `tiny` has no attribute of its own, `small` (its head) has `size`.
+    let tiny = wordnet.synsets.get("oewn-01395201-s").expect("tiny");
+    assert!(tiny.attributes.is_empty());
+    assert_eq!(tiny.similar, ["oewn-01394303-a"]);
+    let attribute = wordnet.attribute("oewn-01395201-s").expect("an attribute");
+    assert_eq!(attribute.lemmas, ["size"]);
+    assert_eq!(attribute.head.as_deref(), Some("oewn-01394303-a"));
+    // The head itself has it directly.
+    let own = wordnet.attribute("oewn-01394303-a").expect("an attribute");
+    assert_eq!(own.head, None);
+
+    let lists = build_with_hand("", &[], &[]).expect("the lists");
+    assert_eq!(classes_of(&lists, "tiny").as_deref(), Some("size"));
+    assert_eq!(source_of(&lists, "tiny"), Some(Source::Attribute));
+    assert_eq!(source_of(&lists, "small"), Some(Source::Attribute));
+}
+
+#[test]
+fn the_definition_gives_the_classes_when_the_attribute_does_not() {
+    // `rocky` is similar to `rough`, which has no attribute; its definition has "rocks".
+    let lists = build_with_hand("", &[], &[]).expect("the lists");
+    assert_eq!(classes_of(&lists, "rocky").as_deref(), Some("texture"));
+    assert_eq!(source_of(&lists, "rocky"), Some(Source::Definition));
+    // `rough`: "irregular surface".
+    assert_eq!(classes_of(&lists, "rough").as_deref(), Some("texture"));
+}
+
+#[test]
+fn the_keywords_are_whole_words_in_the_first_clause_and_at_most_two_classes() {
+    let found = |definition: &str| -> Vec<&str> {
+        classes::definition_classes(definition)
+            .into_iter()
+            .map(|(class, _)| class)
+            .collect()
+    };
+    assert_eq!(found("abounding in rocks or stones"), ["texture"]);
+    // A stem does not match inside a longer word: `sing` is not in `single`.
+    assert_eq!(found("being the only one; single"), Vec::<&str>::new());
+    // Only the clause before the first `;` counts, and not what is in brackets.
+    assert_eq!(found("lacking; of a bright colour"), Vec::<&str>::new());
+    assert_eq!(found("lacking heat; of a bright colour"), ["temperature"]);
+    assert_eq!(found("(of a bright colour) lacking"), Vec::<&str>::new());
+    // The first two classes by position in the clause: sad, then cold, then loud.
+    assert_eq!(found("sad and cold and loud"), ["mood", "temperature"]);
+    assert_eq!(found("very small"), ["size"]);
+}
+
+#[test]
+fn the_hand_file_wins_over_the_other_sources() {
+    let hand =
+        classes::parse("loud | mood | felt more than heard\ntiny | size mood | small and shy\n")
+            .expect("a hand file");
+    let lists = build_with_hand("", &[], &hand).expect("the lists");
+    assert_eq!(classes_of(&lists, "loud").as_deref(), Some("mood"));
+    assert_eq!(source_of(&lists, "loud"), Some(Source::Hand));
+    assert_eq!(classes_of(&lists, "tiny").as_deref(), Some("size mood"));
+    // `none` takes the word out although the attribute gives it a class.
+    let hand = classes::parse("loud | none | too plain\n").expect("a hand file");
+    let lists = build_with_hand("", &[], &hand).expect("the lists");
+    assert!(!has_adjective(&lists, "loud"));
+    // A hand file also gives a class to a word that has none.
+    let lists = build_with_hand("", &[], &[]).expect("the lists");
+    assert!(!has_adjective(&lists, "paranoid"));
+    assert_eq!(source_of(&build(), "paranoid"), Some(Source::Hand));
+}
+
+#[test]
+fn an_adjective_without_a_class_is_left_out() {
+    // `paranoid` ("suffering from paranoia") matches no keyword, and has no attribute.
+    let lists = build_with_hand("", &[], &[]).expect("the lists");
+    assert!(!has_adjective(&lists, "paranoid"));
+    assert!(has_adjective(&lists, "loud"));
+    // The tool counts it among the words it dropped, and says why.
+    let wordnet = wordnet();
+    let levels = levels();
+    let blocklist = Blocklist::default();
+    let context = Context {
+        wordnet: &wordnet,
+        levels: &levels,
+        blocklist: &blocklist,
+        pins: &[],
+        classes: &[],
+    };
+    let entry = wordnet
+        .entries
+        .iter()
+        .find(|e| e.lemma == "paranoid")
+        .expect("paranoid");
+    assert_eq!(context.adjective(entry), Err("no class"));
+}
+
+#[test]
+fn a_line_of_the_hand_file_must_name_an_adjective_the_tool_keeps() {
+    for line in [
+        "zzyzx | mood | not in WordNet",
+        "wolf | mood | a noun",
+        "assigned | mood | a participle, left out by its ending",
+        "flabby | mood | left out for describing a body",
+    ] {
+        let hand = classes::parse(line).expect("a hand file");
+        let result = build_with_hand("", &[], &hand);
+        assert!(result.is_err(), "{line}");
+    }
+    // A blocked word is not kept either.
+    let hand = classes::parse("black | light | colour").expect("a hand file");
+    assert!(build_with_hand("a:black", &[], &hand).is_err());
+}
+
+#[test]
+fn the_hand_file_format_is_checked() {
+    assert!(classes::parse("loud | sound | a reason").is_ok());
+    assert!(classes::parse("loud | none | a reason").is_ok());
+    assert!(classes::parse("# a comment\n\nloud | sound mood | a reason\n").is_ok());
+    for bad in [
+        "loud | sound",
+        "loud | sound |",
+        "loud | | a reason",
+        "loud | glow | a reason",
+        "loud | sound sound | a reason",
+        "loud | sound | a | reason",
+        "Loud | sound | a reason",
+        "loud | sound | one\nloud | mood | two",
+    ] {
+        assert!(classes::parse(bad).is_err(), "{bad:?}");
+    }
+    // The classes are kept in the order of the list, whatever the order in the file.
+    let hand = classes::parse("loud | mood sound | a reason").expect("a hand file");
+    assert_eq!(hand[0].classes, ["sound", "mood"]);
+    assert!(
+        classes::parse(classes::COMMITTED).is_ok(),
+        "the committed file"
+    );
+}
+
+#[test]
+fn the_adjective_list_has_a_class_on_every_line() {
+    let lists = build();
+    let text = output::adjectives(&lists);
+    assert!(text.contains("# One adjective per line:   word | classes"));
+    assert!(text.contains("light temperature texture sound age size mood character sacred"));
+    let entries: Vec<&str> = text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    assert_eq!(
+        entries,
+        [
+            "black | light",
+            "hollow | texture",
+            "loud | sound",
+            "paranoid | mood",
+            "quiet | sound",
+            "rocky | texture",
+            "rough | texture",
+            "small | size",
+            "tiny | size",
+            "velvet | texture",
+        ]
+    );
+    // Sorted by word.
+    let words: Vec<&str> = entries
+        .iter()
+        .map(|l| l.split(' ').next().unwrap())
+        .collect();
+    let mut sorted = words.clone();
+    sorted.sort();
+    assert_eq!(words, sorted);
+}
+
+#[test]
+fn explain_shows_the_classes_and_where_they_came_from() {
+    let wordnet = wordnet();
+    let levels = levels();
+    let blocklist = Blocklist::default();
+    let hand = hand();
+    let context = Context {
+        wordnet: &wordnet,
+        levels: &levels,
+        blocklist: &blocklist,
+        pins: &[],
+        classes: &hand,
+    };
+    let text = context.explain("tiny").join("\n");
+    assert!(text.contains("attribute (through its head)"), "{text}");
+    assert!(text.contains("size by size"), "{text}");
+    assert!(text.contains("tiny | size"), "{text}");
+    let text = context.explain("rocky").join("\n");
+    assert!(text.contains("attribute: none"), "{text}");
+    assert!(text.contains("texture by rocks"), "{text}");
+    let text = context.explain("quiet").join("\n");
+    assert!(text.contains("hand file: sound (no noise)"), "{text}");
+    let text = context.explain("paranoid").join("\n");
+    assert!(
+        text.contains("hand file: mood (a feeling of the mind)"),
+        "{text}"
     );
 }

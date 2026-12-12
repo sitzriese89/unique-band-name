@@ -45,7 +45,20 @@ pub fn adjectives(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One adjective per line:   word
+# One adjective per line:   word | classes
+#
+#   classes  one or more of: light temperature texture sound age size mood character sacred.
+#            What the word describes; core says which nouns each class goes with (SPEC §6.5,
+#            ADR-30):
+#            light        colour and brightness (pale, golden, dim)
+#            temperature  (cold, frozen)
+#            texture      surface and substance (rocky, foamy, brittle)
+#            sound        (quiet, silent)
+#            age          time and decay (ancient, young)
+#            size         size and shape (tiny, vast, crooked)
+#            mood         feeling and atmosphere (lonely, mellow, restless)
+#            character    temperament and conduct (rebellious, nosy, graceless)
+#            sacred       holy and profane (hallowed, blasphemous)
 #
 ",
     );
