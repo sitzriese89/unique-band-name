@@ -5,6 +5,10 @@
 //!   starts: an invalid word is a `400` with an `ApiError`. Every try uses the same one
 //!   (ADR-21, ADR-25). Other parameters are ignored, so an old `mood` in a shared link does
 //!   nothing (ADR-27).
+//! - The optional `pattern` parameter is parsed the same way ([`PatternId`]): an empty or
+//!   unknown id is a `400`, and so is a word that does not fit the pattern
+//!   (`word_does_not_fit`), judged by core ([`GenerateOptions::check`]) before any try
+//!   (ADR-32). `GET /api/patterns` lists the patterns.
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
 //!   a name with [`ubn_core::generate_with`] and runs the same [`check::run`] as
 //!   `/api/check`, then sends an `attempt` event shaped like compare's `result` event, plus
@@ -22,6 +26,7 @@
 
 use std::net::IpAddr;
 
+use axum::Json;
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
@@ -30,7 +35,8 @@ use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 use serde::{Deserialize, Serialize};
 use ubn_core::{
-    Confidence, GenerateOptions, IncludedWord, NameWord, VerdictLevel, WordError, generate_with,
+    Confidence, GenerateOptions, IncludedWord, NameWord, PatternError, PatternId, PatternInfo,
+    VerdictLevel, WordError, generate_with, patterns,
 };
 
 use crate::AppState;
@@ -45,6 +51,38 @@ pub const MAX_TRIES: usize = 3;
 #[derive(Debug, Deserialize)]
 pub(crate) struct GenerateParams {
     word: Option<String>,
+    pattern: Option<String>,
+}
+
+/// One pattern of `GET /api/patterns`.
+#[derive(Debug, Serialize)]
+pub(crate) struct PatternJson {
+    id: &'static str,
+    label: &'static str,
+    example: &'static str,
+}
+
+impl From<PatternInfo> for PatternJson {
+    fn from(info: PatternInfo) -> Self {
+        Self {
+            id: info.id,
+            label: info.label,
+            example: info.example,
+        }
+    }
+}
+
+/// The body of `GET /api/patterns`.
+#[derive(Debug, Serialize)]
+pub(crate) struct Patterns {
+    patterns: Vec<PatternJson>,
+}
+
+/// `GET /api/patterns`: every pattern the generator can be told to use, in table order.
+pub(crate) async fn list_patterns() -> Json<Patterns> {
+    Json(Patterns {
+        patterns: patterns().into_iter().map(PatternJson::from).collect(),
+    })
 }
 
 /// Data of an `attempt` event: the try's [`NameResult`] and the name's words.
@@ -87,9 +125,9 @@ enum Step {
     End,
 }
 
-/// `GET /api/generate?word=<word>`: an SSE stream of `attempt` events, one per try, then
-/// `done`; or `400` with an `ApiError` before any stream when `word` is invalid. The word is
-/// optional.
+/// `GET /api/generate?word=<word>&pattern=<id>`: an SSE stream of `attempt` events, one per
+/// try, then `done`; or `400` with an `ApiError` before any stream when `word` or `pattern` is
+/// invalid or the word does not fit the pattern. Both are optional.
 pub(crate) async fn generate(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -104,6 +142,14 @@ pub(crate) async fn generate(
         Ok(options) => options,
         Err(response) => return response,
     };
+    let pattern = match parse_pattern(&params) {
+        Ok(pattern) => pattern,
+        Err(response) => return response,
+    };
+    // The word has to fit the pattern, for every seed: judged once, before the stream.
+    if let Err(response) = check_fit(&word, pattern) {
+        return response;
+    }
     let client = client_key(&headers, peer, state.trust_fly_client_ip);
     let events = stream::unfold(Step::Try(0), move |step| {
         let state = state.clone();
@@ -111,7 +157,7 @@ pub(crate) async fn generate(
         async move {
             match step {
                 Step::Try(index) => {
-                    let (attempt, next) = attempt(&state, client, index, word).await;
+                    let (attempt, next) = attempt(&state, client, index, word, pattern).await;
                     Some((Event::default().event("attempt").json_data(attempt), next))
                 }
                 Step::Done(name) => Some((
@@ -144,17 +190,58 @@ fn parse_word(params: &GenerateParams) -> Result<Option<IncludedWord>, Response>
     })
 }
 
+/// The pattern of the query, validated by core; a `400` response if it is empty or unknown. A
+/// missing parameter means no pattern, a present but empty one is an error, as for `word`.
+fn parse_pattern(params: &GenerateParams) -> Result<Option<PatternId>, Response> {
+    Ok(match &params.pattern {
+        Some(input) => Some(PatternId::parse(input).map_err(|error| {
+            let code = match error {
+                PatternError::Empty => "empty_pattern",
+                PatternError::Unknown => "unknown_pattern",
+            };
+            bad_request(code, format!("{error}"))
+        })?),
+        None => None,
+    })
+}
+
+/// `400` `word_does_not_fit` when core says the chosen pattern cannot take the word (ADR-32).
+fn check_fit(word: &Option<IncludedWord>, pattern: Option<PatternId>) -> Result<(), Response> {
+    let options = GenerateOptions {
+        seed: 0,
+        word: word.clone(),
+        pattern,
+    };
+    options.check().map_err(|_| {
+        let (Some(word), Some(pattern)) = (word, pattern) else {
+            unreachable!("only a chosen pattern and a word can fail to fit")
+        };
+        bad_request(
+            "word_does_not_fit",
+            format!(
+                "\"{}\" does not fit the pattern \"{}\"",
+                word.as_str(),
+                pattern.label()
+            ),
+        )
+    })
+}
+
 /// Try number `index`: a new name and its check, and what comes after it.
 async fn attempt(
     state: &AppState,
     client: IpAddr,
     index: usize,
     word: Option<IncludedWord>,
+    pattern: Option<PatternId>,
 ) -> (Attempt, Step) {
+    // The options were checked before the stream: the same word and pattern fit for any seed.
     let generated = generate_with(&GenerateOptions {
         seed: state.seed(),
         word,
-    });
+        pattern,
+    })
+    .expect("the word was checked against the pattern");
     let words: Vec<WordJson> = generated.words().iter().map(WordJson::from).collect();
     let name = generated.into_name();
     let query = name.as_str().to_owned();

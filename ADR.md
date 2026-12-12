@@ -1151,3 +1151,55 @@ Bedrock", "Lanterns of Wartime". A creature or person without a plural fills onl
 slots ("Pale Wraith", never "Wraiths"). `GIVING_VERBS` and `NO_PLURAL` are hand-made word data
 next to the blocklist and the adjective classes (ADR-30) and are what to review when the
 dictionaries change.
+
+## ADR-32: A chosen pattern is always used, and a word that cannot go into it is refused before the stream
+
+**Context.** ADR-27 replaced the moods with a choice of pattern. Building it (M6.4, #92) left
+open what a pattern id is, what happens when the visitor's word fits none of the pattern's slots,
+and how a chosen pattern can be sure of giving a name: the generator tries a bounded number of
+draws and, without a pattern, falls back to `<Word> <Nouns>` when they fail. A fallback would
+silently turn a chosen shape into another one.
+
+**Decision.**
+
+- **Ids.** Every pattern has an id (short, kebab-case, lowercase: `adjective-noun`,
+  `nouns-of-mass`, `verb-me-the-noun`), a short English label and an example name of its shape.
+  The ids are part of the API and of page URLs (M6.5) and do not change; a test pins all 28 in
+  table order. `GET /api/patterns` lists id, label and example in table order. The weight stays
+  in core.
+- **Missing is a default, present is checked** (as ADR-25). No `pattern` draws the pattern by
+  weight, as before, and every name is unchanged for the same seed and word (pinned by tests).
+  `pattern=` or a blank one is `400 empty_pattern`; an id that is not in the table, in any other
+  case or spelling, is `400 unknown_pattern`. Core parses (`PatternId`), the server maps.
+- **The word-fit rule.** With a pattern and a word, core decides before any try, for every
+  seed, whether the word can go into the pattern:
+  - a **listed** word, in any of its forms, fits when a slot of the pattern could have drawn it
+    by the rules of ADR-24 and ADR-30: the slot's part of speech, kinds and countability, the
+    verb's use and form, and, for an adjective, the noun the slot describes. A slot that writes
+    punctuation after its word (`Wolf's`, `Cold,`) never takes it (ADR-29);
+  - an **unknown** word (and a listed one that fits no slot of any pattern, as without a pattern)
+    fits when the pattern has a modifier slot directly in front of a noun (the adjective of an
+    adjective pattern, or the first noun of `<Noun> <Nouns>`), never after `Is` or `as`, as
+    without a pattern (ADR-29);
+  - otherwise the request is `400 word_does_not_fit`, with no stream and no check. The word is
+    never dropped silently. `compound`, `no-nouns` and the sentence patterns with no noun slot
+    refuse most words; the page (M6.5) can offer them all and show the server's message.
+  The judgement is in core (`GenerateOptions::check`); the server only maps `GenerateError`
+  to the code, as ADR-25 does for the word errors.
+- **A chosen pattern gives a name, whatever the seed.** The stage that draws the pattern by
+  weight is skipped, and so is the fallback. Instead core searches for a **witness** first: the
+  first success of one draw each for the fixed seeds 0, 1, 2, … (at most 500), independent of the
+  request's seed. No witness means `word_does_not_fit`, so the word fits for every seed or for
+  none, and `check` and `generate_with` agree. The seed then gets 100 random draws, and the name
+  is the witness only if all of them fail. Names stay a pure function of seed and options.
+  Over every form of every word of the lists and all 28 patterns, 85,797 combinations have a
+  slot; all of them have a witness in the first seeds (a test checks every one, with no random
+  draw at all), and in a one-off run 20 seeds each never needed it. The witness is a guard for lists that change, not a
+  path names usually take.
+
+**Consequences.** `generate_with` returns a `Result`; only a chosen pattern with a word can be
+an `Err`. The API has a new endpoint and three new error codes (`empty_pattern`,
+`unknown_pattern`, `word_does_not_fit`). A pattern with a word costs the witness search (one
+draw almost always) on every request, for the check, and again in each try. A pattern the word
+cannot go into is found out by the request, not by a failed try. When patterns become data
+(M8) the ids move into that data and stay as they are.
