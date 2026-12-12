@@ -447,7 +447,19 @@ How it applies in detail:
    Deezer", "30,000 followers on Spotify", "Spotify popularity 62 of 100". Numbers are never
    added up or compared across sources. The deciding match is marked; with rule `popularity`
    so is the number that decided (`deciding_metric`, §5.1). The page never reads the reason.
-4. Disclaimer and trademark links (§5.4).
+4. Availability (§3.9), a section "Online" after the matches and apart from the verdict: it has
+   none of the verdict's colours and never changes it (ADR-33). One entry per platform and
+   handle, in the order of the API: the platform, the handle as a link to its address
+   (`blackbird.com`, `blackbird.bandcamp.com`, `@blackbird`) and the status in words. `free`
+   shows "Free", `taken` "Taken". An unknown entry with reason `not_checked` (Instagram and
+   TikTok always, YouTube without a server key, ADR-35) is no failure: it shows "Look it up"
+   with the link, and a quiet note says that some platforms are not checked automatically. Any
+   other unknown entry shows "Could not be checked" with its reason, worded as for a source. A
+   line under the entries says that free only means not registered or not in use: a domain can
+   still cost money, and a platform may refuse a name it holds back. With no usable handle (an
+   empty array) the section says "No online handle to check for this name." A result without the
+   field shows no section. The page renders what the API says and checks nothing itself.
+5. Disclaimer and trademark links (§5.4).
 
 While the check runs, the page says "Checking the music databases…" without naming them: which
 sources run is the server's choice.
@@ -480,7 +492,8 @@ each uncached name counts toward the rate limit like a single check (§8.2, ADR-
 The page has five name fields; submitting them goes to the shareable URL
 `/compare?names=a,b,c` (a name can't contain a comma). Each card shows the verdict, the counts,
 the top match (the one that decided the verdict, else the first; with rule `popularity`, with
-the number that decided it) and a link to the full result.
+the number that decided it), a compact row of the name's availability (§5.3: a linked chip per
+handle with its status, none when the array is empty) and a link to the full result.
 A name whose check didn't finish gets an error card: a rate-limited one counts down until it
 can be retried, and "Try again" checks that name alone with `/api/check`. A `400` shows the
 server's message; a stream that breaks keeps the cards that arrived and is never reconnected on

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, getCheck, getHealth, getPatterns, type CheckResult } from './api';
+import { availability } from './fixtures';
 
 describe('getHealth', () => {
   it('fetches /api/health and returns its body', async () => {
@@ -49,6 +50,15 @@ describe('getCheck', () => {
     const fetchFn = vi.fn(async () => Response.json(result));
     await expect(getCheck('AC/DC & Me?', fetchFn)).resolves.toEqual(result);
     expect(fetchFn).toHaveBeenCalledWith('/api/check?name=AC%2FDC%20%26%20Me%3F');
+  });
+
+  it('returns the availability of the name as the server sent it', async () => {
+    const withAvailability: CheckResult = { ...result, availability };
+    const fetchFn = vi.fn(async () => Response.json(withAvailability));
+    const got = await getCheck('The Velvet Lantern', fetchFn);
+    expect(got.availability).toEqual(availability);
+    expect(got.availability?.[0]).toMatchObject({ platform: 'domain', status: 'taken' });
+    expect(got.availability?.[4]).toMatchObject({ status: 'unknown', reason: 'not_checked' });
   });
 
   it('throws an ApiError with the status, code and message for a 400', async () => {

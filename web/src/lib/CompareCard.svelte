@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { ApiError, type CheckResult } from './api';
+  import AvailabilityRow from './AvailabilityRow.svelte';
   import type { CompareEvent } from './compare';
   import {
     decidingNumber,
@@ -188,6 +189,7 @@
         {/if}
       </p>
     {/if}
+    <AvailabilityRow availability={view.result.availability} />
   {/if}
 
   {#if view.kind !== 'checking'}
