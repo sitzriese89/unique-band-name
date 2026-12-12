@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::blocklist::Blocklist;
+use crate::classes::{self, Adjective, HandClass, Source};
 use crate::forms;
 use crate::rules::*;
 use crate::scowl::Levels;
@@ -67,7 +68,7 @@ impl Verb {
 /// What the filters and mapping make of a WordNet file.
 #[derive(Debug, Default)]
 pub struct Lists {
-    pub adjectives: Vec<String>,
+    pub adjectives: Vec<Adjective>,
     pub adverbs: Vec<String>,
     pub nouns: Vec<Noun>,
     pub verbs: Vec<Verb>,
@@ -79,6 +80,8 @@ pub struct Context<'a> {
     pub blocklist: &'a Blocklist,
     /// The pinned nouns (`keep.txt`), tagged by hand.
     pub pins: &'a [Noun],
+    /// The adjective classes set by hand (`adjective-classes.txt`).
+    pub classes: &'a [HandClass],
 }
 
 impl Context<'_> {
@@ -317,8 +320,9 @@ impl Context<'_> {
         })
     }
 
-    /// Whether an adjective entry is kept, or why not.
-    pub fn adjective(&self, entry: &Entry) -> Result<(), &'static str> {
+    /// Whether an adjective entry passes the filters, before its classes: the word and the
+    /// sense. `Ok` holds the synset of the first sense.
+    pub fn adjective_filters(&self, entry: &Entry) -> Result<&Synset, &'static str> {
         self.word_ok(&entry.lemma, 'a', &LEVEL_BAND)?;
         if EXCLUDED_ADJECTIVE_ENDINGS
             .iter()
@@ -337,8 +341,110 @@ impl Context<'_> {
         }
         match self.common_exclusion(synset) {
             Some(reason) => Err(reason),
-            None => Ok(()),
+            None => Ok(synset),
         }
+    }
+
+    /// The classes of an adjective entry that passes the filters, with where they came from
+    /// and the facts behind them (`--explain`): the hand file first, then the attribute of the
+    /// first sense (through its head, for a satellite), then keywords in its definition.
+    pub fn classify(&self, entry: &Entry) -> (Option<Adjective>, Vec<String>) {
+        let mut notes = Vec::new();
+        let Ok(synset) = self.adjective_filters(entry) else {
+            return (None, notes);
+        };
+        let make = |classes: Vec<&'static str>, source| {
+            Some(Adjective {
+                word: entry.lemma.clone(),
+                classes: classes::in_order(classes),
+                source,
+            })
+        };
+        if let Some(hand) = self.classes.iter().find(|h| h.word == entry.lemma) {
+            notes.push(format!(
+                "hand file: {} ({})",
+                if hand.classes.is_empty() {
+                    "left out".to_owned()
+                } else {
+                    hand.classes.join(" ")
+                },
+                hand.reason
+            ));
+            if hand.classes.is_empty() {
+                return (None, notes);
+            }
+            return (make(hand.classes.clone(), Source::Hand), notes);
+        }
+        let sense = &entry.senses[0].synset;
+        match self.wordnet.attribute(sense) {
+            Some(attribute) => {
+                let via = if attribute.head.is_some() {
+                    " (through its head)"
+                } else {
+                    ""
+                };
+                let found = classes::attribute_classes(&attribute.lemmas);
+                notes.push(format!(
+                    "attribute{via}: {:?} gives {:?}",
+                    attribute.lemmas,
+                    found
+                        .iter()
+                        .map(|(c, n)| format!("{c} by {n}"))
+                        .collect::<Vec<_>>()
+                ));
+                if !found.is_empty() {
+                    let classes = found.iter().map(|(c, _)| *c).collect();
+                    return (make(classes, Source::Attribute), notes);
+                }
+            }
+            None => notes.push("attribute: none".into()),
+        }
+        let found = classes::definition_classes(&synset.definition);
+        notes.push(format!(
+            "definition keywords: {:?}",
+            found
+                .iter()
+                .map(|(c, k)| format!("{c} by {k}"))
+                .collect::<Vec<_>>()
+        ));
+        if found.is_empty() {
+            return (None, notes);
+        }
+        let classes = found.iter().map(|(c, _)| *c).collect();
+        (make(classes, Source::Definition), notes)
+    }
+
+    /// The adjective an entry makes, with its classes, or why it is left out. An adjective
+    /// without a class is left out: nothing says which nouns it goes with.
+    pub fn adjective(&self, entry: &Entry) -> Result<Adjective, &'static str> {
+        self.adjective_filters(entry)?;
+        self.classify(entry).0.ok_or("no class")
+    }
+
+    /// Checks a line of the hand file against the dictionary: the word is an adjective that
+    /// passes the filters, so a line never goes stale.
+    pub fn check_hand_class(&self, hand: &HandClass) -> Result<(), String> {
+        let mut reasons = Vec::new();
+        for entry in self
+            .wordnet
+            .entries
+            .iter()
+            .filter(|e| matches!(e.pos.as_str(), "a" | "s") && e.lemma == hand.word)
+        {
+            match self.adjective_filters(entry) {
+                Ok(_) => return Ok(()),
+                Err(reason) => reasons.push(reason),
+            }
+        }
+        Err(format!(
+            "{:?} is not an adjective the tool keeps ({})",
+            hand.word,
+            if reasons.is_empty() {
+                "not in WordNet".to_owned()
+            } else {
+                reasons.join(", ")
+            }
+        ))
     }
 
     /// Whether an adverb entry is kept, or why not: the filters of an adjective (letters,
@@ -368,6 +474,9 @@ impl Context<'_> {
         let mut seen_adverbs = HashSet::new();
         let mut seen_verbs = HashSet::new();
         let mut seen_nouns = HashSet::new();
+        for hand in self.classes {
+            self.check_hand_class(hand)?;
+        }
         for pin in self.pins {
             self.check_pin(pin)?;
             seen_nouns.insert(pin.singular.clone());
@@ -377,9 +486,10 @@ impl Context<'_> {
         for entry in &self.wordnet.entries {
             match entry.pos.as_str() {
                 "a" | "s" => {
-                    if self.adjective(entry).is_ok() && seen_adjectives.insert(entry.lemma.clone())
+                    if let Ok(adjective) = self.adjective(entry)
+                        && seen_adjectives.insert(entry.lemma.clone())
                     {
-                        lists.adjectives.push(entry.lemma.clone());
+                        lists.adjectives.push(adjective);
                     }
                 }
                 "r" => {
@@ -408,7 +518,7 @@ impl Context<'_> {
                 _ => {}
             }
         }
-        lists.adjectives.sort();
+        lists.adjectives.sort_by(|a, b| a.word.cmp(&b.word));
         lists.adverbs.sort();
         lists.nouns.sort_by(|a, b| a.singular.cmp(&b.singular));
         lists.verbs.sort_by(|a, b| a.forms[0].cmp(&b.forms[0]));
@@ -434,7 +544,7 @@ fn leading_label(definition: &str) -> Option<String> {
 impl Lists {
     /// The adjective file's entry lines.
     pub fn adjective_lines(&self) -> Vec<String> {
-        self.adjectives.clone()
+        self.adjectives.iter().map(Adjective::line).collect()
     }
 
     /// The adverb file's entry lines.
@@ -500,7 +610,12 @@ impl Context<'_> {
             let result = match entry.pos.as_str() {
                 "n" => format!("{:?}", self.noun(entry).map(|n| n.line())),
                 "v" => format!("{:?}", self.verb(entry).map(|v| v.line())),
-                "a" | "s" => format!("{:?}", self.adjective(entry)),
+                "a" | "s" => {
+                    for note in self.classify(entry).1 {
+                        lines.push(format!("    {note}"));
+                    }
+                    format!("{:?}", self.adjective(entry).map(|a| a.line()))
+                }
                 "r" => format!("{:?}", self.adverb(entry)),
                 _ => "not used".into(),
             };

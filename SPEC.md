@@ -435,13 +435,20 @@ Generation (`crates/core`):
 
 - **Word lists** are plain-text files in the repo, compiled into
   the crate (ADR-21, ADR-22, ADR-23) and, since M6.2, generated from Open English WordNet and
-  SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 2,100),
+  SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 850),
   `adverbs.txt` (about 440), `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
-  (`crates/wordlist/blocklist.txt`) and a short list of pinned nouns (`keep.txt`) are the only
-  hand-made word data; do not edit the generated files by hand.
+  (`crates/wordlist/blocklist.txt`), a short list of pinned nouns (`keep.txt`) and the hand-set
+  adjective classes (`adjective-classes.txt`, a reason on every line) are the only hand-made
+  word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
-  - adjectives: `word` (`hollow`);
+  - adjectives: `word | classes` (`hollow | size`). **Classes**, at least one, say what the
+    adjective describes (ADR-30): `light` (colour and brightness: pale, golden, dim),
+    `temperature` (cold, frozen), `texture` (surface and substance: rocky, foamy, brittle),
+    `sound` (quiet, silent), `age` (time and decay: ancient, young), `size` (size and shape:
+    tiny, vast, crooked), `mood` (feeling and atmosphere: lonely, mellow, restless),
+    `character` (temperament and conduct: rebellious, nosy, graceless) and `sacred` (holy and
+    profane: hallowed, blasphemous). An adjective with no class is not in the list;
   - adverbs: `word` (`gently`): adverbs of manner ending in `ly`, with the filters of the
     adjectives (ADR-29);
   - verbs: `forms | uses` (`sleep sleeps slept sleeping | intransitive`).
@@ -510,6 +517,28 @@ Generation (`crates/core`):
   | `The <Noun> Is <Adjective>` | a countable creature, object, place or nature noun, never a person | 3 | The Harbor Is Quiet |
   | `<Adverb> <Verb>ing` | an adverb of manner; intransitive, -ing | 3 | Gently Burning |
 
+  **Adjectives go with the nouns they suit** (ADR-30). A class allows some kinds of noun, and
+  an adjective fits a noun when one of its classes allows one of the noun's kinds (a plain noun
+  counts by its kind):
+
+  | Class | Fits nouns of kind |
+  |---|---|
+  | `light`, `temperature` | creature, object, place, nature, material, time |
+  | `size` | creature, object, place, nature |
+  | `texture` | object, place, nature, material |
+  | `sound` | creature, person, object, place, nature, time |
+  | `age` | every kind |
+  | `mood` | person, creature, place, nature, time, abstract |
+  | `character` | person, creature |
+  | `sacred` | person, object, place, abstract |
+
+  Every adjective slot applies the table: in the adjective and noun shapes (`Cold, Dark
+  Wolves` too, where the two adjectives also have no class in common), and in `The <Noun> Is
+  <Adjective>`. The adjective after `as` has a sensory class (`light`, `temperature`,
+  `texture` or `sound`) and fits by those classes alone: "Cold as Iron" and "Pale as
+  Midnight", not "Dramatic as Carbon". The generator draws the word that comes first and
+  narrows the pool for the other, so nothing is thrown away and drawn again.
+
   Slots take plain nouns only where the table says "plain too". The plain adjective and noun
   shapes (the first eight rows) carry 43 of the 100, and the two-word ones among them 18: they
   read most like band names, but a table of only those repeats too soon (ADR-27, ADR-29). The
@@ -548,6 +577,11 @@ Generation (`crates/core`):
   (`Wolf's`, `Cold,`), and such a word is not `keepable`: the word is letters only. An unknown
   word to include goes only in front of a noun ("Zephyrine Wolves", "Cold, Zephyrine Wolves"),
   never after `Is` or `as`.
+- **Word to include and classes** (M6.6, ADR-30). A listed adjective keeps its classes and the
+  nouns of the name fit it; a listed noun gets adjectives that fit it. An unknown word has no
+  class, so it fits any noun and puts no limit on the other adjective of a comma pair. The
+  fallback (`<Word> <Nouns>`, or `<Adjective> <Nouns>` with no word) takes only nouns that fit
+  a listed adjective.
 - **Compounds** join two nouns into one word, `Moonharbor`. The first is one of 24 elemental
   nouns listed in the code (`ash`, `bone`, `dusk`, `ember`, `fire`, `frost`, `gold`, `iron`,
   `moon`, `night`, `rain`, `rust`, `salt`, `sea`, `smoke`, `snow`, `star`, `steel`, `stone`,

@@ -141,7 +141,7 @@ patterns, and a pattern picker in place of the moods (ADR-27).
 | M6.3 More patterns and word kinds | [#91][91] | M6.2 | Done (#97) |
 | M6.4 Pattern choice in core and the generate API | [#92][92] | M6.3 | Open |
 | M6.5 Generator page: pattern picker | [#93][93] | M6.4, M5.4 | Open |
-| M6.6 Adjective classes and noun fit | [#99][99] | M6.3 | Open |
+| M6.6 Adjective classes and noun fit | [#99][99] | M6.3 | Done (#111) |
 | M6.7 Generator rule fixes: possessives, giving verbs, rare plurals | [#100][100] | M6.6 | Open |
 | M6.8 Generator measurements | [#101][101] | M6.4 | Open |
 

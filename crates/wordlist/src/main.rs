@@ -12,6 +12,7 @@ use std::process::ExitCode;
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 use wordlist::blocklist::{self, Blocklist};
+use wordlist::classes::{self, Source};
 use wordlist::keep;
 use wordlist::lists::Context;
 use wordlist::output;
@@ -80,11 +81,13 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let levels = Levels::load(&scowl_path.join("final"))?;
     let blocklist = Blocklist::parse(blocklist::COMMITTED)?;
     let pins = keep::parse(keep::COMMITTED)?;
+    let hand_classes = classes::parse(classes::COMMITTED)?;
     let context = Context {
         wordnet: &wordnet,
         levels: &levels,
         blocklist: &blocklist,
         pins: &pins,
+        classes: &hand_classes,
     };
 
     if let Some(word) = explain {
@@ -99,9 +102,19 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     write(&out, "adverbs.txt", &output::adverbs(&lists))?;
     write(&out, "nouns.txt", &output::nouns(&lists))?;
     write(&out, "verbs.txt", &output::verbs(&lists))?;
+    let from = |source: Source| {
+        lists
+            .adjectives
+            .iter()
+            .filter(|a| a.source == source)
+            .count()
+    };
     println!(
-        "{} adjectives, {} adverbs, {} nouns, {} verbs",
+        "{} adjectives ({} by attribute, {} by definition, {} by hand), {} adverbs, {} nouns, {} verbs",
         lists.adjectives.len(),
+        from(Source::Attribute),
+        from(Source::Definition),
+        from(Source::Hand),
         lists.adverbs.len(),
         lists.nouns.len(),
         lists.verbs.len()

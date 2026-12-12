@@ -1,0 +1,522 @@
+# Adjective classes set by hand (ADR-30): `word | classes | reason`.
+#
+# A line here wins over the attribute and the keywords of the definition. It sets the classes
+# of a word the other two get wrong, and gives a class to a word they leave without one (an
+# adjective with no class is left out of the list). `none` instead of classes leaves a word
+# out: the other two sources class it, but it reads as bookish or odd in a name. The reason
+# says why. The word must be an adjective the tool keeps; the tool stops with an error
+# otherwise, so a line never goes stale.
+#
+# Classes: light temperature texture sound age size mood character sacred.
+
+# Left out: the attribute or a keyword classes them, but they are bookish, a noun, a musical
+# direction, or about a body or a deadline.
+caller | none | "providing coolness", a rare sense of an unrelated word
+gaunt | none | describes a body
+fleshy | none | describes a body
+shapely | none | describes a body
+rotund | none | describes a body
+plump | none | describes a body
+stocky | none | describes a body
+squat | none | describes a body
+lanky | none | describes a body
+stubby | none | describes a body
+puffy | none | describes a body
+snub | none | describes a body
+jumbo | none | a trade word
+unwieldy | none | about handling, not a thing
+ample | none | bookish
+grotesque | none | about ugliness
+coagulate | none | a verb used as an adjective
+sear | none | bookish
+absorbent | none | technical
+sleazy | none | a put-down
+tenuous | none | bookish
+juicy | none | about food
+liver | none | a body part
+snuff | none | a tobacco
+beady | none | describes eyes
+mat | none | a noun
+shot | none | a participle
+lit | none | a participle
+bay | none | a horse's colour, mostly
+virgin | none | "used for the first time", and not a word for a name
+sham | none | bookish
+unseemly | none | bookish
+degenerate | none | bookish
+wizard | none | a noun
+racy | none | bookish
+humdrum | none | bookish
+sunrise | none | "of a growing industry", not a time of day
+sunset | none | "of a declining industry", not a time of day
+interim | none | bookish
+precedent | none | bookish
+preparatory | none | bookish
+foregone | none | bookish
+erstwhile | none | bookish
+temporal | none | bookish
+makeshift | none | bookish
+obsolescent | none | bookish
+blanket | none | "covering all", not a covering
+instinct | none | only meant as "instinct with", not a describing word
+laden | none | a participle that needs its load
+lifelong | none | about a span of a life, not a thing
+nationwide | none | about reach, not about how a thing is
+omnibus | none | bookish
+overnight | none | about timing, not a thing
+vacant | none | about use, not about how a thing is
+strait | none | rare sense of "narrow"
+stretch | none | "having an elongated seating area"
+truncate | none | bookish
+slain | none | a participle
+laureate | none | bookish
+aspirant | none | bookish
+celibate | none | about a person's life
+orthodox | none | bookish
+perfunctory | none | bookish
+cursory | none | bookish
+slipshod | none | bookish
+piano | none | a musical direction
+forte | none | a musical direction
+solo | none | a musical direction
+atheistic | none | bookish
+birch | none | a tree, not a describing word
+burnt | none | about cooking
+buxom | none | describes a body
+ceaseless | none | about time running on, not a thing
+cerebral | none | bookish
+circuitous | none | bookish
+congruent | none | bookish
+copious | none | bookish
+crackle | none | a noun
+cumbersome | none | about handling, not a thing
+decorous | none | bookish
+diagonal | none | geometry
+disparate | none | bookish
+dorsal | none | anatomy
+downright | none | an intensifier
+elastic | none | about stretching, a technical word
+flint | none | a noun
+fluent | none | about speech
+flush | none | about a flat join
+gradual | none | about pace
+graven | none | bookish
+grievous | none | bookish
+homogeneous | none | bookish
+incessant | none | about time running on, not a thing
+mangy | none | about an animal's skin
+measly | none | a put-down about amounts
+overdue | none | about a deadline
+paunchy | none | describes a body
+pedantic | none | bookish
+priceless | none | about value
+proportional | none | bookish
+roast | none | about cooking
+roundabout | none | bookish
+salt | none | a noun
+sentient | none | bookish
+shaven | none | describes a body
+shrunken | none | describes a body
+sneak | none | a noun
+spicy | none | about taste
+spindly | none | describes a body
+steady | none | too plain
+stuffy | none | about stale air indoors
+stung | none | a participle
+submarine | none | a noun
+subterranean | none | bookish
+succulent | none | about food
+symmetric | none | geometry
+tortuous | none | bookish
+trim | none | about neatness
+wispy | none | describes hair and bodies
+worldly | none | bookish
+wrought | none | bookish
+underwater | none | a place, not a quality
+transverse | none | geometry
+
+# Corrected: the attribute or a keyword gives a class that does not suit the word.
+hollow | size | a shape, not a surface
+sunken | size | a shape, not a surface
+thirsty | mood | a feeling, not wetness
+cleanly | character | a habit of a person or animal
+ethereal | mood | an atmosphere, not a substance
+grizzly | light | grey-streaked, a colour
+boyish | character | how a person acts, not an age
+girlish | character | how a person acts, not an age
+childlike | character | how a person acts, not an age
+heroic | character | conduct, not size
+swollen | size | a shape, not a feeling
+tame | character | how an animal acts
+glossy | light | shine
+buttery | texture | a substance
+braggart | character | conduct
+fearless | character | conduct, not a feeling
+chilly | temperature | literal cold; the attribute is the cold of feeling
+frosty | temperature | literal cold; the attribute is the cold of feeling
+icy | temperature | literal cold; the attribute is the cold of feeling
+sultry | temperature | heat and air
+fiery | temperature mood | heat and passion
+eerie | mood | an atmosphere, not a holy thing
+gentle | mood character | soft and mild in manner
+affectionate | character | warmth of a person, not of heat
+fond | character | warmth of a person, not of heat
+heartless | character | conduct, not heat
+extravagant | character | conduct
+shady | light mood | dim and concealed
+noble | character | conduct, not size
+stately | character | bearing, not size
+diligent | character | conduct, not sound
+urbane | character | manner
+sage | character | wisdom, not age
+rancorous | character | temperament
+boorish | character | conduct
+chunky | texture | lumps, not size
+dissident | character | conduct
+
+# Added: no attribute and no keyword gives a class, but the word suits a name.
+# mood: weather and atmosphere
+lonely | mood | a feeling of a person or place
+lonesome | mood | a feeling of a person or place
+restless | mood | a feeling
+serene | mood | calm
+placid | mood | calm
+calm | mood | calm
+morose | mood | a feeling
+moody | mood | a feeling
+forlorn | mood | a feeling
+desolate | mood | an empty place's atmosphere
+ghostly | mood sacred | an atmosphere of the dead
+spooky | mood | an atmosphere
+creepy | mood | an atmosphere
+misty | light mood | weather
+foggy | light mood | weather
+hazy | light mood | weather
+cloudy | light mood | weather
+overcast | light mood | weather
+stormy | mood | weather
+windy | mood | weather
+gusty | mood | weather
+idyllic | mood | an atmosphere
+nostalgic | mood | a feeling
+languid | mood | a slow feeling
+listless | mood | a feeling
+lethargic | mood | a feeling
+drowsy | mood | a feeling
+sleepy | mood | a feeling
+dizzy | mood | a feeling
+giddy | mood | a feeling
+jolly | mood | a feeling
+merry | mood | a feeling
+jovial | mood | a feeling
+frantic | mood | a feeling
+furious | mood | a feeling
+anxious | mood | a feeling
+uneasy | mood | a feeling
+tearful | mood | a feeling
+fretful | mood | a feeling
+poignant | mood | a feeling
+restful | mood | an atmosphere
+sentimental | mood | a feeling
+delirious | mood | a feeling
+tense | mood | a feeling
+sullen | mood | a feeling
+dank | mood texture | a damp, gloomy place
+mellow | mood | a soft, relaxed feeling
+crestfallen | mood | a feeling
+hysteric | mood | a feeling
+breathless | mood | a feeling
+eager | mood | a feeling
+fidgety | mood | a feeling
+phantom | mood | an unreal, haunting thing
+# character: temperament and conduct
+rebellious | character | conduct
+mutinous | character | conduct
+devious | character | conduct
+foolish | character | conduct
+selfish | character | conduct
+merciless | character | conduct
+ruthless | character | conduct
+graceless | character | conduct
+humble | character | temperament
+shy | character | temperament
+sheepish | character | temperament
+brazen | character | conduct
+cocky | character | temperament
+bossy | character | temperament
+grumpy | character | temperament
+grouchy | character | temperament
+cranky | character | temperament
+crabby | character | temperament
+stubborn | character | temperament
+obstinate | character | temperament
+willful | character | temperament
+steadfast | character | temperament
+vigilant | character | conduct
+prudent | character | conduct
+thrifty | character | conduct
+covetous | character | temperament
+jealous | character | temperament
+envious | character | temperament
+vengeful | character | temperament
+spiteful | character | temperament
+malicious | character | temperament
+ferocious | character | temperament of an animal
+fierce | character | temperament of an animal
+relentless | character | temperament
+resolute | character | temperament
+tenacious | character | temperament
+stalwart | character | temperament
+insolent | character | conduct
+impudent | character | conduct
+peevish | character | temperament
+petulant | character | temperament
+quarrelsome | character | temperament
+pugnacious | character | temperament
+belligerent | character | temperament
+zealous | character | temperament
+thoughtful | character | conduct
+thoughtless | character | conduct
+heedless | character | conduct
+tactful | character | conduct
+tactless | character | conduct
+candid | character | conduct
+frank | character | conduct
+cautious | character | conduct
+meek | character | temperament
+docile | character | temperament
+impetuous | character | temperament
+merciful | character | conduct
+indolent | character | temperament
+slothful | character | temperament
+wasteful | character | conduct
+forgetful | character | temperament
+resourceful | character | temperament
+shrewd | character | temperament
+astute | character | temperament
+canny | character | temperament
+cavalier | character | conduct
+callous | character | temperament
+compliant | character | conduct
+contemptuous | character | conduct
+dogmatic | character | temperament
+disloyal | character | conduct
+dishonest | character | conduct
+indifferent | character | temperament
+intolerant | character | temperament
+stern | character | temperament
+witty | character | temperament
+droll | character | temperament
+jaunty | character | temperament
+aloof | character | temperament
+taciturn | character | temperament
+reticent | character | temperament
+greedy | character | temperament
+pompous | character | conduct
+arrogant | character | temperament
+sarcastic | character | conduct
+trustworthy | character | temperament
+truthful | character | conduct
+gallant | character | conduct
+valiant | character | conduct
+mighty | size character | powerful and large
+majestic | size character | impressive in bearing and size
+# light: colour and brightness
+brilliant | light | bright
+vivid | light | bright colour
+splendid | light | bright
+resplendent | light | bright
+colorless | light | no colour
+drab | light | dull colour
+lurid | light | harsh colour
+garish | light | harsh colour
+gaudy | light | harsh colour
+rosy | light | colour
+pastel | light | colour
+starry | light | full of stars
+stellar | light | of the stars
+faint | light sound | dim and quiet
+dull | light | not bright
+ultraviolet | light | beyond the visible colours
+# temperature
+frigid | temperature | very cold
+balmy | temperature | mild air
+wintry | temperature | cold weather
+brisk | temperature | cold, fresh air
+nippy | temperature | cold
+drafty | temperature | cold air
+mild | temperature | not hot or cold
+# texture: surface and substance
+rusty | texture age | rust on metal
+craggy | texture size | rock
+thorny | texture | thorns
+prickly | texture | thorns
+scratchy | texture | rough surface
+slimy | texture | wet surface
+slippery | texture | wet surface
+sleek | texture | smooth surface
+stiff | texture | firm
+rigid | texture | firm
+leathery | texture | tough surface
+lacy | texture | fine pattern
+porous | texture | full of holes
+plush | texture | soft pile
+grassy | texture | grass
+leafy | texture | leaves
+weedy | texture | weeds
+woven | texture | cloth
+gossamer | texture | fine threads
+wiry | texture | stiff threads
+sinewy | texture | tough fibre
+stringy | texture | fibres
+starchy | texture | stiff
+chewy | texture | firm
+briny | texture | salt water
+salty | texture | salt
+foamy | texture | foam
+fizzy | texture | bubbles
+bumpy | texture | uneven surface
+choppy | texture | rough water
+knotty | texture | knots
+limp | texture | soft
+floppy | texture | soft
+frilly | texture | edges
+flimsy | texture | thin
+frail | texture | fragile
+lush | texture | thick growth
+luxuriant | texture | thick growth
+tough | texture | firm
+taut | texture | tight
+bare | texture | uncovered
+barren | texture mood | empty land
+# sound
+mute | sound | no sound
+harsh | sound | rough sound
+gruff | sound character | rough voice
+husky | sound | rough voice
+rhythmic | sound | beat
+harmonious | sound | music
+discordant | sound | music
+speechless | sound | no voice
+resonant | sound | ringing
+unsung | sound | not sung
+# age: time and decay
+timeless | age | outside time
+primal | age | oldest
+perennial | age | lasting
+mature | age | grown
+immature | age | not grown
+infantile | age | very young
+extinct | age | gone
+defunct | age | gone
+dormant | age | sleeping
+rotten | age | decay
+rickety | age | worn down
+ramshackle | age | worn down
+tatty | age | worn
+shabby | age | worn
+threadbare | age | worn
+seedy | age | worn
+decadent | age | decay
+veteran | age | long in service
+ripe | age | ready
+evergreen | age | all year
+autumnal | age | late in the year
+unborn | age | not yet born
+premature | age | too early
+immortal | age sacred | never dies
+# size: size and shape
+boundless | size | no limit
+oblong | size | shape
+lofty | size | high
+roomy | size | wide
+puny | size | small
+hilly | size | land shape
+mountainous | size | land shape
+horizontal | size | shape
+oblique | size | shape
+skew | size | shape
+concentric | size | shape
+planar | size | shape
+cleft | size | split shape
+# sacred: holy and profane
+angelic | sacred | angels
+supernatural | sacred | beyond nature
+mystic | sacred | hidden holy things
+clairvoyant | sacred | seeing beyond
+sinful | sacred | sin
+ungodly | sacred | against the divine
+righteous | sacred character | holy and good
+saintly | sacred | saints
+virtuous | sacred character | holy and good
+almighty | sacred | divine
+omnipotent | sacred | divine
+omnipresent | sacred | divine
+forbidden | sacred | forbidden by faith
+taboo | sacred | forbidden by faith
+irreverent | sacred | profane
+incarnate | sacred | made flesh
+reborn | sacred | reborn
+reincarnate | sacred | reborn
+heartfelt | mood | a feeling
+hearty | mood | a feeling
+maudlin | mood | a feeling
+lyric | sound | song
+stealthy | character | conduct, not sound
+considerate | character | conduct
+rowdy | character | conduct
+violent | character | conduct
+impertinent | character | conduct
+mischievous | character | conduct
+roguish | character | conduct
+saucy | character | conduct
+sassy | character | conduct
+impish | character | conduct
+shameless | character | conduct
+callow | character | a person's youth, not an age
+psychedelic | light | colour
+adrift | mood | a feeling of being lost
+blithe | mood | a feeling
+chaotic | mood | an atmosphere
+cryptic | mood | an atmosphere
+dire | mood | an atmosphere
+enigmatic | mood | an atmosphere
+fateful | mood | an atmosphere
+grim | mood | an atmosphere
+illusory | mood | an atmosphere
+nebulous | light mood | hazy
+sober | mood | a feeling
+surreal | mood | an atmosphere
+tumultuous | mood | an atmosphere
+turbulent | mood | an atmosphere
+wondrous | mood | an atmosphere
+sublime | mood | an atmosphere
+stagnant | mood texture | still, foul water
+stark | light mood | bare and harsh
+nocturnal | light mood | of the night
+picturesque | light | scenery
+alert | character | temperament
+fickle | character | temperament
+feeble | character | temperament
+regal | character | bearing
+daft | character | temperament
+hostile | character | temperament
+treacherous | character | conduct
+winsome | character | temperament
+charismatic | character | temperament
+civil | character | conduct
+suspicious | character | temperament
+nomadic | character | way of living
+dainty | character | temperament
+earthy | texture | soil
+delicate | texture | fragile
+fertile | texture | soil
+rustic | texture | rough country
+iron | texture | metal
+polar | temperature | the cold of the poles
+soundproof | none | technical
+supersonic | none | technical
+ultrasonic | none | technical
+sonic | none | technical
+awry | none | used as an adverb ("go awry")
+askew | none | used as an adverb

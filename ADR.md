@@ -1013,3 +1013,91 @@ have to cope with.
 **Consequences.** Seeds give different names than before. The page needs no change: a word
 with punctuation has `keepable: false`. A possessor or a comma word can't be kept from the
 page; the visitor types it.
+
+## ADR-30: Adjectives carry classes, and a slot pairs an adjective only with a noun it suits
+
+**Context.** Adjectives were the only word list without tags, so any of the 2,151 adjectives
+could go with any noun: "Runny Snipe", "Resistant Timer", "Gummy Goldfishes", "Skinny as Grit",
+"Sovereign as Copper". Bookish words ("Axiomatic", "Inveterate", "Contingent") got through the
+filters of ADR-28 for lack of any other test. M6.6 tags each adjective with what it describes
+and lets a slot take only nouns the adjective suits.
+
+**Decision.**
+
+- **Format.** `adjectives.txt` is `word | classes`, one or more of nine classes, in a fixed order:
+  `light` (colour and brightness: pale, golden, dim), `temperature` (cold, frozen), `texture`
+  (surface and substance: rocky, foamy, brittle), `sound` (quiet, silent), `age` (time and
+  decay: ancient, young), `size` (size and shape: tiny, vast, crooked), `mood` (feeling and
+  atmosphere: lonely, mellow, restless), `character` (temperament and conduct: rebellious, nosy,
+  graceless) and `sacred` (holy and profane: hallowed, blasphemous). Core rejects an unknown
+  class and an adjective without one. An adjective that gets no class is not in the list.
+- **Fit table, in core next to `fits`**, so the lists stay plain data. An adjective fits a noun
+  when one of its classes allows one of the noun's kinds; a plain noun counts by its kind.
+
+  | Class | Fits nouns of kind |
+  |---|---|
+  | light, temperature | creature, object, place, nature, material, time |
+  | size | creature, object, place, nature |
+  | texture | object, place, nature, material |
+  | sound | creature, person, object, place, nature, time |
+  | age | every kind |
+  | mood | person, creature, place, nature, time, abstract |
+  | character | person, creature |
+  | sacred | person, object, place, abstract |
+
+  `age` fits everything: time and decay can be said of anything. `character` fits only what has a
+  will. `mood` leaves out objects and materials, `texture` and `size` leave out people. The table
+  is the issue's starting point; samples did not call for a change.
+- **Every adjective slot applies the table.** The adjective and noun shapes, both adjectives of
+  `<Adjective>, <Adjective> <Nouns>` (which must also share no class: "Cold, Dark Wolves", not
+  "Pale, Golden Wolves"), and `The <Noun> Is <Adjective>`. The adjective of `<Adjective> as <Mass>`
+  is a new slot, `Sensory`: it has a class among light, temperature, texture and sound, and fits
+  by those classes alone ("Cold as Iron", "Pale as Midnight"; not "Dramatic as Carbon").
+- **The pool is narrowed, not rejected.** Slots are drawn left to right, with the word to include
+  put in first. A word drawn for a slot is picked from the words that fit what is already
+  known: the noun a drawn adjective describes, or the adjectives that describe a drawn noun
+  (`described_slot` finds the noun of an adjective slot: the next noun slot, or the one before it
+  in "The Harbor Is Quiet"). No draw is thrown away for a pair that does not fit.
+- **Word to include.** A listed adjective keeps its classes and the other words fit it, a listed
+  noun gets adjectives that fit it, and an unknown word has no class, so it fits any noun and
+  leaves the other comma adjective free, as before. The fallback takes only nouns that fit a
+  listed adjective (or the random adjective it drew). The colour rule (`SKIN_COLOURS`, ADR-28)
+  is unchanged.
+- **Tool: three sources, strongest first.** The adjective's classes come from its first sense,
+  as the other lists do.
+  1. `adjective-classes.txt`, written by hand, `word | classes | reason`, a reason on every line.
+     It sets or overrides a word's classes, and `none` instead of classes leaves the word out.
+     Like `keep.txt` it is checked against the dictionary: its word must be an adjective the
+     tool keeps, or the tool stops, so a line never goes stale.
+  2. The `attribute` relation of the sense's synset (`cold` is a value of `temperature`),
+     through `similar` to its head for a satellite (`tiny` through `small` to `size`). A table of
+     attribute nouns in `rules.rs` maps them to classes. Pride and emotionality (proud, vain,
+     stolid) map to `character`, not `mood`: they say how someone is, not how a place feels.
+  3. Keywords in the definition (a table in `rules.rs`): whole words, only the clause before the
+     first `;`, without brackets, the two classes whose words come first. The table is short on
+     purpose, because a wrong class lets an adjective stand beside a noun it does not suit,
+     while a missing one only leaves the word out.
+
+  An adjective with no class from any source is left out. `--explain` shows the classes and
+  where each came from. Hand lines win over the other two because the point of the file is to
+  correct them, which departs from the order of the issue (attribute first).
+- **Sizes.** 844 adjectives, down from 2,151: 300 got their classes from the attribute, 177
+  from keywords and 367 from the hand file, which also leaves out 129 words the other sources
+  class (bookish, a noun, a musical direction, a word about bodies). By class: light 106,
+  temperature 20, texture 125, sound 29, age 47, size 61, mood 180, character 272, sacred 42;
+  38 have two classes. Body shapes (`stocky`, `lanky`, `rotund`) are left out by hand like the
+  body words of ADR-28.
+
+**Consequences.** Seeds give different names than before. Names hang together by construction:
+the same pool for every pattern, no filtering after the draw. About 1,300 adjectives went: the
+words WordNet gives no attribute or keyword to are mostly the bookish and technical ones the
+issue named, but also a few good ones (`lonely`, `stormy`, `misty`), which the hand file
+restores. The hand file is the part to review when WordNet changes. The temperature class is
+the thinnest (20 words), because the plainest words (`cold`, `hot`, `warm`) are more common
+than the frequency band allows. A word that fits no noun a slot allows cannot be drawn in that
+slot; every class fits some kind a slot asks for, so no slot runs empty. New patterns (M6.4,
+M8.1) say which slot describes which noun in the same way, and M8.2 (word scores) can weight
+within the classes.
+
+Supersedes in part ADR-28 (the adjective list has a class on every line, and the pinned nouns
+are no longer the only hand-made word data) and the adjective count of ADR-28.

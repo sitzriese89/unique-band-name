@@ -8,2159 +8,865 @@
 #
 # Adjectives for the name generator (SPEC §6.5).
 #
-# One adjective per line:   word
+# One adjective per line:   word | classes
+#
+#   classes  one or more of: light temperature texture sound age size mood character sacred.
+#            What the word describes; core says which nouns each class goes with (SPEC §6.5,
+#            ADR-30):
+#            light        colour and brightness (pale, golden, dim)
+#            temperature  (cold, frozen)
+#            texture      surface and substance (rocky, foamy, brittle)
+#            sound        (quiet, silent)
+#            age          time and decay (ancient, young)
+#            size         size and shape (tiny, vast, crooked)
+#            mood         feeling and atmosphere (lonely, mellow, restless)
+#            character    temperament and conduct (rebellious, nosy, graceless)
+#            sacred       holy and profane (hallowed, blasphemous)
 #
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
 
-abhorrent
-abject
-ablaze
-abnormal
-aboveboard
-abreast
-abroad
-abrupt
-absent
-absorbent
-abstract
-abstruse
-absurd
-abundant
-abysmal
-ace
-acrid
-acrimonious
-acrobatic
-adamant
-adept
-adherent
-adjacent
-adrift
-adroit
-adulterate
-advantageous
-adventurous
-adverse
-advisory
-aerial
-affectionate
-affluent
-aflame
-afloat
-afoot
-aforesaid
-aggregate
-aghast
-agile
-aglow
-aground
-aimless
-airborne
-airtight
-airy
-ajar
-akin
-alert
-alien
-alight
-alike
-almighty
-aloof
-altruistic
-amalgamate
-amateur
-amateurish
-amber
-ambidextrous
-ambient
-ambitious
-ambivalent
-amethyst
-amiss
-amok
-amorphous
-ample
-analgesic
-analogous
-anarchic
-angelic
-anomalous
-antagonistic
-antic
-antique
-antiseptic
-antisocial
-anxious
-apathetic
-apocryphal
-apologetic
-apposite
-approximate
-apt
-arcane
-arch
-archaic
-archetypal
-ardent
-arduous
-arid
-aristocratic
-arrogant
-artful
-articulate
-ashen
-askance
-askew
-aspirant
-astringent
-astute
-asynchronous
-atheistic
-atrocious
-attendant
-auburn
-audacious
-august
-auspicious
-austere
-authentic
-autocratic
-autonomous
-autumnal
-avaricious
-averse
-avid
-avocado
-awesome
-awry
-axiomatic
-azure
-babyish
-backhand
-backstage
-backward
-baggy
-bald
-balmy
-banal
-bandy
-banner
-bare
-bareback
-barefoot
-baroque
-barren
-bashful
-bawdy
-bay
-beady
-beefy
-beetle
-beige
-belligerent
-beneficial
-bent
-bereft
-berserk
-bias
-biennial
-bigamous
-bilateral
-bilingual
-birch
-bitter
-bittersweet
-blameless
-bland
-blanket
-blasphemous
-blatant
-bleak
-blind
-blindfold
-blissful
-blithe
-bloodshot
-blown
-bluff
-blunt
-boastful
-bogus
-boisterous
-bold
-bone
-bony
-boon
-boorish
-bootleg
-borderline
-born
-boss
-bossy
-bothersome
-bottomless
-boundless
-bountiful
-boyish
-brackish
-brag
-braggart
-brainless
-brainy
-brash
-brave
-brawny
-brazen
-breakneck
-breathless
-breezy
-brilliant
-briny
-brisk
-brittle
-broadside
-bronze
-brotherly
-brusque
-brutal
-brute
-brutish
-bubbly
-buff
-buggy
-bulbous
-bulky
-bully
-bumpy
-buoyant
-burdensome
-burly
-burnt
-bushy
-bust
-buttery
-buxom
-bygone
-cagey
-caller
-callous
-callow
-calm
-candid
-canny
-cantankerous
-capricious
-caramel
-cardinal
-carefree
-careless
-carnation
-casual
-cataclysmic
-catastrophic
-catchy
-causal
-caustic
-cautious
-cavalier
-ceaseless
-celibate
-cerebral
-ceremonial
-champion
-chaotic
-charcoal
-charismatic
-chaste
-chatty
-cheerful
-cheery
-cherry
-chestnut
-chewy
-chic
-chief
-childish
-childlike
-chilly
-chipper
-chivalrous
-choosy
-choppy
-chubby
-chummy
-chunky
-circuitous
-civil
-civilian
-clad
-clairvoyant
-clammy
-clandestine
-classic
-classy
-cleanly
-cleft
-climactic
-clockwise
-cloudy
-cloven
-clueless
-clumsy
-coagulate
-coarse
-cocky
-cogent
-coherent
-coincidental
-collateral
-colloquial
-colorful
-colorless
-colossal
-combatant
-comely
-comic
-commonplace
-communal
-competent
-complacent
-compliant
-composite
-compound
-concave
-concentric
-conceptual
-concise
-concurrent
-conditional
-confederate
-confidential
-confiscate
-congenial
-conglomerate
-congruent
-coniferous
-conjugate
-conscious
-consecrate
-consequent
-considerate
-consonant
-conspicuous
-constituent
-consummate
-contagious
-contemptuous
-contentious
-contiguous
-continent
-contingent
-continual
-contraband
-contributory
-contrite
-convalescent
-conversant
-converse
-convex
-cool
-coordinate
-copious
-coral
-cordial
-corny
-corporal
-corpulent
-correlate
-cosmetic
-cosmopolitan
-costly
-counterfeit
-countless
-courageous
-courteous
-covert
-covetous
-cowardly
-coy
-crabby
-crackle
-crafty
-craggy
-crank
-cranky
-crass
-creaky
-creamy
-credulous
-creepy
-crescendo
-crescent
-crestfallen
-criminal
-crimson
-crispy
-crisscross
-crucial
-crude
-cruel
-crumbly
-crusty
-cryptic
-cuddly
-cumbersome
-curly
-cursory
-curt
-custom
-cute
-daft
-dainty
-damp
-dandy
-dank
-dapper
-daredevil
-dastardly
-dauntless
-deadly
-debonair
-decadent
-deceitful
-deciduous
-decorous
-decrepit
-defenseless
-deferential
-defiant
-deficient
-deft
-defunct
-degenerate
-deleterious
-delicate
-delicious
-delightful
-delinquent
-delirious
-deluxe
-demure
-dense
-dependent
-derelict
-descendant
-designate
-desirous
-desolate
-despondent
-detergent
-deterrent
-detrimental
-deviant
-deviate
-devious
-devoid
-devout
-dexterous
-diagonal
-diffuse
-diligent
-dilute
-dim
-dingy
-dire
-dirt
-disastrous
-disconsolate
-discontent
-discordant
-discourteous
-discreet
-discrete
-discriminate
-disdainful
-disgraceful
-dishonest
-disinfectant
-disingenuous
-disloyal
-dismal
-disobedient
-disorderly
-disparate
-dissident
-dissimilar
-dissolute
-distasteful
-distraught
-distrustful
-divergent
-divers
-diverse
-divine
-dizzy
-docile
-dogmatic
-doleful
-domestic
-dominant
-dormant
-dorsal
-dour
-dowdy
-downright
-downstairs
-downstream
-downtown
-downward
-downy
-drab
-drafty
-dramatic
-dread
-dreadful
-dreamy
-dress
-dressy
-droll
-drowsy
-drunken
-dull
-duplex
-duplicate
-dusty
-dutiful
-dynamic
-eager
-earnest
-earthly
-earthy
-eccentric
-eclectic
-ecstatic
-edgy
-eerie
-effectual
-effervescent
-effortless
-egalitarian
-egocentric
-elaborate
-elastic
-elegant
-elite
-elliptic
-elongate
-eloquent
-embryonic
-emergent
-eminent
-emotional
-emphatic
-endemic
-endless
-energetic
-enigmatic
-enthusiastic
-envious
-ephemeral
-epic
-equilateral
-equivocal
-erect
-errant
-erratic
-erroneous
-erstwhile
-erudite
-esoteric
-especial
-eternal
-ethereal
-eventful
-eventual
-evergreen
-everyday
-evident
-evil
-exceptional
-exempt
-existent
-existential
-exorbitant
-exotic
-expectant
-expedient
-explanatory
-exquisite
-extant
-extinct
-extortionate
-extraneous
-extravagant
-extremist
-extrovert
-exuberant
-exultant
-fabulous
-faceless
-facetious
-facile
-factual
-faint
-faithful
-faithless
-fake
-fallacious
-falsetto
-fanatic
-fanciful
-fantastic
-faraway
-fastidious
-fateful
-fatherly
-fatuous
-faultless
-faulty
-fearful
-fearless
-fearsome
-feathery
-feeble
-female
-feminine
-ferocious
-fertile
-fervent
-fetid
-feverish
-fickle
-fictitious
-fidgety
-fiendish
-fierce
-fiery
-filmy
-filthy
-finicky
-fireproof
-firsthand
-fitful
-fizzy
-flagrant
-flamboyant
-flashy
-flawless
-fleecy
-fleet
-fleshy
-flightless
-flighty
-flimsy
-flint
-flip
-flippant
-flirtatious
-floppy
-floral
-florid
-fluent
-fluffy
-fluid
-fluorescent
-flush
-foamy
-focal
-foggy
-folksy
-fond
-foolhardy
-foolish
-foolproof
-forbidden
-forceful
-fore
-foregone
-foremost
-forensic
-forfeit
-forgetful
-forlorn
-formless
-forte
-forthright
-fortnightly
-fortuitous
-fortunate
-foster
-foul
-foxy
-fractional
-fragile
-fragrant
-frail
-frank
-frantic
-fraudulent
-fraught
-freehand
-freelance
-fretful
-frightful
-frigid
-frilly
-frisky
-frivolous
-frizzy
-frostbitten
-frosty
-frothy
-frozen
-frugal
-fruitful
-fruitless
-fruity
-functional
-furious
-furry
-fussy
-futile
-fuzzy
-gainful
-gallant
-galore
-garish
-garrulous
-gaseous
-gaudy
-gaunt
-gawky
-generous
-genetic
-genial
-gentle
-geometric
-ghastly
-ghostly
-giant
-giddy
-gigantic
-ginger
-gingerly
-girlish
-glamorous
-glassy
-glib
-gloomy
-glorious
-glossy
-glum
-godless
-godlike
-godly
-gold
-golden
-gooey
-gorgeous
-gory
-gossamer
-governmental
-graceful
-graceless
-gracious
-gradual
-grandiose
-grassy
-gratuitous
-graven
-greasy
-greedy
-gregarious
-grievous
-grim
-grimy
-grisly
-gritty
-grizzly
-groggy
-groovy
-grotesque
-grouchy
-groundless
-gruesome
-gruff
-grumpy
-guiltless
-guilty
-gummy
-gusty
-habitual
-haggard
-hairy
-hale
-halfway
-halt
-handmade
-handsome
-haphazard
-hapless
-hardback
-hardy
-harmonious
-harsh
-hasty
-hateful
-haughty
-haywire
-hazardous
-hazel
-hazy
-headfirst
-headlong
-headstrong
-heady
-healthful
-heartbroken
-heartfelt
-heartless
-hearty
-hectic
-heedless
-hefty
-heinous
-helpless
-herbivorous
-heroic
-hesitant
-heuristic
-hideous
-highbrow
-highland
-hilarious
-hilly
-hind
-hinder
-hip
-historic
-hoarse
-hollow
-holy
-homeless
-homely
-homemade
-homesick
-homespun
-homeward
-homey
-homogeneous
-honey
-hopeful
-hopeless
-horizontal
-horrendous
-horrid
-horrific
-hostile
-hourly
-huffy
-humanitarian
-humble
-humdrum
-humid
-humorous
-hungry
-hurt
-hurtful
-husky
-hybrid
-hygienic
-hysteric
-icy
-idle
-idyllic
-ignorant
-illicit
-illiterate
-illusory
-illustrious
-imitation
-immaculate
-immaterial
-immature
-immense
-imminent
-immobile
-immoral
-immortal
-impartial
-impatient
-imperfect
-impersonal
-impertinent
-impervious
-impetuous
-impish
-implicit
-impolite
-imprecise
-impromptu
-improper
-impudent
-impure
-inaccurate
-inadvertent
-inane
-inarticulate
-inaugural
-inauspicious
-inborn
-inbuilt
-incandescent
-incarnate
-incessant
-incidental
-incognito
-incoherent
-incongruous
-inconvenient
-incorporate
-incredulous
-incremental
-incumbent
-indecent
-indefinite
-indelicate
-indifferent
-indigenous
-indignant
-indigo
-indirect
-indiscreet
-indistinct
-indolent
-indoor
-indulgent
-industrious
-ineffectual
-inefficient
-inelegant
-inept
-inert
-inexact
-infamous
-infantile
-infectious
-infirm
-inflammatory
-influential
-informal
-infrequent
-ingenious
-inherent
-inhuman
-inhumane
-injurious
-inky
-inlaid
-inland
-innate
-innermost
-innocuous
-inopportune
-inordinate
-insane
-insecure
-insidious
-insincere
-insipid
-insistent
-insolent
-insoluble
-instinct
-insufficient
-insurgent
-intact
-intellectual
-intense
-intent
-intentional
-interim
-intermittent
-interstate
-interwoven
-intimate
-intolerant
-intramural
-intrepid
-intricate
-intrinsic
-introductory
-inverse
-invertebrate
-inveterate
-inward
-irate
-iridescent
-iron
-ironic
-irrational
-irreverent
-itchy
-itinerant
-jade
-jaunty
-jealous
-jerky
-jet
-jolly
-jovial
-joyful
-joyous
-jubilant
-judicial
-judicious
-juicy
-jumbo
-jumpy
-khaki
-kin
-knockout
-knotty
-laborious
-lackluster
-lacy
-laden
-ladylike
-laggard
-laid
-lame
-languid
-languorous
-lanky
-latent
-lateral
-laureate
-lavender
-lavish
-lawful
-lawless
-lax
-leaden
-leafy
-leaky
-lean
-leathery
-lee
-leery
-leftmost
-legitimate
-leisurely
-lengthwise
-lengthy
-lenient
-lethal
-lethargic
-liberal
-lifeless
-lifelike
-lifelong
-lightweight
-lilac
-limitless
-limp
-liquid
-listless
-lit
-literal
-literate
-lithe
-lively
-liver
-livid
-loathsome
-lofty
-lone
-lonely
-lonesome
-longhand
-longish
-loud
-lousy
-lovely
-lowly
-loyal
-lucid
-ludicrous
-lukewarm
-luminous
-lumpy
-lunatic
-lurid
-luscious
-lush
-lustrous
-lusty
-luxuriant
-luxurious
-lyric
-macabre
-macho
-macroscopic
-madcap
-magenta
-magnanimous
-magnificent
-maiden
-majestic
-makeshift
-male
-malevolent
-malicious
-malign
-mandatory
-mangy
-maniac
-maniacal
-manic
-manifest
-manly
-mannish
-marginal
-maroon
-marshy
-martial
-marvelous
-masculine
-masterful
-masterly
-mat
-matchless
-maternal
-matriarchal
-matronly
-matte
-mature
-maudlin
-mauve
-maverick
-maximal
-meager
-measly
-meddlesome
-mediate
-medicinal
-mediocre
-meek
-melancholy
-mellow
-melodic
-melodious
-melodramatic
-menial
-mental
-merciful
-merciless
-merry
-metallic
-meticulous
-mighty
-migrant
-migratory
-mild
-militant
-milky
-mimic
-mindful
-mindless
-miniature
-mint
-minus
-minuscule
-miraculous
-mischievous
-miserly
-mislaid
-misty
-mobile
-mock
-moderate
-modest
-moist
-moldy
-molten
-momentous
-monastic
-monochrome
-monogamous
-monolithic
-monotonous
-monstrous
-monthly
-moody
-morbid
-morose
-mortal
-mossy
-motherly
-motionless
-motley
-motor
-mountainous
-mournful
-mousy
-muddy
-muggy
-mum
-mundane
-murky
-mushy
-musty
-mute
-mutinous
-mutual
-myopic
-myriad
-mystic
-nameless
-nationwide
-natty
-nauseous
-neat
-nebulous
-needless
-needy
-neglectful
-negligent
-neighborly
-nether
-neuter
-neutral
-newborn
-newsy
-nifty
-nigh
-nightly
-nightmarish
-nimble
-nippy
-noble
-nocturnal
-noiseless
-nomadic
-nonchalant
-noncommittal
-nondescript
-nonstop
-nostalgic
-nosy
-noteworthy
-notional
-notorious
-noxious
-nuclear
-numerate
-nutrient
-nutritious
-nutty
-obedient
-obligate
-obligatory
-oblique
-obliterate
-oblivious
-oblong
-obnoxious
-obscene
-observant
-obsolescent
-obsolete
-obstinate
-obtuse
-odious
-offhand
-officious
-offshore
-offstage
-oily
-okay
-olden
-ominous
-omnibus
-omnipotent
-omnipresent
-omniscient
-onerous
-opaque
-opponent
-opportune
-opportunist
-optimal
-optimistic
-optimum
-opulent
-oral
-orange
-orderly
-ornamental
-ornate
-orthodox
-orthogonal
-ostentatious
-outbound
-outcast
-outdoor
-outermost
-outlandish
-outlaw
-outrageous
-outright
-outspoken
-outward
-oval
-overblown
-overcast
-overdone
-overdue
-overgrown
-overhead
-overland
-overnight
-overseas
-overshot
-overt
-overwrought
-pacific
-pacifist
-painless
-pale
-pallid
-paltry
-panicky
-panoramic
-paperback
-paramount
-paranoid
-partisan
-passionate
-pastel
-pat
-patchy
-patent
-pathetic
-patriarchal
-patriotic
-paunchy
-peaceful
-peanut
-pedantic
-pedestrian
-pedigree
-peerless
-peevish
-pendant
-penitent
-penultimate
-peremptory
-perennial
-perforate
-perfunctory
-perilous
-periodic
-peripheral
-perky
-pernicious
-perpetual
-persistent
-pert
-pertinent
-perverse
-pesky
-pessimistic
-pet
-petite
-petty
-petulant
-phantom
-phlegmatic
-phony
-photogenic
-piano
-picky
-picturesque
-piecemeal
-piggish
-pimply
-pious
-piteous
-pithy
-pitiful
-pitiless
-pivotal
-placid
-planar
-playful
-plentiful
-pliant
-plucky
-plumb
-plump
-plush
-poignant
-poisonous
-polar
-polemic
-polite
-polygamous
-pompous
-ponderous
-poorly
-populous
-porous
-portly
-posterior
-potent
-powdery
-powerless
-pragmatic
-praiseworthy
-precarious
-precedent
-precious
-precipitate
-precipitous
-precocious
-predatory
-predominant
-predominate
-preeminent
-prefab
-preferential
-pregnant
-prehistoric
-prejudicial
-premature
-premier
-premiere
-premium
-prepaid
-preparatory
-preposterous
-prerequisite
-prestigious
-presto
-presumptuous
-pretend
-pretentious
-prevalent
-priceless
-prickly
-prim
-primal
-primeval
-principal
-prize
-pro
-problematic
-prodigal
-prodigious
-profane
-proficient
-profound
-profuse
-projectile
-prolific
-prominent
-prophetic
-proportional
-prosperous
-prostrate
-proud
-proven
-provisional
-prudent
-prudish
-pseudo
-psychedelic
-psychic
-pudgy
-puff
-puffy
-pugnacious
-punctual
-pungent
-punk
-puny
-purple
-purposeful
-pushy
-quack
-quaint
-quarrelsome
-queasy
-queenly
-racy
-radiant
-radiate
-rainy
-rampant
-ramshackle
-rancid
-rancorous
-rank
-rapt
-rapturous
-rash
-rational
-raucous
-ravenous
-realistic
-rear
-rebel
-rebellious
-reborn
-recalcitrant
-reciprocal
-reckless
-recluse
-recurrent
-regal
-regenerate
-regent
-regretful
-reincarnate
-relational
-relentless
-reliant
-remedial
-reminiscent
-remiss
-remorseful
-remorseless
-renegade
-repellent
-repentant
-repetitious
-replete
-repugnant
-requisite
-resentful
-residential
-resilient
-resistant
-resolute
-resonant
-resourceful
-respectful
-resplendent
-restful
-restless
-resultant
-reticent
-retrograde
-revengeful
-reverent
-rhythmic
-rich
-rickety
-rife
-righteous
-rightful
-rightmost
-rigid
-rigorous
-riotous
-ripe
-risen
-risky
-rival
-roast
-robust
-rocky
-roguish
-roomy
-rose
-rosy
-rotten
-rotund
-roundabout
-rowdy
-ruby
-rude
-rueful
-ruinous
-runaway
-runny
-rural
-rust
-rustic
-rusty
-ruthless
-sacrilegious
-sage
-saintly
-salient
-salmon
-salt
-salty
-sandy
-sane
-sapphire
-sarcastic
-sassy
-satellite
-satisfactory
-saucy
-savage
-savory
-scaly
-scandalous
-scant
-scarce
-scarlet
-scenic
-scholarly
-scornful
-scratchy
-scrawny
-scrub
-scruffy
-scrupulous
-scurrilous
-sear
-seasick
-seasonal
-sedate
-seedy
-selfish
-sensational
-senseless
-sensory
-sentient
-sentimental
-sequential
-serene
-servile
-sewn
-shabby
-shadowy
-shady
-shaggy
-shaken
-shaky
-sham
-shameful
-shameless
-shapely
-shaven
-sheepish
-sheer
-shiftless
-shifty
-shiny
-shipshape
-shod
-shoddy
-shorthand
-shot
-showy
-shrewd
-shrill
-shrunken
-shy
-sick
-sickly
-sidelong
-sideways
-sightless
-silent
-silken
-silver
-silvery
-simplex
-simplistic
-sincere
-sinewy
-sinful
-sinister
-sisterly
-sketchy
-skew
-skillful
-skim
-skimpy
-skinny
-skittish
-slack
-slain
-slapstick
-slavish
-sleazy
-sleek
-sleepless
-sleepy
-sleeveless
-slender
-slick
-slim
-slimy
-slippery
-slipshod
-sloppy
-slothful
-slovenly
-sluggish
-sly
-smallish
-smart
-smelly
-smitten
-smoky
-smug
-snappy
-sneak
-sneaky
-snide
-snobbish
-snooty
-snowy
-snub
-snuff
-sober
-sodden
-soggy
-sole
-solemn
-solicitous
-solo
-soluble
-solvent
-somber
-sonic
-sonorous
-sooty
-sordid
-sore
-sorrowful
-soundproof
-sour
-sovereign
-sown
-spacious
-sparse
-spasmodic
-specious
-speechless
-speedy
-spellbound
-spendthrift
-spicy
-spindly
-spineless
-spiral
-spiritual
-spiteful
-splendid
-spongy
-spontaneous
-spooky
-sporadic
-spotless
-spotty
-springy
-spruce
-spry
-spurious
-squalid
-squat
-squeaky
-squeamish
-squint
-stagnant
-staid
-stale
-stalwart
-standby
-staple
-star
-starboard
-starchy
-stark
-starry
-stately
-static
-statute
-staunch
-steadfast
-steady
-stealthy
-steamy
-stellar
-sterile
-stern
-sticky
-stiff
-stimulant
-stingy
-stocky
-stodgy
-stolid
-stony
-stormy
-stout
-strait
-straw
-stray
-strenuous
-stressful
-stretch
-stricken
-stringent
-stringy
-stubborn
-stubby
-studious
-stuffy
-stung
-stupendous
-sturdy
-stylish
-stylistic
-suave
-subconscious
-sublime
-submarine
-subordinate
-subscript
-subservient
-substandard
-subterranean
-succinct
-succulent
-sulky
-sullen
-sultry
-sumptuous
-sundry
-sunk
-sunken
-sunlit
-sunny
-sunrise
-sunset
-super
-superb
-superficial
-superfluous
-superhuman
-supernatural
-superscript
-supersonic
-supple
-supreme
-surly
-surplus
-surreal
-suspicious
-swampy
-sweet
-sweetheart
-swell
-swept
-swift
-swish
-swollen
-sworn
-symmetric
-symptomatic
-synchronous
-synonymous
-systematic
-tabby
-taboo
-tacit
-taciturn
-tacky
-tactful
-tactless
-tall
-tame
-tangential
-tangerine
-tantamount
-tardy
-tarry
-tasteful
-tasteless
-tasty
-tatty
-taut
-tawdry
-tawny
-tearful
-teetotal
-telepathic
-telltale
-temperate
-tempestuous
-temporal
-tenacious
-tender
-tense
-tenuous
-tepid
-terrific
-terse
-textbook
-thankful
-thankless
-theoretic
-therapeutic
-thirsty
-thorny
-thorough
-thoughtful
-thoughtless
-threadbare
-thrifty
-throwaway
-throwback
-thunderous
-ticklish
-timeless
-timely
-timid
-tiny
-tipsy
-tireless
-tiresome
-tolerant
-tops
-torn
-torrid
-tortuous
-touchy
-tough
-toxic
-tragic
-traitorous
-tranquil
-transient
-transitory
-translucent
-transparent
-transverse
-trashy
-treacherous
-tremendous
-trendy
-tricky
-trim
-trite
-triumphant
-troublesome
-truant
-truncate
-trustful
-trustworthy
-trusty
-truthful
-tumultuous
-tuneful
-turbulent
-turgid
-twee
-twilight
-twin
-ubiquitous
-ulterior
-ultra
-ultrasonic
-ultraviolet
-unambiguous
-unanimous
-unborn
-unbroken
-uncanny
-unclean
-uncommon
-unconscious
-uncut
-undercover
-underground
-underwater
-underweight
-undone
-undue
-unearthly
-uneasy
-uneconomic
-unequal
-unequivocal
-uneven
-uneventful
-unfair
-unfaithful
-unfamiliar
-unfit
-unforeseen
-unfriendly
-unfunny
-ungainly
-ungodly
-ungrateful
-unhealthy
-unheard
-unhelpful
-unilateral
-unimportant
-union
-unjust
-unkempt
-unkind
-unkindly
-unlawful
-unlucky
-unnatural
-unofficial
-unoriginal
-unorthodox
-unpaid
-unproven
-unread
-unreal
-unrealistic
-unruly
-unsafe
-unsaid
-unsavory
-unscientific
-unscrupulous
-unseemly
-unseen
-unsightly
-unsound
-unstuck
-unsuccessful
-unsung
-unsure
-untidy
-untold
-untrue
-unwelcome
-unwell
-unwieldy
-unwise
-unworthy
-unwritten
-upbeat
-uppermost
-upright
-upstairs
-upstart
-upstream
-uptight
-uptown
-upward
-urbane
-urgent
-utilitarian
-utmost
-utter
-vacant
-vacuous
-vagabond
-vagrant
-vain
-valiant
-valueless
-variant
-vegetarian
-vehement
-velvet
-velvety
-vengeful
-venomous
-verbatim
-verbose
-versatile
-vertebrate
-veteran
-vibrant
-vicarious
-vicious
-victorious
-vigilant
-vigorous
-vile
-villainous
-violent
-violet
-virgin
-virile
-virtual
-virtuoso
-virtuous
-virulent
-vitriolic
-vivacious
-vivid
-vociferous
-voluminous
-volunteer
-voracious
-vulgar
-wan
-warlike
-wasteful
-watchful
-waterproof
-watertight
-watery
-wavy
-wayward
-weak
-weakly
-wealthy
-wearisome
-weedy
-weekly
-weighty
-wet
-wholesale
-wholesome
-wildcat
-willful
-wily
-windy
-winsome
-wintry
-wiry
-wishful
-wispy
-wistful
-withdrawn
-witless
-witty
-wizard
-wobbly
-woke
-wondrous
-woody
-woolly
-wordy
-worldly
-worldwide
-worrisome
-worthless
-wound
-woven
-wrought
-wry
-yearly
-yonder
-youthful
-zealous
-zigzag
+abject | character
+ablaze | mood
+aboveboard | character
+adrift | mood
+affectionate | character
+aflame | mood
+aghast | mood
+aglow | light
+alert | character
+almighty | sacred
+aloof | character
+amber | light
+ambitious | character
+amethyst | light
+amorphous | size
+angelic | sacred
+antique | age
+antisocial | character
+anxious | mood
+apathetic | mood
+arcane | mood
+archaic | age
+ardent | mood
+arid | texture
+arrogant | character
+ashen | light
+astute | character
+atrocious | character
+auburn | light
+audacious | character
+autumnal | age
+avaricious | character
+avocado | light
+azure | light
+balmy | temperature
+bare | texture
+barren | texture mood
+bashful | character
+beige | light
+belligerent | character
+bittersweet | mood
+blasphemous | sacred
+bleak | mood
+blissful | mood
+blithe | mood
+blunt | size
+boastful | character
+boisterous | sound
+bold | character
+boorish | character
+bossy | character
+bottomless | size
+boundless | size
+bountiful | character
+boyish | character
+braggart | character
+brash | character
+brave | character
+brazen | character
+breathless | mood
+breezy | mood
+brilliant | light
+briny | texture
+brisk | temperature
+brittle | texture
+bronze | light
+brusque | character
+brutal | character
+brute | character
+brutish | character
+bubbly | texture
+buff | light
+bulbous | size
+bulky | size
+bumpy | texture
+buoyant | texture
+bushy | texture
+buttery | texture
+bygone | age
+callous | character
+callow | character
+calm | mood
+candid | character
+canny | character
+cantankerous | character
+caramel | light
+carefree | mood
+careless | character
+carnation | light
+cautious | character
+cavalier | character
+chaotic | mood
+charcoal | light
+charismatic | character
+chaste | sacred
+cheerful | mood
+cheery | mood
+cherry | light
+chestnut | light
+chewy | texture
+childlike | character
+chilly | temperature
+chipper | mood
+chivalrous | character
+choppy | texture
+chummy | character
+chunky | texture
+civil | character
+clairvoyant | sacred
+clammy | texture
+cleanly | character
+cleft | size
+cloudy | light mood
+coarse | texture
+cocky | character
+colorful | light
+colorless | light
+colossal | size
+compliant | character
+concave | size
+concentric | size
+consecrate | sacred
+considerate | character
+contemptuous | character
+contrite | mood sacred
+convex | size
+cool | temperature
+coral | light
+cordial | character
+courageous | character
+courteous | character
+covetous | character
+cowardly | character
+coy | character
+crabby | character
+crafty | character
+craggy | texture size
+cranky | character
+creaky | age
+creamy | light
+creepy | mood
+crescent | size
+crestfallen | mood
+crimson | light
+crispy | texture mood
+cruel | character
+crumbly | texture
+cryptic | mood
+curly | texture
+curt | character
+daft | character
+dainty | character
+damp | texture
+dank | texture mood
+daredevil | character
+dastardly | character
+dauntless | character
+decadent | age
+deceitful | character
+decrepit | age
+defiant | character
+defunct | age
+delicate | texture
+delirious | mood
+demure | character
+dense | texture
+derelict | age
+desolate | mood
+despondent | mood
+devious | character
+devout | sacred
+diligent | character
+dim | light
+dingy | texture
+dire | mood
+disconsolate | mood
+discontent | mood
+discordant | sound
+discourteous | character
+discreet | character
+disgraceful | character
+dishonest | character
+disloyal | character
+dismal | mood
+disobedient | character
+dissident | character
+dissolute | character
+distraught | mood
+divine | sacred
+dizzy | mood
+docile | character
+dogmatic | character
+doleful | mood
+dormant | age
+dour | character
+downy | texture
+drab | light
+drafty | temperature
+dread | mood
+dreadful | mood
+dreamy | mood
+droll | character
+drowsy | mood
+dull | light
+dusty | texture
+dutiful | character
+eager | mood
+earnest | character
+earthly | sacred
+earthy | texture
+ecstatic | mood
+eerie | mood
+elegant | character
+elongate | size
+embryonic | age
+emotional | mood
+endless | size
+enigmatic | mood
+enthusiastic | mood
+envious | character
+ephemeral | age
+epic | size
+eternal | age
+ethereal | mood
+evergreen | age
+evil | character
+extinct | age
+extravagant | character
+exuberant | mood
+exultant | mood character
+faint | light sound
+faithful | character
+faithless | character
+falsetto | sound
+fateful | mood
+fearful | mood
+fearless | character
+fearsome | mood
+feathery | texture
+feeble | character
+ferocious | character
+fertile | texture
+fervent | mood
+feverish | mood
+fickle | character
+fidgety | mood
+fiendish | character
+fierce | character
+fiery | temperature mood
+filmy | texture
+filthy | texture
+fizzy | texture
+fleecy | texture
+flighty | character
+flimsy | texture
+flippant | character
+floppy | texture
+fluffy | texture
+fluorescent | light
+foamy | texture
+foggy | light mood
+fond | character
+foolhardy | character
+foolish | character
+forbidden | sacred
+forgetful | character
+forlorn | mood
+formless | size
+foxy | character
+fragile | texture
+frail | texture
+frank | character
+frantic | mood
+fraudulent | character
+fretful | mood
+frightful | mood
+frigid | temperature
+frilly | texture
+frisky | mood
+frivolous | character
+frizzy | texture
+frostbitten | temperature
+frosty | temperature
+frothy | texture
+frozen | temperature
+furious | mood
+furry | texture
+fuzzy | texture
+gallant | character
+garish | light
+gaseous | texture
+gaudy | light
+generous | character
+genial | character
+gentle | mood character
+ghastly | mood
+ghostly | mood sacred
+giant | size
+giddy | mood
+gigantic | size
+ginger | light
+girlish | character
+glamorous | mood
+glassy | texture
+gloomy | light
+glossy | light
+glum | mood
+godless | sacred
+godlike | sacred
+godly | sacred
+gold | light
+golden | light
+gooey | texture
+gossamer | texture
+graceless | character
+gracious | character
+grassy | texture
+greasy | texture
+greedy | character
+gregarious | character
+grim | mood
+grimy | texture
+grisly | mood
+gritty | texture
+grizzly | light
+grouchy | character
+gruesome | mood
+gruff | sound character
+grumpy | character
+guiltless | character
+gummy | texture
+gusty | mood
+hairy | texture
+harmonious | sound
+harsh | sound
+haughty | character
+hazel | light
+hazy | light mood
+headstrong | character
+heartbroken | mood
+heartfelt | mood
+heartless | character
+hearty | mood
+hectic | mood
+heedless | character
+heinous | character
+heroic | character
+hilly | size
+historic | age
+hoarse | sound size
+hollow | size
+holy | sacred
+homey | mood
+honey | light
+hopeful | mood
+hopeless | mood
+horizontal | size
+horrendous | mood
+hostile | character
+humanitarian | character
+humble | character
+humid | texture
+hungry | mood
+hurtful | character
+husky | sound
+hysteric | mood
+icy | temperature
+idyllic | mood
+illusory | mood
+immaculate | texture
+immature | age
+immense | size
+immoral | character
+immortal | age sacred
+impatient | mood
+impertinent | character
+impetuous | character
+impish | character
+impolite | character
+impudent | character
+incandescent | light
+incarnate | sacred
+indecent | character
+indifferent | character
+indigo | light
+indolent | character
+infantile | age
+inhuman | character
+inhumane | character
+inky | light
+insincere | character
+insolent | character
+insurgent | character
+intolerant | character
+intrepid | character
+irate | mood
+iridescent | light
+iron | texture
+irreverent | sacred
+jade | light
+jaunty | character
+jealous | character
+jet | light
+jolly | mood
+jovial | mood
+joyful | mood
+joyous | mood
+jubilant | mood character
+khaki | light
+knotty | texture
+lacy | texture
+languid | mood
+lavender | light
+lavish | character
+leaden | light
+leafy | texture
+leathery | texture
+lengthy | size
+lethargic | mood
+lifeless | mood
+lilac | light
+limitless | size
+limp | texture
+liquid | texture
+listless | mood
+lively | mood
+livid | light
+lofty | size
+lonely | mood
+lonesome | mood
+longish | size
+loud | sound
+lovely | mood
+loyal | character
+lucid | light
+lukewarm | temperature
+luminous | light
+lumpy | texture size
+lurid | light
+lush | texture
+lustrous | light texture
+luxuriant | texture
+lyric | sound
+macabre | mood
+magenta | light
+magnanimous | character
+majestic | size character
+malevolent | character
+malicious | character
+malign | character
+maroon | light
+marshy | texture
+matte | light
+mature | age
+maudlin | mood
+mauve | light
+maverick | character
+meddlesome | character
+meek | character
+melancholy | mood
+mellow | mood
+melodic | sound
+melodious | sound
+melodramatic | mood
+merciful | character
+merciless | character
+merry | mood
+metallic | texture
+mighty | size character
+mild | temperature
+milky | light
+miniature | size
+minuscule | size
+miraculous | sacred
+mischievous | character
+miserly | character
+misty | light mood
+moist | texture
+moldy | age
+molten | texture
+monastic | sacred
+monochrome | light
+monolithic | size
+monstrous | size
+moody | mood
+morose | mood
+mossy | texture
+mountainous | size
+mournful | mood
+mousy | character
+muddy | texture
+muggy | texture
+murky | light
+mushy | texture
+musty | age
+mute | sound
+mutinous | character
+mystic | sacred
+nebulous | light mood
+neighborly | character
+newborn | age
+nightmarish | mood
+nippy | temperature
+noble | character
+nocturnal | light mood
+noiseless | sound
+nomadic | character
+nostalgic | mood
+nosy | character
+obedient | character
+oblique | size
+oblong | size
+obsolete | age
+obstinate | character
+officious | character
+oily | texture
+olden | age
+ominous | mood
+omnipotent | sacred
+omnipresent | sacred
+omniscient | character
+opaque | light
+orange | light
+oval | size
+overcast | light mood
+overwrought | mood
+pacific | mood
+pale | light
+pallid | light
+panicky | mood
+panoramic | size
+passionate | mood
+pastel | light
+patchy | texture
+peevish | character
+penitent | mood
+perennial | age
+perky | mood
+perpetual | age
+pert | mood
+perverse | character
+petite | size
+petulant | character
+phantom | mood
+phlegmatic | character
+picturesque | light
+piggish | character
+pious | sacred
+placid | mood
+planar | size
+playful | mood
+plucky | character
+plush | texture
+poignant | mood
+polar | temperature
+polite | character
+pompous | character
+porous | texture
+powdery | texture
+precious | mood
+prehistoric | age
+premature | age
+prickly | texture
+primal | age
+primeval | age
+prodigious | size
+profane | sacred
+profound | mood
+prophetic | sacred
+proud | character
+prudent | character
+psychedelic | light
+pugnacious | character
+puny | size
+purple | light
+pushy | character
+quarrelsome | character
+radiant | light
+rainy | texture
+ramshackle | age
+rancid | age
+rancorous | character
+rapt | mood
+rapturous | mood
+raucous | sound
+rebel | character
+rebellious | character
+reborn | sacred
+recalcitrant | character
+reckless | character
+regal | character
+regretful | mood
+reincarnate | sacred
+relentless | character
+remorseful | mood sacred
+renegade | character
+repentant | mood
+resilient | mood
+resolute | character
+resonant | sound
+resourceful | character
+resplendent | light
+restful | mood
+restless | mood
+reticent | character
+reverent | mood
+rhythmic | sound
+rickety | age
+righteous | character sacred
+rigid | texture
+ripe | age
+rocky | texture
+roguish | character
+roomy | size
+rose | light
+rosy | light
+rotten | age
+rowdy | character
+ruby | light
+rude | character
+rueful | mood sacred
+runny | texture
+rust | light
+rustic | texture
+rusty | texture age
+ruthless | character
+sacrilegious | sacred
+sage | character
+saintly | sacred
+salmon | light
+salty | texture
+sandy | light
+sapphire | light
+sarcastic | character
+sassy | character
+saucy | character
+savage | character
+scaly | texture
+scandalous | character
+scarlet | light
+scratchy | texture
+seedy | age
+selfish | character
+sensational | mood
+sentimental | mood
+serene | mood
+servile | character
+shabby | age
+shadowy | light
+shady | light mood
+shaggy | texture
+shameful | character
+shameless | character
+sheepish | character
+shiftless | character
+shifty | character
+shiny | light
+shrewd | character
+shrill | sound
+shy | character
+silent | sound
+silken | light
+silver | light
+silvery | light
+sincere | character
+sinewy | texture
+sinful | sacred
+sinister | mood
+skew | size
+sleek | texture
+sleepy | mood
+slender | size
+slick | temperature texture
+slim | size
+slimy | texture
+slippery | texture
+slothful | character
+sly | character
+smallish | size
+smoky | texture
+sneaky | character
+snooty | character
+snowy | temperature
+sober | mood
+sodden | texture
+soggy | texture
+solemn | character
+solicitous | mood
+somber | light
+sonorous | sound size
+sooty | light
+sorrowful | mood
+spacious | size
+speechless | sound
+spiral | size
+spiritual | sacred
+spiteful | character
+splendid | light
+spongy | texture
+spooky | mood
+spotless | texture
+squeaky | sound
+stagnant | texture mood
+stale | age
+stalwart | character
+starchy | texture
+stark | light mood
+starry | light
+stately | character
+staunch | character
+steadfast | character
+stealthy | character
+steamy | texture
+stellar | light
+stern | character
+sticky | texture
+stiff | texture
+stingy | character
+stolid | character
+stony | texture
+stormy | mood
+straw | light
+stringy | texture
+stubborn | character
+studious | character
+stupendous | size
+sublime | mood
+subservient | character
+sulky | mood
+sullen | mood
+sultry | temperature
+sunken | size
+sunlit | light
+sunny | mood
+supernatural | sacred
+surly | mood
+surreal | mood
+suspicious | character
+swampy | texture
+swollen | size
+taboo | sacred
+taciturn | character
+tacky | texture
+tactful | character
+tactless | character
+tall | size
+tame | character
+tangerine | light
+tatty | age
+taut | texture
+tawny | light
+tearful | mood
+tempestuous | mood character
+tenacious | character
+tense | mood
+tepid | temperature
+thankful | mood
+thankless | mood
+thirsty | mood
+thorny | texture
+thorough | character
+thoughtful | character
+thoughtless | character
+threadbare | age
+thrifty | character
+thunderous | sound
+timeless | age
+timid | character
+tiny | size
+torrid | mood
+tough | texture
+tragic | mood
+traitorous | character
+transitory | age
+translucent | light
+transparent | light
+treacherous | character
+tremendous | size
+triumphant | mood character
+trustworthy | character
+truthful | character
+tumultuous | mood
+tuneful | sound
+turbulent | mood
+twilight | light
+ultraviolet | light
+unborn | age
+uncanny | sacred
+unclean | texture
+unearthly | sacred
+uneasy | mood
+uneven | texture size
+unfaithful | character
+ungodly | sacred
+ungrateful | mood
+unheard | sound
+unkind | character
+unkindly | character
+unorthodox | character
+unruly | sound
+unsung | sound
+urbane | character
+vain | character
+valiant | character
+vehement | mood
+velvet | texture
+velvety | texture
+vengeful | character
+veteran | age
+vibrant | mood
+vicious | character
+vigilant | character
+vile | character
+villainous | character
+violent | character
+violet | light
+virtuous | character sacred
+vivacious | mood
+vivid | light
+vociferous | sound
+voluminous | size
+voracious | character
+wan | light
+wasteful | character
+watery | texture
+wavy | texture
+wayward | character
+weedy | texture
+wet | texture
+willful | character
+wily | character
+windy | mood
+winsome | character
+wintry | temperature
+wiry | texture
+wistful | mood
+witty | character
+wondrous | mood
+woody | texture
+woolly | texture
+woven | texture
+youthful | age
+zealous | character
+zigzag | size

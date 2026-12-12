@@ -1,6 +1,7 @@
 //! Reads the Open English WordNet XML (WN-LMF) into the few facts the tool needs: for each
 //! lexical entry its lemma, part of speech, irregular forms and senses; for each synset its
-//! lexicographer file, definition, hypernyms and domain topics.
+//! lexicographer file, definition, hypernyms, domain topics and, for adjectives, the attribute
+//! and similar relations.
 
 use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
@@ -41,6 +42,12 @@ pub struct Synset {
     pub hypernyms: Vec<String>,
     /// The synsets naming the field of this one (`law`, `medicine`), as WordNet records it.
     pub domains: Vec<String>,
+    /// For an adjective: the noun synsets naming the attribute it gives a value of (`cold` and
+    /// `temperature`).
+    pub attributes: Vec<String>,
+    /// For an adjective: the synsets it is similar to. A satellite lists its head; a head lists
+    /// its satellites.
+    pub similar: Vec<String>,
 }
 
 #[derive(Debug, Default)]
@@ -147,6 +154,8 @@ pub fn read(input: impl BufRead) -> Result<WordNet, String> {
                         match attr(e, "relType")?.as_str() {
                             "hypernym" => synset.hypernyms.push(attr(e, "target")?),
                             "domain_topic" => synset.domains.push(attr(e, "target")?),
+                            "attribute" => synset.attributes.push(attr(e, "target")?),
+                            "similar" => synset.similar.push(attr(e, "target")?),
                             _ => {}
                         }
                     }
@@ -224,5 +233,47 @@ impl WordNet {
             }
         }
         path
+    }
+}
+
+/// The attribute an adjective gives a value of, and how it was found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Attribute {
+    /// The lemmas of the attribute nouns (`temperature`).
+    pub lemmas: Vec<String>,
+    /// The head synset it was found on, when the adjective is a satellite that reaches its
+    /// head through `similar`; `None` when the adjective's own synset has it.
+    pub head: Option<String>,
+}
+
+impl WordNet {
+    /// The attribute nouns of an adjective synset: its own `attribute` relations, or else
+    /// those of the head it is `similar` to (a satellite has none of its own). The first head
+    /// that has any decides.
+    pub fn attribute(&self, synset: &str) -> Option<Attribute> {
+        let lemmas = |synset: &Synset| -> Vec<String> {
+            synset
+                .attributes
+                .iter()
+                .filter_map(|id| self.synsets.get(id))
+                .flat_map(|noun| self.lemmas(noun))
+                .map(str::to_owned)
+                .collect()
+        };
+        let own = self.synsets.get(synset)?;
+        let found = lemmas(own);
+        if !found.is_empty() {
+            return Some(Attribute {
+                lemmas: found,
+                head: None,
+            });
+        }
+        own.similar.iter().find_map(|id| {
+            let found = lemmas(self.synsets.get(id)?);
+            (!found.is_empty()).then(|| Attribute {
+                lemmas: found,
+                head: Some(id.clone()),
+            })
+        })
     }
 }
