@@ -5,6 +5,7 @@
 //! served by `wiremock`, never the real APIs (ADR-8).
 
 mod availability;
+pub mod bandcamp;
 pub mod deezer;
 pub mod discogs;
 pub mod lastfm;
@@ -16,6 +17,7 @@ pub mod spotify;
 mod throttle;
 
 pub use availability::AvailabilityCheck;
+pub use bandcamp::{Bandcamp, BandcampConfig};
 pub use deezer::{Deezer, DeezerConfig};
 pub use discogs::{Discogs, DiscogsConfig};
 pub use lastfm::{LastFm, LastFmConfig};
