@@ -42,6 +42,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 29 | [New shapes spell fixed words and punctuation in the slot, and the word to include never takes a punctuated one](#adr-29-new-shapes-spell-fixed-words-and-punctuation-in-the-slot-and-the-word-to-include-never-takes-a-punctuated-one) | Accepted |
 | 33 | [Availability is its own section, never a verdict input, and every platform plugs into one check trait](#adr-33-availability-is-its-own-section-never-a-verdict-input-and-every-platform-plugs-into-one-check-trait) | Accepted |
 | 34 | [Bandcamp is checked by probing the address, not by scraping the search page](#adr-34-bandcamp-is-checked-by-probing-the-address-not-by-scraping-the-search-page) | Accepted |
+| 35 | [Social handles: YouTube over its official API, Instagram and TikTok as links only](#adr-35-social-handles-youtube-over-its-official-api-instagram-and-tiktok-as-links-only) | Accepted |
 
 ---
 
@@ -1336,3 +1337,51 @@ agent not named separately (`User-agent: *`), `Disallow: /search`, besides `Disa
 handle Bandcamp's sign-up refuses (reserved, too short) can show `free`. An artist whose page
 sits on a custom domain or under another subdomain is not found. "Bandcamp artists with a
 similar name" is not part of the product until Bandcamp permits it.
+
+## ADR-35: Social handles: YouTube over its official API, Instagram and TikTok as links only
+
+**Context.** M7.3 asks whether the name's handle is free on Instagram, TikTok and YouTube
+(ADR-33), "through whatever public signal is reliable (profile URL status)", respecting each
+platform's terms. The obvious signal, fetching the profile page and reading the status, does not
+fit: Instagram's and TikTok's terms forbid automated access, both show profiles only behind a
+login wall or a bot check (so a `404` or a redirect does not tell a free handle from a blocked
+request), and a probe that breaks terms is not something to run from a public site. YouTube has
+an official, documented way to ask.
+
+**Decision.**
+
+- **YouTube is checked through the YouTube Data API v3**:
+  `GET https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=@<handle>&key=…`, 1
+  quota unit of the project's 10,000 a day. A channel in `items` is `taken`, a `200` without
+  `items` is `free`, a `403` with a quota or rate-limit reason (`quotaExceeded`,
+  `dailyLimitExceeded`, `rateLimitExceeded`, `userRateLimitExceeded`) or a `429` is
+  `unknown`/`rate_limited`, a timeout `unknown`/`timeout`, anything else (a rejected key, `5xx`,
+  a network error, a `200` that is not a channel list) `unknown`/`error`. The key,
+  `YOUTUBE_API_KEY`, comes from the environment only. It sits in the query string, so no URL is
+  ever put in a log or message (transport errors are reported without it, only the status and
+  Google's reason code are logged) and the `Debug` output of the config hides it.
+- **Instagram and TikTok are never asked.** Their targets are listed with the profile address
+  (`https://www.instagram.com/<handle>/`, `https://www.tiktok.com/@<handle>`) and the status
+  `unknown` with a new reason, **`not_checked`**: "not checked automatically, look it up by
+  hand". `check()` sends no request. YouTube without a key gets the same status and reason, so
+  one reason says "we did not ask" for all three. Like every unknown answer it is never
+  cached, which costs nothing because nothing was asked.
+- **A platform has a target only if the handle can exist there**, the same rule as ADR-33 for a
+  name without a handle: YouTube handles are 3 to 30 characters, Instagram's 1 to 30, TikTok's
+  2 to 24 (our handle is lower case ASCII letters and digits, valid on all three). Outside its
+  range a platform has no entry: a "free" or "look it up" for a handle nobody can own would
+  mislead. `U2` therefore has Instagram and TikTok but no YouTube entry.
+- **Limits.** One global `Throttle` for YouTube calls (500 ms), the project's User-Agent, a 5 s
+  timeout, and the server's day-long cache of known answers (a name costs a quota unit at most
+  once a day) and its 6 s lookup timeout.
+- **Revisitable.** This is a decision about what is safe to automate today, not a statement that
+  the other platforms cannot be checked. If Instagram or TikTok offer an official lookup that
+  needs no login, or the terms change, a later ADR may replace `not_checked` with a real
+  check for them; the model, the API shape and the cache need no change for that.
+
+**Consequences.** Two of the three platforms never say free or taken, so M7.4 shows them as
+links to look at, not as results; the page must not present `not_checked` as a failure. A
+deployment without `YOUTUBE_API_KEY` shows all three that way. A Google Cloud project and key
+become an optional piece of operations, with a quota (10,000 units a day is 10,000 uncached
+names) that, when spent, shows as `unknown`/`rate_limited` until it resets. `UnknownReason` gains
+a variant, which the API and the page must accept.

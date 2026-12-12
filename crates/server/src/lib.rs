@@ -30,7 +30,8 @@ use serde::Serialize;
 use sources::{
     AvailabilityCheck, Bandcamp, BandcampConfig, Deezer, DeezerConfig, Discogs, DiscogsConfig,
     LastFm, LastFmConfig, ListenBrainz, ListenBrainzConfig, ListenerCounts, MusicBrainz,
-    MusicBrainzConfig, Rdap, RdapConfig, Source, Spotify, SpotifyConfig,
+    MusicBrainzConfig, Rdap, RdapConfig, SocialConfig, SocialHandles, Source, Spotify,
+    SpotifyConfig,
 };
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -61,6 +62,9 @@ pub struct Config {
     /// The Last.fm API key (`LASTFM_API_KEY`), a secret. `None` if unset: Last.fm reports
     /// itself `not_configured`, which doesn't lower a verdict's confidence (ADR-18).
     pub lastfm_api_key: Option<String>,
+    /// The YouTube Data API key (`YOUTUBE_API_KEY`), a secret. `None` if unset: YouTube
+    /// handles are listed but not checked (`not_checked`, SPEC §3.9, ADR-35).
+    pub youtube_api_key: Option<String>,
     /// Whether Deezer is searched (`DEEZER_ENABLED`, `true` or `false`, default `false`).
     /// Deezer grants API access only to applications it approves (ADR-20); off, it reports
     /// itself `not_configured`, sends nothing and doesn't lower a verdict's confidence.
@@ -157,6 +161,7 @@ impl Config {
             spotify_client_id: text("SPOTIFY_CLIENT_ID"),
             spotify_client_secret: text("SPOTIFY_CLIENT_SECRET"),
             lastfm_api_key: text("LASTFM_API_KEY"),
+            youtube_api_key: text("YOUTUBE_API_KEY"),
             deezer_enabled,
             bandcamp_enabled,
             domain_tlds,
@@ -184,6 +189,7 @@ impl Default for Config {
             spotify_client_id: None,
             spotify_client_secret: None,
             lastfm_api_key: None,
+            youtube_api_key: None,
             deezer_enabled: false,
             bandcamp_enabled: true,
             domain_tlds: Self::DEFAULT_DOMAIN_TLDS.map(str::to_owned).to_vec(),
@@ -207,6 +213,7 @@ impl fmt::Debug for Config {
                 &redacted(&self.spotify_client_secret),
             )
             .field("lastfm_api_key", &redacted(&self.lastfm_api_key))
+            .field("youtube_api_key", &redacted(&self.youtube_api_key))
             .field("deezer_enabled", &self.deezer_enabled)
             .field("bandcamp_enabled", &self.bandcamp_enabled)
             .field("domain_tlds", &self.domain_tlds)
@@ -403,9 +410,18 @@ impl AppState {
         .map_err(source_error)?;
         let bandcamp = Bandcamp::new(BandcampConfig::new(contact_url, config.bandcamp_enabled))
             .map_err(source_error)?;
+        let social = SocialHandles::new(SocialConfig::new(
+            contact_url,
+            config.youtube_api_key.clone(),
+        ))
+        .map_err(source_error)?;
         Ok(Self::new(cache, sources)
             .with_listenbrainz(Arc::new(listenbrainz))
-            .with_availability(vec![Arc::new(domains), Arc::new(bandcamp)])
+            .with_availability(vec![
+                Arc::new(domains),
+                Arc::new(bandcamp),
+                Arc::new(social),
+            ])
             .with_rate_limit(config.rate_limit_per_minute)
             .with_trust_fly_client_ip(config.trust_fly_client_ip))
     }
@@ -592,6 +608,7 @@ mod tests {
             ("SPOTIFY_CLIENT_ID", " spotify-id "),
             ("SPOTIFY_CLIENT_SECRET", "spotify-secret"),
             ("LASTFM_API_KEY", "lastfm-key"),
+            ("YOUTUBE_API_KEY", " youtube-key "),
         ]))
         .unwrap();
         assert_eq!(config.spotify_client_id.as_deref(), Some("spotify-id"));
@@ -600,8 +617,9 @@ mod tests {
             Some("spotify-secret")
         );
         assert_eq!(config.lastfm_api_key.as_deref(), Some("lastfm-key"));
+        assert_eq!(config.youtube_api_key.as_deref(), Some("youtube-key"));
         let debug = format!("{config:?}");
-        for secret in ["spotify-id", "spotify-secret", "lastfm-key"] {
+        for secret in ["spotify-id", "spotify-secret", "lastfm-key", "youtube-key"] {
             assert!(!debug.contains(secret), "{debug}");
         }
 
@@ -609,6 +627,7 @@ mod tests {
             ("SPOTIFY_CLIENT_ID", ""),
             ("SPOTIFY_CLIENT_SECRET", " "),
             ("LASTFM_API_KEY", ""),
+            ("YOUTUBE_API_KEY", ""),
         ]))
         .unwrap();
         assert_eq!(blank, Config::default());
