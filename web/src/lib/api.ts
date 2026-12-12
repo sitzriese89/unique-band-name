@@ -146,7 +146,34 @@ export interface CheckResult {
   checked_at: string;
   /** Every available source's answer came from the cache. */
   cached: boolean;
+  /**
+   * Whether the name is free online, in display order; `[]` when it has no usable handle.
+   * Absent on `GET /api/generate` results.
+   */
+  availability?: Availability[];
 }
+
+/** Where a name can be free or taken online (SPEC §3.9). */
+export type AvailabilityPlatform = 'domain' | 'bandcamp' | 'instagram' | 'tiktok' | 'youtube';
+
+/** Why an availability check couldn't say; `not_checked`: nothing was asked, look it up by hand. */
+export type AvailabilityReason = 'timeout' | 'rate_limited' | 'error' | 'not_checked';
+
+/**
+ * One handle or domain looked up (SPEC §7.1), flat as the server sends it. `reason` is there
+ * only when `status` is `unknown`. Never part of the verdict.
+ */
+export type Availability = {
+  platform: AvailabilityPlatform;
+  /** `blackbird.com` for a domain, the bare handle (`blackbird`) for an account. */
+  handle: string;
+  /** Where it lives; for a free one, where it would be. */
+  url: string;
+} & (
+  | { status: 'free'; reason?: undefined }
+  | { status: 'taken'; reason?: undefined }
+  | { status: 'unknown'; reason: AvailabilityReason }
+);
 
 /** Body of an API error response. */
 export interface ApiErrorBody {

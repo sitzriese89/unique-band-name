@@ -1,5 +1,7 @@
 // Words for the facts of a check result. Display only: no matching or verdict rules here.
 import type {
+  Availability,
+  AvailabilityPlatform,
   Candidate,
   Match,
   MatchSummary,
@@ -193,4 +195,40 @@ export function notUsed(source: SourceSummary, verdict: Verdict): boolean {
     source.reason === 'not_configured' &&
     !verdict.unavailable.includes(source.source)
   );
+}
+
+/** The name of an availability platform, as people know it. */
+export const PLATFORM_NAMES: Record<AvailabilityPlatform, string> = {
+  domain: 'Domain',
+  bandcamp: 'Bandcamp',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  youtube: 'YouTube',
+};
+
+/** What an entry is called: `blackbird.com`, `blackbird.bandcamp.com`, `@blackbird`. */
+export function availabilityLabel(entry: Pick<Availability, 'platform' | 'handle'>): string {
+  switch (entry.platform) {
+    case 'domain':
+      return entry.handle;
+    case 'bandcamp':
+      return `${entry.handle}.bandcamp.com`;
+    default:
+      return `@${entry.handle}`;
+  }
+}
+
+/**
+ * An entry's status in words. `lookup` is no failure: the platform isn't checked automatically
+ * (`not_checked`), so the page offers the link. `failed` carries the reason, worded like an
+ * unavailable source.
+ */
+export function availabilityStatus(entry: Availability): {
+  kind: 'free' | 'taken' | 'lookup' | 'failed';
+  text: string;
+} {
+  if (entry.status === 'free') return { kind: 'free', text: 'Free' };
+  if (entry.status === 'taken') return { kind: 'taken', text: 'Taken' };
+  if (entry.reason === 'not_checked') return { kind: 'lookup', text: 'Look it up' };
+  return { kind: 'failed', text: `Could not be checked: ${UNAVAILABLE_REASONS[entry.reason]}` };
 }

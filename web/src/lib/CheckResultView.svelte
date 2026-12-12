@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { CheckResult } from './api';
+  import AvailabilityPanel from './AvailabilityPanel.svelte';
   import CopyLink from './CopyLink.svelte';
   import {
     SOURCE_NAMES,
@@ -175,6 +176,8 @@
     {/if}
   </section>
 {/if}
+
+<AvailabilityPanel availability={result.availability} />
 
 <section
   aria-labelledby="trademarks-heading"

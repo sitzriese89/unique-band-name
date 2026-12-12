@@ -1,0 +1,48 @@
+[
+  {
+    "platform": "domain",
+    "handle": "velvetlantern.com",
+    "url": "https://velvetlantern.com",
+    "status": "taken"
+  },
+  {
+    "platform": "domain",
+    "handle": "velvetlantern.band",
+    "url": "https://velvetlantern.band",
+    "status": "free"
+  },
+  {
+    "platform": "domain",
+    "handle": "velvetlantern.music",
+    "url": "https://velvetlantern.music",
+    "status": "unknown",
+    "reason": "rate_limited"
+  },
+  {
+    "platform": "bandcamp",
+    "handle": "velvetlantern",
+    "url": "https://velvetlantern.bandcamp.com",
+    "status": "free"
+  },
+  {
+    "platform": "instagram",
+    "handle": "velvetlantern",
+    "url": "https://www.instagram.com/velvetlantern/",
+    "status": "unknown",
+    "reason": "not_checked"
+  },
+  {
+    "platform": "tiktok",
+    "handle": "velvetlantern",
+    "url": "https://www.tiktok.com/@velvetlantern",
+    "status": "unknown",
+    "reason": "not_checked"
+  },
+  {
+    "platform": "youtube",
+    "handle": "velvetlantern",
+    "url": "https://www.youtube.com/@velvetlantern",
+    "status": "unknown",
+    "reason": "error"
+  }
+]

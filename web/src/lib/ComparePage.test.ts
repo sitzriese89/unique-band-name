@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type CheckResult } from './api';
 import type { CompareEvent, CompareHandlers } from './compare';
 import ComparePage from './ComparePage.svelte';
-import { fixtures } from './fixtures';
+import { availability, fixtures } from './fixtures';
 
 /** A stand-in for the event stream: the test sends the events. */
 function fakeStream() {
@@ -278,5 +278,18 @@ describe('ComparePage', () => {
     expect(stream.closed).toBe(false);
     unmount();
     expect(stream.closed).toBe(true);
+  });
+});
+
+describe('ComparePage availability', () => {
+  it('shows a compact availability row on a card, and none without the field', async () => {
+    const { greenFull, amberFull } = fixtures;
+    const { stream } = renderPage([greenFull.query, amberFull.query]);
+    await stream.result(checked(0, { ...greenFull, availability }));
+    await stream.result(checked(1, amberFull));
+    const row = within(card(greenFull.query)).getByTestId('availability-row');
+    expect(row).toHaveTextContent('velvetlantern.com Taken');
+    expect(row).toHaveTextContent('Instagram Look it up');
+    expect(within(card(amberFull.query)).queryByTestId('availability-row')).not.toBeInTheDocument();
   });
 });
