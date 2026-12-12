@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, getCheck, getHealth, type CheckResult } from './api';
+import { ApiError, getCheck, getHealth, getPatterns, type CheckResult } from './api';
 
 describe('getHealth', () => {
   it('fetches /api/health and returns its body', async () => {
@@ -88,5 +88,22 @@ describe('getCheck', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 502, code: null });
     expect((error as ApiError).message).toContain('502');
+  });
+});
+
+describe('getPatterns', () => {
+  it('fetches /api/patterns and returns the list in order', async () => {
+    const patterns = [
+      { id: 'adjective-noun', label: 'Adjective Noun', example: 'Scarlet Town' },
+      { id: 'compound', label: 'Compound', example: 'Moonlight' },
+    ];
+    const fetchFn = vi.fn(async () => Response.json({ patterns }));
+    await expect(getPatterns(fetchFn)).resolves.toEqual(patterns);
+    expect(fetchFn).toHaveBeenCalledWith('/api/patterns');
+  });
+
+  it('throws an ApiError on an error status', async () => {
+    const fetchFn = vi.fn(async () => new Response('', { status: 500 }));
+    await expect(getPatterns(fetchFn)).rejects.toMatchObject({ status: 500 });
   });
 });

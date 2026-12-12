@@ -2,13 +2,21 @@
   The generator page (`/generate`, SPEC §6.5): one button starts a `GET /api/generate` stream,
   each try is listed as its `attempt` event arrives, and the `done` event says which name, if
   any, is offered. The page decides nothing: the name comes from `done.name`, and "Keep" is offered
-  on the words the server marks `keepable`. The word goes to every request and into the URL
-  (`/generate?word=fox`), which fills the field but doesn't generate. The route passes the
-  URL's word and `navigate`; tests pass their own `open` (the stream).
+  on the words the server marks `keepable`. The pattern (from `GET /api/patterns`, no copy here)
+  and the word go to every request and into the URL (`/generate?pattern=nouns-of-mass&word=fox`),
+  which fills the controls but doesn't generate. The route passes the URL's pattern and word and
+  `navigate`; tests pass their own `open` (the stream) and `loadPatterns`.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { ApiError, type GenerateAttempt, type GenerateChecked, type GenerateFailed } from './api';
+  import {
+    ApiError,
+    getPatterns,
+    type GenerateAttempt,
+    type GenerateChecked,
+    type GenerateFailed,
+    type Pattern,
+  } from './api';
   import { partialNote, rateLimitMessage, sentence } from './format';
   import { generatePath, openGenerate, type OpenGenerate } from './generate';
   import { checkSlug } from './paths';
@@ -16,19 +24,49 @@
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
+    pattern: urlPattern = '',
     word: urlWord = '',
     navigate = () => {},
     open = openGenerate,
+    loadPatterns = getPatterns,
   }: {
+    /** The pattern id of the URL, which fills the picker once the list has loaded. */
+    pattern?: string;
     /** The word of the URL, which fills the field. */
     word?: string;
     /** Puts the setup in the URL (replacing the entry) when generating. */
     navigate?: (path: string) => unknown;
     open?: OpenGenerate;
+    loadPatterns?: () => Promise<Pattern[]>;
   } = $props();
 
   // Typing overrides it; going back or forward to another setup refills the field.
   let word = $derived(urlWord);
+  let pattern = $derived(urlPattern);
+
+  // The pattern table comes from the API (ADR-27). While it loads, a pattern from the URL is
+  // held; once it has, an id the list doesn't have, and every id after a failed load, is Any.
+  let patterns = $state<Pattern[]>([]);
+  let patternsStatus = $state<'loading' | 'ready' | 'failed'>('loading');
+  const chosen = $derived(patterns.some((p) => p.id === pattern) ? pattern : '');
+  const holding = $derived(patternsStatus === 'loading' && pattern.trim() !== '');
+
+  $effect(() => {
+    let current = true;
+    loadPatterns().then(
+      (list) => {
+        if (!current) return;
+        patterns = list;
+        patternsStatus = 'ready';
+      },
+      () => {
+        if (current) patternsStatus = 'failed';
+      },
+    );
+    return () => {
+      current = false;
+    };
+  });
 
   type Status = 'idle' | 'running' | 'done' | 'failed';
 
@@ -38,22 +76,28 @@
   let error = $state<unknown>(null);
   let close: (() => void) | null = null;
 
-  // The server's message for a bad word (a `400`), shown by its field.
+  // The server's message for a bad setup (a `400`), shown by its field: a bad pattern by the
+  // picker, anything else, `word_does_not_fit` included, by the word field. `bad_query` can't
+  // come from the page and stays a general failure.
   const rejected = $derived(
     error instanceof ApiError && error.status === 400 && error.code !== 'bad_query' ? error : null,
   );
-  const wordError = $derived(rejected ? sentence(rejected.message) : '');
+  const patternRejected = $derived(
+    rejected && (rejected.code === 'empty_pattern' || rejected.code === 'unknown_pattern'),
+  );
+  const patternError = $derived(rejected && patternRejected ? sentence(rejected.message) : '');
+  const wordError = $derived(rejected && !patternRejected ? sentence(rejected.message) : '');
 
   function start() {
-    if (status === 'running' || waiting) return;
+    if (busy) return;
     close?.();
-    navigate(generatePath({ word }));
+    navigate(generatePath({ pattern: chosen, word }));
     attempts = [];
     name = null;
     error = null;
     status = 'running';
     close = open(
-      { word },
+      { pattern: chosen, word },
       {
         onattempt(attempt) {
           attempts.push(attempt);
@@ -75,7 +119,7 @@
 
   /** "Keep" on a word: ask for it and generate again, whatever the page is doing. */
   function keep(text: string) {
-    if (status === 'running' || waiting) return;
+    if (busy) return;
     word = text;
     start();
   }
@@ -111,6 +155,8 @@
     return () => clearInterval(timer);
   });
   const waiting = $derived(limited !== undefined && waitLeft !== null && waitLeft > 0);
+  // Not now: a generation is running, a wait is on, or a pattern from the URL is still loading.
+  const busy = $derived(status === 'running' || waiting || holding);
 
   /** One try's outcome in words, for the announcement. */
   function outcome(attempt: GenerateAttempt): string {
@@ -182,6 +228,48 @@
   >
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div>
+        <label for="generate-pattern" class="block text-sm font-semibold text-muted">
+          Pattern
+        </label>
+        <select
+          id="generate-pattern"
+          value={chosen}
+          onchange={(e) => (pattern = e.currentTarget.value)}
+          disabled={patternsStatus === 'loading'}
+          aria-invalid={patternError ? 'true' : undefined}
+          aria-describedby={[
+            patternError ? 'generate-pattern-error' : '',
+            patternsStatus === 'failed' ? 'generate-pattern-note' : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined}
+          class="mt-1 w-full rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper focus:border-accent focus-visible:outline-offset-2"
+        >
+          <option value="">Any</option>
+          {#each patterns as p (p.id)}
+            <option value={p.id}>{p.label} — {p.example}</option>
+          {/each}
+        </select>
+        {#if patternError}
+          <p
+            id="generate-pattern-error"
+            role="alert"
+            class="mt-2 text-base font-medium text-verdict-red"
+          >
+            {patternError}
+          </p>
+        {/if}
+        {#if patternsStatus === 'failed'}
+          <p
+            id="generate-pattern-note"
+            class="mt-2 text-sm text-muted"
+            data-testid="patterns-failed"
+          >
+            The patterns couldn't be loaded, so the pattern is Any.
+          </p>
+        {/if}
+      </div>
+      <div>
         <label for="generate-word" class="block text-sm font-semibold text-muted">
           Include a word (optional)
         </label>
@@ -212,7 +300,7 @@
     <!-- One button throughout, so keyboard focus stays on it from one name to the next. -->
     <button
       type="submit"
-      aria-disabled={status === 'running' || waiting ? 'true' : undefined}
+      aria-disabled={busy ? 'true' : undefined}
       aria-describedby={waiting ? 'generate-none-text' : undefined}
       class="rounded-sm bg-accent px-6 py-3 font-display text-input tracking-wide text-ink uppercase hover:bg-paper aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-accent"
     >
@@ -334,7 +422,7 @@
                       type="button"
                       onclick={() => keep(w.text)}
                       aria-label="Keep {w.text}"
-                      aria-disabled={status === 'running' || waiting ? 'true' : undefined}
+                      aria-disabled={busy ? 'true' : undefined}
                       class="rounded-sm border-2 border-line-strong px-2 py-0.5 font-display text-sm tracking-wide text-paper uppercase hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
                     >
                       Keep

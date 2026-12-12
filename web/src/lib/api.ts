@@ -249,3 +249,25 @@ export interface GenerateDone {
   /** The green try's `query`, or `null` when no try was green. */
   name: string | null;
 }
+
+// ---- GET /api/patterns (SPEC §7.4) ------------------------------------------------------
+// The shapes a generated name can have, for the generator page's picker. The table lives in
+// core; the page keeps no copy (ADR-27).
+
+/** One pattern: the `id` is the value of `pattern` in `GET /api/generate`. */
+export interface Pattern {
+  id: string;
+  /** Short English UI text. */
+  label: string;
+  /** A name of this shape. */
+  example: string;
+}
+
+/** The patterns in table order. Throws an {@link ApiError} for an error status. */
+export async function getPatterns(fetchFn: typeof fetch = fetch): Promise<Pattern[]> {
+  const response = await fetchFn('/api/patterns');
+  if (!response.ok) {
+    throw await apiError(response, 'GET /api/patterns');
+  }
+  return ((await response.json()) as { patterns: Pattern[] }).patterns;
+}
