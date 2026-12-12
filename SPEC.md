@@ -192,7 +192,7 @@ returns an **unavailable** marker with a reason (error, timeout, rate-limited).
 ### 3.9 Availability (M7)
 
 Is the name free where a band needs it online? Domains first (M7.1); Bandcamp (M7.2) and
-Instagram, TikTok and YouTube handles (M7.3) follow on the same model (ADR-33).
+Instagram, TikTok and YouTube handles (M7.3, ADR-35) follow on the same model (ADR-33).
 
 - **Not a verdict input.** Whether a handle is free never changes the verdict, its confidence,
   `based_on` or `unavailable` (§5): a taken domain doesn't make a name worse, and a registry
@@ -201,8 +201,8 @@ Instagram, TikTok and YouTube handles (M7.3) follow on the same model (ADR-33).
 - **The model** (`ubn_core`): an `Availability` is a `platform` (`domain`, and later
   `bandcamp`, `instagram`, `tiktok`, `youtube`), the `handle` checked (a full domain such as
   `blackbird.com` for a domain, the bare handle for an account), its `url` and a `status`:
-  `free`, `taken` or `unknown`. An unknown status has a `reason`: `timeout`, `rate_limited` or
-  `error`. It is not a candidate and there are no matches.
+  `free`, `taken` or `unknown`. An unknown status has a `reason`: `timeout`, `rate_limited`,
+  `error` or `not_checked` (no request was made: look it up by hand, see the social handles). It is not a candidate and there are no matches.
 - **The handle** is the name's compact key (§4.1) when that is only lowercase ASCII letters and
   digits and at most 63 characters, a valid DNS label: `The Black Bird!` → `blackbird`,
   `Motörhead` → `motorhead`. Otherwise there is no usable handle: a name with a letter that is
@@ -218,6 +218,28 @@ Instagram, TikTok and YouTube handles (M7.3) follow on the same model (ADR-33).
   comes from a table in the code, copied from the IANA RDAP bootstrap file
   (<https://data.iana.org/rdap/dns.json>, 2 December 2026); it is not fetched at run time. A TLD
   without a row there is refused at startup.
+- **Social handles (M7.3, ADR-35).** For Instagram, TikTok and YouTube the handle is the same
+  one, and an entry has the profile address (`https://www.instagram.com/<handle>/`,
+  `https://www.tiktok.com/@<handle>`, `https://www.youtube.com/@<handle>`). A platform has an
+  entry only if it could have such an account: YouTube 3 to 30 characters, Instagram 1 to 30,
+  TikTok 2 to 24 (so `U2` has no YouTube entry and a 25-character name no TikTok entry); a name
+  no platform can have gets none. In that order, after the domains.
+  - **YouTube** is asked through the official YouTube Data API v3,
+    `GET https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=@<handle>&key=…`
+    (1 quota unit). A channel in `items`: `taken`. A `200` without `items`: `free`. Quota or
+    rate limit (`403` with the reason `quotaExceeded`, `dailyLimitExceeded`, `rateLimitExceeded`
+    or `userRateLimitExceeded`, or `429`): `unknown`, `rate_limited`. A timeout: `unknown`,
+    `timeout`. Anything else (a rejected key, `5xx`, a network error, a `200` that is not a
+    channel list): `unknown`, `error`. The key (`YOUTUBE_API_KEY`, §8.3) is a secret and never
+    appears in a log, a message or a response. **Without a key** YouTube is not asked and its
+    entry is `unknown`, `not_checked`.
+  - **Instagram and TikTok are not checked.** Their terms forbid automated access and both
+    show profiles only behind a login, so no request is ever sent to them. Their entries are
+    always `unknown`, `not_checked`, with the address, so a page can offer a link to look
+    up by hand.
+  - YouTube calls share one throttle (1 request per 500 ms, globally) and the same User-Agent;
+    known answers are cached for a day like the others, so a name costs one quota unit at most
+    once a day. A `not_checked` entry makes no request and is never cached.
 - **Limits.** One request per registry host per 500 ms, globally (TLDs of one registry share
   it: Identity Digital serves `.band`, `.rocks`, `.studio` and `.live`), with the same
   descriptive User-Agent as the other clients, and a 5 s request timeout. A lookup gives up
@@ -833,9 +855,9 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
   checks and, for domains, of the configured TLDs (§8.3): `platform` (`domain`; later
   `bandcamp`, `instagram`, `tiktok`, `youtube`), `handle` (the domain, e.g. `blackbird.com`, or
   the bare handle), `url` (where it lives; for a free one, where it would be) and `status`
-  (`free`, `taken` or `unknown`), plus `reason` (`timeout`, `rate_limited` or `error`) when
-  unknown. It is an empty array when the name has no usable handle (§3.9) or no check is
-  configured. It is not part of `checked_at` or `cached`, and never of the verdict.
+  (`free`, `taken` or `unknown`), plus `reason` (`timeout`, `rate_limited`, `error` or
+  `not_checked`) when unknown. It is an empty array when the name has no usable handle (§3.9)
+  or no check is configured. It is not part of `checked_at` or `cached`, and never of the verdict.
 - `cached` is `true` when at least one cached source is available and every available cached
   source's answer came from the cache; Deezer, never cached, is left out. Unavailable sources are never cached, so they are asked again
   each time; for a source that isn't configured (Discogs without a token) that costs no
@@ -1078,7 +1100,7 @@ The weights are not part of the API. The ids, in order: `adjective-noun`, `the-a
 ### 8.3 Configuration
 
 Environment variables: `DISCOGS_TOKEN`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`,
-`LASTFM_API_KEY`, `DEEZER_ENABLED` (`true` or `false`, default `false`: search Deezer; §3.8),
+`LASTFM_API_KEY`, `YOUTUBE_API_KEY` (the YouTube handle check, §3.9), `DEEZER_ENABLED` (`true` or `false`, default `false`: search Deezer; §3.8),
 `DOMAIN_TLDS` (comma-separated TLDs whose domain is checked over RDAP, default
 `com,band,music`; each needs a row in the RDAP table, §3.9),
 `DATABASE_PATH` (default `./data/cache.sqlite`),
@@ -1095,7 +1117,8 @@ reports itself unavailable (`not_configured`) and results are partial. Without b
 variables, or without `LASTFM_API_KEY`, that source is `not_configured` too, but results are
 not partial (optional sources, §5.2). Without `DEEZER_ENABLED` (`true`, `1` or `yes`) Deezer
 is off: `not_configured`, no request, and not partial either (ADR-20). MusicBrainz,
-ListenBrainz, Deezer and the RDAP registries need no key. A TLD in `DOMAIN_TLDS` that the RDAP table
+ListenBrainz, Deezer and the RDAP registries need no key. Without `YOUTUBE_API_KEY` YouTube
+handles are listed but `not_checked`, and results are not partial. A TLD in `DOMAIN_TLDS` that the RDAP table
 doesn't know, or a list with no TLD, stops the server at startup. The
 tokens, secrets and keys are never logged (the config's `Debug` output redacts them) and never
 sent to the browser.

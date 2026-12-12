@@ -74,6 +74,11 @@ pub enum UnknownReason {
     RateLimited,
     /// Any other failure: a network error, an HTTP error, an answer we can't read.
     Error,
+    /// Nothing was asked: this platform is not checked automatically (Instagram and TikTok,
+    /// whose terms forbid it, ADR-35), or the check lacks what it needs (YouTube without an
+    /// API key). The handle and its address are still listed, to look up by hand. No request
+    /// is made, and like every unknown answer it is never cached.
+    NotChecked,
 }
 
 /// The answer of a check. `Unknown` is a first-class answer, not an error: a platform that
@@ -283,6 +288,28 @@ mod tests {
             let json = serde_json::to_string(&result).unwrap();
             assert_eq!(serde_json::from_str::<Availability>(&json).unwrap(), result);
         }
+    }
+
+    #[test]
+    fn not_checked_is_an_unknown_reason_with_a_stable_string() {
+        let target = AvailabilityTarget {
+            platform: Platform::Instagram,
+            handle: "blackbird".into(),
+            url: "https://www.instagram.com/blackbird/".into(),
+        };
+        let status = AvailabilityStatus::Unknown {
+            reason: UnknownReason::NotChecked,
+        };
+        let result = target.with_status(status);
+        let json = serde_json::to_value(&result).unwrap();
+        assert_eq!(json["status"], "unknown");
+        assert_eq!(json["reason"], "not_checked");
+        assert_eq!(
+            serde_json::from_value::<Availability>(json).unwrap(),
+            result
+        );
+        // Like every unknown answer it is not known, so it is never cached.
+        assert!(!status.is_known());
     }
 
     #[test]

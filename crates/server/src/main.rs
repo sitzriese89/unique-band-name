@@ -41,6 +41,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tracing::info!("LASTFM_API_KEY is not set: Last.fm is not used.");
     }
 
+    if config.youtube_api_key.is_none() {
+        tracing::info!(
+            "YOUTUBE_API_KEY is not set: YouTube handles are listed but not checked (Instagram and TikTok never are)."
+        );
+    }
+
     let state = AppState::open(&config).await.map_err(|error| {
         format!(
             "cannot start (cache at {}): {error}",
