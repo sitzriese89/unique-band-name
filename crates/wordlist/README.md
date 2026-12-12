@@ -14,7 +14,9 @@ cargo run -p wordlist -- --wordnet english-wordnet-2026.xml.gz --scowl scowl-202
 
 The rules are in `src/rules.rs`, the hand-written blocklist in `blocklist.txt`, the nouns
 pinned by hand in `keep.txt` and the adjective classes set by hand, each with a reason, in
-`adjective-classes.txt` (ADR-30; `none` leaves a word out). Tests run on an excerpt of WordNet
+`adjective-classes.txt` (ADR-30; `none` leaves a word out). The giving verbs (`GIVING_VERBS`) and the
+nouns with no plural (`NO_PLURAL`, besides the SCOWL level of `PLURAL_MAX_LEVEL`) are short lists in
+`src/rules.rs` (ADR-31). Tests run on an excerpt of WordNet
 in `tests/fixtures`.
 
 ## Licenses of the data

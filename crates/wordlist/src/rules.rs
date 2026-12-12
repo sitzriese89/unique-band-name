@@ -254,9 +254,43 @@ pub const TRANSITIVE_FRAMES: &[&str] = &["vtai", "vtii"];
 /// Frames of a verb with no object: `Somebody ----s`, `Something ----s`.
 pub const INTRANSITIVE_FRAMES: &[&str] = &["via", "vii"];
 
-/// The frames `Somebody ----s somebody something` and `Somebody ----s something to somebody`:
-/// a verb that reads well with "me" and a thing (`give`, `send`, `bring`).
+/// Frames that mark a verb as one that gives (`Somebody ----s somebody something`,
+/// `Somebody ----s something to somebody`: `give`, `send`, `convey`). They only make it
+/// transitive: WordNet gives them to `convey`, `leak`, `acknowledge` and `forgive`, which read
+/// wrong with "me" and a place ("Beam Me the Coast"), and gives none to `bring` or `sing`, which
+/// read well. What decides is [`GIVING_VERBS`] (ADR-31).
 pub const GIVING_FRAMES: &[&str] = &["ditransitive", "vtai-to"];
+
+/// The verbs with the `giving` use, written by hand (ADR-31): they read well in "Send Me the
+/// Mountain", which hands a place over. A verb on it that is a word of the lists gets `giving` and
+/// `transitive`, and skips the frequency floor and the verb files left out above, which would
+/// drop most of them (`give`, `show`, `tell`, `hand`, `lend`, `teach` are common or verbs of
+/// possession and communication). Every other verb loses `giving` and keeps what its frames say.
+/// Core's tests carry a copy of this list.
+pub const GIVING_VERBS: &[&str] = &[
+    "bring", "give", "show", "send", "tell", "sing", "hand", "lend", "offer", "teach", "grant",
+    "fetch", "read", "write",
+];
+
+/// The rarest SCOWL level a plural may have to stay (ADR-31). SCOWL's levels run 10, 20, 35, 40,
+/// 50, 55, 60, 70, 80: up to 40 are the words most dictionaries and writers use (`painters`,
+/// `surfers`, `bagpipes`); from 50 on are the rare ones (`livestocks`, `furnitures`, `wartimes`,
+/// `suburbias`, `aardvarks`). A noun whose plural is rarer is written without one, so it is
+/// a mass noun.
+pub const PLURAL_MAX_LEVEL: u8 = 40;
+
+/// Nouns whose plural SCOWL rates as ordinary but nobody writes, as mass words (`cosmoses`,
+/// `countrysides`, `decors`, `tinsels`). They get no plural, like the rare ones. Short on
+/// purpose: a word that is only rare belongs to the level rule.
+pub const NO_PLURAL: &[&str] = &[
+    "cosmos",
+    "countryside",
+    "stratosphere",
+    "decor",
+    "tinsel",
+    "filigree",
+    "bedrock",
+];
 
 /// A person noun must be below one of these: the travelers, believers, performers and
 /// fantastic beings that read well in a name, not every job and relation (`accountant`,

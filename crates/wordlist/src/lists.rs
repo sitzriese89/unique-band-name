@@ -248,6 +248,9 @@ impl Context<'_> {
         {
             return Err("on the blocklist");
         }
+        // A plural nobody uses (`livestocks`, `cosmoses`) is dropped and the noun written without
+        // one, as a mass noun (ADR-31). A blocked plural blocked the word above.
+        let plural = plural.filter(|p| forms::plural_is_used(&entry.lemma, self.levels.level(p)));
         Ok(Noun {
             singular: entry.lemma.clone(),
             plural,
@@ -265,10 +268,12 @@ impl Context<'_> {
         {
             return Err("an ending left out");
         }
-        let (mut transitive, mut intransitive, mut giving) = (false, false, false);
+        // A verb of the giving list (ADR-31) skips the files and the frequency floor below.
+        let listed = GIVING_VERBS.contains(&entry.lemma.as_str());
+        let (mut transitive, mut intransitive, mut giving_frame) = (false, false, false);
         for (index, sense) in entry.senses.iter().take(VERB_SENSES).enumerate() {
             let synset = self.synset(&sense.synset)?;
-            let reason = if EXCLUDED_VERB_FILES.contains(&synset.lexfile.as_str()) {
+            let reason = if !listed && EXCLUDED_VERB_FILES.contains(&synset.lexfile.as_str()) {
                 Some("category left out")
             } else if index == 0
                 && DENOMINAL_GLOSSES
@@ -288,11 +293,11 @@ impl Context<'_> {
             let has = |frames: &[&str]| sense.frames.iter().any(|f| frames.contains(&f.as_str()));
             transitive |= has(TRANSITIVE_FRAMES);
             intransitive |= has(INTRANSITIVE_FRAMES);
-            giving |= has(GIVING_FRAMES);
+            giving_frame |= has(GIVING_FRAMES);
         }
         // Everyday verbs of motion, the body and feeling (`sleep`, `fall`, `weep`) are no dull; the
         // other common ones (`add`, `call`, `look`) are.
-        if self.levels.level(&entry.lemma) < Some(*LEVEL_BAND.start()) {
+        if !listed && self.levels.level(&entry.lemma) < Some(*LEVEL_BAND.start()) {
             let file = entry
                 .senses
                 .first()
@@ -302,8 +307,10 @@ impl Context<'_> {
                 return Err("too common");
             }
         }
-        // A giving verb is also transitive (core's format).
-        transitive |= giving;
+        // A giving frame makes a verb transitive; only the list gives it `giving`, which is also
+        // transitive (core's format).
+        let giving = listed;
+        transitive |= giving_frame || giving;
         if !transitive && !intransitive {
             return Err("no use");
         }

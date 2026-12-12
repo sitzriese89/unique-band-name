@@ -120,7 +120,7 @@ pub fn verbs(lists: &Lists) -> String {
 #            transitive    takes an object: \"Wake the Wolves\", \"Wolves Ate the Harbor\"
 #            intransitive  takes none: \"While She Sleeps\", \"As They Wandered\"
 #            giving        reads well with \"me\" and a thing: \"Bring Me the Ocean\"
-#                          (only with transitive)
+#                          (only with transitive; from a short list written by hand, ADR-31)
 #
 ",
     );

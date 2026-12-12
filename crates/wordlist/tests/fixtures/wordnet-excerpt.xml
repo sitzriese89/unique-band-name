@@ -10,6 +10,7 @@
   The words: wolf lantern jacket harbor sorrow midnight snow moon hour bank heart sword wizard
   accountant fox lady sheep water rose sleep dance give stop carry kill buy wander velvet
   hollow assigned black quiet sea ghost wake bring gringo ghetto sweatshop flabby swine deer paranoid crucifix.
+  Giving verbs (M6.7): convey, with its first three senses, whose frames are those of OEWN.
   Adjective classes (M6.6): tiny small loud rocky rough, each with its first sense only, the
   synsets they point to through `attribute` and `similar` (the relations are kept for these
   and cut down to what the tests read), and the attribute nouns size and volume.
@@ -1263,6 +1264,9 @@
     </LexicalEntry>
     <LexicalEntry id="oewn-convey-v">
       <Lemma writtenForm="convey" partOfSpeech="v"/>
+      <Sense id="oewn-convey__2.32.00.." subcat="vtai vtai-to vtii" synset="oewn-00930591-v"/>
+      <Sense id="oewn-convey__2.32.01.." subcat="vtai vtii" synset="oewn-01062889-v"/>
+      <Sense id="oewn-convey__2.40.10.." subcat="vtai vtai-to" synset="oewn-02236443-v"/>
     </LexicalEntry>
     <LexicalEntry id="oewn-exist-v">
       <Lemma writtenForm="exist" partOfSpeech="v"/>
@@ -4363,6 +4367,15 @@
     <Synset id="oewn-04997456-n" ili="i63225" members="oewn-volume-n oewn-loudness-n" partOfSpeech="n" lexfile="noun.attribute">
       <Definition>the magnitude of sound (usually in a specified direction)</Definition>
       <SynsetRelation relType="attribute" target="oewn-01455372-a"/>
+    </Synset>
+    <Synset id="oewn-00930591-v" ili="i26253" members="oewn-convey-v" partOfSpeech="v" lexfile="verb.communication">
+      <Definition>(of information) make known; pass on</Definition>
+    </Synset>
+    <Synset id="oewn-01062889-v" ili="i26889" members="oewn-convey-v" partOfSpeech="v" lexfile="verb.communication">
+      <Definition>serve as a means for expressing something</Definition>
+    </Synset>
+    <Synset id="oewn-02236443-v" ili="i32901" members="oewn-convey-v" partOfSpeech="v" lexfile="verb.possession">
+      <Definition>transfer to another</Definition>
     </Synset>
   </Lexicon>
 </LexicalResource>

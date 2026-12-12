@@ -1977,3 +1977,36 @@ n:geek
 n:buster
 n:limper
 n:striptease
+
+# Nouns that lost their plural in M6.7 (ADR-31) and read badly as mass nouns after "as", "in" and
+# "of" (adjectives and adverbs in noun form, technical words, clipped or bookish words).
+n:airspace
+n:bittersweet
+n:detox
+n:downtime
+n:downtown
+n:dying
+n:everlasting
+n:flamboyant
+n:fuzz
+n:holy
+n:inessential
+n:lee
+n:leisure
+n:macrocosm
+n:madder
+n:mammalian
+n:midair
+n:midstream
+n:modeling
+n:ornamental
+n:pontifical
+n:pubescence
+n:rummer
+n:sallow
+n:sierra
+n:strapless
+n:suburbia
+n:thrift
+n:uptown
+n:vicinity

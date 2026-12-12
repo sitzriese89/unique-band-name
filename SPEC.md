@@ -438,8 +438,9 @@ Generation (`crates/core`):
   SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 850),
   `adverbs.txt` (about 440), `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
   (`crates/wordlist/blocklist.txt`), a short list of pinned nouns (`keep.txt`) and the hand-set
-  adjective classes (`adjective-classes.txt`, a reason on every line) are the only hand-made
-  word data; do not edit the generated files by hand.
+  adjective classes (`adjective-classes.txt`, a reason on every line), the giving verbs and the
+  nouns with no plural (both short lists in `crates/wordlist/src/rules.rs`, ADR-31) are the only
+  hand-made word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
   - adjectives: `word | classes` (`hollow | size`). **Classes**, at least one, say what the
@@ -456,13 +457,18 @@ Generation (`crates/core`):
     form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
     object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
     `giving` for a transitive verb that reads well with "me" and a place ("Send Me the
-    Mountain"). A giving verb fills only the giving and intransitive slots, never a plain
-    transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
+    Mountain"). Only 14 verbs have it, from a short list written by hand in the tool (bring,
+    give, show, send, tell, sing, hand, lend, offer, teach, grant, fetch, read, write; ADR-31),
+    because WordNet's frames alone gave "Beam Me the Coast" and "Relay Me the Hillside"; any other
+    verb stays transitive or intransitive by its frames. A giving verb fills only the giving
+    and intransitive slots, never a plain transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
     there is no `die`;
   - nouns: `forms | kinds` (`wolf wolves | creature`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
-    only such nouns follow "of".
+    only such nouns follow "of". The tool also leaves a noun without a plural when SCOWL rates
+    the plural rarer than level 40 (`livestocks`, `furnitures`, `wartimes`) or when it is on a
+    short hand list (`cosmoses`, `countrysides`; ADR-31), so those nouns are mass nouns too.
   - **Kinds** (nouns, at least one): `creature`, `person`, `object`, `place`, `nature`,
     `material`, `abstract`, `time`. Large nature (`moon`, `sea`, `river`) is also a `place`.
   - **Plain** (a marker in the kinds field, with `object`, `place` or `time`): an everyday
@@ -501,7 +507,7 @@ Generation (`crates/core`):
   | `<Verb> the <Nouns>` | transitive; creature, object, place, nature | 3 | Outrun the Hourglasses |
   | `<Adjective> as <Mass>` | a mass noun of material, nature, time | 4 | Cold as Iron |
   | `<Number> <Nouns>` | one of 12 numbers; creature, person, object, place, nature | 4 | Seven Lanterns |
-  | `<Noun>'s <Nouns>` | a countable creature, person or nature noun; then creature, person, object, place, nature | 5 | Widow's Orchards |
+  | `<Noun>'s <Nouns>` | a countable creature or person (no place, no plant or weather: ADR-31); then creature, person, object, place, nature | 5 | Widow's Orchards |
   | `<Nouns> in <Mass>` | creature, person, object; then a mass noun of material or nature | 4 | Wolves in Amber |
   | `Children of the <Noun>` | a countable place, nature or creature noun | 2 | Children of the Harbor |
   | `No <Nouns>` | creature, person, object, place, nature | 2 | No Lanterns |
