@@ -499,10 +499,11 @@ const PATTERNS: [Pattern; 28] = [
         weight: 4,
         slots: &[Choice(&NUMBERS), Ns(SEEN)],
     },
-    // Wolf's Orchards, Widow's Lanterns
+    // Wolf's Orchards, Widow's Lanterns: a creature or a person owns, never a place or a plant
+    // (ADR-31).
     Pattern {
         weight: 5,
-        slots: &[Possessive(CREATURE.or(PERSON).or(NATURE)), Ns(SEEN)],
+        slots: &[Possessive(CREATURE.or(PERSON)), Ns(SEEN)],
     },
     // Wolves in Amber, Lanterns in Fog
     Pattern {
@@ -1730,10 +1731,10 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "As I Lay Hunching",
-        "Ten Tangles",
-        "Defile's Countrysides",
-        "The Regretful Habitats",
+        "As I Lay Hungering",
+        "Ten Teaks",
+        "Emperor's Campsites",
+        "The Regretful Frontiers",
         "Stormhart",
     ];
 
@@ -2303,6 +2304,79 @@ mod tests {
             seen.insert(generated.pattern);
         }
         assert_eq!(seen.len(), 9, "new patterns seen: {seen:?}");
+    }
+
+    #[test]
+    fn possessors_are_creatures_and_persons() {
+        // ADR-31: "Widow's Orchards", "Wolf's Lanterns", never "Hillside's Oilfields" or
+        // "Tributary's Giraffes". No nature noun stays: the plants and the weather that are not
+        // places read as badly as a stump or a sliver ("Stump's Flashlights").
+        assert!(
+            matches!(PATTERNS[POSSESSIVE].slots[0], Possessive(kinds) if kinds == CREATURE.or(PERSON))
+        );
+        let mut seen = 0;
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            if generated.pattern != POSSESSIVE {
+                continue;
+            }
+            let Part::Noun(owner) = generated.parts[0] else {
+                panic!("{}", generated.text())
+            };
+            assert!(
+                owner.kinds.intersects(CREATURE.or(PERSON)),
+                "{}",
+                generated.text()
+            );
+            assert!(
+                !owner.kinds.intersects(PLACE.or(PLAIN)),
+                "{}",
+                generated.text()
+            );
+            seen += 1;
+        }
+        assert!(seen >= 100, "{seen} possessives");
+    }
+
+    /// The verbs that may have the giving use, the same list as `GIVING_VERBS` in
+    /// `crates/wordlist/src/rules.rs` (ADR-31). The tool gives a verb outside it no `giving`.
+    const GIVING_LIST: &[&str] = &[
+        "bring", "give", "show", "send", "tell", "sing", "hand", "lend", "offer", "teach", "grant",
+        "fetch", "read", "write",
+    ];
+
+    #[test]
+    fn only_listed_verbs_have_the_giving_use() {
+        let giving: Vec<&str> = lexicon()
+            .verbs
+            .iter()
+            .filter(|v| v.uses.intersects(GIVING))
+            .map(|v| v.base)
+            .collect();
+        for base in &giving {
+            assert!(GIVING_LIST.contains(base), "{base} is not on the list");
+        }
+        assert!(giving.len() >= 10, "only {giving:?}");
+    }
+
+    #[test]
+    fn every_verb_in_a_giving_slot_is_on_the_list() {
+        let mut seen = HashSet::new();
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            let slots = PATTERNS[generated.pattern].slots;
+            for (slot, part) in slots.iter().zip(&generated.parts) {
+                if let (V(_, GIVING), Part::Verb(verb, _)) = (slot, part) {
+                    assert!(
+                        GIVING_LIST.contains(&verb.base),
+                        "{} is no giving verb",
+                        generated.text()
+                    );
+                    seen.insert(verb.base);
+                }
+            }
+        }
+        assert!(seen.len() >= 10, "giving slots drew only {seen:?}");
     }
 
     #[test]

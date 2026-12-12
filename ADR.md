@@ -1101,3 +1101,45 @@ within the classes.
 
 Supersedes in part ADR-28 (the adjective list has a class on every line, and the pinned nouns
 are no longer the only hand-made word data) and the adjective count of ADR-28.
+
+## ADR-31: Possessives take creatures and persons, `giving` comes from a hand list, and rare plurals are dropped
+
+**Context.** Samples of the M6 generator showed three kinds of name that read wrong every time
+(M6.7): possessives on places ("Hillside's Oilfields", "Tributary's Giraffes"), giving verbs that
+cannot hand anything over ("Beam Me the Coast", "Relay Me the Hillside"; the list also had
+airmail, cable, affix and append) and plurals nobody uses ("Twelve Cosmoses", "Two Countrysides",
+"Livestocks of Disquiet").
+
+**Decision.**
+
+- **Possessive.** `<Noun>'s <Nouns>` takes a countable creature or person as the owner, nothing
+  else. Large nature (`sea`, `river`, `valley`) was already also a place, and the nature nouns that
+  are not places are plants, weather and scraps (`orchid`, `storm`, `stump`, `sliver`, `greenery`).
+  In 957 possessive names of 20,000 seeds the plants and the weather read well about as often as
+  not ("Orchid's Pendants", "Sycamore's Tabbies" against "Stump's Flashlights", "Sliver's
+  Stopovers", "Greenery's Bassoons"), and a rule by word would need a new tag for little gain,
+  so no nature noun stays. The owned noun (creature, person, object, place, nature) is unchanged.
+- **`giving` from a list.** The tool's `GIVING_VERBS` (`crates/wordlist/src/rules.rs`) names the
+  verbs that read well in `<Verb> Me the <Place>`: bring, give, show, send, tell, sing, hand,
+  lend, offer, teach, grant, fetch, read, write. Only they get `giving` (and so `transitive`),
+  whether or not WordNet has a giving frame for them (`bring` and `sing` have none in their first
+  senses). A listed verb skips the frequency floor and the verb files left out in ADR-28, which
+  would drop most of them (`give` and `lend` are possession, `tell` and `teach` common). Any other
+  verb with a giving frame (`convey`, `leak`, `forgive`, `smile`) keeps `transitive` and its other
+  uses and loses `giving`. 32 giving verbs became 14. A giving verb still fills only the giving
+  and intransitive slots (ADR-27), so `give` and `show` appear nowhere else as plain transitive
+  verbs. Core's test keeps a copy of the list.
+- **Rare plurals.** A plural that SCOWL rates above level 40 is dropped and the noun is written
+  without one, as a mass noun (`livestock`, `furniture`, `wartime`, `suburbia`). SCOWL's
+  levels are 10, 20, 35, 40, 50, 55, 60, 70, 80: up to 40 hold the plurals people write
+  (`painters`, `surfers`, `bagpipes`, `chimpanzees`); from 50 on are the rare ones (`aardvarks`,
+  `seers`, `jackdaws`, `mongooses`, `pollens`). A cut at 35 would have dropped 207 more, the plurals of `painters` and `surfers`. A blocked plural still blocks the word. Pinned nouns (`keep.txt`) keep the plural they
+  are written with (`wraiths`). The level is too coarse for `cosmoses` and `countrysides`, which
+  SCOWL rates 35 like `lanterns`, so `NO_PLURAL` lists 16 such nouns by hand. Together 87 nouns lost their plural.
+
+**Consequences.** Seeds give different names than before. 87 more nouns are mass nouns (514, from
+427), which gives them places the slots for plurals never had: "Wolves in Cosmos", "Cold as
+Bedrock", "Lanterns of Wartime". A creature or person without a plural fills only the singular
+slots ("Pale Wraith", never "Wraiths"). `GIVING_VERBS` and `NO_PLURAL` are hand-made word data
+next to the blocklist and the adjective classes (ADR-30) and are what to review when the
+dictionaries change.

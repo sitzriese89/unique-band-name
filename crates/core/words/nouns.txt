@@ -23,7 +23,7 @@
 # lines are ignored. Sorted for review; the order does not matter.
 
 # creature
-aardvark aardvarks | creature
+aardvark | creature
 ant ants | creature
 anteater anteaters | creature
 antelope antelopes | creature
@@ -61,7 +61,7 @@ carnivore carnivores | creature
 cat cats | creature
 caterpillar caterpillars | creature
 centipede centipedes | creature
-charger chargers | creature
+charger | creature
 cheetah cheetahs | creature
 chickadee chickadees | creature
 chimp chimps | creature
@@ -154,7 +154,7 @@ iguana iguanas | creature
 insect insects | creature
 invertebrate invertebrates | creature
 jackal jackals | creature
-jackdaw jackdaws | creature
+jackdaw | creature
 jay jays | creature
 jellyfish jellyfishes | creature
 kangaroo kangaroos | creature
@@ -168,7 +168,7 @@ larva larvae | creature
 leech leeches | creature
 lion lions | creature
 lioness lionesses | creature
-livestock livestocks | creature
+livestock | creature
 lizard lizards | creature
 llama llamas | creature
 locust locusts | creature
@@ -177,22 +177,22 @@ maggot maggots | creature
 magpie magpies | creature
 mallard mallards | creature
 mammal mammals | creature
-mammalian mammalians | creature
+mammalian | creature
 mammoth mammoths | creature
 mare mares | creature
 marsupial marsupials | creature
-martin martins | creature
+martin | creature
 minnow minnows | creature
 mockingbird mockingbirds | creature
 mollusk mollusks | creature
-mongoose mongooses | creature
+mongoose | creature
 mosquito mosquitoes | creature
 moth moths | creature
 mouse mice | creature
 mule mules | creature
 mustang mustangs | creature
 mutt mutts | creature
-nestling nestlings | creature
+nestling | creature
 newt newts | creature
 nightingale nightingales | creature
 opossum opossums | creature
@@ -220,7 +220,7 @@ poodle poodles | creature
 porcupine porcupines | creature
 porpoise porpoises | creature
 possum possums | creature
-poultry poultries | creature
+poultry | creature
 pup pups | creature
 puppy puppies | creature
 python pythons | creature
@@ -315,7 +315,7 @@ czar czars | person
 dancer dancers | person
 darling darlings | person
 deaconess deaconesses | person
-diviner diviners | person
+diviner | person
 dreamer dreamers | person
 drifter drifters | person
 duchess duchesses | person
@@ -343,7 +343,7 @@ herald heralds | person
 heretic heretics | person
 hermit hermits | person
 hero heroes | person
-heroine heroines | person
+heroine | person
 homemaker homemakers | person
 hotshot hotshots | person
 househusband househusbands | person
@@ -391,7 +391,7 @@ rubberneck rubbernecks | person
 ruler rulers | person
 sailor sailors | person
 sculptor sculptors | person
-seer seers | person
+seer | person
 shepherd shepherds | person
 sightseer sightseers | person
 singer singers | person
@@ -446,7 +446,7 @@ bathrobe bathrobes | object plain
 battleship battleships | object
 bazaar bazaars | object place plain
 bead beads | object
-beading beadings | object
+beading | object
 beaker beakers | object plain
 bedpan bedpans | object plain
 belfry belfries | object place
@@ -460,7 +460,7 @@ boardwalk boardwalks | object place plain
 bongo bongos | object
 bootee bootees | object plain
 bouquet bouquets | object
-braiding braidings | object
+braiding | object
 bridge bridges | object place
 broach broaches | object
 brogue brogues | object plain
@@ -473,13 +473,13 @@ cannery canneries | object place
 canoe canoes | object plain
 canopy canopies | object plain
 capitol capitols | object place plain
-carriageway carriageways | object place plain
+carriageway | object place plain
 carving carvings | object
 castle castles | object place
 catamaran catamarans | object plain
 cathedral cathedrals | object place
 cello cellos | object
-cellophane cellophanes | object plain
+cellophane | object plain
 cesspool cesspools | object plain
 chalice chalices | object plain
 chapel chapels | object place plain
@@ -508,11 +508,11 @@ curtain curtains | object plain
 cymbal cymbals | object
 darkroom darkrooms | object place plain
 decal decals | object
-decor decors | object
+decor | object
 decoration decorations | object
 derby derbies | object plain
 destroyer destroyers | object
-detox detoxes | object place plain
+detox | object place plain
 dollhouse dollhouses | object place plain
 doorbell doorbells | object
 dorm dorms | object place plain
@@ -535,7 +535,7 @@ ferry ferries | object plain
 festoon festoons | object plain
 fez fezzes | object plain
 fiddle fiddles | object
-filigree filigrees | object
+filigree | object
 flashlight flashlights | object
 flask flasks | object plain
 floodlight floodlights | object
@@ -552,14 +552,14 @@ freighter freighters | object
 frieze friezes | object
 frigate frigates | object
 frock frocks | object plain
-furniture furnitures | object plain
+furniture | object plain
 galley galleys | object plain
 galosh galoshes | object plain
 garb garbs | object plain
 gate gates | object place
 gateway gateways | object place plain
 gazebo gazebos | object place plain
-getup getups | object plain
+getup | object plain
 glider gliders | object plain
 goblet goblets | object plain
 gondola gondolas | object plain
@@ -576,7 +576,7 @@ harmonica harmonicas | object
 harp harps | object
 harpsichord harpsichords | object
 hatchback hatchbacks | object plain
-headgear headgears | object plain
+headgear | object plain
 headlight headlights | object
 helicopter helicopters | object plain
 helmet helmets | object plain
@@ -603,7 +603,7 @@ knife knives | object plain
 ladder ladders | object place plain
 lamp lamps | object
 lampshade lampshades | object plain
-lander landers | object plain
+lander | object plain
 lantern lanterns | object
 lapel lapels | object plain
 launch launches | object plain
@@ -623,7 +623,7 @@ matchbox matchboxes | object plain
 maul mauls | object plain
 mausoleum mausoleums | object place
 meetinghouse meetinghouses | object place plain
-mews mewses | object place plain
+mews | object place plain
 microscope microscopes | object
 mill mills | object place
 mini minis | object plain
@@ -633,7 +633,7 @@ mirror mirrors | object
 mitten mittens | object plain
 mobile mobiles | object
 moccasin moccasins | object plain
-modeling modelings | object
+modeling | object
 monastery monasteries | object place plain
 monument monuments | object place
 moped mopeds | object plain
@@ -659,12 +659,12 @@ pin pins | object
 pincer pincers | object plain
 pinnacle pinnacles | object place
 pinstripe pinstripes | object plain
-plating platings | object plain
+plating | object plain
 playhouse playhouses | object plain
 playroom playrooms | object place plain
 pocketknife pocketknives | object plain
 poncho ponchos | object plain
-pontifical pontificals | object plain
+pontifical | object plain
 pontoon pontoons | object plain
 portal portals | object place plain
 portfolio portfolios | object plain
@@ -676,7 +676,7 @@ quilt quilts | object plain
 raincoat raincoats | object plain
 ram rams | object plain
 rickshaw rickshaws | object plain
-ringside ringsides | object place plain
+ringside | object place plain
 roadhouse roadhouses | object place plain
 roadway roadways | object place plain
 robe robes | object plain
@@ -685,10 +685,10 @@ roof roofs | object plain
 rook rooks | object
 roost roosts | object plain
 rotunda rotundas | object place plain
-router routers | object plain
+router | object plain
 rowboat rowboats | object plain
 ruffle ruffles | object
-rummer rummers | object plain
+rummer | object plain
 sailboat sailboats | object
 sandal sandals | object plain
 sari saris | object plain
@@ -729,7 +729,7 @@ spangle spangles | object
 speedboat speedboats | object plain
 speedway speedways | object place plain
 spire spires | object place
-stabling stablings | object place plain
+stabling | object place plain
 stagecoach stagecoaches | object plain
 staircase staircases | object place plain
 stairway stairways | object place plain
@@ -738,7 +738,7 @@ steamboat steamboats | object plain
 steeple steeples | object place
 stole stoles | object plain
 stopwatch stopwatches | object
-strapless straplesses | object plain
+strapless | object plain
 streetlight streetlights | object
 stripe stripes | object
 submarine submarines | object
@@ -763,7 +763,7 @@ temple temples | object place
 throne thrones | object plain
 tiara tiaras | object plain
 timer timers | object
-tinsel tinsels | object
+tinsel | object
 toga togas | object plain
 tollbooth tollbooths | object place plain
 tool tools | object plain
@@ -781,7 +781,7 @@ trumpet trumpets | object
 trundle trundles | object plain
 tuba tubas | object
 tube tubes | object place plain
-tubing tubings | object place plain
+tubing | object place plain
 tugboat tugboats | object
 tunnel tunnels | object place plain
 turban turbans | object plain
@@ -817,7 +817,7 @@ yarmulke yarmulkes | object plain
 
 # place
 abode abodes | place
-airspace airspaces | place
+airspace | place
 archipelago archipelagos | place nature
 barren barrens | place
 battlefield battlefields | place
@@ -852,7 +852,7 @@ coastline coastlines | place
 commonwealth commonwealths | place
 commune communes | place
 continent continents | place nature
-countryside countrysides | place
+countryside | place
 cove coves | place nature
 crag crags | place nature
 crater craters | place nature
@@ -863,14 +863,14 @@ den dens | place
 desert deserts | place
 destination destinations | place
 diocese dioceses | place
-downtown downtowns | place
+downtown | place
 dune dunes | place nature
 emirate emirates | place
 enclave enclaves | place
 epicenter epicenters | place
 estuary estuaries | place nature
 fairground fairgrounds | place
-farmland farmlands | place
+farmland | place
 fireside firesides | place
 fjord fjords | place nature
 foothill foothills | place nature
@@ -881,7 +881,7 @@ glacier glaciers | place nature
 glade glades | place
 glen glens | place nature
 gorge gorges | place nature
-grassland grasslands | place
+grassland | place
 grave graves | place
 grotto grottoes | place nature
 gulch gulches | place nature
@@ -904,7 +904,7 @@ highland highlands | place nature
 hillside hillsides | place nature
 hilltop hilltops | place
 hinterland hinterlands | place
-holy holies | place
+holy | place
 hometown hometowns | place
 horizon horizons | place
 iceberg icebergs | place nature
@@ -923,7 +923,7 @@ landmark landmarks | place
 landscape landscapes | place
 lawn lawns | place
 ledge ledges | place nature
-lee lees | place
+lee | place
 locale locales | place
 locality localities | place
 mainland mainlands | place nature
@@ -931,7 +931,7 @@ mansion mansions | place
 marsh marshes | place nature
 meadow meadows | place
 mecca meccas | place
-midair midairs | place
+midair | place
 mire mires | place nature
 moor moors | place nature
 mooring moorings | place
@@ -982,10 +982,10 @@ sea seas | place nature
 seaport seaports | place
 seashore seashores | place nature
 seaside seasides | place nature
-shire shires | place
+shire | place
 shoal shoals | place nature
 shore shores | place nature
-sierra sierras | place nature
+sierra | place nature
 silhouette silhouettes | place
 skyline skylines | place
 slope slopes | place nature
@@ -994,7 +994,7 @@ star stars | place nature
 stopover stopovers | place
 strait straits | place nature
 suburb suburbs | place
-suburbia suburbias | place
+suburbia | place
 swamp swamps | place nature
 tee tees | place
 terminus termini | place
@@ -1005,10 +1005,10 @@ tract tracts | place
 tributary tributaries | place nature
 tropic tropics | place
 tundra tundras | place nature
-uptown uptowns | place
+uptown | place
 valley valleys | place nature
 venue venues | place
-vicinity vicinities | place
+vicinity | place
 wasteland wastelands | place
 waterfall waterfalls | place nature
 waterfront waterfronts | place
@@ -1023,7 +1023,7 @@ abyss abysses | nature
 acorn acorns | nature
 aerosol | nature
 affinity | nature
-alfalfa alfalfas | nature
+alfalfa | nature
 arbor arbors | nature
 arc | nature
 aspen aspens | nature
@@ -1032,15 +1032,15 @@ azalea azaleas | nature
 ballistics | nature
 bamboo bamboos | nature
 bark barks | nature
-bedrock bedrocks | nature
+bedrock | nature
 beech beeches | nature
 birch birches | nature
-bittersweet bittersweets | nature
+bittersweet | nature
 blade blades | nature
 blizzard blizzards | nature
 blossom blossoms | nature
 bluebell bluebells | nature
-bluegrass bluegrasses | nature
+bluegrass | nature
 blusher blushers | nature
 bond | nature
 bough boughs | nature
@@ -1059,7 +1059,7 @@ capacitance | nature
 caper capers | nature
 carnation carnations | nature
 cataclysm | nature
-catnip catnips | nature
+catnip | nature
 cavern caverns | nature
 cedar cedars | nature
 chasm chasms | nature
@@ -1072,7 +1072,7 @@ cloudburst | nature
 clover clovers | nature
 comet comets | nature
 conifer conifers | nature
-cosmos cosmoses | nature
+cosmos | nature
 cottonwood cottonwoods | nature
 crevasse crevasses | nature
 crocus crocuses | nature
@@ -1097,26 +1097,26 @@ elves | nature
 ember embers | nature
 endive endives | nature
 evergreen evergreens | nature
-everlasting everlastings | nature
+everlasting | nature
 exchange | nature
 fern ferns | nature
 fir firs | nature
 fire fires | nature
-flamboyant flamboyants | nature
+flamboyant | nature
 flame flames | nature
 fleck flecks | nature
 flood floods | nature
 flower flowers | nature
 foam foams | nature
 fog | nature
-foliage foliages | nature
+foliage | nature
 fragment fragments | nature
 frond fronds | nature
 froth froths | nature
 fruit fruits | nature
 fume | nature
 fungus fungi | nature
-fuzz fuzzes | nature
+fuzz | nature
 gale gales | nature
 gardenia gardenias | nature
 geranium geraniums | nature
@@ -1125,7 +1125,7 @@ glowing | nature
 grain grains | nature
 granule granules | nature
 grass grasses | nature
-greenery greeneries | nature
+greenery | nature
 greening | nature
 gust gusts | nature
 hail | nature
@@ -1135,8 +1135,8 @@ hazel hazels | nature
 hazelnut hazelnuts | nature
 headwind headwinds | nature
 heat | nature
-heath heaths | nature
-heather heathers | nature
+heath | nature
+heather | nature
 herb herbs | nature
 hickory hickories | nature
 holly hollies | nature
@@ -1145,7 +1145,7 @@ honeysuckle honeysuckles | nature
 hurricane hurricanes | nature
 impedance | nature
 impetus | nature
-inessential inessentials | nature
+inessential | nature
 interrupt | nature
 inundation inundations | nature
 ion ions | nature
@@ -1162,8 +1162,8 @@ lilac lilacs | nature
 lily lilies | nature
 lotus lotuses | nature
 lupine lupines | nature
-macrocosm macrocosms | nature
-madder madders | nature
+macrocosm | nature
+madder | nature
 magnetism | nature
 magnolia magnolias | nature
 mahogany mahoganies | nature
@@ -1174,10 +1174,10 @@ marigold marigolds | nature
 meteor meteors | nature
 meteorite meteorites | nature
 microwave | nature
-midstream midstreams | nature
+midstream | nature
 mirage | nature
 mist | nature
-mistletoe mistletoes | nature
+mistletoe | nature
 monsoon monsoons | nature
 moon moons | nature place
 moonbeam | nature
@@ -1192,7 +1192,7 @@ nutshell nutshells | nature
 oak oaks | nature
 olive olives | nature
 orchid orchids | nature
-ornamental ornamentals | nature
+ornamental | nature
 outcrop outcrops | nature
 outcropping outcroppings | nature
 pansy pansies | nature
@@ -1207,7 +1207,7 @@ plantain plantains | nature
 pod pods | nature
 poinsettia poinsettias | nature
 polarization | nature
-pollen pollens | nature
+pollen | nature
 pomegranate pomegranates | nature
 poplar poplars | nature
 pressure | nature
@@ -1234,10 +1234,10 @@ rift rifts | nature
 rock rocks | nature
 root roots | nature
 rose roses | nature
-rosemary rosemaries | nature
+rosemary | nature
 rubbing | nature
-sagebrush sagebrushes | nature
-sallow sallows | nature
+sagebrush | nature
+sallow | nature
 sandblast sandblasts | nature
 sandstorm sandstorms | nature
 sapling saplings | nature
@@ -1271,7 +1271,7 @@ starlight | nature
 stigma stigmas | nature
 stone stones | nature
 storm storms | nature
-stratosphere stratospheres | nature
+stratosphere | nature
 streamer | nature
 streaming | nature
 stump stumps | nature
@@ -1287,7 +1287,7 @@ teak teaks | nature
 tendril tendrils | nature
 thistle thistles | nature
 thorn thorns | nature
-thrift thrifts | nature
+thrift | nature
 thrust | nature
 thunder | nature
 thunderbolt thunderbolts | nature
@@ -1682,13 +1682,13 @@ childhood childhoods | time
 dawning | time
 day days | time
 daybreak | time
-daylight daylights | time
-daytime daytimes | time
+daylight | time
+daytime | time
 decade decades | time
-doomsday doomsdays | time
-downtime downtimes | time
+doomsday | time
+downtime | time
 dusk | time
-dying dyings | time
+dying | time
 eon | time
 equinox | time
 era eras | time
@@ -1703,7 +1703,7 @@ hour hours | time
 interlude interludes | time
 jiffy jiffies | time
 jubilee jubilees | time
-leisure leisures | time
+leisure | time
 lifetime lifetimes | time
 lunchtime | time
 mealtime | time
@@ -1712,25 +1712,25 @@ midnight | time
 midsummer | time
 midterm midterms | time
 midweek midweeks | time
-midwinter midwinters | time
+midwinter | time
 millennium millennia | time
 moment moments | time
 morn morns | time
 morning mornings | time
 night nights | time
 nightfall | time
-nighttime nighttimes | time
+nighttime | time
 noon | time
 outset outsets | time
 payday paydays | time
-peacetime peacetimes | time
-prehistory prehistories | time
-pubescence pubescences | time
+peacetime | time
+prehistory | time
+pubescence | time
 season seasons | time
 spring springs | time
-springtime springtimes | time
+springtime | time
 summer summers | time
-summertime summertimes | time
+summertime | time
 sundown | time
 sunrise | time
 sunset | time
@@ -1739,9 +1739,9 @@ tiebreaker tiebreakers | time
 tomorrow tomorrows | time
 twilight | time
 vigil vigils | time
-wartime wartimes | time
+wartime | time
 weeknight weeknights | time
 winter winters | time
-wintertime wintertimes | time
+wintertime | time
 year years | time
 yesterday yesterdays | time
