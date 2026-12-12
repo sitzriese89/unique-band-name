@@ -41,6 +41,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 28 | [The word lists are generated from WordNet and SCOWL by a tool with a category table, rules and a blocklist](#adr-28-the-word-lists-are-generated-from-wordnet-and-scowl-by-a-tool-with-a-category-table-rules-and-a-blocklist) | Accepted |
 | 29 | [New shapes spell fixed words and punctuation in the slot, and the word to include never takes a punctuated one](#adr-29-new-shapes-spell-fixed-words-and-punctuation-in-the-slot-and-the-word-to-include-never-takes-a-punctuated-one) | Accepted |
 | 33 | [Availability is its own section, never a verdict input, and every platform plugs into one check trait](#adr-33-availability-is-its-own-section-never-a-verdict-input-and-every-platform-plugs-into-one-check-trait) | Accepted |
+| 34 | [Bandcamp is checked by probing the address, not by scraping the search page](#adr-34-bandcamp-is-checked-by-probing-the-address-not-by-scraping-the-search-page) | Accepted |
 
 ---
 
