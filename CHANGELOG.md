@@ -7,6 +7,33 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
+Pick the shape of a generated name, and words that go together.
+
+### Added
+
+- Pattern picker on the generator page: "Any" or one of 28 shapes, each shown with an example
+  ("Cold, Dark Wolves", "Send Me the Mountain"). The pattern goes into the URL next to the
+  word (`/generate?pattern=nouns-of-mass&word=fox`), and a word that can't go into the chosen
+  pattern is explained by the word field (ADR-32).
+- `GET /api/patterns`: the patterns' ids, labels and examples, in table order.
+- `GET /api/generate` takes an optional `pattern`. A chosen pattern is always used. An empty
+  or unknown id is a `400` (`empty_pattern`, `unknown_pattern`), and so is a word that fits no
+  slot of the pattern (`word_does_not_fit`), all before the stream starts (ADR-32).
+- `generator_stats` example for developers: pattern shares, word lengths, repeats and word-list
+  use over a range of seeds, so changes to the words or patterns can be compared.
+
+### Changed
+
+- Adjectives only go with nouns they suit: each adjective has classes (colour and light,
+  temperature, texture, sound, age, size, mood, character, sacred) that decide which kinds of
+  noun it describes, and bookish adjectives are left out. The list has about 850 adjectives
+  instead of 2,150 (ADR-30).
+- Only creatures and people own things in `<Noun>'s <Nouns>` ("Widow's Orchards"), only a short
+  list of verbs fills "Send Me the …", and plurals nobody uses ("Countrysides") are gone
+  (ADR-31). A given seed gives a different name than in 0.4.0.
+
 ## [0.4.0] - 2026-12-12
 
 A generator with dictionary words, many more name shapes, and a word to include or keep.
