@@ -157,7 +157,7 @@ Is the name still free for a domain, on Bandcamp and on social platforms?
 |---|---|---|---|
 | M7.1 Availability model and domain checks | [#21][21] | M1.7 | Done (#118) |
 | M7.2 Bandcamp check | [#22][22] | M7.1 | Open |
-| M7.3 Social handle checks | [#23][23] | M7.1 | Open |
+| M7.3 Social handle checks | [#23][23] | M7.1 | Done (#119) |
 | M7.4 Availability panel | [#24][24] | M7.1, M7.2, M7.3, M1.10 | Open |
 
 Suggested waves: (1) M7.1 → (2) M7.2, M7.3 → (3) M7.4.
