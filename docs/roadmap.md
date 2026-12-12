@@ -143,7 +143,7 @@ patterns, and a pattern picker in place of the moods (ADR-27).
 | M6.5 Generator page: pattern picker | [#93][93] | M6.4, M5.4 | Done (#114) |
 | M6.6 Adjective classes and noun fit | [#99][99] | M6.3 | Done (#111) |
 | M6.7 Generator rule fixes: possessives, giving verbs, rare plurals | [#100][100] | M6.6 | Done (#112) |
-| M6.8 Generator measurements | [#101][101] | M6.4 | Open |
+| M6.8 Generator measurements | [#101][101] | M6.4 | Done (#115) |
 
 Suggested waves: one at a time, M6.1 → M6.2 → M6.3 → M6.6 → M6.7 → M6.4 (these all change
 `generator.rs`) → M6.5, M6.8 (in parallel: the page and a core example). Each PR that changes

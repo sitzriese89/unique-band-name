@@ -659,6 +659,19 @@ Generation (`crates/core`):
   then writes the name. `cargo run -q -p ubn-core --example generator_samples --
   50` prints the names of seeds 0–49 for review, and takes `--word <word>`; each PR that
   changes the lists or patterns lists such samples.
+  `cargo run -q -p ubn-core --example generator_stats -- 1000` (M6.8) prints numbers over the
+  names of seeds 0–999 instead of single names, and takes `--word <word>`: the number of
+  distinct names; for each pattern, by id, its share of the names next to its weight; the
+  average words per name, and the average letters and syllables per content word; the share
+  of names with a content word of 10 or more letters or 4 or more syllables; the 20 most
+  repeated content words (ties alphabetically); and the share of each word list used at least
+  once. A **content word** is a word drawn from the word lists, or the word to include; not a
+  fixed word of a pattern (`The`, `of`, `As`), a pronoun or a number. Punctuation after a word
+  (`'s`, a comma) is not part of it, and a compound (`Sunbear`) is one word, counted once for
+  letters and syllables and as both of its nouns for repeats and list use. The output is the
+  same for the same lists and patterns, so two runs can be diffed. A PR that changes the lists
+  or the patterns pastes the stats before and after, next to its samples. The counting is in
+  `crates/core/src/stats.rs` and unit-tested on a small fixed set of names.
 - Generation is a pure function of the seed and options: `ubn_core::generate_name(seed)` is
   the case with no word. A small PRNG in the crate (SplitMix64) turns the seed into
   picks, so the same seed and options give the same name on every platform and release, until
