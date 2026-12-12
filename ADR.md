@@ -40,6 +40,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 27 | [Words come from a filtered dictionary import, and a pattern choice replaces the moods](#adr-27-words-come-from-a-filtered-dictionary-import-and-a-pattern-choice-replaces-the-moods) | Accepted |
 | 28 | [The word lists are generated from WordNet and SCOWL by a tool with a category table, rules and a blocklist](#adr-28-the-word-lists-are-generated-from-wordnet-and-scowl-by-a-tool-with-a-category-table-rules-and-a-blocklist) | Accepted |
 | 29 | [New shapes spell fixed words and punctuation in the slot, and the word to include never takes a punctuated one](#adr-29-new-shapes-spell-fixed-words-and-punctuation-in-the-slot-and-the-word-to-include-never-takes-a-punctuated-one) | Accepted |
+| 33 | [Availability is its own section, never a verdict input, and every platform plugs into one check trait](#adr-33-availability-is-its-own-section-never-a-verdict-input-and-every-platform-plugs-into-one-check-trait) | Accepted |
 
 ---
 
@@ -1203,3 +1204,98 @@ an `Err`. The API has a new endpoint and three new error codes (`empty_pattern`,
 draw almost always) on every request, for the check, and again in each try. A pattern the word
 cannot go into is found out by the request, not by a failed try. When patterns become data
 (M8) the ids move into that data and stay as they are.
+
+## ADR-33: Availability is its own section, never a verdict input, and every platform plugs into one check trait
+
+**Context.** M7 adds whether the name is free online: a domain (M7.1), Bandcamp (M7.2) and
+Instagram, TikTok and YouTube handles (M7.3), shown by M7.4. That is a different kind of fact
+from an artist that already uses the name (ADR-3 put it in v4 for that reason). It has no
+candidates and no matches, and a taken domain says nothing about whether a band by that name
+exists. The checks also fail often (a registry that is slow or limits us), so they must not
+make a check worse.
+
+**Decision.**
+
+- **Not a verdict input.** Whether a handle is free never changes the verdict, its confidence,
+  `based_on` or `unavailable`. The verdict and the summary are computed from the sources alone,
+  as before. A check whose domain lookups all failed is still complete: `availability` says
+  `unknown` and nothing else changes.
+- **The model, in `ubn_core`** (pure data, `availability.rs`), separate from `Candidate`:
+  `Availability { platform, handle, url, status }`. `status` is `free`, `taken` or
+  `unknown` with a `reason` (`timeout`, `rate_limited` or `error`), an enum, so an unknown
+  without a reason cannot exist and a reason on a known one cannot. It serializes flat
+  (`"status": "unknown", "reason": "timeout"`). `handle` is what was checked as shown to the
+  user: the whole domain (`blackbird.com`) for a domain, the bare handle for an account.
+  `(platform, handle)` is the cache key. `url` is where it lives, also for a free handle (where
+  it would be); a page may choose not to link a free one.
+- **`Platform` is an enum** (`domain`, `bandcamp`, `instagram`, `tiktok`, `youtube`), not a
+  string id, with stable lowercase strings like `SourceId`. All five exist from the start, so
+  the strings the API and M7.4's labels use are fixed now, and M7.2 and M7.3 add no variant;
+  only M7.1 uses `domain`. A platform that comes later adds a variant (and a label in the
+  page) by decision, which is what we want: a typo in a string id would be a silent bug.
+- **The handle is a core decision** (`ubn_core::handle`): the compact key of the normalized
+  name (SPEC §4.1) when it is only lowercase ASCII letters and digits and at most 63
+  characters, a valid DNS label (no hyphen to misplace). Diacritics are already gone by
+  normalization (`Motörhead` → `motorhead`). **No usable handle** means a name with any other
+  letter left (`Мотор`, `東京`, `Straße`, `Мотор Band`), or one over 63 characters: then **no
+  availability entries are produced** (an empty array), not `unknown` ones. Dropping the
+  non-ASCII letters would check another name (`Мотор Band` → `band`), IDN and punycode are out
+  of scope, and an `unknown` for a handle that doesn't exist would say "we tried" about
+  something never tried. A platform with a shorter limit (Instagram: 30) applies it in its own
+  check, which then lists no target.
+- **A separate trait for the checks.** `AvailabilityCheck` in `crates/sources` is not a
+  `Source` (it returns availability, not candidates): `targets(name)` says what to look up
+  (pure, in display order, empty without a handle), `check(target)` returns a status and never
+  fails. The server holds `Vec<Arc<dyn AvailabilityCheck>>` and is generic over it: M7.2 and
+  M7.3 implement the trait and are added to the list, with no change to the server's
+  orchestration, the cache or the API shape.
+- **Domains over RDAP** (`Rdap`, `crates/sources/src/rdap.rs`): registered (`200` with a
+  domain object) is `taken`, not found (`404`) is `free`, `429` is `unknown`/`rate_limited`, a
+  timeout is `unknown`/`timeout`, and anything else (5xx, a network error, a `200` that is not
+  a domain object) is `unknown`/`error`. The body of a `404` is never read: Verisign's is empty
+  and its connection ends without a TLS `close_notify`, which reqwest reports as an error.
+  The registry of each TLD comes from a table in the code copied from the IANA RDAP bootstrap
+  file (`https://data.iana.org/rdap/dns.json`, publication of 2 December 2026), not fetched at
+  run time: no extra request, no extra failure mode, and a fixed set of hosts the server
+  talks to. The table has `audio`, `band`, `com`, `fm`, `live`, `music`, `net`, `org`, `rocks`
+  and `studio`; the TLDs are chosen by `DOMAIN_TLDS`, default `com,band,music` (`.band` and
+  `.music` say what the domain is for), and a TLD without a row stops the server at startup.
+  `free` means not registered, not registrable: a registry may answer `404` for a reserved or
+  premium name.
+- **Upstream limits.** The same descriptive User-Agent with the contact URL as the other
+  clients, one `Throttle` per registry host at 500 ms (2 requests per second; TLDs of one
+  registry share it), a 5 s request timeout, and a 6 s timeout around every lookup in the
+  server that covers the throttle wait and applies to any check. No registry publishes a limit
+  for this use; one check sends one request per TLD to different hosts, so this is far below
+  what any of them would notice, and under heavy load the cost is `unknown`, not a slow check.
+  Lookups run at the same time as the sources, so availability adds nothing to the time of a
+  check. They take no slot of the client's rate limit (SPEC §8.2): like Deezer's search they
+  go through their own global throttle.
+- **Cache.** Availability results are cached like sources, as the raw answer and not derived
+  data, in a table of their own (`availability_results`, keyed by platform and handle), for
+  **1 day**. A domain changes hands rarely, which a day respects, but the answer is shorter
+  than the artists' 7 days because a visitor acts on "free" and a week-old answer could send
+  them to register a name that is gone; a day also keeps the registries out of most checks.
+  `unknown` is never stored, so a registry that was down is asked again on the next check.
+  There is no single flight for availability: two checks of one new name at once send two
+  requests per TLD, through the throttle, which costs little.
+- **API.** `GET /api/check` has an `availability` array (SPEC §7.1), always present, empty
+  when nothing is checked. **`/api/compare` has it too**: a compare result is a check result
+  (ADR-11), M7.4 wants a compact row on each card, and 5 names are at most 15 lookups
+  through the throttles. **`/api/generate` attempts do not** (the field is left out of their
+  `result`, not empty, so "not asked" differs from "nothing to check"): a request tries up to
+  3 names one at a time and wants each fast and cheap; availability of the chosen name is one
+  `/api/check` away. `check::run` includes availability and `check::run_without_availability`
+  leaves it out.
+- **Operations.** `DOMAIN_TLDS` is documented with the other settings (CONTRIBUTING, SPEC
+  §8.3). Fixtures are recorded with `record_rdap` (CONTRIBUTING).
+
+**Consequences.** A check can say "the name is free as a domain" and "an artist with 12
+releases uses it" at once: the page (M7.4) has to present them as separate things. A name with
+non-ASCII letters has no availability at all, which is honest but leaves out a part of the
+world's names until IDN is decided. `Platform` has variants nobody emits yet; the strings are
+pinned by a test. The domain list is a table in the code: a new TLD is a row from the bootstrap
+file and a release, and registries that move their RDAP service need a new row too (an
+outdated one shows as `unknown`/`error`, never as `free`, except that a base URL that answers
+`404` to everything would say `free`: the fixtures and a manual check are the guard). The
+cache has one more table and a migration.

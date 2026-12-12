@@ -44,6 +44,7 @@ is git-ignored; variables already set in the environment win over it.
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | none | A Spotify app's credentials (developer.spotify.com/dashboard), secrets. Without both Spotify is not used; results are not partial (it is optional, ADR-18). |
 | `LASTFM_API_KEY` | none | A Last.fm API key (last.fm/api/account/create), a secret. Without it Last.fm is not used; results are not partial. |
 | `DEEZER_ENABLED` | `false` | `true` (or `1`, `yes`) turns Deezer on. Deezer grants API access only to applications it approves (ADR-20): turn it on only with an approved app. Off, Deezer is not used; results are not partial. |
+| `DOMAIN_TLDS` | `com,band,music` | Comma-separated TLDs whose `<name>.<tld>` is checked over RDAP for the `availability` section (SPEC §3.9). Each needs a row in the RDAP table in `crates/sources/src/rdap.rs` (`audio`, `band`, `com`, `fm`, `live`, `music`, `net`, `org`, `rocks`, `studio`); any other stops the server at startup. No key needed. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Uncached checks a client IP may make per minute, a positive integer; more get `429` (SPEC §8.2). Cached checks are free. |
 | `TRUST_FLY_CLIENT_IP` | `true` on Fly (`FLY_APP_NAME` set), else `false` | Take the client IP for the rate limit from the `Fly-Client-IP` header instead of the TCP peer. Only turn it on behind Fly's proxy: elsewhere clients could fake the header. |
 
@@ -227,6 +228,24 @@ For each name the script reads `musicbrainz/search-<name>.json`, sends one
 `POST /1/popularity/artist` with the MBIDs of all its artists, as the server does (ADR-16), one
 request every 2 seconds, and writes `listenbrainz/popularity-<name>.json`. `error-400.json`
 stays as it is (see `crates/sources/tests/fixtures/listenbrainz/README.md`).
+
+#### RDAP (domains)
+
+RDAP needs no key. The recorder asks the `.com`, `.band` and `.music` registries about one
+registered and one free domain each:
+
+```bash
+CONTACT_URL=https://github.com/<you> cargo run -p sources --example record_rdap
+```
+
+The script sends the client's request (`GET <base>domain/<domain>` with
+`Accept: application/rdap+json`), one every 2 seconds, and writes `registered-<tld>.json` and
+`free-<tld>.json`. It stops without saving when a registered domain isn't answered `200` or a
+free one `404` (a name in its list may have changed hands: edit `DOMAINS` in the script). The
+files are recorded; the status of each is in `crates/sources/tests/fixtures/rdap/README.md`.
+The error cases (429, 5xx, a bad `200`, a timeout) are built in `crates/sources/tests/rdap.rs`.
+To add a TLD, add its row to `RDAP_SERVERS` from <https://data.iana.org/rdap/dns.json> (with
+the date in the comment), and record it if you want a fixture.
 
 ## Pull requests
 

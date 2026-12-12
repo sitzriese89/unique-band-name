@@ -236,7 +236,15 @@ async fn the_response_has_exactly_the_documented_fields() {
     keys.sort();
     assert_eq!(
         keys,
-        ["cached", "checked_at", "key", "query", "summary", "verdict"]
+        [
+            "availability",
+            "cached",
+            "checked_at",
+            "key",
+            "query",
+            "summary",
+            "verdict"
+        ]
     );
     let mut keys: Vec<_> = body["verdict"]
         .as_object()
@@ -326,7 +334,15 @@ async fn every_verdict_has_only_the_documented_fields() {
         keys.sort();
         assert_eq!(
             keys,
-            ["cached", "checked_at", "key", "query", "summary", "verdict"],
+            [
+                "availability",
+                "cached",
+                "checked_at",
+                "key",
+                "query",
+                "summary",
+                "verdict"
+            ],
             "{level}"
         );
     }

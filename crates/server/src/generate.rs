@@ -10,8 +10,9 @@
 //!   (`word_does_not_fit`), judged by core ([`GenerateOptions::check`]) before any try
 //!   (ADR-32). `GET /api/patterns` lists the patterns.
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
-//!   a name with [`ubn_core::generate_with`] and runs the same [`check::run`] as
-//!   `/api/check`, then sends an `attempt` event shaped like compare's `result` event, plus
+//!   a name with [`ubn_core::generate_with`] and runs the same check as
+//!   `/api/check` ([`check::run_without_availability`]: no availability lookup, to keep tries
+//!   cheap, ADR-33), then sends an `attempt` event shaped like compare's `result` event, plus
 //!   the name's `words`.
 //! - The first try that is green with a confidence other than `none` ends the tries: a name no
 //!   source could answer is not offered. Then a `done` event with that name, or `null` when no
@@ -250,7 +251,7 @@ async fn attempt(
     // even if the client goes away.
     let task = tokio::spawn({
         let state = state.clone();
-        async move { check::run(&state, &name, client).await }
+        async move { check::run_without_availability(&state, &name, client).await }
     });
     let last = index + 1 == MAX_TRIES;
     let (outcome, next) = match task.await {

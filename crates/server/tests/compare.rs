@@ -246,7 +246,15 @@ async fn a_compare_result_is_a_check_result_with_only_its_fields() {
         assert_ne!(result["result"]["verdict"]["level"], "green");
         assert_eq!(
             sorted_keys(&result["result"]),
-            ["cached", "checked_at", "key", "query", "summary", "verdict"]
+            [
+                "availability",
+                "cached",
+                "checked_at",
+                "key",
+                "query",
+                "summary",
+                "verdict"
+            ]
         );
     }
 }

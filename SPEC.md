@@ -72,7 +72,7 @@ real external APIs (§7).
 |---|---|---|
 | v1 | MusicBrainz, Discogs | Existence: which artists use the name, plus country, years, type and release counts. |
 | v3 | Spotify, Last.fm, Deezer, ListenBrainz | Popularity: followers, fans and listeners. The verdict rules are tuned again then. |
-| v4 | Bandcamp, social handles, domains | Availability: is the name free where a band needs it online. These rely on scraping or probing, so they break first. |
+| v4 | Bandcamp, social handles, domains | Availability: is the name free where a band needs it online (§3.9). Domains (RDAP) first; Bandcamp and the handles rely on scraping or probing, so they break first. |
 | Later | Trademark registers (USPTO, EUIPO) | Possibly an automated source. Until then, links only (§5.4). |
 
 ### 3.2 MusicBrainz
@@ -188,6 +188,47 @@ returns an **unavailable** marker with a reason (error, timeout, rate-limited).
 - Errors come as a JSON body (`{"error": {"type": …, "message": …, "code": 4}}`), usually with
   HTTP 200. Code 4 (quota exceeded) and HTTP 429 are `rate_limited`; every other error body,
   HTTP error or unreadable answer is `error`, with Deezer's message. Nothing is retried.
+
+### 3.9 Availability (M7)
+
+Is the name free where a band needs it online? Domains first (M7.1); Bandcamp (M7.2) and
+Instagram, TikTok and YouTube handles (M7.3) follow on the same model (ADR-33).
+
+- **Not a verdict input.** Whether a handle is free never changes the verdict, its confidence,
+  `based_on` or `unavailable` (§5): a taken domain doesn't make a name worse, and a registry
+  being down doesn't make a check partial. It is a separate `availability` section of the
+  result (§7.1).
+- **The model** (`ubn_core`): an `Availability` is a `platform` (`domain`, and later
+  `bandcamp`, `instagram`, `tiktok`, `youtube`), the `handle` checked (a full domain such as
+  `blackbird.com` for a domain, the bare handle for an account), its `url` and a `status`:
+  `free`, `taken` or `unknown`. An unknown status has a `reason`: `timeout`, `rate_limited` or
+  `error`. It is not a candidate and there are no matches.
+- **The handle** is the name's compact key (§4.1) when that is only lowercase ASCII letters and
+  digits and at most 63 characters, a valid DNS label: `The Black Bird!` → `blackbird`,
+  `Motörhead` → `motorhead`. Otherwise there is no usable handle: a name with a letter that is
+  not ASCII (`Мотор`, `東京`, `Straße`; no IDN or punycode), or one over 63 characters. Then
+  nothing is looked up and `availability` is an empty array: dropping letters would check a
+  different name, and an `unknown` entry for a handle that doesn't exist would say nothing.
+- **Domains over RDAP.** For each configured TLD (§8.3; default `com`, `band`, `music`) the
+  server asks the registry's RDAP service, `GET <base>domain/<handle>.<tld>`, no key. `200`
+  with a domain object: `taken`. `404`: `free`. A `429`: `unknown`, `rate_limited`. A timeout:
+  `unknown`, `timeout`. Anything else (another HTTP status, a network error, a `200` that is not
+  a domain object): `unknown`, `error`. `free` means *not registered*: a registry can also hold
+  reserved or premium names back, so the registrar has the last word. The registry of each TLD
+  comes from a table in the code, copied from the IANA RDAP bootstrap file
+  (<https://data.iana.org/rdap/dns.json>, 2 December 2026); it is not fetched at run time. A TLD
+  without a row there is refused at startup.
+- **Limits.** One request per registry host per 500 ms, globally (TLDs of one registry share
+  it: Identity Digital serves `.band`, `.rocks`, `.studio` and `.live`), with the same
+  descriptive User-Agent as the other clients, and a 5 s request timeout. A lookup gives up
+  after 6 s in all, throttle wait included, and is then `unknown`. Lookups run at the same
+  time as the sources, and a check of one name sends one request per TLD, each to its own
+  registry. Availability takes no slot of the client's rate limit (§8.2).
+- **Unknown is a result, not a failure.** The check stays `200` and complete, and an unknown
+  entry is never cached (§8.1).
+- Every other platform plugs in the same way: a check that lists its targets for a name and
+  answers `free`, `taken` or `unknown` for each (`AvailabilityCheck` in `crates/sources`, not a
+  `Source`).
 
 ---
 
@@ -688,8 +729,8 @@ a check of that name (§8.2).
 | Endpoint | Returns |
 |---|---|
 | `GET /api/health` | `ok`, the version. |
-| `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`. |
-| `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
+| `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`, and the `availability` of the name online (§3.9). |
+| `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, availability included, or an error), then `done`. Max 5 names (§7.2). |
 | `GET /api/patterns` | The patterns the generator can be told to use: `id`, `label` and `example` of each, in table order (§7.3). |
 | `GET /api/generate?word=&pattern=` | SSE stream (both parameters are optional, `400` if invalid or if the word does not fit the pattern): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
@@ -716,6 +757,10 @@ How a check runs (`crates/server`, `check`):
   fails because of the cache.
 - Two checks of the same name at the same time search each source once: the second waits for
   the first and takes its answer from the cache (single flight, per source and key).
+- Availability (§3.9) is looked up at the same time as the sources and has a section of its
+  own: each target comes from the cache (1 day, §8.1) or from its check under a timeout. It
+  never changes the verdict or its confidence, a failed lookup is `unknown` and never makes
+  the check partial or fail, and it takes no rate limit slot.
 
 Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
 
@@ -757,7 +802,15 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
     ]
   },
   "checked_at": "2026-01-01T12:00:00Z",
-  "cached": false
+  "cached": false,
+  "availability": [
+    { "platform": "domain", "handle": "blackbird.com", "url": "https://blackbird.com",
+      "status": "taken" },
+    { "platform": "domain", "handle": "blackbird.band", "url": "https://blackbird.band",
+      "status": "free" },
+    { "platform": "domain", "handle": "blackbird.music", "url": "https://blackbird.music",
+      "status": "unknown", "reason": "timeout" }
+  ]
 }
 ```
 
@@ -776,6 +829,13 @@ Response `200`, a `CheckResult` (TypeScript types in `web/src/lib/api.ts`):
 - `checked_at` (RFC 3339, UTC, whole seconds) is when the **oldest** source answer used was
   fetched, so a result built from a 6-day-old cache entry says so. With no source available it
   is the time of the check.
+- `availability` (§3.9) has one entry per platform and handle checked, in the order of the
+  checks and, for domains, of the configured TLDs (§8.3): `platform` (`domain`; later
+  `bandcamp`, `instagram`, `tiktok`, `youtube`), `handle` (the domain, e.g. `blackbird.com`, or
+  the bare handle), `url` (where it lives; for a free one, where it would be) and `status`
+  (`free`, `taken` or `unknown`), plus `reason` (`timeout`, `rate_limited` or `error`) when
+  unknown. It is an empty array when the name has no usable handle (§3.9) or no check is
+  configured. It is not part of `checked_at` or `cached`, and never of the verdict.
 - `cached` is `true` when at least one cached source is available and every available cached
   source's answer came from the cache; Deezer, never cached, is left out. Unavailable sources are never cached, so they are asked again
   each time; for a source that isn't configured (Discogs without a token) that costs no
@@ -834,6 +894,9 @@ data: {"count":3}
 - Per-name errors: `rate_limited` when the name is uncached and the client's limit is spent
   (§8.2); `internal` when its check failed unexpectedly. The other names still stream. A
   source that can't answer is a partial result, as in §7.1, not an error.
+- A `result` carries the `availability` section as `/api/check` does (§7.1), so a compare
+  card can show where each name is free. Up to 5 names with 3 TLDs are 15 RDAP requests, to
+  the registries' own throttles (§3.9).
 - `done` carries `count`, the number of `result` events, one per name. It is always the last
   event; the server then closes the stream.
 - Rate limit: each uncached name takes one slot, as one `/api/check` would; cached names are
@@ -908,6 +971,9 @@ event: done
 data: {"name":"Ember Wolf"}
 ```
 
+- The `result` of an attempt has **no `availability` field**: a try is checked as `/api/check`
+  would (§7.1) but without looking up domains, to keep trying names cheap and fast (ADR-33).
+  `GET /api/check` on the chosen name gives it.
 - Every `attempt` event has the shape of a compare `result` event (§7.2): `index` (the try,
   from 0), `query` (the generated name), `key` (its normalized key), then either `result`, a
   `CheckResult` exactly as `GET /api/check` returns it, or an error in the API error shape:
@@ -964,6 +1030,10 @@ The weights are not part of the API. The ids, in order: `adjective-noun`, `the-a
   after fetching it is a miss. A row that can't be decoded is a miss too.
 - Unavailable results are **not cached** (Q17).
 - **Deezer's results are never cached** (its API terms allow no local copy, ADR-17, ADR-18).
+- **Availability results** (§3.9) have a table of their own, keyed by platform and handle
+  (`domain`, `blackbird.com`), with a **TTL of 1 day**: a domain changes hands rarely, but a
+  visitor acts on "free" and shouldn't get a week-old answer. Only `free` and `taken` are
+  stored; an `unknown` one is never cached (ADR-33).
 - **ListenBrainz listener counts** have a table of their own, keyed by MBID, with the same
   7-day TTL, written only when ListenBrainz answered (an artist it has no data on is stored as
   such). The MusicBrainz entry never holds counts, so a ListenBrainz outage is never cached.
@@ -1002,11 +1072,15 @@ The weights are not part of the API. The ids, in order: `adjective-noun`, `the-a
   (1/s, global) and Spotify (4/s, global, and its `Retry-After` after a `429`; §3.6).
   Deezer: 4/s, global (§3.8).
   ListenBrainz: 1/s, global, holding back while its rate-limit window is used up (§3.7).
+  Domain lookups (RDAP, §3.9): 2/s per registry host, global; they take no slot of a client's
+  limit, like Deezer's search.
 
 ### 8.3 Configuration
 
 Environment variables: `DISCOGS_TOKEN`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`,
 `LASTFM_API_KEY`, `DEEZER_ENABLED` (`true` or `false`, default `false`: search Deezer; §3.8),
+`DOMAIN_TLDS` (comma-separated TLDs whose domain is checked over RDAP, default
+`com,band,music`; each needs a row in the RDAP table, §3.9),
 `DATABASE_PATH` (default `./data/cache.sqlite`),
 `PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20), `TRUST_FLY_CLIENT_IP`
 (`true` or `false`: take the client IP from `Fly-Client-IP`; default `true` when
@@ -1021,7 +1095,8 @@ reports itself unavailable (`not_configured`) and results are partial. Without b
 variables, or without `LASTFM_API_KEY`, that source is `not_configured` too, but results are
 not partial (optional sources, §5.2). Without `DEEZER_ENABLED` (`true`, `1` or `yes`) Deezer
 is off: `not_configured`, no request, and not partial either (ADR-20). MusicBrainz,
-ListenBrainz and Deezer need no key. The
+ListenBrainz, Deezer and the RDAP registries need no key. A TLD in `DOMAIN_TLDS` that the RDAP table
+doesn't know, or a list with no TLD, stops the server at startup. The
 tokens, secrets and keys are never logged (the config's `Debug` output redacts them) and never
 sent to the browser.
 

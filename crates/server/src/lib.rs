@@ -9,6 +9,7 @@
 //! the [`Config`]. Tests build it with [`AppState::new`] from fake sources and an in-memory
 //! cache, and can pin the generator's seeds with [`AppState::with_seeds`].
 
+pub mod availability;
 pub mod cache;
 pub mod check;
 pub mod compare;
@@ -19,7 +20,7 @@ use std::fmt;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
 use cache::{Cache, CacheError};
@@ -27,9 +28,9 @@ use check::InFlight;
 use rate_limit::RateLimiter;
 use serde::Serialize;
 use sources::{
-    Deezer, DeezerConfig, Discogs, DiscogsConfig, LastFm, LastFmConfig, ListenBrainz,
-    ListenBrainzConfig, ListenerCounts, MusicBrainz, MusicBrainzConfig, Source, Spotify,
-    SpotifyConfig,
+    AvailabilityCheck, Deezer, DeezerConfig, Discogs, DiscogsConfig, LastFm, LastFmConfig,
+    ListenBrainz, ListenBrainzConfig, ListenerCounts, MusicBrainz, MusicBrainzConfig, Rdap,
+    RdapConfig, Source, Spotify, SpotifyConfig,
 };
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -64,6 +65,11 @@ pub struct Config {
     /// Deezer grants API access only to applications it approves (ADR-20); off, it reports
     /// itself `not_configured`, sends nothing and doesn't lower a verdict's confidence.
     pub deezer_enabled: bool,
+    /// The TLDs whose domain `<handle>.<tld>` is checked over RDAP (`DOMAIN_TLDS`, comma
+    /// separated, lower case without dots; default [`Config::DEFAULT_DOMAIN_TLDS`]). Each must
+    /// have an RDAP server in `sources::rdap::RDAP_SERVERS`: another TLD stops the server at
+    /// startup (SPEC §3.9, ADR-33).
+    pub domain_tlds: Vec<String>,
     /// Uncached checks a client IP may make per minute (`RATE_LIMIT_PER_MINUTE`, default
     /// [`rate_limit::DEFAULT_PER_MINUTE`]; a positive integer). SPEC §8.2.
     pub rate_limit_per_minute: u32,
@@ -80,6 +86,8 @@ impl Config {
     pub const DEFAULT_DATABASE_PATH: &str = "./data/cache.sqlite";
     /// The contact URL when `CONTACT_URL` is unset: the project's repository.
     pub const DEFAULT_CONTACT_URL: &str = env!("CARGO_PKG_REPOSITORY");
+    /// The domain TLDs when `DOMAIN_TLDS` is unset.
+    pub const DEFAULT_DOMAIN_TLDS: [&str; 3] = ["com", "band", "music"];
 
     /// Reads the config from the process environment.
     pub fn from_env() -> Result<Self, String> {
@@ -131,6 +139,10 @@ impl Config {
         let trust_fly_client_ip =
             switch("TRUST_FLY_CLIENT_IP")?.unwrap_or_else(|| text("FLY_APP_NAME").is_some());
         let deezer_enabled = switch("DEEZER_ENABLED")?.unwrap_or(false);
+        let domain_tlds = match text("DOMAIN_TLDS") {
+            Some(value) => parse_tlds(&value)?,
+            None => Self::DEFAULT_DOMAIN_TLDS.map(str::to_owned).to_vec(),
+        };
         Ok(Self {
             port,
             static_dir: path("STATIC_DIR", Self::DEFAULT_STATIC_DIR),
@@ -141,6 +153,7 @@ impl Config {
             spotify_client_secret: text("SPOTIFY_CLIENT_SECRET"),
             lastfm_api_key: text("LASTFM_API_KEY"),
             deezer_enabled,
+            domain_tlds,
             rate_limit_per_minute,
             trust_fly_client_ip,
         })
@@ -166,6 +179,7 @@ impl Default for Config {
             spotify_client_secret: None,
             lastfm_api_key: None,
             deezer_enabled: false,
+            domain_tlds: Self::DEFAULT_DOMAIN_TLDS.map(str::to_owned).to_vec(),
             rate_limit_per_minute: rate_limit::DEFAULT_PER_MINUTE,
             trust_fly_client_ip: false,
         }
@@ -187,6 +201,7 @@ impl fmt::Debug for Config {
             )
             .field("lastfm_api_key", &redacted(&self.lastfm_api_key))
             .field("deezer_enabled", &self.deezer_enabled)
+            .field("domain_tlds", &self.domain_tlds)
             .field("rate_limit_per_minute", &self.rate_limit_per_minute)
             .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish()
@@ -196,6 +211,30 @@ impl fmt::Debug for Config {
 /// `Some("<redacted>")` for a set secret, `None` for an unset one.
 fn redacted(secret: &Option<String>) -> Option<&'static str> {
     secret.as_ref().map(|_| "<redacted>")
+}
+
+/// `DOMAIN_TLDS`: comma-separated TLDs, each trimmed, lower-cased and stripped of a leading dot,
+/// duplicates dropped. Each must have an RDAP server (`sources::rdap::RDAP_SERVERS`).
+fn parse_tlds(value: &str) -> Result<Vec<String>, String> {
+    let mut tlds: Vec<String> = Vec::new();
+    for entry in value.split(',') {
+        let tld = entry.trim().trim_start_matches('.').to_ascii_lowercase();
+        if tld.is_empty() {
+            continue;
+        }
+        if sources::rdap::rdap_server(&tld).is_none() {
+            return Err(format!("DOMAIN_TLDS: {}", sources::rdap::UnknownTld(tld)));
+        }
+        if !tlds.contains(&tld) {
+            tlds.push(tld);
+        }
+    }
+    if tlds.is_empty() {
+        return Err(format!(
+            "DOMAIN_TLDS must name at least one TLD, got {value:?}"
+        ));
+    }
+    Ok(tlds)
 }
 
 /// The current time. Production uses [`SystemTime::now`]; tests move it to expire the cache.
@@ -222,6 +261,13 @@ pub struct AppState {
     /// ListenBrainz, for the listener counts of the MusicBrainz candidates (SPEC §3.7). `None`:
     /// no counts are asked for.
     pub listenbrainz: Option<Arc<dyn ListenerCounts>>,
+    /// The availability checks of a check (domains; Bandcamp and social handles later), in the
+    /// order the result lists them. They run beside the sources and never reach the verdict
+    /// (SPEC §3.9, ADR-33).
+    pub availability: Vec<Arc<dyn AvailabilityCheck>>,
+    /// How long one availability lookup may take before it is unknown
+    /// ([`availability::DEFAULT_TIMEOUT`]).
+    pub availability_timeout: Duration,
     /// The time source for cache freshness and `checked_at`.
     pub clock: Clock,
     /// Each client's uncached checks in the last minute (SPEC §8.2).
@@ -242,6 +288,8 @@ impl AppState {
             cache,
             sources,
             listenbrainz: None,
+            availability: Vec::new(),
+            availability_timeout: availability::DEFAULT_TIMEOUT,
             clock: Arc::new(SystemTime::now),
             rate_limiter: Arc::default(),
             trust_fly_client_ip: false,
@@ -254,6 +302,22 @@ impl AppState {
     pub fn with_listenbrainz(self, listenbrainz: Arc<dyn ListenerCounts>) -> Self {
         Self {
             listenbrainz: Some(listenbrainz),
+            ..self
+        }
+    }
+
+    /// The same state, with `checks` as its availability checks.
+    pub fn with_availability(self, checks: Vec<Arc<dyn AvailabilityCheck>>) -> Self {
+        Self {
+            availability: checks,
+            ..self
+        }
+    }
+
+    /// The same state, giving an availability lookup `timeout` before it is unknown.
+    pub fn with_availability_timeout(self, timeout: Duration) -> Self {
+        Self {
+            availability_timeout: timeout,
             ..self
         }
     }
@@ -286,7 +350,8 @@ impl AppState {
 
     /// Opens what `config` names: the cache database at `database_path`, created and migrated
     /// if needed, and the real sources (MusicBrainz, Discogs, Spotify, Last.fm, Deezer, in
-    /// the order of `SourceId::ALL`) with ListenBrainz for listener counts. Sources without
+    /// the order of `SourceId::ALL`) with ListenBrainz for listener counts, and the domain
+    /// check for `config.domain_tlds`. Sources without
     /// their credentials, and Deezer when it is off, are there too and report themselves
     /// `not_configured`.
     pub async fn open(config: &Config) -> Result<Self, OpenError> {
@@ -323,8 +388,14 @@ impl AppState {
             Arc::new(lastfm),
             Arc::new(deezer),
         ];
+        let domains = Rdap::new(
+            RdapConfig::new(contact_url, &config.domain_tlds)
+                .map_err(|error| OpenError::Source(error.to_string()))?,
+        )
+        .map_err(source_error)?;
         Ok(Self::new(cache, sources)
             .with_listenbrainz(Arc::new(listenbrainz))
+            .with_availability(vec![Arc::new(domains)])
             .with_rate_limit(config.rate_limit_per_minute)
             .with_trust_fly_client_ip(config.trust_fly_client_ip))
     }
@@ -347,6 +418,7 @@ impl fmt::Debug for AppState {
             .field("cache", &self.cache)
             .field("sources", &sources)
             .field("listenbrainz", &self.listenbrainz.is_some())
+            .field("availability_checks", &self.availability.len())
             .field("rate_limit_per_minute", &self.rate_limiter.per_minute())
             .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish_non_exhaustive()
@@ -565,6 +637,31 @@ mod tests {
         }
         let error = Config::from_vars(vars(&[("DEEZER_ENABLED", "maybe")])).unwrap_err();
         assert!(error.contains("DEEZER_ENABLED"), "{error}");
+    }
+
+    #[test]
+    fn domain_tlds_default_to_com_band_and_music() {
+        let tlds = |pairs: &[(&str, &str)]| Config::from_vars(vars(pairs)).unwrap().domain_tlds;
+        assert_eq!(Config::default().domain_tlds, ["com", "band", "music"]);
+        assert_eq!(tlds(&[]), ["com", "band", "music"]);
+        assert_eq!(tlds(&[("DOMAIN_TLDS", "")]), ["com", "band", "music"]);
+        assert_eq!(tlds(&[("DOMAIN_TLDS", "  ")]), ["com", "band", "music"]);
+    }
+
+    #[test]
+    fn domain_tlds_are_read_cleaned_and_checked_against_the_rdap_table() {
+        let tlds = |value: &str| Config::from_vars(vars(&[("DOMAIN_TLDS", value)]));
+        assert_eq!(
+            tlds(" .COM, rocks ,com,, studio").unwrap().domain_tlds,
+            ["com", "rocks", "studio"]
+        );
+        let error = tlds("com,xyz").unwrap_err();
+        assert!(
+            error.contains("DOMAIN_TLDS") && error.contains(".xyz"),
+            "{error}"
+        );
+        let error = tlds(" , ").unwrap_err();
+        assert!(error.contains("DOMAIN_TLDS"), "{error}");
     }
 
     #[test]
