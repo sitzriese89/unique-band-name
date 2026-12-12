@@ -25,8 +25,8 @@ each PR names its issue with `Fixes #n`.
 2. **M1**, then release **v0.1.0**: the first live site. Released.
 3. **M2**, then release **v0.2.0**. Released.
 4. **M3** and **M4**, then release **v0.3.0**. Released.
-5. **M5**, then release **v0.4.0**. **Now**
-6. **M6**, then release **v0.5.0**.
+5. **M5** and M6.1 to M6.3, then release **v0.4.0**. Released.
+6. The rest of **M6**, then release **v0.5.0**. **Now**
 7. **M7**, then release **v0.6.0**.
 8. **M8**, then release **v0.7.0**.
 9. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
