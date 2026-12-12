@@ -41,6 +41,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 28 | [The word lists are generated from WordNet and SCOWL by a tool with a category table, rules and a blocklist](#adr-28-the-word-lists-are-generated-from-wordnet-and-scowl-by-a-tool-with-a-category-table-rules-and-a-blocklist) | Accepted |
 | 29 | [New shapes spell fixed words and punctuation in the slot, and the word to include never takes a punctuated one](#adr-29-new-shapes-spell-fixed-words-and-punctuation-in-the-slot-and-the-word-to-include-never-takes-a-punctuated-one) | Accepted |
 | 33 | [Availability is its own section, never a verdict input, and every platform plugs into one check trait](#adr-33-availability-is-its-own-section-never-a-verdict-input-and-every-platform-plugs-into-one-check-trait) | Accepted |
+| 34 | [Bandcamp is checked by probing the address, not by scraping the search page](#adr-34-bandcamp-is-checked-by-probing-the-address-not-by-scraping-the-search-page) | Accepted |
 
 ---
 
@@ -1299,3 +1300,39 @@ file and a release, and registries that move their RDAP service need a new row t
 outdated one shows as `unknown`/`error`, never as `free`, except that a base URL that answers
 `404` to everything would say `free`: the fixtures and a manual check are the guard). The
 cache has one more table and a migration.
+
+## ADR-34: Bandcamp is checked by probing the address, not by scraping the search page
+
+**Context.** M7.2 asked for a Bandcamp check with two parts: artists found by parsing the
+search page (`https://bandcamp.com/search?q=…&item_type=b`, Bandcamp has no API), and whether
+`<handle>.bandcamp.com` is free. Bandcamp's `robots.txt` (12 December 2026) says, for every
+agent not named separately (`User-agent: *`), `Disallow: /search`, besides `Disallow: /api/`
+(with three discovery endpoints allowed). The address's own front page is not disallowed.
+
+**Decision.**
+
+- **The search page is not requested or parsed.** This project sends a descriptive User-Agent
+  and respects what a site asks of automated clients (SPEC §3); a search behind a `Disallow`
+  is not ours to scrape, however easy the HTML is to read. So no Bandcamp `Source`, no
+  Bandcamp candidates, no matching of Bandcamp artists. A Bandcamp-only band is still caught
+  by the names that exist elsewhere, and its address shows as `taken`. If Bandcamp opens
+  the search to automated clients, or offers an API, add the `Source` then (a new ADR).
+- **The address is probed.** `GET https://<handle>.bandcamp.com/` without following
+  redirects: a `303` to `https://bandcamp.com/signup?new_domain=<handle>` is `free`; a `200`
+  or a redirect that stays on the address is `taken`; `429` is `unknown`/`rate_limited`;
+  everything else (including an unrecognized redirect, such as the front-page redirect of an
+  address Bandcamp holds back) is `unknown`/`error`. Only the two exact shapes are believed,
+  so a Bandcamp that changes the behaviour makes the answers `unknown`, never wrong. No page
+  body is read, so there is no HTML to break and nothing to mistake for a block page.
+- **It plugs into ADR-33 as it is.** One `AvailabilityCheck` (`Bandcamp`) with one target per
+  name, cached for a day like a domain, never an input of the verdict. `Platform::Bandcamp`
+  and the reasons existed already: no core change.
+- **Polite.** One global throttle at 1 request per second, the shared User-Agent with the
+  contact URL, a 5 s timeout, one request per uncached name. `BANDCAMP_ENABLED` (default on)
+  turns it off.
+
+**Consequences.** The probe depends on undocumented redirect behaviour (fixtures in
+`crates/sources/tests/fixtures/bandcamp/` record it; `record_bandcamp` re-records them). A
+handle Bandcamp's sign-up refuses (reserved, too short) can show `free`. An artist whose page
+sits on a custom domain or under another subdomain is not found. "Bandcamp artists with a
+similar name" is not part of the product until Bandcamp permits it.

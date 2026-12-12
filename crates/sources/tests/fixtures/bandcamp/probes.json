@@ -1,0 +1,26 @@
+[
+  {
+    "handle": "qxzvplorpwhk",
+    "kind": "free",
+    "location": "https://bandcamp.com/signup?new_domain=qxzvplorpwhk",
+    "status": 303
+  },
+  {
+    "handle": "porcupinetree",
+    "kind": "taken",
+    "location": null,
+    "status": 200
+  },
+  {
+    "handle": "radiohead",
+    "kind": "taken-redirect",
+    "location": "https://radiohead.bandcamp.com/album/hail-to-the-thief-live-recordings-2003-2009",
+    "status": 303
+  },
+  {
+    "handle": "nin",
+    "kind": "held-back",
+    "location": "https://bandcamp.com",
+    "status": 303
+  }
+]
