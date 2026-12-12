@@ -7,6 +7,31 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+A generator with dictionary words, many more name shapes, and a word to include or keep.
+
+### Added
+
+- Include a word on the generator page: an optional field whose word goes into every try, in
+  a slot that suits it and in any of its forms ("wolf" as Wolf or Wolves). Each word of a try
+  has a **Keep** button that fills the field and generates again. The setup is in the URL
+  (`/generate?word=fox`); opening such a link fills the field without generating (ADR-21,
+  ADR-26).
+- `GET /api/generate` takes an optional `word`, and each `attempt` event has `words`: the
+  name's words, each with `text`, `keepable` and `included`. A bad word is a `400` before the
+  stream starts, with the code `empty_word`, `word_too_long` or `word_not_letters`; an
+  unreadable query is `bad_query` (ADR-25).
+- More name shapes: sentences ("While She Sinks", "Send Me the Mountain"), compounds, verb
+  phrases, numbers, possessives, comma pairs and adverbs (ADR-23, ADR-29).
+
+### Changed
+
+- The generator's words come from a filtered import of Open English WordNet 2026 (CC BY 4.0)
+  with SCOWL for word frequency, instead of hand-written lists: about 2,150 adjectives, 1,700
+  nouns, 1,700 verbs and 440 adverbs. The lists are written by the new `crates/wordlist` tool
+  (ADR-27, ADR-28). A given seed gives a different name than in 0.3.0.
+
 ## [0.3.0] - 2026-12-08
 
 Popularity numbers in the verdict, and a random band name generator in place of the name
