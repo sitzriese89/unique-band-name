@@ -11,8 +11,8 @@ mod source;
 mod verdict;
 
 pub use generator::{
-    GenerateOptions, GeneratedName, IncludedWord, MAX_WORD_CHARS, NameWord, WordError,
-    generate_name, generate_with,
+    GenerateError, GenerateOptions, GeneratedName, IncludedWord, MAX_WORD_CHARS, NameWord,
+    PatternError, PatternId, PatternInfo, WordError, generate_name, generate_with, patterns,
 };
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,

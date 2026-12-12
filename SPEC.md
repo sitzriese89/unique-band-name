@@ -487,7 +487,7 @@ Generation (`crates/core`):
     grey, gray, red, yellow, brown), as an adjective or as the word to include, never comes directly
     before a person noun ("White Brothers", "Yellow Sons"; "Black Cathedral" and "Red Ravens" are
     fine): the generator rejects such a pair and draws again.
-- **Patterns**: a fixed table, picked by weight (out of 100). A slot asks for an adjective, a
+- **Patterns**: a fixed table, picked by weight (out of 100), or chosen by id (below). A slot asks for an adjective, a
   verb with a use and a form, a subject pronoun, an article, one of a few fixed words, or a
   noun of some kinds (or from a short list), in the singular, the plural, as a mass noun (no
   plural) or as a countable one (with a plural):
@@ -522,6 +522,12 @@ Generation (`crates/core`):
   | `A <Noun> to <Verb>` | one of 20 time words; intransitive, plain form | 2 | A Lifetime to Vanish |
   | `The <Noun> Is <Adjective>` | a countable creature, object, place or nature noun, never a person | 3 | The Harbor Is Quiet |
   | `<Adverb> <Verb>ing` | an adverb of manner; intransitive, -ing | 3 | Gently Burning |
+
+  **Pattern ids** (M6.4, ADR-32): the patterns in the order of the table, `adjective-noun`,
+  `the-adjective-nouns`, `adjective-nouns`, `nouns-of-mass`, … `adverb-verbing` (§7.4 lists all
+  28 with their labels). The visitor may choose one; the generator then uses it for every name,
+  never another one, and never falls back to `<Word> <Nouns>`. With a word, the word must fit
+  (see **Word to include**); one that cannot go into the pattern is refused before any try.
 
   **Adjectives go with the nouns they suit** (ADR-30). A class allows some kinds of noun, and
   an adjective fits a noun when one of its classes allows one of the noun's kinds (a plain noun
@@ -605,8 +611,8 @@ Generation (`crates/core`):
   content word is contained in another ("Wolf and the Werewolves", "Star and the
   Starlings", "Moon" beside "Moonharbor"), whether drawn or included: such a draw is redrawn.
   Every name is a valid name (§7) whose normalized key is not empty.
-- **Options** (M5.2, ADR-21, ADR-24, ADR-27): `ubn_core::generate_with` takes a seed and an
-  optional **word to include**. There are no moods (ADR-27).
+- **Options** (M5.2, ADR-21, ADR-24, ADR-27): `ubn_core::generate_with` takes a seed, an
+  optional **word to include** and an optional **pattern** (M6.4). There are no moods (ADR-27).
   - **Word to include:** one word of 1–20 letters (any script; no spaces, digits or
     punctuation), trimmed, validated in core. It always appears in the name; the other words
     follow it.
@@ -625,6 +631,15 @@ Generation (`crates/core`):
   - **Never fails:** retries are bounded: up to 20 patterns with 10 draws each. If none
     fits, a fallback, `<Word> <Nouns>` (or `<Adjective> <Nouns>` without a word), takes over.
     Every stage redraws well-known names.
+  - **A chosen pattern** (M6.4, ADR-32) skips the draw by weight and the fallback. Core decides
+    for the pattern and word, before any seed, whether the word fits: a listed word fits when a
+    slot of the pattern could have drawn it in some form (by the rules above, a punctuated
+    slot never); an unknown word fits when the pattern has a modifier slot in front of a noun.
+    If it does not fit, generation is an error (`word_does_not_fit`, §7.3) and no name is made.
+    If it fits, every seed gives a name of that pattern containing the word: 100 random draws,
+    then a fixed **witness** name found first from the seeds 0, 1, 2, … (up to 500) that also
+    decides the fit. Without a word, every pattern always gives a name. Compound, `No <Nouns>`
+    and the sentence shapes with no noun slot take few words, so most words are refused there.
   - The result is the name and its **words** in order, each with its text, whether the page
     may offer to keep it (words of the lists and the included word; not frame words or
     pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.
@@ -651,7 +666,8 @@ a check of that name (§8.2).
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`. |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, or an error), then `done`. Max 5 names (§7.2). |
-| `GET /api/generate?word=` | SSE stream (the parameter is optional, `400` if invalid): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
+| `GET /api/patterns` | The patterns the generator can be told to use: `id`, `label` and `example` of each, in table order (§7.3). |
+| `GET /api/generate?word=&pattern=` | SSE stream (both parameters are optional, `400` if invalid or if the word does not fit the pattern): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -821,11 +837,13 @@ would (§7.1), until one is green, and streams the tries as Server-Sent Events l
 |---|---|
 
 | `word` | Optional: one word of 1 to 20 letters to put in every name, trimmed (§6.5). |
+| `pattern` | Optional: the id of the pattern every name has (§6.5, `GET /api/patterns`), trimmed. Without it the pattern is drawn by weight. |
 
-The word goes to every try unchanged: `GET /api/generate?word=wolf`. Other parameters are
-ignored, so a `mood` from an older link does nothing (ADR-27). The word is validated before
+The word and the pattern go to every try unchanged: `GET /api/generate?word=wolf`,
+`GET /api/generate?pattern=nouns-of-mass&word=wolf` ("Wolves of Eventide"). Other parameters are
+ignored, so a `mood` from an older link does nothing (ADR-27). Both are validated before
 the stream starts; an invalid one is a `400` with the API error shape (`error` and `message`,
-as §7.1), and no try runs:
+as §7.1), and no try runs (ADR-32):
 
 | `error` | When |
 |---|---|
@@ -833,9 +851,20 @@ as §7.1), and no try runs:
 | `empty_word` | `word` is present but blank. |
 | `word_too_long` | More than 20 letters. |
 | `word_not_letters` | A space, digit, punctuation or anything else but letters. |
-| `bad_query` | A query string that can't be read (e.g. `word` twice). |
+| `empty_pattern` | `pattern` is present but blank. |
+| `unknown_pattern` | Not the id of a pattern in `GET /api/patterns`. |
+| `word_does_not_fit` | With `pattern` and `word`: no slot of the pattern can take the word, so no name could have it. |
+| `bad_query` | A query string that can't be read (e.g. `word` or `pattern` twice). |
 
-The page omits `word` when its field is empty.
+The page omits `word` and `pattern` when they are empty. A chosen pattern is always used: there
+is no fallback to another shape, so a word is refused rather than dropped. Whether a word fits
+is judged by core for the pattern, not for a seed (§6.5), so a request either fits for every try
+or is a `400`. Example:
+
+```text
+GET /api/generate?pattern=compound&word=wolf
+400 {"error":"word_does_not_fit","message":"\"wolf\" does not fit the pattern \"Compound\""}
+```
 
 The response is `200` with `Content-Type: text/event-stream`. The tries run **one at a time**,
 at most 3 (`MAX_TRIES` in `crates/server`, `generate`). Each draws a new seed from the OS,
@@ -876,6 +905,29 @@ data: {"name":"Ember Wolf"}
   last try, `done` is `null`.
 - If the client disconnects, the running check finishes and fills the cache; no further try
   starts.
+
+### 7.4 `GET /api/patterns`
+
+The patterns of §6.5, in table order, for the generator page (M6.5). No parameters, always `200`:
+
+```json
+{"patterns":[
+  {"id":"adjective-noun","label":"Adjective Noun","example":"Scarlet Town"},
+  {"id":"the-adjective-nouns","label":"The Adjective Nouns","example":"The Brisk Outlaws"},
+  {"id":"nouns-of-mass","label":"Nouns of Mass","example":"Oars of Eventide"},
+  …
+]}
+```
+
+The `id` is the value of `pattern` in §7.3; ids are short, lowercase and kebab-case, and never
+change (ADR-32). The `label` is short English UI text and the `example` a name of that shape.
+The weights are not part of the API. The ids, in order: `adjective-noun`, `the-adjective-nouns`,
+`adjective-nouns`, `nouns-of-mass`, `nouns-of-the-noun`, `noun-nouns`, `the-noun-nouns`,
+`noun-and-the-nouns`, `compound`, `verb-the-noun`, `verb-the-nouns`, `adjective-as-mass`,
+`number-nouns`, `possessive-nouns`, `nouns-in-mass`, `children-of-the-noun`, `no-nouns`,
+`two-adjectives-nouns`, `while-pronoun-verb`, `nouns-verb-the-noun`, `we-verb-as-nouns`,
+`verb-me-the-noun`, `as-pronoun-verb-beyond-the-noun`, `as-i-lay-verbing`, `verbing-with-nouns`,
+`a-time-to-verb`, `the-noun-is-adjective`, `adverb-verbing`.
 
 ---
 

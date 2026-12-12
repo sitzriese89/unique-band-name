@@ -22,8 +22,8 @@ use server::{AppState, Config, app};
 use sources::Source;
 use tower::ServiceExt;
 use ubn_core::{
-    BandName, Candidate, GenerateOptions, IncludedWord, SourceId, SourceOutcome, UnavailableReason,
-    generate_name, generate_with,
+    BandName, Candidate, GenerateOptions, IncludedWord, PatternId, SourceId, SourceOutcome,
+    UnavailableReason, generate_name, generate_with, patterns,
 };
 
 /// What a fake source says about a name.
@@ -357,10 +357,17 @@ async fn a_failing_try_is_an_internal_error_and_the_next_one_follows() {
 
 /// The name of try `index` with a word, as the server makes it.
 fn name_with(index: usize, word: Option<&str>) -> ubn_core::GeneratedName {
+    name_in(index, word, None)
+}
+
+/// The name of try `index` with a word and a pattern, as the server makes it.
+fn name_in(index: usize, word: Option<&str>, pattern: Option<&str>) -> ubn_core::GeneratedName {
     generate_with(&GenerateOptions {
         seed: SEED + index as u64,
         word: word.map(|word| IncludedWord::parse(word).unwrap()),
+        pattern: pattern.map(|id| PatternId::parse(id).unwrap()),
     })
+    .unwrap()
 }
 
 /// The `words` of an attempt, as (text, keepable, included).
@@ -501,4 +508,176 @@ async fn unknown_parameters_are_still_ignored() {
     let events = h.generate_with("?foo=bar").await;
     let (attempts, _) = split(&events);
     assert_eq!(attempts[0]["query"], name(0).as_str());
+}
+
+/// `GET <uri>` for a JSON endpoint: the status, the content type and the parsed body.
+async fn get_json(h: &Harness, uri: &str) -> (StatusCode, Option<String>, Value) {
+    let mut request = Request::get(uri).body(Body::empty()).unwrap();
+    let peer: SocketAddr = PEER.parse().unwrap();
+    request.extensions_mut().insert(ConnectInfo(peer));
+    let response = h.router.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    let content_type = content_type(&response).map(str::to_owned);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    (status, content_type, serde_json::from_slice(&body).unwrap())
+}
+
+#[tokio::test]
+async fn the_pattern_reaches_every_try() {
+    let h = Harness::new().await;
+    for index in 0..2 {
+        let taken = name_in(index, None, Some("nouns-of-mass"));
+        h.answer_name(taken.name(), Answer::Taken);
+    }
+    let events = h.generate_with("?pattern=nouns-of-mass").await;
+    let (attempts, done) = split_any(&events);
+    assert_eq!(attempts.len(), 3);
+    // The names are those core makes for the same seeds and pattern, and of that shape.
+    for (index, attempt) in attempts.iter().enumerate() {
+        let expected = name_in(index, None, Some("nouns-of-mass"));
+        assert_eq!(attempt["query"], expected.name().as_str(), "{attempt}");
+        assert!(
+            attempt["query"].as_str().unwrap().contains(" of "),
+            "{attempt}"
+        );
+    }
+    assert_ne!(attempts[0]["query"], name(0).as_str());
+    assert_eq!(done["name"], attempts[2]["query"]);
+}
+
+#[tokio::test]
+async fn the_pattern_and_the_word_go_together() {
+    let h = Harness::new().await;
+    let events = h
+        .generate_with("?word=wolf&pattern=%20nouns-of-mass%20")
+        .await;
+    let (attempts, _) = split_any(&events);
+    let expected = name_in(0, Some("wolf"), Some("nouns-of-mass"));
+    assert_eq!(attempts[0]["query"], expected.name().as_str());
+    assert!(
+        attempts[0]["query"]
+            .as_str()
+            .unwrap()
+            .starts_with("Wolves of ")
+    );
+    assert!(
+        words(attempts[0])
+            .iter()
+            .any(|(text, _, included)| text == "Wolves" && *included)
+    );
+    // An unknown word fits a pattern with a modifier in front of a noun.
+    let events = h
+        .generate_with("?word=zephyrine&pattern=adjective-nouns")
+        .await;
+    let (attempts, _) = split_any(&events);
+    assert!(
+        attempts[0]["query"]
+            .as_str()
+            .unwrap()
+            .starts_with("Zephyrine ")
+    );
+}
+
+#[tokio::test]
+async fn every_pattern_can_be_chosen_without_a_word() {
+    for info in patterns() {
+        let h = Harness::new().await;
+        let events = h.generate_with(&format!("?pattern={}", info.id)).await;
+        let (attempts, _) = split_any(&events);
+        let expected = name_in(0, None, Some(info.id));
+        assert_eq!(
+            attempts[0]["query"],
+            expected.name().as_str(),
+            "{}",
+            info.id
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_bad_pattern_is_a_400_before_the_stream() {
+    for (query, code) in [
+        ("?pattern=", "empty_pattern"),
+        ("?pattern=%20%20", "empty_pattern"),
+        ("?pattern=nope", "unknown_pattern"),
+        ("?pattern=Adjective-Noun", "unknown_pattern"),
+        ("?pattern=adjective-noun&pattern=no-nouns", "bad_query"),
+        ("?pattern=nope&word=wolf", "unknown_pattern"),
+        ("?word=&pattern=adjective-noun", "empty_word"),
+        ("?pattern=compound&word=wolf", "word_does_not_fit"),
+        ("?pattern=while-pronoun-verb&word=wolf", "word_does_not_fit"),
+        ("?pattern=number-nouns&word=hollow", "word_does_not_fit"),
+        (
+            "?pattern=the-noun-is-adjective&word=zephyrine",
+            "word_does_not_fit",
+        ),
+        (
+            "?pattern=possessive-nouns&word=zephyrine",
+            "word_does_not_fit",
+        ),
+    ] {
+        let h = Harness::new().await;
+        let response = h.get(query).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{query}");
+        assert_eq!(content_type(&response), Some("application/json"), "{query}");
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(sorted_keys(&body), ["error", "message"], "{query}");
+        assert_eq!(body["error"], code, "{query}");
+        assert!(!body["message"].as_str().unwrap().is_empty());
+        // Nothing was checked.
+        assert_eq!(h.calls(), [0, 0], "{query}");
+    }
+}
+
+#[tokio::test]
+async fn the_message_for_a_word_that_does_not_fit_names_both() {
+    let h = Harness::new().await;
+    let (status, _, body) = get_json(&h, "/api/generate?pattern=compound&word=wolf").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["message"],
+        "\"wolf\" does not fit the pattern \"Compound\""
+    );
+}
+
+#[tokio::test]
+async fn a_word_that_fits_is_accepted_whichever_form_it_is_typed_in() {
+    // `sent` is the past of a giving verb; `Verb Me the Noun` takes its plain form.
+    let h = Harness::new().await;
+    let events = h.generate_with("?pattern=verb-me-the-noun&word=sent").await;
+    let (attempts, _) = split_any(&events);
+    assert!(
+        attempts[0]["query"]
+            .as_str()
+            .unwrap()
+            .starts_with("Send Me the ")
+    );
+}
+
+#[tokio::test]
+async fn patterns_lists_the_table_in_order() {
+    let h = Harness::new().await;
+    let (status, content_type, body) = get_json(&h, "/api/patterns").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(content_type.as_deref(), Some("application/json"));
+    assert_eq!(sorted_keys(&body), ["patterns"]);
+    let listed = body["patterns"].as_array().unwrap();
+    let table = patterns();
+    assert_eq!(listed.len(), table.len());
+    assert_eq!(listed.len(), 28);
+    for (listed, info) in listed.iter().zip(&table) {
+        assert_eq!(sorted_keys(listed), ["example", "id", "label"]);
+        assert_eq!(listed["id"], info.id);
+        assert_eq!(listed["label"], info.label);
+        assert_eq!(listed["example"], info.example);
+    }
+    assert_eq!(listed[0]["id"], "adjective-noun");
+    assert_eq!(listed[0]["example"], "Scarlet Town");
+    assert_eq!(listed[3]["id"], "nouns-of-mass");
+    // Every id the list shows is one the generator takes.
+    for info in &table {
+        let events = h.generate_with(&format!("?pattern={}", info.id)).await;
+        assert_eq!(events.last().unwrap().0, "done");
+    }
 }

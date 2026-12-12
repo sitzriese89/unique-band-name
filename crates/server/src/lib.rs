@@ -392,6 +392,7 @@ pub fn app(config: &Config, state: AppState) -> Router {
         .route("/check", get(check::check))
         .route("/compare", get(compare::compare))
         .route("/generate", get(generate::generate))
+        .route("/patterns", get(generate::list_patterns))
         .fallback(api_not_found)
         .with_state(state);
 
