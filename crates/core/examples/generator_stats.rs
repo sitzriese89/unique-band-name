@@ -5,6 +5,7 @@
 //! ```text
 //! cargo run -q -p ubn-core --example generator_stats -- 1000
 //! cargo run -q -p ubn-core --example generator_stats -- 1000 --word wolf
+//! cargo run -q -p ubn-core --example generator_stats -- 1000 --candidates 1
 //! ```
 //!
 //! The output is the same for the same lists and patterns, so two runs can be diffed. Each PR
@@ -15,7 +16,7 @@ use std::process::ExitCode;
 
 use ubn_core::{GenerateOptions, GeneratorStats, IncludedWord, Sample, generate_with};
 
-const USAGE: &str = "usage: generator_stats [COUNT] [--word WORD]";
+const USAGE: &str = "usage: generator_stats [COUNT] [--word WORD] [--candidates N]";
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1)) {
@@ -32,6 +33,14 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut options = GenerateOptions::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--candidates" => {
+                let count = args.next().ok_or("--candidates needs a value")?;
+                options.candidates = Some(
+                    count
+                        .parse()
+                        .map_err(|_| format!("not a count: {count:?}"))?,
+                );
+            }
             "--word" => {
                 let word = args.next().ok_or("--word needs a value")?;
                 options.word = Some(IncludedWord::parse(&word).map_err(|e| e.to_string())?);

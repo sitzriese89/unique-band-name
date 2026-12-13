@@ -1507,3 +1507,56 @@ names (adjectives 77% against 98%). The estimate of a pattern's pool does not se
 so it is further from the real number than before. Later items use the score: best of N
 candidates (M8.3) and themes (M8.4) can rank by it. A regenerated list is a reviewed change as
 before, and now also a changed score is.
+
+## ADR-38: A seed makes six candidate names and keeps one by the weight of its score
+
+**Context.** Generation only rejected bad draws (ADR-21, ADR-29): it never preferred a good one.
+M8.2 made good words likelier, but a name is more than its words: two long words in a row, a
+name of two syllables, or a name that sounds flat are not seen by a word score. Making a few
+candidates per seed and keeping a better one improves names without new words or patterns, and
+the word scores (ADR-37) are what the choice reads.
+
+**Decision.**
+
+- **Six candidates**, each made exactly as one name was before: a pattern drawn by weight (not
+  one to `avoid`, ADR-36) or the chosen one, the word to include placed in it, and the fallback
+  `<Word> <Nouns>` when a drawn pattern finds nothing. So the word, the chosen pattern and
+  `avoid` hold for every candidate, and the fallback keeps ignoring `avoid`, as before. With a
+  chosen pattern the witness (ADR-32) is found once and not once per candidate; it still decides
+  the error, for every seed alike. The candidates are drawn one after the other from the seed's
+  random stream, and the pick draws last, so the same options give the same name, and the first
+  candidate is the name the seed gave before. With one candidate nothing is drawn for the pick,
+  so `candidates: Some(1)` is exactly the old behaviour.
+- **The score** (`generator/score.rs`, a pure function of the words of the name, so it is tested
+  with literal numbers and tuned without running the generator): the mean score of the listed
+  words (ADR-37; a compound the mean of its nouns; 50 when none, which no pattern gives); minus
+  10 for each syllable the whole name has outside 3 to 7; plus 15 for two content words with the
+  same first letter and 5 for the same first group of vowel letters; minus 20 for each pair of
+  adjacent content words with 3 or more syllables each; at least 1. The syllables of a word are
+  the precomputed fields (ADR-37), those of the other words are counted when the name is scored
+  (the verb in the form written, the frame words). The constants are set by reading samples and
+  not fitted: the penalties are about the size of a step of the word formula, and the alliteration
+  about the gap between a word of 85 and one of 100.
+- **Selection by the fourth power.** A candidate is kept with a weight of its score to the
+  fourth power. The square of the words (ADR-37) is too gentle here, because the candidates of
+  a seed score alike: over 10,000 seeds, six candidates raised the average score from 69.2 to
+  about 72.6 with the square, 75.5 with the fourth power and 77.8 with the sixth, while the
+  repeated names rose with the power (the top word 51 times, 63 and 78 in 10,000). The fourth is
+  the middle: the best candidate is kept in about a third of the seeds (not always), another
+  one in the rest.
+- **Six** because the average rises 69.2, 73.0, 74.3, 74.9, 75.5, 76.0, 76.3 for 1, 2, 3, 4, 6, 8
+  and 12 candidates (fourth power): the first doubling gives more than half of the gain and every step
+  after gives less, while the work grows in a line (10,000 names take 0.4 s with one candidate
+  and 1.9 s with six, in a release build). Distinct names fall from 9,957 to 9,923 in 10,000.
+- **The count is an option, for measuring.** `GenerateOptions::candidates` (none: 6) lets the
+  stats and the tests compare, and lets the tests of the draw rules, which every candidate
+  follows, run one candidate each: six would multiply the time of the tests that draw 10,000
+  names or more. The API and the server never set it.
+
+**Consequences.** Most names change (the pinned names were
+repinned; the word scores and the patterns are untouched). Over 10,000 seeds names with a word
+of 10 or more letters fall from 8.4% to 5.2%, and the most repeated words are the strong ones
+again (raven, eagle, hawk: 75 to 80 in 10,000), so a later item that adds words or themes should
+look at the repeats first. The pool estimate of ADR-36 does not see the selection, as it does
+not see the limits. The alliteration and assonance rules read spelling, not sound ("Knight
+Kite" does not count). Themes (M8.4) can add a term to the score or a weight to the candidates.

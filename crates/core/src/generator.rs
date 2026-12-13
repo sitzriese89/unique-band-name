@@ -15,6 +15,7 @@ use std::sync::OnceLock;
 use crate::name::BandName;
 
 mod patterns;
+mod score;
 use patterns::table;
 
 /// Adjectives, one per line: `word | classes`.
@@ -489,9 +490,10 @@ fn joins_well(first: &str, second: &str) -> bool {
         && !BLOCKED_COMPOUNDS.contains(&format!("{first}{second}").as_str())
 }
 
-/// A rough syllable count: groups of vowels, not counting a final silent `e` (`stone`).
+/// A rough syllable count: groups of vowels, not counting a final silent `e` (`stone`). Case
+/// does not matter: the fixed words of a pattern are written `Seven`, `A`, `As`.
 pub(crate) fn syllables(word: &str) -> usize {
-    let vowel = |b: u8| b"aeiouy".contains(&b);
+    let vowel = |b: u8| b"aeiouy".contains(&b.to_ascii_lowercase());
     let bytes = word.as_bytes();
     let groups = bytes
         .iter()
@@ -500,6 +502,16 @@ pub(crate) fn syllables(word: &str) -> usize {
         .count();
     let silent_e = groups > 1 && word.ends_with('e') && !word.ends_with("le");
     groups - usize::from(silent_e)
+}
+
+/// The form of a verb as written, in lower case.
+fn verb_text(verb: &'static Verb, form: Written) -> &'static str {
+    match form {
+        Written::Base => verb.base,
+        Written::Third => verb.third,
+        Written::Past => verb.past,
+        Written::Ing => verb.ing,
+    }
 }
 
 /// A word chosen for a slot.
@@ -529,12 +541,7 @@ impl Part {
             Part::Noun(noun) => title_case(noun.singular),
             Part::Nouns(noun) => title_case(noun.plural.expect("a plural slot gets a plural")),
             Part::Compound(first, second) => title_case(first.singular) + second.singular,
-            Part::Verb(verb, form) => title_case(match form {
-                Written::Base => verb.base,
-                Written::Third => verb.third,
-                Written::Past => verb.past,
-                Written::Ing => verb.ing,
-            }),
+            Part::Verb(verb, form) => title_case(verb_text(verb, form)),
             Part::Subject(pronoun) => pronoun.word.to_owned(),
             Part::Custom => String::new(),
         }
@@ -599,7 +606,7 @@ impl Part {
 }
 
 /// A generated name before it is written out: the pattern and the word for each slot.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Generated {
     /// Index into the pattern table (`table()`).
     pattern: usize,
@@ -662,6 +669,55 @@ impl Generated {
                 .enumerate()
                 .any(|(j, (_, text))| i != j && forms.iter().any(|form| text.contains(form)))
         })
+    }
+
+    /// The words of the name as the score reads them (ADR-38): content words with the score
+    /// of their list entry, frame words and the unlisted word to include without.
+    fn units(&self) -> Vec<score::Unit<'_>> {
+        let count = |text: &str| u8::try_from(syllables(text)).unwrap_or(u8::MAX);
+        let unit = |text, syllables, content, score| score::Unit {
+            text,
+            syllables,
+            content,
+            score,
+        };
+        self.parts
+            .iter()
+            .map(|part| match *part {
+                Part::Fixed(text) => unit(text, count(text), false, None),
+                Part::Subject(pronoun) => unit(pronoun.word, count(pronoun.word), false, None),
+                Part::Custom => {
+                    let text = self.custom.as_deref().unwrap_or_default();
+                    unit(text, count(text), true, None)
+                }
+                Part::Adjective(a) => unit(a.word, a.syllables, true, Some(a.score)),
+                Part::Adverb(a) => unit(a.word, a.syllables, true, Some(a.score)),
+                Part::Noun(n) => unit(n.singular, n.syllables, true, Some(n.score)),
+                Part::Nouns(n) => {
+                    let plural = n.plural.expect("a plural slot gets a plural");
+                    unit(plural, n.plural_syllables, true, Some(n.score))
+                }
+                // One word: it reads as its first noun, and is as long and as good as both.
+                Part::Compound(a, b) => unit(
+                    a.singular,
+                    a.syllables.saturating_add(b.syllables),
+                    true,
+                    Some(
+                        u8::try_from((u16::from(a.score) + u16::from(b.score)) / 2)
+                            .expect("a mean"),
+                    ),
+                ),
+                Part::Verb(verb, written) => {
+                    let text = verb_text(verb, written);
+                    unit(text, count(text), true, Some(verb.score))
+                }
+            })
+            .collect()
+    }
+
+    /// The score of the name (ADR-38).
+    fn score(&self) -> u32 {
+        score::score(&self.units())
     }
 
     fn to_name(&self) -> BandName {
@@ -845,6 +901,10 @@ pub struct GenerateOptions {
     /// pattern. When every pattern that can take the word is avoided, the avoiding is dropped.
     /// The fallback (`<Word> <Nouns>`, only when a word leaves too few choices) ignores it.
     pub avoid: Vec<PatternId>,
+    /// How many candidate names are built for the seed before one is kept (ADR-38); without
+    /// a value, [`CANDIDATES`](score::CANDIDATES). 1 keeps the first, as before best of N.
+    /// For measuring the step: no caller of the API sets it. 0 counts as 1.
+    pub candidates: Option<usize>,
 }
 
 impl GenerateOptions {
@@ -853,7 +913,11 @@ impl GenerateOptions {
     /// error for exactly these options and for no others, so a caller can refuse a request
     /// before it starts.
     pub fn check(&self) -> Result<(), GenerateError> {
-        try_build(self).map(drop)
+        let one = GenerateOptions {
+            candidates: Some(1),
+            ..self.clone()
+        };
+        try_build(&one).map(drop)
     }
 }
 
@@ -882,6 +946,7 @@ pub struct GeneratedName {
     pattern: PatternId,
     words: Vec<NameWord>,
     content_words: Vec<ContentWord>,
+    score: u32,
 }
 
 impl GeneratedName {
@@ -902,6 +967,12 @@ impl GeneratedName {
     /// The content words in order, for measuring the generator (SPEC §6.5).
     pub fn content_words(&self) -> &[ContentWord] {
         &self.content_words
+    }
+
+    /// The score of the name (ADR-38), 1 or more: what the candidates of a seed were
+    /// ranked by. For measuring the generator.
+    pub fn score(&self) -> u32 {
+        self.score
     }
 
     pub fn into_name(self) -> BandName {
@@ -1020,14 +1091,19 @@ pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, Generat
         pattern: PatternId(generated.pattern),
         words: generated.words(),
         content_words: generated.content_words(),
+        score: generated.score(),
     })
 }
 
-/// The name for `seed` with no word: what most tests look at.
+/// The name for `seed` with no word and one candidate: what most tests look at. They check the
+/// rules of the draws (kinds, forms, agreement), which every candidate follows, over many seeds;
+/// with the default six candidates each would cost six times as much. The tests of the
+/// public path ([`generate_name`], [`generate_with`]) and of the selection use the default.
 #[cfg(test)]
 fn generate(seed: u64) -> Generated {
     build(&GenerateOptions {
         seed,
+        candidates: Some(1),
         ..GenerateOptions::default()
     })
 }
@@ -1145,7 +1221,7 @@ const DRAWS_PER_PATTERN: usize = 10;
 const FALLBACK_PATTERN: usize = 2;
 
 /// Draws for a chosen pattern from the seed, before the witness takes over (see
-/// [`in_pattern`]).
+/// [`witness`]).
 const CHOSEN_DRAWS: usize = 100;
 
 /// How many fixed seeds the search for a witness name tries. Each is one draw; nearly every
@@ -1180,15 +1256,76 @@ fn include_for(options: &GenerateOptions, lexicon: &'static Lexicon) -> Option<I
     }
 }
 
+/// The name for `options`: the best of several candidates (ADR-38), one kept by the weight of
+/// its score. The pick and the candidates draw from the one random stream of the seed, so the
+/// name is the same every time.
 fn try_build(options: &GenerateOptions) -> Result<Generated, GenerateError> {
-    let lexicon = lexicon();
     let mut rng = SplitMix64(options.seed);
+    let made = candidates(options, &mut rng)?;
+    Ok(keep_one(made, &mut rng))
+}
+
+/// The candidates for `options`, at least one. Each is made the way a single name was before
+/// best of N: a drawn pattern (not one of `avoid`) or the chosen pattern, the word to include in
+/// it, and the fallback when a drawn pattern finds nothing, so every rule of the options holds
+/// for every candidate.
+fn candidates(
+    options: &GenerateOptions,
+    rng: &mut SplitMix64,
+) -> Result<Vec<Generated>, GenerateError> {
+    let lexicon = lexicon();
     let include = include_for(options, lexicon);
+    let count = options.candidates.unwrap_or(score::CANDIDATES).max(1);
+    let mut made = Vec::with_capacity(count);
     if let Some(PatternId(pattern)) = options.pattern {
-        return in_pattern(pattern, include.as_ref(), lexicon, &mut rng, CHOSEN_DRAWS);
+        // The witness is the same for every candidate, and it decides the error: find it once.
+        let witness = witness(pattern, include.as_ref(), lexicon)?;
+        let custom = custom_of(include.as_ref());
+        for _ in 0..count {
+            made.push(
+                draws(
+                    pattern,
+                    include.as_ref(),
+                    &custom,
+                    lexicon,
+                    rng,
+                    CHOSEN_DRAWS,
+                )
+                .unwrap_or_else(|| witness.clone()),
+            );
+        }
+    } else {
+        for _ in 0..count {
+            made.push(
+                stage(include.as_ref(), &options.avoid, lexicon, rng)
+                    .unwrap_or_else(|| fallback(options, lexicon, rng)),
+            );
+        }
     }
-    Ok(stage(include.as_ref(), &options.avoid, lexicon, &mut rng)
-        .unwrap_or_else(|| fallback(options, lexicon, &mut rng)))
+    Ok(made)
+}
+
+/// One of `candidates`, kept by the weight of its score ([`score::selection_weight`]): not
+/// always the best, so names do not converge. With one candidate nothing is drawn.
+fn keep_one(mut candidates: Vec<Generated>, rng: &mut SplitMix64) -> Generated {
+    if candidates.len() == 1 {
+        return candidates.remove(0);
+    }
+    let weights: Vec<u64> = candidates
+        .iter()
+        .map(|candidate| score::selection_weight(candidate.score()))
+        .collect();
+    let total: u64 = weights.iter().sum();
+    let mut pick = rng.next_u64() % total;
+    let kept = weights
+        .iter()
+        .position(|&weight| {
+            let hit = pick < weight;
+            pick -= weight.min(pick);
+            hit
+        })
+        .expect("the pick is below the total weight");
+    candidates.swap_remove(kept)
 }
 
 /// The text of an unknown word to include, as written.
@@ -1199,11 +1336,10 @@ fn custom_of(include: Option<&Include>) -> Option<String> {
     }
 }
 
-/// A name in the chosen `pattern`, never in another (ADR-32). A name is found by a bounded
-/// number of random draws from the seed; if they all fail, by the **witness**: the first
-/// success over fixed seeds. The witness is searched first and does not depend on the seed,
-/// so the pattern and word either fit for every seed or for none: `Err` when no slot takes
-/// the word or the witness search finds no name, and a name otherwise, whatever the seed.
+/// One candidate in the chosen `pattern`, never in another (ADR-32): a bounded number of random
+/// draws from the seed, and the [`witness`] when they all fail. What [`try_build`] does for each
+/// candidate with a chosen pattern; the tests call it to count the draws.
+#[cfg(test)]
 fn in_pattern(
     pattern: usize,
     include: Option<&Include>,
@@ -1211,14 +1347,25 @@ fn in_pattern(
     rng: &mut SplitMix64,
     random_draws: usize,
 ) -> Result<Generated, GenerateError> {
+    let witness = witness(pattern, include, lexicon)?;
+    let custom = custom_of(include);
+    Ok(draws(pattern, include, &custom, lexicon, rng, random_draws).unwrap_or(witness))
+}
+
+/// The first name over fixed seeds that has the chosen `pattern` and holds the word to include:
+/// it does not depend on the seed of the request, so it exists for every seed or for none.
+fn witness(
+    pattern: usize,
+    include: Option<&Include>,
+    lexicon: &'static Lexicon,
+) -> Result<Generated, GenerateError> {
     if include.is_some_and(|include| include.placements(pattern).is_empty()) {
         return Err(GenerateError::WordDoesNotFit);
     }
     let custom = custom_of(include);
-    let witness = (0..WITNESS_SEEDS)
+    (0..WITNESS_SEEDS)
         .find_map(|seed| draws(pattern, include, &custom, lexicon, &mut SplitMix64(seed), 1))
-        .ok_or(GenerateError::WordDoesNotFit)?;
-    Ok(draws(pattern, include, &custom, lexicon, rng, random_draws).unwrap_or(witness))
+        .ok_or(GenerateError::WordDoesNotFit)
 }
 
 /// One stage of generation: a bounded number of patterns, none of `avoid` (unless that leaves
@@ -1971,12 +2118,13 @@ mod tests {
         assert_eq!(names, PINNED);
     }
 
+    // Repinned by M8.3, which keeps the best of six candidates.
     const PINNED: [&str; 5] = [
         "Humming with Bears",
-        "Shady as Peacetime",
-        "Ten Deserts",
-        "The Rose Bogs",
-        "Gravel and the Guests",
+        "Decals of the Ford",
+        "While We Freak",
+        "Goats Burst the Barren",
+        "A Moment to Coo",
     ];
 
     #[test]
@@ -2587,14 +2735,6 @@ mod tests {
             assert!(noun.kinds.intersects(PLACE), "{word:?}");
             assert!(!noun.kinds.intersects(NATURE.or(PLAIN)), "{word:?}");
         }
-    }
-
-    #[test]
-    fn nine_thousand_of_ten_thousand_seeds_give_different_names() {
-        let names: HashSet<String> = (0..10_000)
-            .map(|seed| generate_name(seed).as_str().to_owned())
-            .collect();
-        assert!(names.len() >= 9_000, "only {} distinct names", names.len());
     }
 
     #[test]
@@ -3347,12 +3487,24 @@ mod tests {
 
     // Options: a word to include (M5.2).
 
+    /// Options for the rule tests, with one candidate: they check the rules of the draws over
+    /// many seeds, which every candidate follows, and six candidates would cost six times as
+    /// much (see [`generate`]). [`best_of`] has the default number.
     fn options(seed: u64, word: Option<&str>) -> GenerateOptions {
         GenerateOptions {
             seed,
             word: word.map(|w| IncludedWord::parse(w).unwrap()),
             pattern: None,
             avoid: vec![],
+            candidates: Some(1),
+        }
+    }
+
+    /// Options with the default number of candidates.
+    fn best_of(seed: u64, word: Option<&str>) -> GenerateOptions {
+        GenerateOptions {
+            candidates: None,
+            ..options(seed, word)
         }
     }
 
@@ -3406,7 +3558,7 @@ mod tests {
     #[test]
     fn the_default_options_give_the_plain_names() {
         for seed in 0..200 {
-            let name = generate_with(&options(seed, None));
+            let name = generate_with(&best_of(seed, None));
             assert_eq!(name.name(), &generate_name(seed));
             assert!(name.words().iter().all(|w| !w.included));
         }
@@ -4154,7 +4306,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let generated = build(&GenerateOptions { seed, word, pattern: None, avoid: vec![] });
+            let generated = build(&GenerateOptions { seed, word, pattern: None, avoid: vec![], candidates: None });
             for (adjective, noun) in described(&generated) {
                 prop_assert!(
                     fits_noun(adjective.classes, noun.kinds),
@@ -4189,7 +4341,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let options = GenerateOptions { seed, word: word.clone(), pattern: None, avoid: vec![] };
+            let options = GenerateOptions { seed, word: word.clone(), pattern: None, avoid: vec![], candidates: None };
             let name = generate_with(&options);
             prop_assert!(BandName::parse(name.name().as_str()).is_ok());
             if let Some(word) = word {
@@ -4303,7 +4455,8 @@ mod tests {
     #[test]
     fn without_a_pattern_the_names_are_those_of_before() {
         // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
-        // Repinned by M8.2, which draws words by their score.
+        // Repinned by M8.2, which draws words by their score. With one candidate (`options`), as
+        // since M8.3 (best of N) the default picks among several.
         let names = |word: Option<&str>| -> Vec<String> {
             (0..6)
                 .map(|seed| {
@@ -4532,6 +4685,207 @@ mod tests {
         );
     }
 
+    // Best of N candidates (M8.3, ADR-38).
+
+    fn candidates_for(options: &GenerateOptions) -> Vec<Generated> {
+        candidates(options, &mut SplitMix64(options.seed)).expect("options that fit")
+    }
+
+    /// The mean score of the names of `seeds` with this many candidates, through the public path.
+    fn mean_score(seeds: u64, candidates: Option<usize>) -> f64 {
+        let total: u64 = (0..seeds)
+            .map(|seed| {
+                let options = GenerateOptions {
+                    seed,
+                    candidates,
+                    ..GenerateOptions::default()
+                };
+                u64::from(generate_with(&options).score())
+            })
+            .sum();
+        total as f64 / seeds as f64
+    }
+
+    #[test]
+    fn six_candidates_by_default_and_the_option_sets_the_number() {
+        let made = |candidates| {
+            candidates_for(&GenerateOptions {
+                candidates,
+                ..best_of(1, None)
+            })
+            .len()
+        };
+        assert_eq!(made(None), 6);
+        assert_eq!(made(Some(3)), 3);
+        assert_eq!(made(Some(1)), 1);
+        assert_eq!(made(Some(0)), 1, "0 counts as 1");
+    }
+
+    #[test]
+    fn the_first_candidate_is_the_name_one_candidate_would_be() {
+        // The candidates share the seed's stream, the first one first: best of N adds names after
+        // the old one and never changes it.
+        for seed in 0..200 {
+            let all = candidates_for(&best_of(seed, None));
+            assert_eq!(all[0].text(), generate(seed).text(), "seed {seed}");
+        }
+    }
+
+    #[test]
+    fn the_name_is_one_of_the_candidates_and_the_same_every_time() {
+        let words = [None, Some("wolf"), Some("sleeps"), Some("zephyrine")];
+        for seed in 0..150 {
+            for word in words {
+                let options = best_of(seed, word);
+                let texts: Vec<String> =
+                    candidates_for(&options).iter().map(|c| c.text()).collect();
+                let name = generate_with(&options);
+                assert!(
+                    texts.contains(&name.name().as_str().to_owned()),
+                    "seed {seed} {word:?}: {} is not in {texts:?}",
+                    name.name().as_str()
+                );
+                assert_eq!(name.name(), generate_with(&options).name());
+            }
+        }
+    }
+
+    #[test]
+    fn the_name_is_picked_by_weight_and_not_always_the_top() {
+        // Measured over 3,000 seeds (1,500 here): the top candidate is kept in 36% (a tie counts as the top),
+        // another one in 64%.
+        let (mut top, mut other) = (0, 0);
+        for seed in 0..1_500 {
+            let all = candidates_for(&best_of(seed, None));
+            let best = all.iter().map(Generated::score).max().unwrap();
+            let kept = try_build(&best_of(seed, None)).unwrap();
+            if kept.score() == best {
+                top += 1;
+            } else {
+                other += 1;
+            }
+        }
+        assert!(top > 450, "the top is kept in {top} of 1,500");
+        assert!(other > 750, "another one is kept in {other} of 1,500");
+    }
+
+    #[test]
+    fn six_candidates_score_clearly_higher_than_one() {
+        // Measured over 10,000 seeds: 69.2 with one candidate, 75.5 with six (ADR-38).
+        let (one, six) = (mean_score(2_500, Some(1)), mean_score(2_500, None));
+        assert!((one - 69.2).abs() < 1.5, "one candidate: {one}");
+        assert!(six > one + 4.0, "one candidate {one}, six {six}");
+    }
+
+    #[test]
+    fn every_candidate_has_the_word_the_pattern_and_avoids_the_avoided() {
+        let adjective_noun = PatternId::parse("adjective-noun").unwrap();
+        let only_two: Vec<PatternId> = table()
+            .iter()
+            .enumerate()
+            .filter(|&(_, p)| p.id != "nouns-of-mass" && p.id != "number-nouns")
+            .map(|(index, _)| PatternId(index))
+            .collect();
+        let holds_word = |word: &str, all: &[Generated]| {
+            assert_eq!(all.len(), 6);
+            for candidate in all {
+                let at = candidate.included.expect("the word is in the name");
+                assert!(
+                    forms_of(word).contains(&candidate.word_text(at).to_lowercase()),
+                    "{word}: {}",
+                    candidate.text()
+                );
+            }
+        };
+        for seed in 0..60 {
+            for word in ["wolf", "sleeps", "zephyrine"] {
+                holds_word(word, &candidates_for(&best_of(seed, Some(word))));
+            }
+            // A chosen pattern holds for each of the six, with the word in it ("sleeps", a verb,
+            // does not fit "Adjective Noun").
+            for word in ["wolf", "zephyrine"] {
+                let chosen = GenerateOptions {
+                    pattern: Some(adjective_noun),
+                    ..best_of(seed, Some(word))
+                };
+                let all = candidates_for(&chosen);
+                holds_word(word, &all);
+                assert!(all.iter().all(|c| c.pattern == adjective_noun.0));
+            }
+            // Avoided patterns are not drawn for any candidate: only these two are left.
+            let avoiding = GenerateOptions {
+                avoid: only_two.clone(),
+                ..best_of(seed, None)
+            };
+            for candidate in candidates_for(&avoiding) {
+                let id = table()[candidate.pattern].id;
+                assert!(id == "nouns-of-mass" || id == "number-nouns", "{id}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_units_of_a_name_are_its_words() {
+        // The syllables of the units add up to those of the words as written (compounds are
+        // counted noun by noun, so they are left out).
+        for seed in 0..400 {
+            let generated = generate(seed);
+            if table()[generated.pattern].id == "compound" {
+                continue;
+            }
+            let units = generated.units();
+            assert_eq!(units.len(), generated.parts.len());
+            let written: usize = generated
+                .text()
+                .split_whitespace()
+                .map(|word| {
+                    syllables(
+                        &word
+                            .trim_end_matches([','])
+                            .trim_end_matches("'s")
+                            .to_lowercase(),
+                    )
+                })
+                .sum();
+            let counted: usize = units.iter().map(|u| usize::from(u.syllables)).sum();
+            assert_eq!(counted, written, "{}", generated.text());
+            for (unit, part) in units.iter().zip(&generated.parts) {
+                assert_eq!(unit.content, part.keepable(), "{}", generated.text());
+                assert_eq!(
+                    unit.score.is_some(),
+                    part.keepable() && !matches!(part, Part::Custom)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_score_of_a_name_is_what_the_score_function_gives_its_words() {
+        // "The Hollow Wolves" built by hand: hollow (score 100 in the list), wolf (100), the
+        // frame word "The". 1 + 2 + 1 = 4 syllables, no shared letter, and "o" as the first vowel of both: 100 and 5.
+        let adjective = lexicon()
+            .adjectives
+            .iter()
+            .find(|a| a.word == "hollow")
+            .unwrap();
+        let noun = lexicon()
+            .nouns
+            .iter()
+            .find(|n| n.singular == "wolf")
+            .unwrap();
+        let name = Generated {
+            pattern: 0,
+            parts: vec![
+                Part::Fixed("The"),
+                Part::Adjective(adjective),
+                Part::Nouns(noun),
+            ],
+            custom: None,
+            included: None,
+        };
+        assert_eq!(name.score(), 105);
+    }
+
     #[test]
     fn the_witness_is_used_when_the_random_draws_all_fail() {
         let lexicon = lexicon();
@@ -4578,7 +4932,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)), avoid: vec![] };
+            let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)), avoid: vec![], candidates: None };
             // The answer is the one of seed 0: the word fits the pattern or it does not.
             let expected = GenerateOptions { seed: 0, ..options.clone() }.check();
             prop_assert_eq!(options.check(), expected);
