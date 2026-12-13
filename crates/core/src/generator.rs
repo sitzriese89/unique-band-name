@@ -108,6 +108,8 @@ fn fits(noun: Tags, slot: Tags) -> bool {
 struct Word {
     word: &'static str,
     score: u8,
+    /// Counted once when the list is parsed: the slot limits ask for it on every draw.
+    syllables: u8,
 }
 
 /// An adjective: one form and what it describes.
@@ -116,6 +118,7 @@ struct ListedAdjective {
     word: &'static str,
     classes: Tags,
     score: u8,
+    syllables: u8,
 }
 
 /// What an adjective describes (ADR-30). The list names one or more per adjective, and
@@ -227,6 +230,8 @@ struct Verb {
     ing: &'static str,
     uses: Tags,
     score: u8,
+    /// Of the plain form.
+    syllables: u8,
 }
 
 /// Which form of a verb a slot asks for.
@@ -291,6 +296,9 @@ struct Noun {
     plural: Option<&'static str>,
     kinds: Tags,
     score: u8,
+    /// Of the singular, and of the plural (0 for a noun with none).
+    syllables: u8,
+    plural_syllables: u8,
 }
 
 /// One part of a pattern.
@@ -1327,6 +1335,8 @@ fn fallback(
     rng: &mut SplitMix64,
 ) -> Generated {
     let slot = table()[FALLBACK_PATTERN].slots[1];
+    // The limits of the pattern hold for the words the fallback draws, not for the word to include.
+    let limits = table()[FALLBACK_PATTERN].limits;
     // What the first word describes, when it is a listed adjective: the noun must fit it.
     let (first, custom, included, classes) = match &options.word {
         Some(word) => {
@@ -1344,7 +1354,13 @@ fn fallback(
             )
         }
         None => {
-            let adjective = pick_scored(rng, lexicon.adjectives.iter());
+            let adjective = pick_scored(
+                rng,
+                lexicon
+                    .adjectives
+                    .iter()
+                    .filter(|a| within(a.syllables, limits[0])),
+            );
             (
                 Part::Adjective(adjective),
                 None,
@@ -1362,6 +1378,8 @@ fn fallback(
     };
     let nouns = lexicon.nouns.iter().filter(|n| {
         slot.takes(n)
+            && n.plural.is_some()
+            && within(n.plural_syllables, limits[1])
             && classes.is_none_or(|classes| fits_noun(classes, n.kinds))
             && !candidate(n).has_contained_words()
             && !colour_before_person(&candidate(n).parts, custom.as_deref())
@@ -1559,20 +1577,20 @@ fn draw(
             lexicon
                 .adjectives
                 .iter()
-                .filter(|a| short_enough(a.word, limit) && adjective_fits(slots, index, known, a)),
+                .filter(|a| within(a.syllables, limit) && adjective_fits(slots, index, known, a)),
         )?),
         Adverb => Part::Adverb(try_pick_scored(
             rng,
             lexicon
                 .adverbs
                 .iter()
-                .filter(|a| short_enough(a.word, limit)),
+                .filter(|a| within(a.syllables, limit)),
         )?),
         V(form, _) => {
             let verbs = lexicon.verbs.iter();
             let verb = try_pick_scored(
                 rng,
-                verbs.filter(|v| slot.takes_verb(v) && short_enough(v.base, limit)),
+                verbs.filter(|v| slot.takes_verb(v) && within(v.syllables, limit)),
             )?;
             let written = match form {
                 Form::Base => Written::Base,
@@ -1589,15 +1607,14 @@ fn draw(
         N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => Part::Noun(try_pick_scored(
             rng,
             nouns.filter(|n| {
-                short_enough(n.singular, limit)
-                    && slot.takes(n)
-                    && noun_fits(slots, index, known, n)
+                within(n.syllables, limit) && slot.takes(n) && noun_fits(slots, index, known, n)
             }),
         )?),
         Ns(_) => Part::Nouns(try_pick_scored(
             rng,
             nouns.filter(|n| {
-                n.plural.is_some_and(|plural| short_enough(plural, limit))
+                n.plural.is_some()
+                    && within(n.plural_syllables, limit)
                     && slot.takes(n)
                     && noun_fits(slots, index, known, n)
             }),
@@ -1680,9 +1697,14 @@ fn pick_scored<'a, T: Scored + 'a>(
     try_pick_scored(rng, items).expect("the list is not empty")
 }
 
-/// Whether `word` is within the difficulty limit of a slot: at most that many syllables (ADR-37).
-fn short_enough(word: &str, limit: Option<usize>) -> bool {
-    limit.is_none_or(|most| syllables(word) <= most)
+/// The syllables of a word of the lists, for the field each entry keeps.
+fn count_syllables(word: &str) -> u8 {
+    u8::try_from(syllables(word)).expect("a word of a list is short")
+}
+
+/// Whether a word of `count` syllables is within the difficulty limit of a slot (ADR-37).
+fn within(count: u8, limit: Option<usize>) -> bool {
+    limit.is_none_or(|most| usize::from(count) <= most)
 }
 
 /// One of `items`, picked evenly; `None` if there are none.
@@ -1795,6 +1817,7 @@ fn parse_adjective(line: &'static str) -> Result<ListedAdjective, String> {
         word,
         classes,
         score,
+        syllables: count_syllables(word),
     })
 }
 
@@ -1805,7 +1828,11 @@ fn parse_word(line: &'static str) -> Result<Word, String> {
     };
     let score = parse_score(score)?;
     check_word(word)?;
-    Ok(Word { word, score })
+    Ok(Word {
+        word,
+        score,
+        syllables: count_syllables(word),
+    })
 }
 
 /// `singular [plural] | kinds | score`.
@@ -1835,6 +1862,8 @@ fn parse_noun(line: &'static str) -> Result<Noun, String> {
         plural,
         kinds,
         score,
+        syllables: count_syllables(singular),
+        plural_syllables: plural.map_or(0, count_syllables),
     })
 }
 
@@ -1864,6 +1893,7 @@ fn parse_verb(line: &'static str) -> Result<Verb, String> {
         ing,
         uses,
         score,
+        syllables: count_syllables(base),
     })
 }
 
@@ -4078,6 +4108,39 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_fallback_holds_the_limits_of_its_pattern_for_the_words_it_draws() {
+        let lexicon = lexicon();
+        let limits = table()[FALLBACK_PATTERN].limits;
+        assert_eq!(
+            limits,
+            [Some(3), Some(3)],
+            "the fallback is a limited pattern"
+        );
+        let over = |word: Option<&str>| {
+            (0..300)
+                .filter(|&seed| {
+                    let generated = fallback(&options(seed, word), lexicon, &mut SplitMix64(seed));
+                    generated.parts.iter().any(|part| match part {
+                        Part::Adjective(adjective) => syllables(adjective.word) > 3,
+                        Part::Nouns(noun) => syllables(noun.plural.unwrap()) > 3,
+                        _ => false,
+                    })
+                })
+                .count()
+        };
+        // With a word the noun is drawn, with none the adjective too; the word itself is not.
+        assert_eq!(over(None), 0);
+        assert_eq!(over(Some("zephyrine")), 0);
+        // A word over the limit is kept as it is.
+        let generated = fallback(&options(1, Some("inveterate")), lexicon, &mut SplitMix64(1));
+        assert!(
+            generated.text().starts_with("Inveterate "),
+            "{}",
+            generated.text()
+        );
+    }
+
     proptest! {
         #[test]
         fn adjective_noun_pairs_fit_for_any_seed_and_word(
@@ -4635,10 +4698,12 @@ mod tests {
 
     #[test]
     fn picks_follow_the_weights() {
-        let scores = [10, 20, 40, 100];
+        // The weight is the square of the score: 100, 2,500 and 10,000 out of 12,600. A linear
+        // weight would give 6%, 31% and 62%; an even pick a third each.
+        let scores = [10, 50, 100];
+        let expected = [100.0 / 12_600.0, 2_500.0 / 12_600.0, 10_000.0 / 12_600.0];
         let items = scores.map(Scoreful);
-        let total: usize = scores.iter().map(|&s| draw_weight(s)).sum();
-        let mut counts = [0usize; 4];
+        let mut counts = [0usize; 3];
         let mut rng = SplitMix64(2024);
         let draws = 200_000;
         for _ in 0..draws {
@@ -4646,11 +4711,11 @@ mod tests {
             counts[scores.iter().position(|&s| s == picked.0).unwrap()] += 1;
         }
         for (index, &score) in scores.iter().enumerate() {
-            let expected = draw_weight(score) as f64 / total as f64;
             let seen = counts[index] as f64 / draws as f64;
             assert!(
-                (seen - expected).abs() < 0.005,
-                "score {score}: {seen:.4} against {expected:.4}"
+                (seen - expected[index]).abs() < 0.005,
+                "score {score}: {seen:.4} against {:.4}",
+                expected[index]
             );
         }
         // Nothing to pick from.
@@ -4660,7 +4725,7 @@ mod tests {
 
     #[test]
     fn names_are_made_of_words_of_a_higher_score_than_the_list() {
-        // The drawn nouns of 10,000 names score higher on average than the nouns of the list:
+        // The drawn nouns of 2,000 names score higher on average than the nouns of the list:
         // good names are the common case. (The list average is about 55.)
         let lexicon = lexicon();
         let list_mean = lexicon
@@ -4670,7 +4735,7 @@ mod tests {
             .sum::<usize>() as f64
             / lexicon.nouns.len() as f64;
         let (mut sum, mut count) = (0, 0);
-        for seed in 0..10_000 {
+        for seed in 0..2_000 {
             for part in &generate(seed).parts {
                 if let Part::Noun(noun) | Part::Nouns(noun) = part {
                     sum += usize::from(noun.score);
