@@ -1,0 +1,95 @@
+# The patterns of the name generator (SPEC §6.5, ADR-36). Compiled into the crate like the
+# word lists and parsed once; a bad line fails the tests (and panics at the first use).
+#
+# One pattern per line, six fields separated by `|`:
+#
+#   id | label | example | weight | group | slots
+#
+#   id      Stable, lowercase, kebab-case. Part of the API and of page URLs (ADR-32): never change
+#           the id of a pattern that has shipped.
+#   label   Short English UI text for the picker.
+#   example A name of this shape, for the picker.
+#   weight  Out of 100 over all patterns; the weights add up to 100. The weight is the share a
+#           pattern should have; the share it is drawn with is lowered for a small pool of names
+#           (see "Pool size" in ADR-36).
+#   group   `phrase` or `sentence`. Phrases come first in this file, sentences after them.
+#   slots   The parts of the name, separated by spaces. A slot is one of:
+#
+#     The, of, as     A fixed word, written as it is here (letters only).
+#     {a/b/c}         One of these fixed words, drawn evenly: {beyond/across}.
+#     [a/b/c]         A noun from this short list, in the singular: [autumn/winter/year].
+#     <Adjective>     An adjective that goes with the noun it describes. Written as
+#                     `<Adjective>,` it has a comma after it, and the next adjective has other
+#                     classes: Cold, Dark Wolves.
+#     <Sensory>       An adjective of a sensory class only (Cold as Iron).
+#     <Adverb>        An adverb of manner.
+#     <Pronoun>       A subject pronoun: I, We, You, They, She, He.
+#     <Article>       `A` or `An`, by the word after it.
+#     <Compound>      Two short nouns as one word: Moonharbor.
+#     <Noun:kinds>    A noun of one of these kinds, in the singular.
+#     <Nouns:kinds>   A noun of one of these kinds, in the plural.
+#     <Mass:kinds>    A noun without a plural (ash, midnight, sorrow), in the singular.
+#     <One:kinds>     A noun with a plural, in the singular: something countable. Written as
+#                     `<One:kinds>'s` it has `'s` after it: Wolf's Orchards.
+#     <Verb:form,use> A verb in a form (`base`, `present`, `past` or `ing`) with a use
+#                     (`transitive`, `intransitive` or `giving`). `present` agrees with the
+#                     `<Pronoun>` just before it.
+#
+#   kinds   Comma-separated: the kinds `creature`, `person`, `object`, `place`, `nature`,
+#           `material`, `abstract`, `time` and `plain`, and these sets of them:
+#             head      creature, person, object: things that can be "of" something
+#             band      creature, person: who can come "and the" ones
+#             seen      head, place, nature: plurals that can be seen
+#             described seen and plain: plurals after an adjective
+#             modifier  place, nature, material, time, plain: a noun in front of another
+#             any       every kind, plain too
+#           A kind with a `-` in front is taken out of the rest: `any,-person,-plain`.
+#
+# Lines starting with `#` and blank lines are ignored.
+#
+# Order matters in two places: the phrases come before the sentences, and the third pattern,
+# `adjective-nouns`, is the fallback when a word to include leaves too few choices (the code
+# uses `<Adjective> <Nouns>` for it; tests check both).
+#
+# Phrases (a name that is a noun phrase or an idiom)
+# Weights: the plain adjective and noun shapes (the first eight) carry 43 of the 100, the two-word
+# ones among them 18; compounds and verb phrases are rarer, as they stand out when repeated.
+adjective-noun | Adjective Noun | Scarlet Town | 8 | phrase | <Adjective> <Noun:any>
+the-adjective-nouns | The Adjective Nouns | The Brisk Outlaws | 7 | phrase | The <Adjective> <Nouns:described>
+adjective-nouns | Adjective Nouns | Brittle Blossoms | 5 | phrase | <Adjective> <Nouns:described>
+nouns-of-mass | Nouns of Mass | Oars of Eventide | 6 | phrase | <Nouns:head> of <Mass:material,abstract,time>
+# Big nature nouns are places too: Wolves of the Moon.
+nouns-of-the-noun | Nouns of the Noun | Witches of the Theater | 4 | phrase | <Nouns:head> of the <Noun:place>
+noun-nouns | Noun Nouns | Iron Rats | 5 | phrase | <Noun:modifier> <Nouns:head>
+the-noun-nouns | The Noun Nouns | The Fairground Wraiths | 4 | phrase | The <Noun:modifier> <Nouns:head>
+noun-and-the-nouns | Noun and the Nouns | Lava and the Ravens | 4 | phrase | <Noun:band,nature,material> and the <Nouns:band>
+compound | Compound | Sunbear | 2 | phrase | <Compound>
+verb-the-noun | Verb the Noun | Abandon the Griffin | 3 | phrase | <Verb:base,transitive> the <Noun:any,-person,-material,-plain>
+verb-the-nouns | Verb the Nouns | Outrun the Hourglasses | 3 | phrase | <Verb:base,transitive> the <Nouns:seen,-person>
+adjective-as-mass | Adjective as Mass | Cold as Iron | 4 | phrase | <Sensory> as <Mass:material,nature,time>
+number-nouns | Number Nouns | Seven Lanterns | 4 | phrase | {Two/Three/Four/Five/Six/Seven/Eight/Nine/Ten/Twelve/Thirteen/Forty} <Nouns:seen>
+# A creature or a person owns, never a place or a plant (ADR-31).
+possessive-nouns | Noun's Nouns | Widow's Orchards | 5 | phrase | <One:creature,person>'s <Nouns:seen>
+nouns-in-mass | Nouns in Mass | Wolves in Amber | 4 | phrase | <Nouns:head> in <Mass:material,nature>
+children-of-the-noun | Children of the Noun | Children of the Harbor | 2 | phrase | Children of the <One:place,nature,creature>
+no-nouns | No Nouns | No Lanterns | 2 | phrase | No <Nouns:seen>
+two-adjectives-nouns | Adjective, Adjective Nouns | Cold, Dark Wolves | 3 | phrase | <Adjective>, <Adjective> <Nouns:described>
+# Sentences (a name that reads as a clause)
+while-pronoun-verb | While Pronoun Verb | While They Melt | 3 | sentence | While <Pronoun> <Verb:present,intransitive>
+# The object is a place, countable: not "the Courage", "the Tiger", "the Scroll".
+nouns-verb-the-noun | Nouns Verb the Noun | Monks Buried the Planet | 3 | sentence | <Nouns:band> <Verb:past,transitive> the <One:place>
+we-verb-as-nouns | We Verb as Nouns | We Drifted as Magpies | 2 | sentence | We <Verb:past,intransitive> as <Nouns:band>
+# Something grand to be given: a place, never a thing ("Read Me the Capsule") or a small piece of
+# nature ("Show Me the Lily").
+verb-me-the-noun | Verb Me the Noun | Send Me the Mountain | 2 | sentence | <Verb:base,giving> Me the <One:place>
+# Both read well before any place; "under" and "beneath" do not ("under the Swamp").
+as-pronoun-verb-beyond-the-noun | As Pronoun Verb beyond the Noun | As They Wandered beyond the Meadow | 2 | sentence | As <Pronoun> <Verb:past,intransitive> {beyond/across} the <One:place>
+as-i-lay-verbing | As I Lay Verbing | As I Lay Dreaming | 2 | sentence | As I Lay <Verb:ing,intransitive>
+# Company, not "Withering with Ferns".
+verbing-with-nouns | Verbing with Nouns | Dreaming with Wizards | 3 | sentence | <Verb:ing,intransitive> with <Nouns:band>
+# The evocative times that take "a" well; not mass words like `noon` ("A Noon to Fall") or plain
+# ones like `overtime`.
+a-time-to-verb | A Time to Verb | A Lifetime to Vanish | 2 | sentence | <Article> [autumn/century/eon/equinox/evening/hour/interlude/lifetime/midnight/midsummer/midwinter/moment/morning/night/season/summer/twilight/vigil/winter/year] to <Verb:base,intransitive>
+# The subject is never a person, so no colour describes one ("The Sailor Is Black").
+the-noun-is-adjective | The Noun Is Adjective | The Harbor Is Quiet | 3 | sentence | The <One:creature,object,place,nature> Is <Adjective>
+adverb-verbing | Adverb Verbing | Gently Burning | 3 | sentence | <Adverb> <Verb:ing,intransitive>

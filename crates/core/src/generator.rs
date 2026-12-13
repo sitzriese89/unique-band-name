@@ -7,11 +7,15 @@
 //!
 //! Generation first builds a [`Generated`] (the pattern and the words chosen for it), then
 //! writes it out as a [`BandName`]. Options steer it: a word to include takes a slot that fits
-//! it, and a chosen pattern replaces the draw by weight ([`generate_with`], ADR-32).
+//! it, and a chosen pattern replaces the draw by weight ([`generate_with`], ADR-32). The
+//! patterns are a data file, `patterns.txt` (ADR-36), parsed in `patterns.rs`.
 
 use std::sync::OnceLock;
 
 use crate::name::BandName;
+
+mod patterns;
+use patterns::table;
 
 /// Adjectives, one per line: `word | classes`.
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
@@ -410,345 +414,6 @@ const DESCRIBED: Tags = SEEN.or(PLAIN);
 /// A noun in front of another, as a modifier: `Iron Wolves`, `Motel Ghosts`. Not a creature,
 /// so no `Parrot Toads`.
 const MODIFIER: Tags = PLACE.or(NATURE).or(MATERIAL).or(TIME).or(PLAIN);
-/// The object of a verb: never a person, so no "Bury the Widow", no material, which reads
-/// flat ("Watch the Bronze"), and nothing plain ("Haunt the Jacket").
-const OBJECT_OF_VERB: Tags = ANY_KIND.and_not(PERSON).and_not(MATERIAL).and_not(PLAIN);
-
-struct Pattern {
-    /// Stable, short and kebab-case: part of the API and of page URLs (ADR-32).
-    id: &'static str,
-    /// Short English UI text.
-    label: &'static str,
-    /// A name of this shape.
-    example: &'static str,
-    weight: usize,
-    slots: &'static [Slot],
-}
-
-/// The patterns and their weights, out of 100 (SPEC §6.5, ADR-29). The adjective and noun
-/// shapes carry the most weight, the two-word ones under a fifth; sentences together a quarter;
-/// compounds and verb phrases are rarer, as they stand out more when repeated. The phrases
-/// come before the sentences (see `FIRST_SENTENCE` in the tests), and the fallback pattern
-/// (`<Adjective> <Nouns>`) stays third.
-const PATTERNS: [Pattern; 28] = [
-    // Velvet Harbor
-    Pattern {
-        id: "adjective-noun",
-        label: "Adjective Noun",
-        example: "Scarlet Town",
-        weight: 8,
-        slots: &[Adjective, N(ANY_KIND)],
-    },
-    // The Quiet Wolves
-    Pattern {
-        id: "the-adjective-nouns",
-        label: "The Adjective Nouns",
-        example: "The Brisk Outlaws",
-        weight: 7,
-        slots: &[Fixed("The"), Adjective, Ns(DESCRIBED)],
-    },
-    // Hollow Pines
-    Pattern {
-        id: "adjective-nouns",
-        label: "Adjective Nouns",
-        example: "Brittle Blossoms",
-        weight: 5,
-        slots: &[Adjective, Ns(DESCRIBED)],
-    },
-    // Lanterns of Ash, Dancers of Midnight
-    Pattern {
-        id: "nouns-of-mass",
-        label: "Nouns of Mass",
-        example: "Oars of Eventide",
-        weight: 6,
-        slots: &[Ns(HEAD), Fixed("of"), Mass(MATERIAL.or(ABSTRACT).or(TIME))],
-    },
-    // Daughters of the Valley, Wolves of the Moon (big nature nouns are places too)
-    Pattern {
-        id: "nouns-of-the-noun",
-        label: "Nouns of the Noun",
-        example: "Witches of the Theater",
-        weight: 4,
-        slots: &[Ns(HEAD), Fixed("of"), Fixed("the"), N(PLACE)],
-    },
-    // Iron Wolves
-    Pattern {
-        id: "noun-nouns",
-        label: "Noun Nouns",
-        example: "Iron Rats",
-        weight: 5,
-        slots: &[N(MODIFIER), Ns(HEAD)],
-    },
-    // The Harbor Ghosts
-    Pattern {
-        id: "the-noun-nouns",
-        label: "The Noun Nouns",
-        example: "The Fairground Wraiths",
-        weight: 4,
-        slots: &[Fixed("The"), N(MODIFIER), Ns(HEAD)],
-    },
-    // Velvet and the Wolves
-    Pattern {
-        id: "noun-and-the-nouns",
-        label: "Noun and the Nouns",
-        example: "Lava and the Ravens",
-        weight: 4,
-        slots: &[
-            N(BAND.or(NATURE).or(MATERIAL)),
-            Fixed("and"),
-            Fixed("the"),
-            Ns(BAND),
-        ],
-    },
-    // Moonharbor
-    Pattern {
-        id: "compound",
-        label: "Compound",
-        example: "Sunbear",
-        weight: 2,
-        slots: &[Compound],
-    },
-    // Swallow the Moon
-    Pattern {
-        id: "verb-the-noun",
-        label: "Verb the Noun",
-        example: "Abandon the Griffin",
-        weight: 3,
-        slots: &[V(Form::Base, TRANSITIVE), Fixed("the"), N(OBJECT_OF_VERB)],
-    },
-    // Wake the Wolves
-    Pattern {
-        id: "verb-the-nouns",
-        label: "Verb the Nouns",
-        example: "Outrun the Hourglasses",
-        weight: 3,
-        slots: &[
-            V(Form::Base, TRANSITIVE),
-            Fixed("the"),
-            Ns(SEEN.and_not(PERSON)),
-        ],
-    },
-    // Cold as Iron, Pale as Midnight
-    Pattern {
-        id: "adjective-as-mass",
-        label: "Adjective as Mass",
-        example: "Cold as Iron",
-        weight: 4,
-        slots: &[Sensory, Fixed("as"), Mass(MATERIAL.or(NATURE).or(TIME))],
-    },
-    // Seven Lanterns
-    Pattern {
-        id: "number-nouns",
-        label: "Number Nouns",
-        example: "Seven Lanterns",
-        weight: 4,
-        slots: &[Choice(&NUMBERS), Ns(SEEN)],
-    },
-    // Wolf's Orchards, Widow's Lanterns: a creature or a person owns, never a place or a plant
-    // (ADR-31).
-    Pattern {
-        id: "possessive-nouns",
-        label: "Noun's Nouns",
-        example: "Widow's Orchards",
-        weight: 5,
-        slots: &[Possessive(CREATURE.or(PERSON)), Ns(SEEN)],
-    },
-    // Wolves in Amber, Lanterns in Fog
-    Pattern {
-        id: "nouns-in-mass",
-        label: "Nouns in Mass",
-        example: "Wolves in Amber",
-        weight: 4,
-        slots: &[Ns(HEAD), Fixed("in"), Mass(MATERIAL.or(NATURE))],
-    },
-    // Children of the Harbor, Children of the Wolf
-    Pattern {
-        id: "children-of-the-noun",
-        label: "Children of the Noun",
-        example: "Children of the Harbor",
-        weight: 2,
-        slots: &[
-            Fixed("Children"),
-            Fixed("of"),
-            Fixed("the"),
-            One(PLACE.or(NATURE).or(CREATURE)),
-        ],
-    },
-    // No Lanterns
-    Pattern {
-        id: "no-nouns",
-        label: "No Nouns",
-        example: "No Lanterns",
-        weight: 2,
-        slots: &[Fixed("No"), Ns(SEEN)],
-    },
-    // Cold, Dark Wolves
-    Pattern {
-        id: "two-adjectives-nouns",
-        label: "Adjective, Adjective Nouns",
-        example: "Cold, Dark Wolves",
-        weight: 3,
-        slots: &[AdjectiveComma, Adjective, Ns(DESCRIBED)],
-    },
-    // Sentences (M5.5). While She Sleeps → While They Burn
-    Pattern {
-        id: "while-pronoun-verb",
-        label: "While Pronoun Verb",
-        example: "While They Melt",
-        weight: 3,
-        slots: &[Fixed("While"), Subject, V(Form::Present, INTRANSITIVE)],
-    },
-    // Oceans Ate Alaska → Wolves Ate the Harbor
-    Pattern {
-        id: "nouns-verb-the-noun",
-        label: "Nouns Verb the Noun",
-        example: "Monks Buried the Planet",
-        weight: 3,
-        slots: &[
-            Ns(BAND),
-            V(Form::Past, TRANSITIVE),
-            Fixed("the"),
-            // A place, countable: not "the Courage", "the Tiger", "the Scroll".
-            One(PLACE),
-        ],
-    },
-    // We Came as Romans → We Came as Strangers
-    Pattern {
-        id: "we-verb-as-nouns",
-        label: "We Verb as Nouns",
-        example: "We Drifted as Magpies",
-        weight: 2,
-        slots: &[
-            Fixed("We"),
-            V(Form::Past, INTRANSITIVE),
-            Fixed("as"),
-            Ns(BAND),
-        ],
-    },
-    // Bring Me the Horizon → Bring Me the Ocean
-    Pattern {
-        id: "verb-me-the-noun",
-        label: "Verb Me the Noun",
-        example: "Send Me the Mountain",
-        weight: 2,
-        slots: &[
-            V(Form::Base, GIVING),
-            Fixed("Me"),
-            Fixed("the"),
-            // Something grand to be given: a place, never a thing ("Read Me the Capsule") or
-            // a small piece of nature ("Show Me the Lily").
-            One(PLACE),
-        ],
-    },
-    // As They Wandered beyond the Harbor
-    Pattern {
-        id: "as-pronoun-verb-beyond-the-noun",
-        label: "As Pronoun Verb beyond the Noun",
-        example: "As They Wandered beyond the Meadow",
-        weight: 2,
-        slots: &[
-            Fixed("As"),
-            Subject,
-            V(Form::Past, INTRANSITIVE),
-            Choice(&PREPOSITIONS),
-            Fixed("the"),
-            One(PLACE),
-        ],
-    },
-    // As I Lay Dying → As I Lay Dreaming
-    Pattern {
-        id: "as-i-lay-verbing",
-        label: "As I Lay Verbing",
-        example: "As I Lay Dreaming",
-        weight: 2,
-        slots: &[
-            Fixed("As"),
-            Fixed("I"),
-            Fixed("Lay"),
-            V(Form::Ing, INTRANSITIVE),
-        ],
-    },
-    // Sleeping with Sirens → Dreaming with Sailors (company, not "Withering with Ferns")
-    Pattern {
-        id: "verbing-with-nouns",
-        label: "Verbing with Nouns",
-        example: "Dreaming with Wizards",
-        weight: 3,
-        slots: &[V(Form::Ing, INTRANSITIVE), Fixed("with"), Ns(BAND)],
-    },
-    // A Day to Remember → A Season to Wander, A Winter to Fade
-    Pattern {
-        id: "a-time-to-verb",
-        label: "A Time to Verb",
-        example: "A Lifetime to Vanish",
-        weight: 2,
-        slots: &[
-            Article,
-            Among(&ARTICLE_TIMES),
-            Fixed("to"),
-            V(Form::Base, INTRANSITIVE),
-        ],
-    },
-    // The Harbor Is Quiet: the subject is never a person, so no colour describes one ("The
-    // Sailor Is Black").
-    Pattern {
-        id: "the-noun-is-adjective",
-        label: "The Noun Is Adjective",
-        example: "The Harbor Is Quiet",
-        weight: 3,
-        slots: &[
-            Fixed("The"),
-            One(CREATURE.or(OBJECT).or(PLACE).or(NATURE)),
-            Fixed("Is"),
-            Adjective,
-        ],
-    },
-    // Slowly Dying → Gently Burning
-    Pattern {
-        id: "adverb-verbing",
-        label: "Adverb Verbing",
-        example: "Gently Burning",
-        weight: 3,
-        slots: &[Adverb, V(Form::Ing, INTRANSITIVE)],
-    },
-];
-
-/// The numbers of "<Number> <Nouns>": the ones that read well in front of a plural, each a
-/// word of its own. Fixed data, as they never change (SPEC §6.5).
-const NUMBERS: [&str; 12] = [
-    "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Twelve", "Thirteen",
-    "Forty",
-];
-
-/// The prepositions of the "As …" frame: both read well before any place ("As They Wandered
-/// beyond the Harbor", "As They Drifted across the Valley"); "under" and "beneath" do not ("under
-/// the Swamp").
-const PREPOSITIONS: [&str; 2] = ["beyond", "across"];
-
-/// The time nouns of "A <time> to <verb>": the evocative ones that take "a" well. Not mass
-/// words like `noon` or `yesterday` ("A Noon to Fall") or plain ones like `overtime`.
-const ARTICLE_TIMES: [&str; 20] = [
-    "autumn",
-    "century",
-    "eon",
-    "equinox",
-    "evening",
-    "hour",
-    "interlude",
-    "lifetime",
-    "midnight",
-    "midsummer",
-    "midwinter",
-    "moment",
-    "morning",
-    "night",
-    "season",
-    "summer",
-    "twilight",
-    "vigil",
-    "winter",
-    "year",
-];
 
 /// Well-known band names and titles a sentence pattern could spell word for word. A name
 /// that matches one (ignoring case) is drawn again; the check would mark it red anyway.
@@ -924,7 +589,7 @@ impl Part {
 /// A generated name before it is written out: the pattern and the word for each slot.
 #[derive(Debug)]
 struct Generated {
-    /// Index into [`PATTERNS`].
+    /// Index into the pattern table (`table()`).
     pattern: usize,
     parts: Vec<Part>,
     /// The text of the [`Part::Custom`] in `parts`, if any: an unknown word to include.
@@ -950,7 +615,7 @@ impl Generated {
 
     /// What the slot of the part at `index` writes right after it.
     fn suffix(&self, index: usize) -> &'static str {
-        PATTERNS[self.pattern]
+        table()[self.pattern]
             .slots
             .get(index)
             .map_or("", |slot| slot.suffix())
@@ -1083,7 +748,7 @@ impl PatternId {
         if id.is_empty() {
             return Err(PatternError::Empty);
         }
-        PATTERNS
+        table()
             .iter()
             .position(|pattern| pattern.id == id)
             .map(PatternId)
@@ -1092,18 +757,26 @@ impl PatternId {
 
     /// The id, as the API and the page URL spell it.
     pub fn as_str(&self) -> &'static str {
-        PATTERNS[self.0].id
+        table()[self.0].id
     }
 
     /// The label for the page.
     pub fn label(&self) -> &'static str {
-        PATTERNS[self.0].label
+        table()[self.0].label
     }
 
-    /// The weight of the pattern, out of 100 over all patterns, when the pattern is drawn
-    /// rather than chosen.
+    /// The weight of the pattern in `patterns.txt`, out of 100 over all patterns: the share it
+    /// should have when the pattern is drawn rather than chosen. The share it has is lower for
+    /// a small pool of names ([`PatternId::pool`], ADR-36).
     pub fn weight(&self) -> usize {
-        PATTERNS[self.0].weight
+        table()[self.0].weight
+    }
+
+    /// An estimate of how many names the pattern can make: the product of the number of words
+    /// each slot takes, ignoring the rules between slots. It sets the weight the pattern is
+    /// drawn with (ADR-36).
+    pub fn pool(&self) -> u64 {
+        table()[self.0].pool as u64
     }
 }
 
@@ -1138,7 +811,7 @@ pub struct PatternInfo {
 
 /// Every pattern, in table order.
 pub fn patterns() -> Vec<PatternInfo> {
-    PATTERNS
+    table()
         .iter()
         .map(|pattern| PatternInfo {
             id: pattern.id,
@@ -1155,6 +828,11 @@ pub struct GenerateOptions {
     pub word: Option<IncludedWord>,
     /// Without one, the pattern is drawn by weight. With one, the name always has that shape.
     pub pattern: Option<PatternId>,
+    /// Patterns not to draw, when the pattern is drawn: the server passes the patterns of the
+    /// earlier tries of a request, so the tries differ in shape. Ignored with a chosen
+    /// pattern. When every pattern that can take the word is avoided, the avoiding is dropped.
+    /// The fallback (`<Word> <Nouns>`, only when a word leaves too few choices) ignores it.
+    pub avoid: Vec<PatternId>,
 }
 
 impl GenerateOptions {
@@ -1420,7 +1098,7 @@ impl Include {
 
     /// Where the word can go in `pattern`: a slot index and the part to put there.
     fn placements(&self, pattern: usize) -> Vec<(usize, Part)> {
-        let slots = PATTERNS[pattern].slots;
+        let slots = table()[pattern].slots;
         match self {
             Include::Listed { parts, .. } => slots
                 .iter()
@@ -1480,7 +1158,7 @@ fn include_for(options: &GenerateOptions, lexicon: &'static Lexicon) -> Option<I
         .map(|word| Include::new(word, lexicon));
     match include {
         Some(Include::Listed { .. })
-            if (0..PATTERNS.len()).all(|p| include.as_ref().unwrap().placements(p).is_empty()) =>
+            if (0..table().len()).all(|p| include.as_ref().unwrap().placements(p).is_empty()) =>
         {
             Some(Include::Unknown(word_case(
                 options.word.as_ref().expect("a word").as_str(),
@@ -1497,7 +1175,7 @@ fn try_build(options: &GenerateOptions) -> Result<Generated, GenerateError> {
     if let Some(PatternId(pattern)) = options.pattern {
         return in_pattern(pattern, include.as_ref(), lexicon, &mut rng, CHOSEN_DRAWS);
     }
-    Ok(stage(include.as_ref(), lexicon, &mut rng)
+    Ok(stage(include.as_ref(), &options.avoid, lexicon, &mut rng)
         .unwrap_or_else(|| fallback(options, lexicon, &mut rng)))
 }
 
@@ -1531,18 +1209,24 @@ fn in_pattern(
     Ok(draws(pattern, include, &custom, lexicon, rng, random_draws).unwrap_or(witness))
 }
 
-/// One stage of generation: a bounded number of patterns and draws under `rules`.
+/// One stage of generation: a bounded number of patterns, none of `avoid` (unless that leaves
+/// none), and draws for each.
 fn stage(
     include: Option<&Include>,
+    avoid: &[PatternId],
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
 ) -> Option<Generated> {
     let custom = custom_of(include);
+    let fits = |p: usize| include.is_none_or(|include| !include.placements(p).is_empty());
+    let avoided = |p: usize, avoid: &[PatternId]| avoid.iter().any(|a| a.0 == p);
+    let avoid = if (0..table().len()).any(|p| fits(p) && !avoided(p, avoid)) {
+        avoid
+    } else {
+        &[]
+    };
     for _ in 0..PATTERN_TRIES {
-        let pattern = match include {
-            None => pick_pattern(rng, |_| true),
-            Some(include) => pick_pattern(rng, |p| !include.placements(p).is_empty()),
-        };
+        let pattern = pick_pattern(rng, |p| fits(p) && !avoided(p, avoid));
         if let Some(generated) = draws(pattern, include, &custom, lexicon, rng, DRAWS_PER_PATTERN) {
             return Some(generated);
         }
@@ -1577,7 +1261,7 @@ fn attempt(
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
 ) -> Option<Generated> {
-    let slots = PATTERNS[pattern].slots;
+    let slots = table()[pattern].slots;
     // The words chosen so far, and the word to include from the start: an adjective is drawn
     // for the noun it describes, and a noun for the adjectives that describe it, whichever
     // of the two comes first.
@@ -1629,7 +1313,7 @@ fn fallback(
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
 ) -> Generated {
-    let slot = PATTERNS[FALLBACK_PATTERN].slots[1];
+    let slot = table()[FALLBACK_PATTERN].slots[1];
     // What the first word describes, when it is a listed adjective: the noun must fit it.
     let (first, custom, included, classes) = match &options.word {
         Some(word) => {
@@ -1721,19 +1405,20 @@ fn takes_an(word: &str) -> bool {
 /// The placeholder for an article until the word after it is known.
 const ARTICLE: &str = "A|An";
 
-/// Picks a pattern by weight among those `allowed`. At least one pattern is allowed: every
-/// word to include fits a modifier slot at least.
+/// Picks a pattern among those `allowed`, by the weight it is drawn with: its weight in the file
+/// scaled by the size of its pool (ADR-36). At least one pattern is allowed: every word to
+/// include fits a modifier slot at least.
 fn pick_pattern(rng: &mut SplitMix64, allowed: impl Fn(usize) -> bool) -> usize {
     let weight = |index: usize| {
         if allowed(index) {
-            PATTERNS[index].weight
+            table()[index].drawn
         } else {
             0
         }
     };
-    let total: usize = (0..PATTERNS.len()).map(weight).sum();
+    let total: usize = (0..table().len()).map(weight).sum();
     let mut pick = rng.below(total);
-    for index in 0..PATTERNS.len() {
+    for index in 0..table().len() {
         if pick < weight(index) {
             return index;
         }
@@ -2096,6 +1781,30 @@ mod tests {
     use proptest::prelude::*;
     use std::collections::HashSet;
 
+    /// The fixed words of the first `{a/b}` slot of the pattern with this id.
+    fn choice_of(id: &str) -> &'static [&'static str] {
+        let pattern = table()
+            .iter()
+            .find(|p| p.id == id)
+            .expect("a pattern with that id");
+        pattern
+            .slots
+            .iter()
+            .find_map(|slot| match slot {
+                Choice(words) => Some(*words),
+                _ => None,
+            })
+            .expect("a choice slot")
+    }
+
+    fn numbers() -> &'static [&'static str] {
+        choice_of("number-nouns")
+    }
+
+    fn prepositions() -> &'static [&'static str] {
+        choice_of("as-pronoun-verb-beyond-the-noun")
+    }
+
     /// Options without a pattern never fail; the tests that choose one call `super::generate_with`.
     fn generate_with(options: &GenerateOptions) -> GeneratedName {
         super::generate_with(options).expect("options without a pattern always give a name")
@@ -2121,15 +1830,16 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "As I Lay Hungering",
-        "Ten Teaks",
-        "Emperor's Campsites",
+        "Hungering with Bedbugs",
+        "Shaggy as Tusk",
+        "Ten Campsites",
         "The Regretful Frontiers",
-        "Stormhart",
+        "Dye and the Mourners",
     ];
 
     #[test]
-    fn ten_thousand_seeds_give_valid_names() {
+    fn ten_thousand_seeds_give_valid_and_mostly_different_names() {
+        let mut distinct = HashSet::new();
         for seed in 0..10_000 {
             let name = generate_name(seed);
             // `BandName` is valid by construction; parsing the text again checks that the
@@ -2138,37 +1848,72 @@ mod tests {
                 .unwrap_or_else(|e| panic!("seed {seed}: {:?} is invalid: {e}", name.as_str()));
             assert_eq!(reparsed, name);
             assert!(!name.normalized().key().is_empty());
+            distinct.insert(name.as_str().to_owned());
         }
+        // Small pools are drawn less (ADR-36), so a name rarely comes up twice (M8.1).
+        assert!(
+            distinct.len() >= 9_000,
+            "{} distinct names in 10,000",
+            distinct.len()
+        );
     }
 
     #[test]
     fn every_pattern_occurs() {
         let used: HashSet<usize> = (0..2_000).map(|seed| generate(seed).pattern).collect();
-        assert_eq!(used.len(), PATTERNS.len(), "patterns used: {used:?}");
+        assert_eq!(used.len(), table().len(), "patterns used: {used:?}");
     }
 
     #[test]
-    fn patterns_are_picked_by_their_weights() {
+    fn patterns_are_picked_by_the_weights_they_are_drawn_with() {
         let seeds = 100_000;
-        let mut counts = [0usize; PATTERNS.len()];
+        let mut counts = vec![0usize; table().len()];
         for seed in 0..seeds {
             counts[pick_pattern(&mut SplitMix64(seed), |_| true)] += 1;
         }
-        let total: usize = PATTERNS.iter().map(|p| p.weight).sum();
-        assert_eq!(total, 100, "weights are percentages");
+        let total: usize = table().iter().map(|p| p.drawn).sum();
         for (index, &count) in counts.iter().enumerate() {
-            let expected = seeds as usize * PATTERNS[index].weight / total;
+            let expected = seeds as usize * table()[index].drawn / total;
             assert!(
-                count.abs_diff(expected) < expected / 10,
+                count.abs_diff(expected) < expected / 10 + 20,
                 "pattern {index} picked {count} times, expected about {expected}"
             );
         }
     }
 
     #[test]
+    fn a_small_pool_is_drawn_less_than_its_weight_says() {
+        let total_drawn: usize = table().iter().map(|p| p.drawn).sum();
+        let share = |p: &patterns::Pattern| p.drawn as f64 / total_drawn as f64;
+        let by_id = |id: &str| table().iter().find(|p| p.id == id).expect(id);
+        // A pattern of a large pool keeps its weight: its drawn weight is the weight in 1000ths.
+        let large = by_id("adjective-noun");
+        assert_eq!(large.drawn, large.weight * 1000);
+        // "As I Lay …" and "Children of the …" can make under a thousand names.
+        for id in ["as-i-lay-verbing", "children-of-the-noun", "no-nouns"] {
+            let small = by_id(id);
+            assert!(small.pool < 1_100.0, "{id}: pool {}", small.pool);
+            assert!(
+                small.drawn < small.weight * 1000 / 2,
+                "{id}: drawn {}",
+                small.drawn
+            );
+            assert!(share(small) < small.weight as f64 / 100.0 / 2.0, "{id}");
+        }
+        // A smaller pool is never drawn more than a bigger one of the same weight.
+        for a in table() {
+            for b in table() {
+                if a.weight == b.weight && a.pool <= b.pool {
+                    assert!(a.drawn <= b.drawn, "{} vs {}", a.id, b.id);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn compounds_and_verb_phrases_are_rarer_than_two_word_shapes() {
         // The plain two-word shapes: an adjective or a noun, then a noun.
-        let two_words = PATTERNS
+        let two_words = table()
             .iter()
             .filter(|p| {
                 p.slots.len() == 2
@@ -2179,7 +1924,7 @@ mod tests {
             .map(|p| p.weight)
             .min()
             .unwrap();
-        for pattern in &PATTERNS {
+        for pattern in table() {
             if pattern
                 .slots
                 .iter()
@@ -2194,7 +1939,7 @@ mod tests {
     fn slots_get_words_of_their_kinds() {
         for seed in 0..10_000 {
             let generated = generate(seed);
-            let slots = PATTERNS[generated.pattern].slots;
+            let slots = table()[generated.pattern].slots;
             assert_eq!(slots.len(), generated.parts.len());
             for (slot, part) in slots.iter().zip(&generated.parts) {
                 let text = generated.text();
@@ -2295,7 +2040,7 @@ mod tests {
         let mut checked = 0;
         for seed in 0..10_000 {
             let generated = generate(seed);
-            for index in heads(PATTERNS[generated.pattern].slots) {
+            for index in heads(table()[generated.pattern].slots) {
                 if let Part::Noun(noun) | Part::Nouns(noun) = generated.parts[index] {
                     assert!(!noun.kinds.intersects(PLAIN), "{}", generated.text());
                     checked += 1;
@@ -2313,7 +2058,7 @@ mod tests {
         let mut checked = 0;
         for seed in 0..10_000 {
             let generated = generate(seed);
-            let transitive = PATTERNS[generated.pattern]
+            let transitive = table()[generated.pattern]
                 .slots
                 .iter()
                 .any(|s| matches!(s, V(_, uses) if uses.intersects(TRANSITIVE.or(GIVING))));
@@ -2334,7 +2079,7 @@ mod tests {
         // In every pattern, a transitive verb is followed by "the" or "Me the" and a noun,
         // and an intransitive verb ends the name or is followed by "as" or "with".
         let mut sentences = 0;
-        for pattern in &PATTERNS {
+        for pattern in table() {
             for (index, slot) in pattern.slots.iter().enumerate() {
                 let V(_, uses) = *slot else { continue };
                 sentences += 1;
@@ -2372,7 +2117,7 @@ mod tests {
         // `slots_get_words_of_their_kinds`).
         for seed in 0..10_000 {
             let generated = generate(seed);
-            let slots = PATTERNS[generated.pattern].slots;
+            let slots = table()[generated.pattern].slots;
             for (slot, part) in slots.iter().zip(&generated.parts) {
                 if let Part::Verb(verb, _) = part {
                     assert!(slot.takes_verb(verb), "{}", generated.text());
@@ -2405,7 +2150,7 @@ mod tests {
             let generated = generate(seed);
             for pair in generated.parts.windows(2) {
                 if let [Part::Subject(pronoun), Part::Verb(verb, written)] = *pair {
-                    let slot = PATTERNS[generated.pattern]
+                    let slot = table()[generated.pattern]
                         .slots
                         .iter()
                         .find(|s| matches!(s, V(..)))
@@ -2455,12 +2200,171 @@ mod tests {
         }
     }
 
+    /// Every pattern of the table before M8.1 (ADR-32), in its order: the ids are part of the
+    /// API and of page URLs, the labels are what the picker shows.
+    const SHIPPED: [(&str, &str); 28] = [
+        ("adjective-noun", "Adjective Noun"),
+        ("the-adjective-nouns", "The Adjective Nouns"),
+        ("adjective-nouns", "Adjective Nouns"),
+        ("nouns-of-mass", "Nouns of Mass"),
+        ("nouns-of-the-noun", "Nouns of the Noun"),
+        ("noun-nouns", "Noun Nouns"),
+        ("the-noun-nouns", "The Noun Nouns"),
+        ("noun-and-the-nouns", "Noun and the Nouns"),
+        ("compound", "Compound"),
+        ("verb-the-noun", "Verb the Noun"),
+        ("verb-the-nouns", "Verb the Nouns"),
+        ("adjective-as-mass", "Adjective as Mass"),
+        ("number-nouns", "Number Nouns"),
+        ("possessive-nouns", "Noun's Nouns"),
+        ("nouns-in-mass", "Nouns in Mass"),
+        ("children-of-the-noun", "Children of the Noun"),
+        ("no-nouns", "No Nouns"),
+        ("two-adjectives-nouns", "Adjective, Adjective Nouns"),
+        ("while-pronoun-verb", "While Pronoun Verb"),
+        ("nouns-verb-the-noun", "Nouns Verb the Noun"),
+        ("we-verb-as-nouns", "We Verb as Nouns"),
+        ("verb-me-the-noun", "Verb Me the Noun"),
+        (
+            "as-pronoun-verb-beyond-the-noun",
+            "As Pronoun Verb beyond the Noun",
+        ),
+        ("as-i-lay-verbing", "As I Lay Verbing"),
+        ("verbing-with-nouns", "Verbing with Nouns"),
+        ("a-time-to-verb", "A Time to Verb"),
+        ("the-noun-is-adjective", "The Noun Is Adjective"),
+        ("adverb-verbing", "Adverb Verbing"),
+    ];
+
+    #[test]
+    fn the_file_has_every_shipped_pattern_with_its_id_and_label() {
+        let ids: Vec<(&str, &str)> = table().iter().map(|p| (p.id, p.label)).collect();
+        assert_eq!(ids, SHIPPED);
+        for (pattern, (id, _)) in table().iter().zip(SHIPPED) {
+            assert_eq!(PatternId::parse(id).unwrap().as_str(), pattern.id);
+        }
+    }
+
+    #[test]
+    fn the_file_keeps_the_weights_and_slots_of_the_old_table() {
+        let weights: Vec<usize> = table().iter().map(|p| p.weight).collect();
+        assert_eq!(
+            weights,
+            [
+                8, 7, 5, 6, 4, 5, 4, 4, 2, 3, 3, 4, 4, 5, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 3, 2, 3, 3
+            ]
+        );
+        let slot_counts: Vec<usize> = table().iter().map(|p| p.slots.len()).collect();
+        assert_eq!(
+            slot_counts,
+            [
+                2, 3, 2, 3, 4, 2, 3, 4, 1, 3, 3, 3, 2, 2, 3, 4, 2, 3, 3, 4, 4, 4, 6, 4, 3, 4, 4, 2
+            ]
+        );
+    }
+
+    #[test]
+    fn the_file_lists_phrases_then_sentences_and_the_fallback_is_third() {
+        for (index, pattern) in table().iter().enumerate() {
+            let sentence = pattern.group == patterns::Group::Sentence;
+            assert_eq!(sentence, index >= FIRST_SENTENCE, "{}", pattern.id);
+        }
+        assert_eq!(table()[FALLBACK_PATTERN].id, "adjective-nouns");
+    }
+
+    #[test]
+    fn every_pool_is_known_and_every_drawn_weight_is_positive() {
+        for pattern in table() {
+            assert!(pattern.pool >= 1.0, "{}: pool {}", pattern.id, pattern.pool);
+            assert!(pattern.drawn > 0, "{}", pattern.id);
+            assert!(pattern.drawn <= pattern.weight * 1000, "{}", pattern.id);
+            assert_eq!(
+                PatternId::parse(pattern.id).unwrap().pool(),
+                pattern.pool as u64
+            );
+        }
+    }
+
+    // Patterns to avoid (M8.1, ADR-36).
+
+    fn avoiding(seed: u64, avoid: &[usize]) -> GenerateOptions {
+        GenerateOptions {
+            avoid: avoid.iter().map(|&p| PatternId(p)).collect(),
+            ..options(seed, None)
+        }
+    }
+
+    #[test]
+    fn an_avoided_pattern_is_never_drawn() {
+        let avoid = [0, 1, 2, 3, 12, 20];
+        for seed in 0..3_000 {
+            let generated = generate_with(&avoiding(seed, &avoid));
+            assert!(
+                !avoid.contains(&generated.pattern().0),
+                "seed {seed}: {}",
+                generated.pattern().as_str()
+            );
+        }
+    }
+
+    #[test]
+    fn avoiding_every_pattern_but_one_always_draws_that_one() {
+        let avoid: Vec<usize> = (0..table().len()).filter(|&p| p != 8).collect();
+        for seed in 0..50 {
+            let generated = generate_with(&avoiding(seed, &avoid));
+            assert_eq!(generated.pattern().as_str(), "compound");
+        }
+    }
+
+    #[test]
+    fn avoiding_every_pattern_changes_nothing() {
+        let all: Vec<usize> = (0..table().len()).collect();
+        for seed in 0..50 {
+            assert_eq!(
+                generate_with(&avoiding(seed, &all)).name(),
+                generate_with(&options(seed, None)).name()
+            );
+        }
+    }
+
+    #[test]
+    fn avoiding_nothing_changes_nothing_and_a_chosen_pattern_beats_avoiding() {
+        for seed in 0..50 {
+            assert_eq!(
+                generate_with(&avoiding(seed, &[])).name(),
+                generate_with(&options(seed, None)).name()
+            );
+            let chosen = GenerateOptions {
+                pattern: Some(PatternId(3)),
+                ..avoiding(seed, &[3])
+            };
+            assert_eq!(generate_with(&chosen).pattern().as_str(), "nouns-of-mass");
+        }
+    }
+
+    #[test]
+    fn avoiding_works_with_a_word_and_never_picks_a_pattern_that_cannot_take_it() {
+        let word = Some("wolf");
+        for seed in 0..300 {
+            let generated = generate_with(&GenerateOptions {
+                avoid: vec![PatternId(0), PatternId(1), PatternId(3)],
+                ..options(seed, word)
+            });
+            assert!(![0, 1, 3].contains(&generated.pattern().0), "seed {seed}");
+            assert!(
+                generated.words().iter().any(|w| w.included),
+                "seed {seed}: {}",
+                generated.name().as_str()
+            );
+        }
+    }
+
     /// The sentence patterns are the last ones in the table.
     const FIRST_SENTENCE: usize = 18;
 
     #[test]
     fn sentences_are_about_a_quarter_of_the_weight() {
-        for pattern in &PATTERNS[..FIRST_SENTENCE] {
+        for pattern in &table()[..FIRST_SENTENCE] {
             // Before the sentences, a verb only comes as "<Verb> the …".
             assert!(
                 !pattern.slots.iter().any(|s| matches!(
@@ -2471,9 +2375,9 @@ mod tests {
                 pattern.slots
             );
         }
-        let sentences: usize = PATTERNS[FIRST_SENTENCE..].iter().map(|p| p.weight).sum();
+        let sentences: usize = table()[FIRST_SENTENCE..].iter().map(|p| p.weight).sum();
         assert!((20..=30).contains(&sentences), "{sentences} of 100");
-        assert_eq!(PATTERNS.len() - FIRST_SENTENCE, 10, "ten sentence patterns");
+        assert_eq!(table().len() - FIRST_SENTENCE, 10, "ten sentence patterns");
     }
 
     #[test]
@@ -2550,7 +2454,7 @@ mod tests {
                 // A word may end in a comma or `'s` (`Cold,`, `Wolf's`).
                 let word = word.trim_end_matches(',').trim_end_matches("'s");
                 let small = ["of", "the", "and", "as", "in", "with", "to"].contains(&word)
-                    || PREPOSITIONS.contains(&word);
+                    || prepositions().contains(&word);
                 if i > 0 && small {
                     continue;
                 }
@@ -2602,9 +2506,9 @@ mod tests {
 
     #[test]
     fn the_new_patterns_are_where_the_tests_expect_them() {
-        let shape = |index: usize| match PATTERNS[index].slots {
+        let shape = |index: usize| match table()[index].slots {
             [Sensory, Fixed("as"), Mass(_)] => "as",
-            [Choice(numbers), Ns(_)] if *numbers == NUMBERS => "number",
+            [Choice(words), Ns(_)] if *words == numbers() => "number",
             [Possessive(_), Ns(_)] => "possessive",
             [Ns(_), Fixed("in"), Mass(_)] => "in",
             [Fixed("Children"), Fixed("of"), Fixed("the"), One(_)] => "children",
@@ -2633,7 +2537,7 @@ mod tests {
                 "adverb"
             ]
         );
-        assert_eq!(PATTERNS.len(), ADVERB + 1);
+        assert_eq!(table().len(), ADVERB + 1);
     }
 
     #[test]
@@ -2651,7 +2555,7 @@ mod tests {
                     assert!(matches!(generated.parts[2], Part::Noun(n) if n.plural.is_none()));
                 }
                 NUMBER => {
-                    assert!(NUMBERS.contains(&words[0].as_str()), "{text}");
+                    assert!(numbers().contains(&words[0].as_str()), "{text}");
                     assert!(matches!(generated.parts[1], Part::Nouns(_)), "{text}");
                 }
                 POSSESSIVE => {
@@ -2702,7 +2606,7 @@ mod tests {
         // "Tributary's Giraffes". No nature noun stays: the plants and the weather that are not
         // places read as badly as a stump or a sliver ("Stump's Flashlights").
         assert!(
-            matches!(PATTERNS[POSSESSIVE].slots[0], Possessive(kinds) if kinds == CREATURE.or(PERSON))
+            matches!(table()[POSSESSIVE].slots[0], Possessive(kinds) if kinds == CREATURE.or(PERSON))
         );
         let mut seen = 0;
         for seed in 0..10_000 {
@@ -2754,7 +2658,7 @@ mod tests {
         let mut seen = HashSet::new();
         for seed in 0..10_000 {
             let generated = generate(seed);
-            let slots = PATTERNS[generated.pattern].slots;
+            let slots = table()[generated.pattern].slots;
             for (slot, part) in slots.iter().zip(&generated.parts) {
                 if let (V(_, GIVING), Part::Verb(verb, _)) = (slot, part) {
                     assert!(
@@ -2866,7 +2770,7 @@ mod tests {
 
     #[test]
     fn two_word_shapes_no_longer_carry_half() {
-        let plain_two_words: usize = PATTERNS
+        let plain_two_words: usize = table()
             .iter()
             .filter(|p| {
                 p.slots.len() == 2
@@ -2877,9 +2781,9 @@ mod tests {
             .map(|p| p.weight)
             .sum();
         assert!(plain_two_words <= 20, "{plain_two_words} of 100");
-        let new: usize = PATTERNS[11..FIRST_SENTENCE]
+        let new: usize = table()[11..FIRST_SENTENCE]
             .iter()
-            .chain(&PATTERNS[IS..])
+            .chain(&table()[IS..])
             .map(|p| p.weight)
             .sum();
         assert!(
@@ -3041,7 +2945,7 @@ mod tests {
     #[test]
     fn every_slot_has_words() {
         let lexicon = lexicon();
-        for pattern in &PATTERNS {
+        for pattern in table() {
             for slot in pattern.slots {
                 let count = match *slot {
                     Fixed(_) | Choice(_) | Subject | Article => continue,
@@ -3285,6 +3189,7 @@ mod tests {
             seed,
             word: word.map(|w| IncludedWord::parse(w).unwrap()),
             pattern: None,
+            avoid: vec![],
         }
     }
 
@@ -3373,7 +3278,7 @@ mod tests {
                 let index = generated.included.unwrap();
                 let part = generated.parts[index];
                 if generated.custom.is_none() {
-                    let slot = PATTERNS[generated.pattern].slots[index];
+                    let slot = table()[generated.pattern].slots[index];
                     assert!(slot.accepts(&part), "{word}: {}", generated.text());
                     placed += 1;
                 }
@@ -3572,7 +3477,7 @@ mod tests {
                                 .contains(&word.text.as_str())
                             || ["You", "They", "in", "Is", "No", "Children"]
                                 .contains(&word.text.as_str())
-                            || NUMBERS.contains(&word.text.as_str()),
+                            || numbers().contains(&word.text.as_str()),
                         "{}",
                         word.text
                     );
@@ -3633,7 +3538,7 @@ mod tests {
         }
         assert!(
             matches!(
-                PATTERNS[FALLBACK_PATTERN].slots,
+                table()[FALLBACK_PATTERN].slots,
                 [Adjective, Ns(kinds)] if *kinds == DESCRIBED
             ),
             "the fallback is <Adjective> <Nouns>"
@@ -4038,7 +3943,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let generated = build(&GenerateOptions { seed, word, pattern: None });
+            let generated = build(&GenerateOptions { seed, word, pattern: None, avoid: vec![] });
             for (adjective, noun) in described(&generated) {
                 prop_assert!(
                     fits_noun(adjective.classes, noun.kinds),
@@ -4073,7 +3978,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let options = GenerateOptions { seed, word: word.clone(), pattern: None };
+            let options = GenerateOptions { seed, word: word.clone(), pattern: None, avoid: vec![] };
             let name = generate_with(&options);
             prop_assert!(BandName::parse(name.name().as_str()).is_ok());
             if let Some(word) = word {
@@ -4143,7 +4048,7 @@ mod tests {
 
     #[test]
     fn every_pattern_has_a_label_and_an_example_of_its_shape() {
-        for (pattern, info) in PATTERNS.iter().zip(patterns()) {
+        for (pattern, info) in table().iter().zip(patterns()) {
             assert!(
                 !info.label.is_empty() && info.label.len() <= 40,
                 "{}",
@@ -4168,7 +4073,7 @@ mod tests {
             let parsed = PatternId::parse(id).unwrap();
             assert_eq!(parsed, PatternId(index));
             assert_eq!(parsed.as_str(), *id);
-            assert_eq!(parsed.label(), PATTERNS[index].label);
+            assert_eq!(parsed.label(), table()[index].label);
         }
         assert_eq!(PatternId::parse("  nouns-of-mass\n"), Ok(PatternId(3)));
         assert_eq!(PatternId::parse(""), Err(PatternError::Empty));
@@ -4186,7 +4091,8 @@ mod tests {
 
     #[test]
     fn without_a_pattern_the_names_are_those_of_before() {
-        // Pinned from main before M6.4: a choice of pattern must not move any other name.
+        // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
+        // Repinned by M8.1, which changed the weights the patterns are drawn with.
         let names = |word: Option<&str>| -> Vec<String> {
             (0..6)
                 .map(|seed| {
@@ -4200,11 +4106,11 @@ mod tests {
         assert_eq!(
             names(None),
             [
-                "As I Lay Hungering",
-                "Ten Teaks",
-                "Emperor's Campsites",
+                "Hungering with Bedbugs",
+                "Shaggy as Tusk",
+                "Ten Campsites",
                 "The Regretful Frontiers",
-                "Stormhart",
+                "Dye and the Mourners",
                 "The Brass Hounds",
             ]
         );
@@ -4213,10 +4119,10 @@ mod tests {
             [
                 "Wolves Babbled the Waterfront",
                 "Impair the Wolf",
-                "Plump the Wolves",
+                "Shutter the Wolf",
                 "The Obstinate Wolves",
                 "Rhinestone Wolves",
-                "Hinterland Wolves",
+                "Wolves of the Brook",
             ]
         );
         assert_eq!(
@@ -4397,7 +4303,7 @@ mod tests {
             let options = options(0, Some(word));
             let include = include_for(&options, lexicon);
             let custom = custom_of(include.as_ref());
-            for (index, pattern) in PATTERNS.iter().enumerate() {
+            for (index, pattern) in table().iter().enumerate() {
                 if include.as_ref().unwrap().placements(index).is_empty() {
                     refused += 1;
                     continue;
@@ -4420,7 +4326,7 @@ mod tests {
         let lexicon = lexicon();
         let options = options(5, Some("wolf"));
         let include = include_for(&options, lexicon);
-        for index in 0..PATTERNS.len() {
+        for index in 0..table().len() {
             if include.as_ref().unwrap().placements(index).is_empty() {
                 continue;
             }
@@ -4435,9 +4341,25 @@ mod tests {
 
     proptest! {
         #[test]
+        fn a_drawn_pattern_is_never_an_avoided_one_unless_all_are_avoided(
+            seed in any::<u64>(),
+            avoid in proptest::collection::vec(0..table().len(), 0..table().len()),
+        ) {
+            let all_avoided = (0..table().len()).all(|p| avoid.contains(&p));
+            let generated = generate_with(&GenerateOptions {
+                avoid: avoid.iter().map(|&p| PatternId(p)).collect(),
+                ..GenerateOptions { seed, ..GenerateOptions::default() }
+            });
+            prop_assert!(all_avoided || !avoid.contains(&generated.pattern().0));
+            prop_assert!(BandName::parse(generated.name().as_str()).is_ok());
+        }
+    }
+
+    proptest! {
+        #[test]
         fn any_seed_and_pattern_give_a_name_of_that_pattern_with_the_word_or_a_refusal(
             seed in any::<u64>(),
-            pattern in 0..PATTERNS.len(),
+            pattern in 0..table().len(),
             word in prop_oneof![
                 Just(None),
                 proptest::sample::select(&LISTED_WORDS[..]).prop_map(|w| Some(w.to_owned())),
@@ -4445,7 +4367,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)) };
+            let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)), avoid: vec![] };
             // The answer is the one of seed 0: the word fits the pattern or it does not.
             let expected = GenerateOptions { seed: 0, ..options.clone() }.check();
             prop_assert_eq!(options.check(), expected);

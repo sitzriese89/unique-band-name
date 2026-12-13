@@ -1385,3 +1385,60 @@ deployment without `YOUTUBE_API_KEY` shows all three that way. A Google Cloud pr
 become an optional piece of operations, with a quota (10,000 units a day is 10,000 uncached
 names) that, when spent, shows as `unknown`/`rate_limited` until it resets. `UnknownReason` gains
 a variant, which the API and the page must accept.
+
+## ADR-36: Patterns are a data file, weighted by pool size, and the tries of a request avoid each other's patterns
+
+**Context.** The 28 patterns were a Rust table of slot arrays (ADR-29, ADR-32): adding or
+reweighting one meant editing code, and the weights were set by hand without regard to how many
+names a pattern can make. The patterns with few names ("As I Lay …", "Children of the …",
+"No …": about 700 to 1,000 names each) repeated the same names, and the server's three tries
+could show the same shape twice. M8 grows the table (new shapes, a complexity setting), so it
+has to be easy to edit and to reason about before that starts.
+
+**Decision.**
+
+- **A file, compiled in.** `crates/core/patterns.txt`, `include_str!`-ed like the word lists,
+  one pattern per line: `id | label | example | weight | group | slots`. It is parsed once, with
+  the lists; the parser is pure (text in, patterns out) and lives next to the generator
+  (`generator/patterns.rs`). A bad line (unknown slot, kind, form or use, a bad id, a repeated
+  id, a weight that is not a positive number) is an error that names the line; a test parses the
+  compiled-in file, so one cannot ship, and the first use would panic, as a bad word-list line
+  does. The ids, labels, examples, weights and slots of the 28 patterns are unchanged (tests pin
+  ids and labels in order, and every weight and slot count).
+- **Notation.** A slot is a fixed word (`The`, `of`), a choice `{beyond/across}`, a short noun
+  list `[autumn/year]`, or `<Kind>` / `<Kind:args>`: `<Adjective>`, `<Sensory>`, `<Adverb>`,
+  `<Pronoun>`, `<Article>`, `<Compound>`, the noun slots `<Noun:…>`, `<Nouns:…>`, `<Mass:…>`,
+  `<One:…>` and `<Verb:form,use>`. Kinds are comma-separated, with the sets the code already
+  had (`head`, `band`, `seen`, `described`, `modifier`, `any`) and a `-` in front of a kind to
+  take it out (`any,-person,-material,-plain`). The punctuation a slot writes is spelled after
+  it: `<Adjective>,` and `<One:creature,person>'s`, the only two there are (ADR-29). The numbers,
+  the prepositions and the time words, which were constants, are choices and a list in the
+  file. The `group` is `phrase` or `sentence`; phrases come first. It changes nothing yet: the
+  complexity setting of M8.6 will choose by it.
+- **Pool-size weighting.** The weight in the file is the share a pattern should have. The
+  weight it is drawn with is `weight × min(1, √(pool / 10,000))`, in thousandths, never below 1,
+  where the **pool** is an estimate of how many names the pattern can make: the product, over
+  its slots, of the number of words each slot can take (a compound counts its joinable pairs, a
+  choice its length, a pronoun 6, a fixed word 1). It ignores the rules between slots (an
+  adjective that fits its noun, no word twice), so it is an upper bound; that is enough to
+  rank patterns, and cheap, computed once at startup. The factor is 1 from 10,000 names up,
+  0.5 at 2,500 and 0.3 at about 900, so a pattern of a thousand names is drawn at a third of its
+  weight but stays reachable. Square root and not linear because a linear factor would cut the
+  designed distribution (SPEC §6.5: 43 plain, 25 sentences) too far for pools of a few thousand,
+  and 10,000 because a pattern with that many names rarely repeats within the 3 names a visitor
+  sees in a sitting. `generator_stats` prints each pattern's pool next to its weight.
+- **Patterns to avoid.** `GenerateOptions` has `avoid: Vec<PatternId>`. When the pattern is
+  drawn, not chosen, the draw by weight skips them. If every pattern that can take the word is
+  avoided, nothing is avoided (the request still gets a name). A chosen pattern ignores it, and
+  so does the fallback `<Word> <Nouns>`, which is reached only when a word leaves too few
+  choices. The server passes the patterns of the earlier tries of a request, so the up to 3
+  tries differ in shape; with a chosen pattern every try has it, as before.
+
+**Consequences.** Names for a seed change (the weights moved, so the draw does), and the pinned
+names in the tests were repinned; the same seed and options still give the same name. Over 10,000
+seeds the distinct names rose from 9,907 to 9,970 and the pools of the small patterns no longer
+dominate the repeats (the stats of the PR show both). Adding or reweighting a pattern is a line in
+the file and, if it adds a shape no slot covers, a new slot kind in the parser. The weights must
+still add up to 100 (a test). The estimate is not the real number of names: if a pattern's real
+pool matters, a later ADR can count it exactly. Patterns the file does not have (new idioms,
+M8.5) are out of scope here.

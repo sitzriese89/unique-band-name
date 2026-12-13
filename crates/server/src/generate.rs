@@ -119,9 +119,10 @@ pub struct Done {
     pub name: Option<String>,
 }
 
-/// Where the stream is: the next try to make, or the `done` event still to send.
+/// Where the stream is: the next try to make, or the `done` event still to send. A try knows the
+/// patterns of the tries before it, which it avoids (ADR-36).
 enum Step {
-    Try(usize),
+    Try { index: usize, tried: Vec<PatternId> },
     Done(Option<String>),
     End,
 }
@@ -152,23 +153,30 @@ pub(crate) async fn generate(
         return response;
     }
     let client = client_key(&headers, peer, state.trust_fly_client_ip);
-    let events = stream::unfold(Step::Try(0), move |step| {
-        let state = state.clone();
-        let word = word.clone();
-        async move {
-            match step {
-                Step::Try(index) => {
-                    let (attempt, next) = attempt(&state, client, index, word, pattern).await;
-                    Some((Event::default().event("attempt").json_data(attempt), next))
+    let events = stream::unfold(
+        Step::Try {
+            index: 0,
+            tried: Vec::new(),
+        },
+        move |step| {
+            let state = state.clone();
+            let word = word.clone();
+            async move {
+                match step {
+                    Step::Try { index, tried } => {
+                        let (attempt, next) =
+                            attempt(&state, client, index, tried, word, pattern).await;
+                        Some((Event::default().event("attempt").json_data(attempt), next))
+                    }
+                    Step::Done(name) => Some((
+                        Event::default().event("done").json_data(Done { name }),
+                        Step::End,
+                    )),
+                    Step::End => None,
                 }
-                Step::Done(name) => Some((
-                    Event::default().event("done").json_data(Done { name }),
-                    Step::End,
-                )),
-                Step::End => None,
             }
-        }
-    });
+        },
+    );
     // Comments every 15 seconds keep proxies from closing the stream while slow tries run.
     Sse::new(events)
         .keep_alive(KeepAlive::default())
@@ -212,6 +220,7 @@ fn check_fit(word: &Option<IncludedWord>, pattern: Option<PatternId>) -> Result<
         seed: 0,
         word: word.clone(),
         pattern,
+        avoid: Vec::new(),
     };
     options.check().map_err(|_| {
         let (Some(word), Some(pattern)) = (word, pattern) else {
@@ -233,6 +242,7 @@ async fn attempt(
     state: &AppState,
     client: IpAddr,
     index: usize,
+    mut tried: Vec<PatternId>,
     word: Option<IncludedWord>,
     pattern: Option<PatternId>,
 ) -> (Attempt, Step) {
@@ -241,8 +251,12 @@ async fn attempt(
         seed: state.seed(),
         word,
         pattern,
+        // With no chosen pattern, the tries differ in shape: core leaves out the patterns of
+        // the earlier ones. With a chosen one, every try has it.
+        avoid: tried.clone(),
     })
     .expect("the word was checked against the pattern");
+    tried.push(generated.pattern());
     let words: Vec<WordJson> = generated.words().iter().map(WordJson::from).collect();
     let name = generated.into_name();
     let query = name.as_str().to_owned();
@@ -263,7 +277,10 @@ async fn attempt(
             } else if last {
                 Step::Done(None)
             } else {
-                Step::Try(index + 1)
+                Step::Try {
+                    index: index + 1,
+                    tried,
+                }
             };
             (
                 NameOutcome::Checked {
@@ -278,7 +295,10 @@ async fn attempt(
             let next = if last {
                 Step::Done(None)
             } else {
-                Step::Try(index + 1)
+                Step::Try {
+                    index: index + 1,
+                    tried,
+                }
             };
             (NameOutcome::internal(), next)
         }

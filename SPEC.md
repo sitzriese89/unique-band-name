@@ -591,43 +591,37 @@ Generation (`crates/core`):
     grey, gray, red, yellow, brown), as an adjective or as the word to include, never comes directly
     before a person noun ("White Brothers", "Yellow Sons"; "Black Cathedral" and "Red Ravens" are
     fine): the generator rejects such a pair and draws again.
-- **Patterns**: a fixed table, picked by weight (out of 100), or chosen by id (below). A slot asks for an adjective, a
-  verb with a use and a form, a subject pronoun, an article, one of a few fixed words, or a
-  noun of some kinds (or from a short list), in the singular, the plural, as a mass noun (no
-  plural) or as a countable one (with a plural):
+- **Patterns** (M8.1, ADR-36): the patterns are data, not code. They are listed in
+  `crates/core/patterns.txt`, compiled into the crate like the word lists and parsed once; that
+  file is the only list of them (id, label, example, weight, group and slots), and its header
+  explains the notation. A bad line fails the tests. One is picked by weight (out of 100) or
+  chosen by id (below). A slot asks for an adjective, a verb with a use and a form, a subject
+  pronoun, an article, one of a few fixed words, or a noun of some kinds (or from a short
+  list), in the singular, the plural, as a mass noun (no plural) or as a countable one (with a
+  plural). The slots a pattern may use, in the file's notation:
 
-  | Pattern | Slots | Weight | Example |
-  |---|---|---|---|
-  | `<Adjective> <Noun>` | any noun, plain too | 8 | Scarlet Town |
-  | `The <Adjective> <Nouns>` | creature, person, object, place, nature, plain too | 7 | The Brisk Outlaws |
-  | `<Adjective> <Nouns>` | as above | 5 | Brittle Blossoms |
-  | `<Nouns> of <Mass>` | creature, person, object; then a mass noun of material, abstract, time | 6 | Oars of Eventide |
-  | `<Nouns> of the <Noun>` | creature, person, object; then a place | 4 | Witches of the Theater |
-  | `<Noun> <Nouns>` | place, nature, material, time, plain too; then creature, person, object | 5 | Iron Rats |
-  | `The <Noun> <Nouns>` | as above | 4 | The Fairground Wraiths |
-  | `<Noun> and the <Nouns>` | creature, person, nature, material; then creature, person | 4 | Lava and the Ravens |
-  | `<Compound>` | two nouns as one word | 2 | Sunbear |
-  | `<Verb> the <Noun>` | transitive; anything but a person or a material | 3 | Abandon the Griffin |
-  | `<Verb> the <Nouns>` | transitive; creature, object, place, nature | 3 | Outrun the Hourglasses |
-  | `<Adjective> as <Mass>` | a mass noun of material, nature, time | 4 | Cold as Iron |
-  | `<Number> <Nouns>` | one of 12 numbers; creature, person, object, place, nature | 4 | Seven Lanterns |
-  | `<Noun>'s <Nouns>` | a countable creature or person (no place, no plant or weather: ADR-31); then creature, person, object, place, nature | 5 | Widow's Orchards |
-  | `<Nouns> in <Mass>` | creature, person, object; then a mass noun of material or nature | 4 | Wolves in Amber |
-  | `Children of the <Noun>` | a countable place, nature or creature noun | 2 | Children of the Harbor |
-  | `No <Nouns>` | creature, person, object, place, nature | 2 | No Lanterns |
-  | `<Adjective>, <Adjective> <Nouns>` | as `<Adjective> <Nouns>` | 3 | Cold, Dark Wolves |
-  | `While <Pronoun> <Verb>` | intransitive, present, agreeing | 3 | While They Melt |
-  | `<Nouns> <Verb> the <Noun>` | creature, person; transitive, past; a countable place | 3 | Monks Buried the Planet |
-  | `We <Verb> as <Nouns>` | intransitive, past; creature, person | 2 | We Drifted as Magpies |
-  | `<Verb> Me the <Noun>` | giving, plain form; a countable place | 2 | Send Me the Mountain |
-  | `As <Pronoun> <Verb> beyond/across the <Noun>` | intransitive, past; a countable place | 2 | As They Wandered beyond the Meadow |
-  | `As I Lay <Verb>` | intransitive, -ing | 2 | As I Lay Dreaming |
-  | `<Verb> with <Nouns>` | intransitive, -ing; creature, person | 3 | Dreaming with Wizards |
-  | `A <Noun> to <Verb>` | one of 20 time words; intransitive, plain form | 2 | A Lifetime to Vanish |
-  | `The <Noun> Is <Adjective>` | a countable creature, object, place or nature noun, never a person | 3 | The Harbor Is Quiet |
-  | `<Adverb> <Verb>ing` | an adverb of manner; intransitive, -ing | 3 | Gently Burning |
+  | Slot | Meaning |
+  |---|---|
+  | `The`, `of` | a fixed word, written as in the file |
+  | `{beyond/across}`, `[autumn/year]` | one of a few fixed words; one noun of a short list |
+  | `<Adjective>`, `<Adjective>,` | an adjective that suits its noun (ADR-30); with a comma after it |
+  | `<Sensory>`, `<Adverb>` | an adjective of a sensory class; an adverb of manner |
+  | `<Pronoun>`, `<Article>` | a subject pronoun; `A` or `An` |
+  | `<Noun:kinds>`, `<Nouns:kinds>` | a noun of these kinds, singular or plural |
+  | `<Mass:kinds>`, `<One:kinds>`, `<One:kinds>'s` | a noun with no plural; one with a plural, in the singular; written with `'s` |
+  | `<Verb:form,use>` | a verb: `base`, `present`, `past` or `ing`; `transitive`, `intransitive` or `giving` |
+  | `<Compound>` | two nouns as one word (below) |
 
-  **Pattern ids** (M6.4, ADR-32): the patterns in the order of the table, `adjective-noun`,
+  **Weights and pool size** (ADR-36). The weights in the file add up to 100 and say the share a
+  pattern should have. A pattern that can make few names repeats sooner, so the weight it is
+  drawn with is the file's weight times `min(1, √(pool / 10,000))`, where the **pool** is an
+  estimate of how many names the pattern can make: the product, over its slots, of the number
+  of words the slot can take (it ignores the rules between slots, so it is an upper bound).
+  A pool of 10,000 or more counts in full; "As I Lay …" (about 930) and "Children of the …"
+  (about 680) are drawn at about a quarter to a third of their weight. It is computed once, when
+  the lists are parsed, and `generator_stats` prints each pattern's pool.
+
+  **Pattern ids** (M6.4, ADR-32): the patterns in the order of the file, `adjective-noun`,
   `the-adjective-nouns`, `adjective-nouns`, `nouns-of-mass`, … `adverb-verbing` (§7.4 lists all
   28 with their labels). The visitor may choose one; the generator then uses it for every name,
   never another one, and never falls back to `<Word> <Nouns>`. With a word, the word must fit
@@ -655,8 +649,8 @@ Generation (`crates/core`):
   Midnight", not "Dramatic as Carbon". The generator draws the word that comes first and
   narrows the pool for the other, so nothing is thrown away and drawn again.
 
-  Slots take plain nouns only where the table says "plain too". The plain adjective and noun
-  shapes (the first eight rows) carry 43 of the 100, and the two-word ones among them 18: they
+  Slots take plain nouns only where the file allows them (`plain`, or a set that includes it:
+  `described`, `modifier`, `any`). The plain adjective and noun shapes (the first eight lines) carry 43 of the 100, and the two-word ones among them 18: they
   read most like band names, but a table of only those repeats too soon (ADR-27, ADR-29). The
   ten sentence patterns (M5.5, M6.3) carry 25, enough to show up a few times in every ten names
   without crowding the rest. The seven phrase shapes and two sentence shapes of M6.3 carry 30.
@@ -744,6 +738,11 @@ Generation (`crates/core`):
     then a fixed **witness** name found first from the seeds 0, 1, 2, … (up to 500) that also
     decides the fit. Without a word, every pattern always gives a name. Compound, `No <Nouns>`
     and the sentence shapes with no noun slot take few words, so most words are refused there.
+  - **Patterns to avoid** (M8.1, ADR-36): `GenerateOptions` takes a list of patterns not to
+    draw. It applies only when the pattern is drawn, not chosen, and the draw by weight skips
+    them. If that would leave no pattern that can take the word, nothing is avoided. The
+    fallback `<Word> <Nouns>`, when a word leaves too few choices, ignores it. The server passes
+    the patterns of the earlier tries of a request (§7.3).
   - The result is the name and its **words** in order, each with its text, whether the page
     may offer to keep it (words of the lists and the included word; not frame words or
     pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.
@@ -754,7 +753,7 @@ Generation (`crates/core`):
   changes the lists or patterns lists such samples.
   `cargo run -q -p ubn-core --example generator_stats -- 1000` (M6.8) prints numbers over the
   names of seeds 0–999 instead of single names, and takes `--word <word>`: the number of
-  distinct names; for each pattern, by id, its share of the names next to its weight; the
+  distinct names; for each pattern, by id, its share of the names next to its weight and its pool of names (M8.1); the
   average words per name, and the average letters and syllables per content word; the share
   of names with a content word of 10 or more letters or 4 or more syllables; the 20 most
   repeated content words (ties alphabetically); and the share of each word list used at least
@@ -998,7 +997,9 @@ as §7.1), and no try runs (ADR-32):
 The page omits `word` and `pattern` when they are empty. A chosen pattern is always used: there
 is no fallback to another shape, so a word is refused rather than dropped. Whether a word fits
 is judged by core for the pattern, not for a seed (§6.5), so a request either fits for every try
-or is a `400`. Example:
+or is a `400`. Without a `pattern`, each try also leaves out the
+patterns of the tries before it in the same request, so the up to three tries differ in shape
+(ADR-36); with one, every try has it. Example:
 
 ```text
 GET /api/generate?pattern=compound&word=wolf

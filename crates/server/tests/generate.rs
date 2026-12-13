@@ -23,7 +23,7 @@ use sources::Source;
 use tower::ServiceExt;
 use ubn_core::{
     BandName, Candidate, GenerateOptions, IncludedWord, PatternId, SourceId, SourceOutcome,
-    UnavailableReason, generate_name, generate_with, patterns,
+    UnavailableReason, generate_with, patterns,
 };
 
 /// What a fake source says about a name.
@@ -108,6 +108,10 @@ impl Harness {
     }
 
     async fn with_rate_limit(per_minute: u32) -> Self {
+        Self::with_first_seed(per_minute, SEED).await
+    }
+
+    async fn with_first_seed(per_minute: u32, first_seed: u64) -> Self {
         let answers = Arc::new(Mutex::new(HashMap::new()));
         let sources: Vec<Arc<Fake>> = [SourceId::MusicBrainz, SourceId::Discogs]
             .into_iter()
@@ -123,7 +127,7 @@ impl Harness {
             .iter()
             .map(|source| Arc::clone(source) as Arc<dyn Source>)
             .collect();
-        let next = AtomicU64::new(SEED);
+        let next = AtomicU64::new(first_seed);
         let state = AppState::new(Cache::in_memory().await.unwrap(), dyn_sources)
             .with_rate_limit(per_minute)
             .with_seeds(Arc::new(move || next.fetch_add(1, Ordering::SeqCst)));
@@ -179,9 +183,10 @@ impl Harness {
     }
 }
 
-/// The name of try `index` in every test.
+/// The name of try `index` in every test: what the server makes, which leaves out the
+/// patterns of the earlier tries.
 fn name(index: usize) -> BandName {
-    generate_name(SEED + index as u64)
+    name_in(index, None, None).name().clone()
 }
 
 fn content_type(response: &Response) -> Option<&str> {
@@ -362,12 +367,29 @@ fn name_with(index: usize, word: Option<&str>) -> ubn_core::GeneratedName {
 
 /// The name of try `index` with a word and a pattern, as the server makes it.
 fn name_in(index: usize, word: Option<&str>, pattern: Option<&str>) -> ubn_core::GeneratedName {
-    generate_with(&GenerateOptions {
-        seed: SEED + index as u64,
-        word: word.map(|word| IncludedWord::parse(word).unwrap()),
-        pattern: pattern.map(|id| PatternId::parse(id).unwrap()),
-    })
-    .unwrap()
+    tries(SEED, index + 1, word, pattern).pop().unwrap()
+}
+
+/// The first `count` tries of a request whose seeds start at `first_seed`: each avoids the
+/// patterns of those before it (ADR-36).
+fn tries(
+    first_seed: u64,
+    count: usize,
+    word: Option<&str>,
+    pattern: Option<&str>,
+) -> Vec<ubn_core::GeneratedName> {
+    let mut tries: Vec<ubn_core::GeneratedName> = Vec::new();
+    for index in 0..count {
+        let next = generate_with(&GenerateOptions {
+            seed: first_seed + index as u64,
+            word: word.map(|word| IncludedWord::parse(word).unwrap()),
+            pattern: pattern.map(|id| PatternId::parse(id).unwrap()),
+            avoid: tries.iter().map(|t| t.pattern()).collect(),
+        })
+        .unwrap();
+        tries.push(next);
+    }
+    tries
 }
 
 /// The `words` of an attempt, as (text, keepable, included).
@@ -679,5 +701,66 @@ async fn patterns_lists_the_table_in_order() {
     for info in &table {
         let events = h.generate_with(&format!("?pattern={}", info.id)).await;
         assert_eq!(events.last().unwrap().0, "done");
+    }
+}
+
+/// A first seed whose three tries, made without avoiding anything, repeat a pattern.
+fn first_seed_with_a_repeated_pattern() -> u64 {
+    (0..10_000)
+        .find(|&first| {
+            let patterns: Vec<_> = (0..MAX_TRIES as u64)
+                .map(|i| generate_name_pattern(first + i))
+                .collect();
+            (0..patterns.len()).any(|i| patterns[..i].contains(&patterns[i]))
+        })
+        .expect("some seeds repeat a pattern")
+}
+
+fn generate_name_pattern(seed: u64) -> PatternId {
+    generate_with(&GenerateOptions {
+        seed,
+        ..GenerateOptions::default()
+    })
+    .unwrap()
+    .pattern()
+}
+
+#[tokio::test]
+async fn the_tries_of_one_request_have_different_patterns() {
+    let first = first_seed_with_a_repeated_pattern();
+    let expected = tries(first, MAX_TRIES, None, None);
+    let patterns: Vec<_> = expected.iter().map(|t| t.pattern().as_str()).collect();
+    for (i, pattern) in patterns.iter().enumerate() {
+        assert!(!patterns[..i].contains(pattern), "{patterns:?}");
+    }
+    let h = Harness::with_first_seed(20, first).await;
+    for generated in &expected {
+        h.answer_name(generated.name(), Answer::Taken);
+    }
+    let events = h.generate().await;
+    let (attempts, done) = split_any(&events);
+    assert_eq!(attempts.len(), MAX_TRIES);
+    // The names are those core makes when each try leaves out the patterns before it, not the
+    // ones the plain seeds would give.
+    for (attempt, generated) in attempts.iter().zip(&expected) {
+        assert_eq!(attempt["query"], generated.name().as_str(), "{attempt}");
+    }
+    assert!(done["name"].is_null(), "{done}");
+}
+
+#[tokio::test]
+async fn a_chosen_pattern_is_kept_by_every_try_not_avoided() {
+    let first = first_seed_with_a_repeated_pattern();
+    let h = Harness::with_first_seed(20, first).await;
+    let expected = tries(first, MAX_TRIES, None, Some("nouns-of-mass"));
+    for generated in &expected {
+        h.answer_name(generated.name(), Answer::Taken);
+    }
+    let events = h.generate_with("?pattern=nouns-of-mass").await;
+    let (attempts, _) = split_any(&events);
+    assert_eq!(attempts.len(), MAX_TRIES);
+    for (attempt, generated) in attempts.iter().zip(&expected) {
+        assert_eq!(generated.pattern().as_str(), "nouns-of-mass");
+        assert_eq!(attempt["query"], generated.name().as_str(), "{attempt}");
     }
 }
