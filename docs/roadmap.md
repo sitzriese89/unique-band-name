@@ -171,7 +171,7 @@ frames that wear out quickly.
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
 | M8.1 Patterns as data | [#102][102] | M6.4, M6.8 | Done (#124) |
-| M8.2 Word scores and weighted picks | [#103][103] | M6.6, M6.8 | Open |
+| M8.2 Word scores and weighted picks | [#103][103] | M6.6, M6.8 | Done (#125) |
 | M8.3 Best of N candidates | [#104][104] | M8.2 | Open |
 | M8.4 Themes | [#105][105] | M6.6, M8.2 | Open |
 | M8.5 Idiom lists and new shapes from real band names | [#106][106] | M8.1 | Open |
