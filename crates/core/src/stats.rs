@@ -105,17 +105,22 @@ impl GeneratorStats {
         let _ = writeln!(out, "names: {}", self.names);
         let _ = writeln!(out, "distinct names: {}", self.distinct);
 
-        out.push_str("\npatterns (names, share of names, weight out of 100):\n");
+        out.push_str(
+            "\npatterns (names, share of names, weight out of 100, estimated pool of names):\n",
+        );
         let table = crate::patterns();
         let width = table.iter().map(|info| info.id.len()).max().unwrap_or(0);
         for info in &table {
             let count = self.patterns.get(info.id).copied().unwrap_or(0);
-            let weight = PatternId::parse(info.id).map_or(0, |id| id.weight());
+            let id = PatternId::parse(info.id);
+            let weight = id.map_or(0, |id| id.weight());
+            let pool = id.map_or(0, |id| id.pool());
             let _ = writeln!(
                 out,
-                "  {:<width$}  {count:>6}  {:>5.1}%  weight {weight}",
+                "  {:<width$}  {count:>6}  {:>5.1}%  weight {weight}  pool {}",
                 info.id,
                 self.share(count),
+                compact(pool),
             );
         }
 
@@ -194,6 +199,15 @@ impl GeneratorStats {
         } else {
             total as f64 / of as f64
         }
+    }
+}
+
+/// A count in a few characters: `845`, `12.3k`, `1.4M`.
+fn compact(count: u64) -> String {
+    match count {
+        0..=9_999 => count.to_string(),
+        10_000..=999_999 => format!("{:.1}k", count as f64 / 1_000.0),
+        _ => format!("{:.1}M", count as f64 / 1_000_000.0),
     }
 }
 
@@ -295,7 +309,7 @@ mod tests {
         assert_eq!(ids, table, "every pattern, in table order");
         let line = line_with(&text, "adjective-nouns");
         assert!(line.contains(" 2 ") && line.contains("40.0%"), "{line}");
-        assert!(line.trim_end().ends_with("weight 5"), "{line}");
+        assert!(line.contains("weight 5  pool "), "{line}");
         let line = line_with(&text, "no-nouns");
         assert!(line.contains(" 0 ") && line.contains("0.0%"), "{line}");
     }
