@@ -5,6 +5,7 @@
 //! cargo run -q -p ubn-core --example generator_samples -- 50
 //! cargo run -q -p ubn-core --example generator_samples -- 20 --word wolf
 //! cargo run -q -p ubn-core --example generator_samples -- 20 --pattern nouns-of-mass
+//! cargo run -q -p ubn-core --example generator_samples -- 20 --candidates 1
 //! ```
 //!
 //! Each PR that changes the word lists or the patterns lists such samples.
@@ -13,7 +14,8 @@ use std::process::ExitCode;
 
 use ubn_core::{GenerateOptions, IncludedWord, PatternId, generate_with};
 
-const USAGE: &str = "usage: generator_samples [COUNT] [--word WORD] [--pattern ID]";
+const USAGE: &str =
+    "usage: generator_samples [COUNT] [--word WORD] [--pattern ID] [--candidates N]";
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1)) {
@@ -30,6 +32,14 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut options = GenerateOptions::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--candidates" => {
+                let count = args.next().ok_or("--candidates needs a value")?;
+                options.candidates = Some(
+                    count
+                        .parse()
+                        .map_err(|_| format!("not a count: {count:?}"))?,
+                );
+            }
             "--word" => {
                 let word = args.next().ok_or("--word needs a value")?;
                 options.word = Some(IncludedWord::parse(&word).map_err(|e| e.to_string())?);

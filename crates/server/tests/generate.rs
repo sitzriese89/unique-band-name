@@ -385,6 +385,7 @@ fn tries(
             word: word.map(|word| IncludedWord::parse(word).unwrap()),
             pattern: pattern.map(|id| PatternId::parse(id).unwrap()),
             avoid: tries.iter().map(|t| t.pattern()).collect(),
+            candidates: None,
         })
         .unwrap();
         tries.push(next);

@@ -221,6 +221,7 @@ fn check_fit(word: &Option<IncludedWord>, pattern: Option<PatternId>) -> Result<
         word: word.clone(),
         pattern,
         avoid: Vec::new(),
+        candidates: None,
     };
     options.check().map_err(|_| {
         let (Some(word), Some(pattern)) = (word, pattern) else {
@@ -253,7 +254,9 @@ async fn attempt(
         pattern,
         // With no chosen pattern, the tries differ in shape: core leaves out the patterns of
         // the earlier ones. With a chosen one, every try has it.
+        // Each try is the best of the default number of candidates (ADR-38), the same rules.
         avoid: tried.clone(),
+        candidates: None,
     })
     .expect("the word was checked against the pattern");
     tried.push(generated.pattern());

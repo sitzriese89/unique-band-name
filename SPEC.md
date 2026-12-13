@@ -759,6 +759,26 @@ Generation (`crates/core`):
     them. If that would leave no pattern that can take the word, nothing is avoided. The
     fallback `<Word> <Nouns>`, when a word leaves too few choices, ignores it. The server passes
     the patterns of the earlier tries of a request (§7.3).
+  - **Best of N candidates** (M8.3, ADR-38): for each seed core builds **6 candidate names**, each
+    the way a single name is made (a drawn pattern or the chosen one, the word to include, the
+    fallback), and keeps one. The word to include, the chosen pattern and the patterns to avoid
+    hold for every candidate, and the fallback is one of the ways a candidate is made, so it
+    ignores the avoided patterns as above. The candidates share the seed's random stream, so the
+    same options give the same name. Each is scored (a whole number, at least 1):
+    - the mean of the scores of its listed words (§6.5, word scores; a compound counts the mean of
+      its two nouns; a name with none counts 50);
+    - minus 10 for each syllable the whole name, frame words included, is outside 3 to 7;
+    - plus 15 if two content words start with the same letter ("Wolves of the Wild"), and 5 if
+      two have the same first group of vowel letters ("Cold Stone");
+    - minus 20 for each pair of content words next to each other that both have 3 or more
+      syllables ("Inveterate Chandeliers"; a frame word between them breaks the pair).
+
+    One candidate is kept by the weight of its score to the fourth power: a candidate of 100 is
+    sixteen times as likely as one of 50, and one of 50 still has a chance, so names do not
+    converge on the top. The function is pure, in `crates/core/src/generator/score.rs`, with its
+    constants explained there. `GenerateOptions::candidates` sets the number, for measuring only
+    (1 gives the single draw of before); nothing in the API sets it. `generator_stats` prints the
+    average score of the names, and both examples take `--candidates N`.
   - The result is the name and its **words** in order, each with its text, whether the page
     may offer to keep it (words of the lists and the included word; not frame words or
     pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.

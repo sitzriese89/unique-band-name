@@ -26,6 +26,8 @@ pub struct Sample {
     /// Every word of the name, frame words too.
     pub words: usize,
     pub content: Vec<ContentWord>,
+    /// The score the generator gave the name (ADR-38).
+    pub score: u32,
 }
 
 impl From<&GeneratedName> for Sample {
@@ -35,6 +37,7 @@ impl From<&GeneratedName> for Sample {
             pattern: generated.pattern(),
             words: generated.words().len(),
             content: generated.content_words().to_vec(),
+            score: generated.score(),
         }
     }
 }
@@ -47,6 +50,8 @@ pub struct GeneratorStats {
     /// Names per pattern id.
     patterns: BTreeMap<&'static str, usize>,
     words: usize,
+    /// The sum of the scores of the names.
+    score: u64,
     content_words: usize,
     letters: usize,
     syllables: usize,
@@ -68,6 +73,7 @@ impl GeneratorStats {
                 .len(),
             patterns: BTreeMap::new(),
             words: 0,
+            score: 0,
             content_words: 0,
             letters: 0,
             syllables: 0,
@@ -79,6 +85,7 @@ impl GeneratorStats {
         for sample in samples {
             *stats.patterns.entry(sample.pattern.as_str()).or_default() += 1;
             stats.words += sample.words;
+            stats.score += u64::from(sample.score);
             let (mut letters_long, mut syllables_long) = (false, false);
             for word in &sample.content {
                 let letters = word.text.chars().count();
@@ -129,6 +136,11 @@ impl GeneratorStats {
             out,
             "words per name: {:.2}",
             self.per(self.words, self.names)
+        );
+        let _ = writeln!(
+            out,
+            "score per name: {:.2}",
+            self.score as f64 / self.names.max(1) as f64
         );
         let _ = writeln!(
             out,
@@ -242,6 +254,7 @@ mod tests {
             pattern: PatternId::parse(pattern).unwrap(),
             words,
             content,
+            score: 50,
         }
     }
 
@@ -322,6 +335,7 @@ mod tests {
             "{text}"
         );
         assert!(line_with(&text, "content words per name:").ends_with("1.80"));
+        assert!(line_with(&text, "score per name:").ends_with("50.00"));
         // 61 letters and 19 syllables over 9 content words.
         assert!(line_with(&text, "letters per content word:").ends_with("6.78"));
         assert!(line_with(&text, "syllables per content word:").ends_with("2.11"));
@@ -454,6 +468,7 @@ mod tests {
         let text = GeneratorStats::new(&[]).render("t");
         assert!(line_with(&text, "names:").ends_with(" 0"));
         assert!(line_with(&text, "words per name:").ends_with("0.00"));
+        assert!(line_with(&text, "score per name:").ends_with("0.00"));
         assert!(line_with(&text, "letters per content word:").ends_with("0.00"));
     }
 
