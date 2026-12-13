@@ -1442,3 +1442,68 @@ the file and, if it adds a shape no slot covers, a new slot kind in the parser. 
 still add up to 100 (a test). The estimate is not the real number of names: if a pattern's real
 pool matters, a later ADR can count it exactly. Patterns the file does not have (new idioms,
 M8.5) are out of scope here.
+
+## ADR-37: Words have a score that sets how often they are drawn, a boost list lifts proven band-name words, and slots limit syllables
+
+**Context.** Every word was drawn evenly (ADR-21, ADR-28): `aardvark` came up as often as `wolf`,
+and long bookish words ("Inveterate", "Superscript", "Deaconess") as often as short strong ones.
+Of 10,000 names, 28% had a word of 10 or more letters and 13.6% one of 4 or more syllables
+(`generator_stats`, M6.8). The lists have to keep their whole vocabulary (the long tail is what
+makes names different), so the fix is to make good words likelier, not to cut the rest.
+
+**Decision.**
+
+- **A score per word.** Every line of the four lists ends with a field `score`, a whole number from
+  1 to 100: `wolf wolves | creature | 100`, `rocky | texture | 80`, `softly | 100`. The tool
+  writes it; core parses it, and a line without one, or with 0 or over 100, is an error (a test
+  parses the compiled-in lists), so no word can have a weight of 0.
+- **The formula** is in `crates/wordlist/src/rules.rs`, one function per factor, and is the sum of
+  a base of 40 and the points of the factors, kept to 1 to 90:
+
+  | Factor | Points |
+  |---|---|
+  | SCOWL level | 10: +5, 20: +10, 35: 0, above: −10 |
+  | Syllables | 1: +15, 2: +10, 3: 0, 4: −15, 5 or more: −25 |
+  | Length in letters | up to 5: +10, 6–7: +5, 8–9: 0, 10: −10, 11–12: −15 |
+  | Latinate ending (`-ous -ent -ant -ity -ic -ion -ence -ance -ment -ism -ude -ial`) | −15 |
+  | Concreteness, noun, by its kinds (the most concrete counts) | creature, object, place, nature, material: +10; person, time: 0; abstract: −20 |
+  | Concreteness, adjective, by its classes (the most concrete counts) | light, temperature, texture, sound, size: +10; age: 0; mood, character, sacred: −10 |
+
+  Verbs and adverbs have no concreteness term. The terms were chosen by reading samples of the
+  names they make (PR of M8.2) and not fitted to anything: a word the formula gets wrong goes on
+  the boost list, or its factor changes. The syllable count is core's rule (`syllables`),
+  repeated in the tool because the tool does not depend on core; a test pins its answers.
+- **The boost list.** `crates/wordlist/boost.txt` is hand-written, like `keep.txt`. One entry
+  per line, `word` or `n:`, `v:`, `a:`, `r:` before it for one part of speech; a boosted word gets
+  100 over the formula (the formula's top is 90). It lists about 70 words that name bands,
+  creatures and things on a sleeve: wolf, raven, ash, ember, lantern, velvet, throne, harbor, … Each
+  entry must be a word of a list or the tool stops, so a typo, or a word a later rule drops,
+  shows at once. Keep it short.
+- **Weighted picks.** Core draws an adjective, adverb, noun or verb with a weight of the square of
+  its score (`draw_weight`): 100 is four times as likely as 50 and a hundred times as likely as 10,
+  and a score of 1 has a weight of 1, so every word can still come up. The square is the middle of three tries on 10,000
+  seeds: a linear weight left 12.2% of the names with a word of 10 or more letters and the top
+  repeated word at 36 names, the cube 5.8% and 72, the square 8.4% and 51. It changes how often
+  a word is drawn and not which words a slot can take, so the pool estimate of ADR-36 is
+  unchanged. Fixed words, choices, pronouns and the short noun lists (`[autumn/year]`) are still
+  drawn evenly; the nouns of a compound are weighted like any noun.
+- **Difficulty limits per slot** are notation in `patterns.txt`: `max<N>` among the arguments of
+  a slot (`<Adjective:max3>`, `<Noun:any,max3>`, `<Verb:base,transitive,max3>`) caps the word
+  drawn there at N syllables, counted on the form written (the plural for a plural slot, the plain
+  form for a verb). It is data and not code because it is a property of a shape ("Nouns of Mass"
+  takes a long abstract noun, "Adjective Noun" does not), the same reason patterns became data
+  in ADR-36. The file puts `max3` on every adjective, adverb, verb and noun slot but the mass
+  noun after "of" in "Nouns of Mass" ("Oars of Eventide"), the one place a long abstract noun
+  read well in the samples. The word to include is never limited (a typed "inveterate" goes
+  in), and a limit that leaves a slot no word is a failed draw like any other.
+
+**Consequences.** Every name for a seed changes (the draws read the weights): the pinned names in
+the tests were repinned. In 10,000 seeds the words are shorter (average 1.83 syllables against
+2.19, names with a word of 10 or more letters 8.4% against 27.9%, with one of 4 or more
+syllables 0.4% against 13.6%) and the names stay different (9,957 distinct against 9,970). The
+price is the repeats: the most repeated words are now boosted creatures (the top one, `phantom`,
+51 times in 10,000 names against 25 for the top word before), and fewer words ever come up in 10,000
+names (adjectives 77% against 98%). The estimate of a pattern's pool does not see the limits,
+so it is further from the real number than before. Later items use the score: best of N
+candidates (M8.3) and themes (M8.4) can rank by it. A regenerated list is a reviewed change as
+before, and now also a changed score is.

@@ -547,16 +547,16 @@ Generation (`crates/core`):
   hand-made word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
-  - adjectives: `word | classes` (`hollow | size`). **Classes**, at least one, say what the
+  - adjectives: `word | classes | score` (`hollow | size | 100`). **Classes**, at least one, say what the
     adjective describes (ADR-30): `light` (colour and brightness: pale, golden, dim),
     `temperature` (cold, frozen), `texture` (surface and substance: rocky, foamy, brittle),
     `sound` (quiet, silent), `age` (time and decay: ancient, young), `size` (size and shape:
     tiny, vast, crooked), `mood` (feeling and atmosphere: lonely, mellow, restless),
     `character` (temperament and conduct: rebellious, nosy, graceless) and `sacred` (holy and
     profane: hallowed, blasphemous). An adjective with no class is not in the list;
-  - adverbs: `word` (`gently`): adverbs of manner ending in `ly`, with the filters of the
+  - adverbs: `word | score` (`gently | 100`): adverbs of manner ending in `ly`, with the filters of the
     adjectives (ADR-29);
-  - verbs: `forms | uses` (`sleep sleeps slept sleeping | intransitive`).
+  - verbs: `forms | uses | score` (`sleep sleeps slept sleeping | intransitive | 100`).
     The four forms are the plain form, the third person singular, the past and the -ing
     form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
     object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
@@ -567,7 +567,7 @@ Generation (`crates/core`):
     verb stays transitive or intransitive by its frames. A giving verb fills only the giving
     and intransitive slots, never a plain transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
     there is no `die`;
-  - nouns: `forms | kinds` (`wolf wolves | creature`). The forms are the
+  - nouns: `forms | kinds | score` (`wolf wolves | creature | 100`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
     only such nouns follow "of". The tool also leaves a noun without a plural when SCOWL rates
@@ -582,6 +582,14 @@ Generation (`crates/core`):
     another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
+  - **Score** (every list, the last field; M8.2, ADR-37): a whole number from 1 to 100. Core draws a
+    word with a weight made from it (its square), so a word of 100 comes up four times as often as
+    one of 50 and a hundred times as often as one of 10, and a word of 1 still comes up. The tool
+    computes it from the SCOWL level, the syllables, the length, a Latinate ending (`-ous`, `-ent`,
+    `-ity`, `-ic`, …) and how concrete the word is (a noun by its kinds, an adjective by its
+    classes; abstract words score lower), at most 90. The words of the hand-written boost list
+    (`crates/wordlist/boost.txt`: wolf, ash, lantern, velvet, …) get 100 instead, whatever the
+    formula says. A score of 0 or over 100, or a line without one, is an error.
   - Words are lowercase ASCII letters, every form once per list, and filtered by the tool and its blocklist: no slurs,
     profanity, drugs, real people, brands, Holocaust or lynching references, or hate-group code
     words and slogans (none of dawn, cross, front, order, camp, noose, …). A test keeps a list of
@@ -620,6 +628,14 @@ Generation (`crates/core`):
   A pool of 10,000 or more counts in full; "As I Lay …" (about 930) and "Children of the …"
   (about 680) are drawn at about a quarter to a third of their weight. It is computed once, when
   the lists are parsed, and `generator_stats` prints each pattern's pool.
+
+  **Difficulty limits** (M8.2, ADR-37). A slot of the file may end its arguments with `max<N>`
+  (`<Adjective:max3>`, `<Noun:any,max3>`, `<Verb:base,transitive,max3>`): the word drawn there has at
+  most N syllables (a noun as written, so the plural of a plural slot; a verb in its plain form).
+  The file limits every adjective, adverb, verb and noun slot to 3 syllables except the mass noun
+  after "of" of "Nouns of Mass", where a long abstract noun still reads well ("Oars of
+  Eventide"). A limit is about the words the generator draws: the word to include ignores it, and
+  the pool estimate above ignores it too.
 
   **Pattern ids** (M6.4, ADR-32): the patterns in the order of the file, `adjective-noun`,
   `the-adjective-nouns`, `adjective-nouns`, `nouns-of-mass`, … `adverb-verbing` (§7.4 lists all

@@ -5,6 +5,7 @@
 //! compiles those lists in and never depends on this crate or on the dictionaries (ADR-2).
 
 pub mod blocklist;
+pub mod boost;
 pub mod classes;
 pub mod forms;
 pub mod keep;

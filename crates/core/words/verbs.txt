@@ -8,7 +8,7 @@
 #
 # Verbs for the name generator (SPEC §6.5).
 #
-# One verb per line:   forms | uses
+# One verb per line:   forms | uses | score
 #
 #   forms  four forms, written out (no spelling rules): the plain form, the third person
 #          singular, the past and the -ing form: `sleep sleeps slept sleeping`.
@@ -18,1704 +18,1709 @@
 #            giving        reads well with "me" and a thing: "Bring Me the Ocean"
 #                          (only with transitive; from a short list written by hand, ADR-31)
 #
+#   score  1 to 100: how often the word is drawn compared with the others (core draws by a
+#          weight made from it, and every word can still come up). From SCOWL level,
+#          syllables, length, Latinate endings and how concrete the word is; 100 is a word of
+#          crates/wordlist/boost.txt, set by hand (ADR-37).
+#
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
 
-abridge abridges abridged abridging | transitive
-abscond absconds absconded absconding | intransitive
-accede accedes acceded acceding | intransitive
-accent accents accented accenting | transitive
-acclaim acclaims acclaimed acclaiming | transitive intransitive
-accomplish accomplishes accomplished accomplishing | transitive
-accrue accrues accrued accruing | intransitive
-ache aches ached aching | intransitive
-acknowledge acknowledges acknowledged acknowledging | transitive
-acquiesce acquiesces acquiesced acquiescing | intransitive
-adapt adapts adapted adapting | transitive intransitive
-adjoin adjoins adjoined adjoining | transitive
-adjourn adjourns adjourned adjourning | transitive intransitive
-admire admires admired admiring | transitive
-adore adores adored adoring | transitive
-adorn adorns adorned adorning | transitive
-advert adverts adverted adverting | transitive intransitive
-affix affixes affixed affixing | transitive
-afflict afflicts afflicted afflicting | transitive
-airmail airmails airmailed airmailing | transitive
-align aligns aligned aligning | transitive
-allay allays allayed allaying | transitive
-allege alleges alleged alleging | transitive
-amass amasses amassed amassing | intransitive
-amend amends amended amending | transitive
-anchor anchors anchored anchoring | transitive intransitive
-anger angers angered angering | intransitive
-append appends appended appending | transitive
-applaud applauds applauded applauding | transitive intransitive
-archive archives archived archiving | transitive
-arouse arouses aroused arousing | transitive intransitive
-array arrays arrayed arraying | transitive
-arrive arrives arrived arriving | intransitive
-ascend ascends ascended ascending | transitive intransitive
-ascertain ascertains ascertained ascertaining | transitive
-assemble assembles assembled assembling | transitive
-assent assents assented assenting | intransitive
-assert asserts asserted asserting | transitive
-audition auditions auditioned auditioning | intransitive
-augment augments augmented augmenting | transitive intransitive
-autograph autographs autographed autographing | transitive
-avalanche avalanches avalanched avalanching | intransitive
-avow avows avowed avowing | transitive
-babble babbles babbled babbling | transitive intransitive
-backhand backhands backhanded backhanding | transitive
-backtrack backtracks backtracked backtracking | intransitive
-bake bakes baked baking | transitive intransitive
-bald balds balded balding | intransitive
-ballast ballasts ballasted ballasting | transitive
-balloon balloons ballooned ballooning | intransitive
-bandage bandages bandaged bandaging | transitive
-bang bangs banged banging | transitive intransitive
-banter banters bantered bantering | intransitive
-barbecue barbecues barbecued barbecuing | transitive intransitive
-bare bares bared baring | transitive
-barge barges barged barging | transitive
-bark barks barked barking | transitive intransitive
-barricade barricades barricaded barricading | transitive
-bask basks basked basking | transitive
-bat bats batted batting | transitive intransitive
-batch batches batched batching | transitive
-bathe bathes bathed bathing | transitive intransitive
-batter batters battered battering | transitive
-bawl bawls bawled bawling | transitive intransitive
-bay bays bayed baying | transitive intransitive
-beach beaches beached beaching | intransitive
-beacon beacons beaconed beaconing | intransitive
-beam beams beamed beaming | transitive intransitive
-beckon beckons beckoned beckoning | transitive intransitive
-beef beefs beefed beefing | intransitive
-begrudge begrudges begrudged begrudging | transitive
-behold beholds beheld beholding | transitive
-belittle belittles belittled belittling | transitive
-bellow bellows bellowed bellowing | transitive intransitive
-belly bellies bellied bellying | intransitive
-belt belts belted belting | transitive
-bemoan bemoans bemoaned bemoaning | transitive
-beset besets beset besetting | transitive
-betray betrays betrayed betraying | transitive
-bewitch bewitches bewitched bewitching | transitive
-bicker bickers bickered bickering | intransitive
-billow billows billowed billowing | intransitive
-bin bins binned binning | transitive
-bisect bisects bisected bisecting | transitive
-blab blabs blabbed blabbing | intransitive
-blacken blackens blackened blackening | transitive intransitive
-blare blares blared blaring | transitive intransitive
-blaspheme blasphemes blasphemed blaspheming | intransitive
-blast blasts blasted blasting | transitive intransitive
-bleat bleats bleated bleating | intransitive
-blemish blemishes blemished blemishing | transitive
-blend blends blended blending | transitive intransitive
-blind blinds blinded blinding | transitive
-blink blinks blinked blinking | transitive intransitive
-blinker blinkers blinkered blinkering | transitive
-blister blisters blistered blistering | transitive intransitive
-blither blithers blithered blithering | intransitive
-blob blobs blobbed blobbing | transitive
-blood bloods blooded blooding | transitive
-bloom blooms bloomed blooming | intransitive
-blossom blossoms blossomed blossoming | intransitive
-blot blots blotted blotting | transitive
-blotch blotches blotched blotching | transitive
-blow blows blew blowing | intransitive
-blueprint blueprints blueprinted blueprinting | transitive
-blunt blunts blunted blunting | transitive
-blurt blurts blurted blurting | transitive
-blush blushes blushed blushing | intransitive
-board boards boarded boarding | transitive
-boast boasts boasted boasting | intransitive
-bob bobs bobbed bobbing | transitive intransitive
-bode bodes boded boding | transitive
-boggle boggles boggled boggling | intransitive
-boil boils boiled boiling | transitive intransitive
-bolster bolsters bolstered bolstering | transitive
-bolt bolts bolted bolting | transitive
-bond bonds bonded bonding | intransitive
-boo boos booed booing | intransitive
-boom booms boomed booming | transitive intransitive
-boomerang boomerangs boomeranged boomeranging | intransitive
-boost boosts boosted boosting | transitive
-bop bops bopped bopping | intransitive
-border borders bordered bordering | transitive
-bosom bosoms bosomed bosoming | transitive intransitive
-bounce bounces bounced bouncing | transitive intransitive
-bow bows bowed bowing | transitive intransitive
-bowl bowls bowled bowling | transitive
-brace braces braced bracing | transitive
-brag brags bragged bragging | intransitive
-braid braids braided braiding | transitive
-brain brains brained braining | transitive
-brake brakes braked braking | transitive intransitive
-brandish brandishes brandished brandishing | transitive
-bravo bravoes bravoed bravoing | transitive intransitive
-brawl brawls brawled brawling | intransitive
-bray brays brayed braying | transitive intransitive
-brazen brazens brazened brazening | transitive
-breathe breathes breathed breathing | transitive intransitive
-breed breeds bred breeding | transitive intransitive
-brew brews brewed brewing | transitive intransitive
-bridle bridles bridled bridling | transitive intransitive
-brighten brightens brightened brightening | transitive
-bring brings brought bringing | transitive giving
-broach broaches broached broaching | transitive
-broaden broadens broadened broadening | transitive intransitive
-broadside broadsides broadsided broadsiding | transitive
-brocade brocades brocaded brocading | transitive
-broil broils broiled broiling | transitive intransitive
-brush brushes brushed brushing | transitive
-bubble bubbles bubbled bubbling | intransitive
-buckle buckles buckled buckling | transitive intransitive
-bud buds budded budding | intransitive
-budge budges budged budging | intransitive
-buff buffs buffed buffing | transitive
-buffet buffets buffeted buffeting | transitive
-bugle bugles bugled bugling | transitive
-bulge bulges bulged bulging | intransitive
-bump bumps bumped bumping | transitive intransitive
-buoy buoys buoyed buoying | transitive intransitive
-burble burbles burbled burbling | intransitive
-burden burdens burdened burdening | transitive
-burn burns burned burning | transitive intransitive
-burnish burnishes burnished burnishing | transitive
-burr burrs burred burring | transitive
-burst bursts burst bursting | transitive intransitive
-bust busts busted busting | transitive intransitive
-bustle bustles bustled bustling | intransitive
-butt butts butted butting | transitive
-buttress buttresses buttressed buttressing | transitive
-buzz buzzes buzzed buzzing | intransitive
-bypass bypasses bypassed bypassing | transitive
-cable cables cabled cabling | transitive intransitive
-cackle cackles cackled cackling | transitive intransitive
-callus calluses callused callusing | transitive intransitive
-calm calms calmed calming | transitive intransitive
-calve calves calved calving | intransitive
-camouflage camouflages camouflaged camouflaging | transitive
-candle candles candled candling | transitive
-cant cants canted canting | transitive intransitive
-canter canters cantered cantering | intransitive
-caper capers capered capering | intransitive
-capsule capsules capsuled capsuling | transitive
-capture captures captured capturing | transitive
-caravan caravans caravaned caravaning | intransitive
-caress caresses caressed caressing | transitive
-caricature caricatures caricatured caricaturing | transitive
-carol carols caroled caroling | transitive
-carp carps carped carping | intransitive
-cart carts carted carting | transitive
-cartwheel cartwheels cartwheeled cartwheeling | intransitive
-cascade cascades cascaded cascading | intransitive
-cast casts cast casting | transitive
-catnap catnaps catnapped catnapping | intransitive
-cave caves caved caving | transitive
-cavern caverns caverned caverning | transitive
-caw caws cawed cawing | intransitive
-cement cements cemented cementing | transitive
-centrifuge centrifuges centrifuged centrifuging | transitive
-chaff chaffs chaffed chaffing | intransitive
-chalk chalks chalked chalking | transitive
-challenge challenges challenged challenging | transitive
-chant chants chanted chanting | transitive intransitive
-chap chaps chapped chapping | intransitive
-chariot chariots charioted charioting | transitive intransitive
-chase chases chased chasing | transitive
-chat chats chatted chatting | intransitive
-chatter chatters chattered chattering | transitive intransitive
-chauffeur chauffeurs chauffeured chauffeuring | intransitive
-cheapen cheapens cheapened cheapening | transitive
-checker checkers checkered checkering | transitive
-cheep cheeps cheeped cheeping | intransitive
-cherish cherishes cherished cherishing | transitive
-chill chills chilled chilling | transitive intransitive
-chime chimes chimed chiming | intransitive
-chin chins chinned chinning | intransitive
-chink chinks chinked chinking | transitive intransitive
-chirp chirps chirped chirping | intransitive
-choir choirs choired choiring | intransitive
-chop chops chopped chopping | transitive
-chord chords chorded chording | transitive
-chortle chortles chortled chortling | intransitive
-chorus choruses chorused chorusing | transitive intransitive
-christen christens christened christening | transitive
-chronicle chronicles chronicled chronicling | transitive
-chuck chucks chucked chucking | transitive
-chuckle chuckles chuckled chuckling | intransitive
-chug chugs chugged chugging | intransitive
-churn churns churned churning | transitive intransitive
-chute chutes chuted chuting | intransitive
-cinch cinches cinched cinching | transitive
-circle circles circled circling | transitive intransitive
-cite cites cited citing | transitive
-clack clacks clacked clacking | intransitive
-clam clams clammed clamming | intransitive
-clamor clamors clamored clamoring | transitive intransitive
-clamp clamps clamped clamping | transitive
-clang clangs clanged clanging | transitive intransitive
-clank clanks clanked clanking | transitive intransitive
-clap claps clapped clapping | transitive intransitive
-clash clashes clashed clashing | intransitive
-clasp clasps clasped clasping | transitive
-clatter clatters clattered clattering | intransitive
-claw claws clawed clawing | transitive intransitive
-cleanse cleanses cleansed cleansing | transitive intransitive
-clench clenches clenched clenching | transitive
-click clicks clicked clicking | transitive intransitive
-clinch clinches clinched clinching | transitive intransitive
-cling clings clung clinging | transitive intransitive
-clink clinks clinked clinking | transitive intransitive
-clip clips clipped clipping | transitive
-cloak cloaks cloaked cloaking | transitive
-clone clones cloned cloning | transitive
-closet closets closeted closeting | transitive
-closure closures closured closuring | transitive
-clot clots clotted clotting | transitive intransitive
-clout clouts clouted clouting | transitive
-clown clowns clowned clowning | intransitive
-cluck clucks clucked clucking | intransitive
-clump clumps clumped clumping | intransitive
-cluster clusters clustered clustering | transitive intransitive
-clutch clutches clutched clutching | transitive
-clutter clutters cluttered cluttering | transitive
-coach coaches coached coaching | intransitive
-coalesce coalesces coalesced coalescing | transitive intransitive
-coarsen coarsens coarsened coarsening | transitive
-coast coasts coasted coasting | intransitive
-cocoon cocoons cocooned cocooning | transitive intransitive
-coil coils coiled coiling | transitive intransitive
-coin coins coined coining | transitive
-collapse collapses collapsed collapsing | transitive intransitive
-collar collars collared collaring | transitive
-comb combs combed combing | transitive
-come comes came coming | intransitive
-comfort comforts comforted comforting | transitive
-commandeer commandeers commandeered commandeering | transitive
-commence commences commenced commencing | transitive intransitive
-commend commends commended commending | transitive
-commune communes communed communing | intransitive
-complement complements complemented complementing | transitive
-compound compounds compounded compounding | transitive
-compress compresses compressed compressing | transitive
-conceal conceals concealed concealing | transitive
-concede concedes conceded conceding | transitive intransitive
-conceive conceives conceived conceiving | transitive intransitive
-concert concerts concerted concerting | transitive
-concoct concocts concocted concocting | transitive
-concur concurs concurred concurring | intransitive
-condemn condemns condemned condemning | transitive
-condense condenses condensed condensing | transitive intransitive
-condone condones condoned condoning | transitive
-cone cones coned coning | transitive
-confer confers conferred conferring | intransitive
-confess confesses confessed confessing | transitive intransitive
-confide confides confided confiding | transitive
-configure configures configured configuring | transitive
-confine confines confined confining | transitive
-conjure conjures conjured conjuring | transitive
-connote connotes connoted connoting | transitive
-conquer conquers conquered conquering | transitive
-consent consents consented consenting | transitive
-constrict constricts constricted constricting | transitive intransitive
-consult consults consulted consulting | transitive intransitive
-contend contends contended contending | transitive intransitive
-contest contests contested contesting | transitive
-contort contorts contorted contorting | transitive
-contrive contrives contrived contriving | transitive
-convalesce convalesces convalesced convalescing | intransitive
-convene convenes convened convening | transitive intransitive
-converse converses conversed conversing | intransitive
-convey conveys conveyed conveying | transitive
-convoy convoys convoyed convoying | transitive
-convulse convulses convulsed convulsing | intransitive
-coo coos cooed cooing | intransitive
-cook cooks cooked cooking | transitive intransitive
-cool cools cooled cooling | transitive intransitive
-cooper coopers coopered coopering | transitive
-cord cords corded cording | transitive
-cork corks corked corking | transitive
-corkscrew corkscrews corkscrewed corkscrewing | intransitive
-corral corrals corralled corralling | transitive
-corrode corrodes corroded corroding | transitive intransitive
-countenance countenances countenanced countenancing | transitive
-counterfeit counterfeits counterfeited counterfeiting | transitive
-countersign countersigns countersigned countersigning | transitive intransitive
-covet covets coveted coveting | transitive
-crab crabs crabbed crabbing | transitive intransitive
-crackle crackles crackled crackling | transitive intransitive
-cradle cradles cradled cradling | transitive
-craft crafts crafted crafting | transitive
-cram crams crammed cramming | transitive
-cramp cramps cramped cramping | transitive
-crank cranks cranked cranking | transitive intransitive
-crash crashes crashed crashing | intransitive
-crawl crawls crawled crawling | intransitive
-crayon crayons crayoned crayoning | transitive
-craze crazes crazed crazing | intransitive
-creak creaks creaked creaking | intransitive
-cream creams creamed creaming | transitive
-crease creases creased creasing | transitive intransitive
-creep creeps crept creeping | intransitive
-crescendo crescendoes crescendoed crescendoing | intransitive
-cringe cringes cringed cringing | intransitive
-crinkle crinkles crinkled crinkling | transitive intransitive
-crisscross crisscrosses crisscrossed crisscrossing | transitive
-critique critiques critiqued critiquing | transitive
-croak croaks croaked croaking | intransitive
-crochet crochets crocheted crocheting | transitive intransitive
-crock crocks crocked crocking | transitive intransitive
-crook crooks crooked crooking | transitive intransitive
-croon croons crooned crooning | transitive intransitive
-crop crops cropped cropping | transitive intransitive
-croquet croquets croqueted croqueting | transitive
-crouch crouches crouched crouching | intransitive
-crow crows crowed crowing | intransitive
-crowd crowds crowded crowding | transitive intransitive
-crumble crumbles crumbled crumbling | intransitive
-crumple crumples crumpled crumpling | transitive intransitive
-crunch crunches crunched crunching | transitive intransitive
-cuckoo cuckoos cuckooed cuckooing | transitive
-cuddle cuddles cuddled cuddling | transitive intransitive
-cuff cuffs cuffed cuffing | transitive
-curry curries curried currying | transitive
-curse curses cursed cursing | transitive intransitive
-curtail curtails curtailed curtailing | transitive
-curtsy curtsies curtsied curtsying | intransitive
-curve curves curved curving | transitive intransitive
-cushion cushions cushioned cushioning | transitive
-dam dams dammed damming | transitive
-damp damps damped damping | transitive
-dampen dampens dampened dampening | transitive
-dance dances danced dancing | transitive intransitive
-darn darns darned darning | transitive
-dart darts darted darting | intransitive
-dash dashes dashed dashing | transitive
-dawdle dawdles dawdled dawdling | intransitive
-daydream daydreams daydreamed daydreaming | intransitive
-daze dazes dazed dazing | transitive
-dazzle dazzles dazzled dazzling | transitive
-deaden deadens deadened deadening | transitive
-debug debugs debugged debugging | transitive
-debunk debunks debunked debunking | transitive
-debut debuts debuted debuting | transitive intransitive
-decline declines declined declining | transitive intransitive
-decree decrees decreed decreeing | intransitive
-decry decries decried decrying | transitive
-deepen deepens deepened deepening | transitive intransitive
-deface defaces defaced defacing | transitive
-defend defends defended defending | transitive
-defile defiles defiled defiling | transitive intransitive
-deform deforms deformed deforming | transitive intransitive
-defrost defrosts defrosted defrosting | transitive intransitive
-degrade degrades degraded degrading | transitive intransitive
-deluge deluges deluged deluging | transitive
-delve delves delved delving | transitive intransitive
-demolish demolishes demolished demolishing | transitive
-denote denotes denoted denoting | transitive
-denounce denounces denounced denouncing | transitive
-dent dents dented denting | transitive
-deny denies denied denying | transitive
-depart departs departed departing | intransitive
-depict depicts depicted depicting | transitive
-deplore deplores deplored deploring | transitive
-depress depresses depressed depressing | transitive
-derail derails derailed derailing | transitive intransitive
-derange deranges deranged deranging | transitive
-descend descends descended descending | intransitive
-despair despairs despaired despairing | intransitive
-deter deters deterred deterring | transitive
-detest detests detested detesting | transitive
-detour detours detoured detouring | intransitive
-detract detracts detracted detracting | transitive
-devalue devalues devalued devaluing | transitive intransitive
-devil devils deviled deviling | transitive
-devour devours devoured devouring | transitive
-diagram diagrams diagrammed diagramming | transitive
-dial dials dialed dialing | intransitive
-dice dices diced dicing | transitive
-diffuse diffuses diffused diffusing | transitive intransitive
-digress digresses digressed digressing | intransitive
-dike dikes diked diking | transitive
-dilute dilutes diluted diluting | transitive intransitive
-dim dims dimmed dimming | transitive intransitive
-dimension dimensions dimensioned dimensioning | transitive
-diminish diminishes diminished diminishing | transitive intransitive
-dimple dimples dimpled dimpling | transitive intransitive
-din dins dinned dinning | intransitive
-dip dips dipped dipping | transitive intransitive
-disable disables disabled disabling | transitive
-disallow disallows disallowed disallowing | transitive
-disarray disarrays disarrayed disarraying | transitive
-disavow disavows disavowed disavowing | transitive
-disband disbands disbanded disbanding | intransitive
-discern discerns discerned discerning | transitive
-disclaim disclaims disclaimed disclaiming | transitive
-disclose discloses disclosed disclosing | transitive
-discolor discolors discolored discoloring | transitive intransitive
-disconnect disconnects disconnected disconnecting | transitive
-discourse discourses discoursed discoursing | transitive intransitive
-disdain disdains disdained disdaining | transitive
-disembark disembarks disembarked disembarking | intransitive
-disengage disengages disengaged disengaging | transitive intransitive
-disentangle disentangles disentangled disentangling | transitive
-disfigure disfigures disfigured disfiguring | transitive
-dislodge dislodges dislodged dislodging | transitive intransitive
-dismantle dismantles dismantled dismantling | transitive
-dismiss dismisses dismissed dismissing | transitive
-dismount dismounts dismounted dismounting | intransitive
-disorder disorders disordered disordering | transitive
-disparage disparages disparaged disparaging | transitive
-dispatch dispatches dispatched dispatching | transitive
-dispel dispels dispelled dispelling | transitive
-disperse disperses dispersed dispersing | transitive intransitive
-dispute disputes disputed disputing | transitive intransitive
-disregard disregards disregarded disregarding | transitive
-disrupt disrupts disrupted disrupting | transitive intransitive
-dissect dissects dissected dissecting | transitive
-dissent dissents dissented dissenting | intransitive
-dissolve dissolves dissolved dissolving | transitive intransitive
-distort distorts distorted distorting | transitive intransitive
-disturb disturbs disturbed disturbing | transitive
-dither dithers dithered dithering | intransitive
-dive dives dove diving | intransitive
-diverge diverges diverged diverging | intransitive
-divert diverts diverted diverting | transitive intransitive
-divine divines divined divining | transitive intransitive
-divulge divulges divulged divulging | transitive
-dock docks docked docking | intransitive
-doctor doctors doctored doctoring | transitive
-dodge dodges dodged dodging | transitive intransitive
-doodle doodles doodled doodling | intransitive
-doom dooms doomed dooming | transitive
-doze dozes dozed dozing | intransitive
-draft drafts drafted drafting | transitive
-drag drags dragged dragging | transitive
-drain drains drained draining | transitive
-drape drapes draped draping | transitive
-drawl drawls drawled drawling | transitive intransitive
-dread dreads dreaded dreading | transitive
-dress dresses dressed dressing | transitive intransitive
-dribble dribbles dribbled dribbling | intransitive
-drift drifts drifted drifting | transitive intransitive
-drill drills drilled drilling | transitive
-drip drips dripped dripping | intransitive
-drive drives drove driving | transitive intransitive
-drone drones droned droning | intransitive
-droop droops drooped drooping | intransitive
-drowse drowses drowsed drowsing | intransitive
-drum drums drummed drumming | intransitive
-duck ducks ducked ducking | transitive intransitive
-dull dulls dulled dulling | transitive intransitive
-dunk dunks dunked dunking | transitive
-duplex duplexes duplexed duplexing | transitive
-dust dusts dusted dusting | transitive intransitive
-dye dyes dyed dyeing | transitive
-ease eases eased easing | transitive
-eavesdrop eavesdrops eavesdropped eavesdropping | intransitive
-ebb ebbs ebbed ebbing | intransitive
-echo echoes echoed echoing | transitive intransitive
-eddy eddies eddied eddying | intransitive
-edge edges edged edging | transitive
-eject ejects ejected ejecting | transitive intransitive
-elapse elapses elapsed elapsing | intransitive
-elicit elicits elicited eliciting | transitive
-elope elopes eloped eloping | intransitive
-elude eludes eluded eluding | transitive
-embark embarks embarked embarking | intransitive
-embed embeds embedded embedding | transitive
-embellish embellishes embellished embellishing | transitive
-emboss embosses embossed embossing | transitive
-enamel enamels enameled enameling | transitive
-encase encases encased encasing | transitive
-enchant enchants enchanted enchanting | transitive
-enclose encloses enclosed enclosing | transitive
-encounter encounters encountered encountering | transitive
-encroach encroaches encroached encroaching | intransitive
-encumber encumbers encumbered encumbering | transitive
-engender engenders engendered engendering | transitive
-engrave engraves engraved engraving | transitive
-enhance enhances enhanced enhancing | transitive
-enlarge enlarges enlarged enlarging | transitive intransitive
-enlighten enlightens enlightened enlightening | transitive
-enliven enlivens enlivened enlivening | transitive
-enrich enriches enriched enriching | transitive
-enshrine enshrines enshrined enshrining | transitive
-entrench entrenches entrenched entrenching | transitive
-entwine entwines entwined entwining | transitive
-envelop envelops enveloped enveloping | transitive
-envy envies envied envying | transitive
-erase erases erased erasing | transitive
-erect erects erected erecting | transitive
-erupt erupts erupted erupting | intransitive
-escape escapes escaped escaping | transitive intransitive
-escort escorts escorted escorting | transitive
-etch etches etched etching | transitive
-evade evades evaded evading | transitive
-evoke evokes evoked evoking | transitive
-evolve evolves evolved evolving | transitive intransitive
-exalt exalts exalted exalting | transitive
-excite excites excited exciting | transitive intransitive
-exclaim exclaims exclaimed exclaiming | transitive
-exit exits exited exiting | transitive intransitive
-expand expands expanded expanding | transitive intransitive
-explode explodes exploded exploding | transitive intransitive
-expose exposes exposed exposing | transitive
-expound expounds expounded expounding | transitive intransitive
-extinguish extinguishes extinguished extinguishing | transitive
-extol extols extolled extolling | transitive
-exult exults exulted exulting | intransitive
-eyeball eyeballs eyeballed eyeballing | transitive
-faint faints fainted fainting | intransitive
-fake fakes faked faking | transitive intransitive
-fall falls fell falling | transitive intransitive
-farce farces farced farcing | transitive
-fawn fawns fawned fawning | intransitive
-faze fazes fazed fazing | transitive
-fear fears feared fearing | transitive
-feel feels felt feeling | transitive
-feign feigns feigned feigning | transitive
-feint feints feinted feinting | transitive
-fence fences fenced fencing | transitive
-ferment ferments fermented fermenting | transitive intransitive
-ferret ferrets ferreted ferreting | transitive
-fetch fetches fetched fetching | transitive giving
-fib fibs fibbed fibbing | intransitive
-fidget fidgets fidgeted fidgeting | intransitive
-filter filters filtered filtering | transitive intransitive
-fingerprint fingerprints fingerprinted fingerprinting | transitive
-fireproof fireproofs fireproofed fireproofing | transitive
-fissure fissures fissured fissuring | transitive
-flap flaps flapped flapping | transitive intransitive
-flatten flattens flattened flattening | transitive intransitive
-flaunt flaunts flaunted flaunting | transitive
-flaw flaws flawed flawing | transitive
-fleck flecks flecked flecking | transitive
-flee flees fled fleeing | intransitive
-fleet fleets fleeted fleeting | intransitive
-flex flexes flexed flexing | transitive intransitive
-flick flicks flicked flicking | transitive intransitive
-flicker flickers flickered flickering | intransitive
-flinch flinches flinched flinching | intransitive
-fling flings flung flinging | transitive
-flip flips flipped flipping | transitive intransitive
-flirt flirts flirted flirting | intransitive
-flit flits flitted flitting | intransitive
-float floats floated floating | transitive intransitive
-flock flocks flocked flocking | intransitive
-flood floods flooded flooding | transitive
-floss flosses flossed flossing | transitive intransitive
-flounce flounces flounced flouncing | intransitive
-flounder flounders floundered floundering | intransitive
-flourish flourishes flourished flourishing | transitive intransitive
-flow flows flowed flowing | transitive intransitive
-flower flowers flowered flowering | intransitive
-flurry flurries flurried flurrying | intransitive
-flush flushes flushed flushing | transitive intransitive
-fluster flusters flustered flustering | intransitive
-flutter flutters fluttered fluttering | intransitive
-flux fluxes fluxed fluxing | intransitive
-fly flies flew flying | transitive intransitive
-fog fogs fogged fogging | transitive
-fold folds folded folding | transitive
-follow follows followed following | transitive intransitive
-footnote footnotes footnoted footnoting | transitive
-forbid forbids forbade forbidding | transitive
-ford fords forded fording | transitive
-forebode forebodes foreboded foreboding | transitive
-forecast forecasts forecast forecasting | transitive
-foreground foregrounds foregrounded foregrounding | transitive
-foreshadow foreshadows foreshadowed foreshadowing | transitive
-foretell foretells foretold foretelling | transitive
-forge forges forged forging | transitive
-forgive forgives forgave forgiving | transitive
-fork forks forked forking | transitive intransitive
-fracture fractures fractured fracturing | transitive
-frank franks franked franking | transitive
-fray frays frayed fraying | transitive intransitive
-freak freaks freaked freaking | intransitive
-freeze freezes froze freezing | transitive intransitive
-freight freights freighted freighting | transitive
-freshen freshens freshened freshening | transitive intransitive
-fret frets fretted fretting | intransitive
-fringe fringes fringed fringing | transitive
-frown frowns frowned frowning | intransitive
-fulfill fulfills fulfilled fulfilling | transitive
-fumble fumbles fumbled fumbling | transitive intransitive
-fume fumes fumed fuming | transitive intransitive
-funnel funnels funneled funneling | transitive
-furrow furrows furrowed furrowing | transitive
-fuse fuses fused fusing | intransitive
-fuss fusses fussed fussing | intransitive
-gag gags gagged gagging | transitive
-gallivant gallivants gallivanted gallivanting | intransitive
-gallop gallops galloped galloping | transitive intransitive
-gape gapes gaped gaping | intransitive
-garble garbles garbled garbling | transitive
-gargle gargles gargled gargling | transitive intransitive
-gash gashes gashed gashing | transitive
-gasp gasps gasped gasping | intransitive
-gawk gawks gawked gawking | intransitive
-gaze gazes gazed gazing | intransitive
-gazette gazettes gazetted gazetting | transitive
-gee gees geed geeing | intransitive
-gesture gestures gestured gesturing | intransitive
-gibber gibbers gibbered gibbering | transitive intransitive
-giggle giggles giggled giggling | intransitive
-ginger gingers gingered gingering | transitive
-girdle girdles girdled girdling | transitive
-girth girths girthed girthing | transitive
-give gives gave giving | transitive giving
-gladden gladdens gladdened gladdening | intransitive
-glamour glamours glamoured glamouring | transitive
-glance glances glanced glancing | transitive
-glare glares glared glaring | intransitive
-gleam gleams gleamed gleaming | intransitive
-glean gleans gleaned gleaning | transitive
-glide glides glided gliding | transitive intransitive
-glimmer glimmers glimmered glimmering | intransitive
-glimpse glimpses glimpsed glimpsing | transitive
-glint glints glinted glinting | intransitive
-glisten glistens glistened glistening | intransitive
-glitter glitters glittered glittering | intransitive
-gloat gloats gloated gloating | intransitive
-glory glories gloried glorying | intransitive
-glow glows glowed glowing | intransitive
-glower glowers glowered glowering | intransitive
-glue glues glued gluing | transitive
-gnarl gnarls gnarled gnarling | transitive intransitive
-gnash gnashes gnashed gnashing | transitive
-gnaw gnaws gnawed gnawing | transitive intransitive
-goad goads goaded goading | transitive
-goggle goggles goggled goggling | intransitive
-gong gongs gonged gonging | transitive
-gossip gossips gossiped gossiping | intransitive
-gouge gouges gouged gouging | transitive
-grab grabs grabbed grabbing | transitive
-grace graces graced gracing | transitive
-graft grafts grafted grafting | transitive
-grain grains grained graining | transitive
-grandstand grandstands grandstanded grandstanding | intransitive
-grant grants granted granting | transitive giving
-grasp grasps grasped grasping | transitive
-gravel gravels graveled graveling | transitive
-graze grazes grazed grazing | transitive intransitive
-grease greases greased greasing | transitive
-grieve grieves grieved grieving | intransitive
-grill grills grilled grilling | transitive intransitive
-grimace grimaces grimaced grimacing | intransitive
-grime grimes grimed griming | transitive
-grin grins grinned grinning | intransitive
-gripe gripes griped griping | intransitive
-groan groans groaned groaning | intransitive
-groove grooves grooved grooving | transitive
-grouch grouches grouched grouching | intransitive
-growl growls growled growling | intransitive
-grudge grudges grudged grudging | transitive intransitive
-grumble grumbles grumbled grumbling | intransitive
-grunt grunts grunted grunting | intransitive
-guffaw guffaws guffawed guffawing | intransitive
-guide guides guided guiding | transitive intransitive
-gurgle gurgles gurgled gurgling | intransitive
-gush gushes gushed gushing | intransitive
-hail hails hailed hailing | transitive
-halt halts halted halting | transitive intransitive
-ham hams hammed hamming | transitive intransitive
-hammer hammers hammered hammering | transitive
-hamper hampers hampered hampering | transitive
-hand hands handed handing | transitive giving
-harbor harbors harbored harboring | transitive
-hark harks harked harking | intransitive
-harness harnesses harnessed harnessing | transitive
-harrow harrows harrowed harrowing | transitive intransitive
-harry harries harried harrying | transitive
-harvest harvests harvested harvesting | transitive
-hasten hastens hastened hastening | intransitive
-hatch hatches hatched hatching | transitive intransitive
-haul hauls hauled hauling | transitive
-haunt haunts haunted haunting | transitive
-hazard hazards hazarded hazarding | transitive
-headline headlines headlined headlining | transitive
-heal heals healed healing | intransitive
-heave heaves hove heaving | transitive intransitive
-hedge hedges hedged hedging | transitive
-heel heels heeled heeling | transitive
-helm helms helmed helming | intransitive
-hem hems hemmed hemming | transitive intransitive
-herald heralds heralded heralding | transitive
-herd herds herded herding | transitive intransitive
-hew hews hewed hewing | transitive
-highlight highlights highlighted highlighting | transitive
-hike hikes hiked hiking | transitive
-hiss hisses hissed hissing | transitive intransitive
-hitch hitches hitched hitching | intransitive
-hitchhike hitchhikes hitchhiked hitchhiking | intransitive
-hobble hobbles hobbled hobbling | transitive intransitive
-hoe hoes hoed hoeing | transitive intransitive
-hoist hoists hoisted hoisting | transitive
-holler hollers hollered hollering | transitive intransitive
-hollow hollows hollowed hollowing | transitive
-homestead homesteads homesteaded homesteading | transitive
-hone hones honed honing | transitive
-honk honks honked honking | transitive intransitive
-hook hooks hooked hooking | transitive
-hoot hoots hooted hooting | intransitive
-hop hops hopped hopping | transitive intransitive
-hope hopes hoped hoping | intransitive
-hound hounds hounded hounding | transitive
-howl howls howled howling | intransitive
-huddle huddles huddled huddling | intransitive
-hug hugs hugged hugging | transitive intransitive
-hum hums hummed humming | transitive intransitive
-hump humps humped humping | intransitive
-hunch hunches hunched hunching | intransitive
-hunger hungers hungered hungering | intransitive
-hurl hurls hurled hurling | transitive
-hurrah hurrahs hurrahed hurrahing | intransitive
-hurry hurries hurried hurrying | transitive intransitive
-hurtle hurtles hurtled hurtling | transitive
-hustle hustles hustled hustling | transitive intransitive
-hymn hymns hymned hymning | transitive intransitive
-idle idles idled idling | intransitive
-immerse immerses immersed immersing | transitive
-impair impairs impaired impairing | transitive
-impel impels impelled impelling | transitive
-implant implants implanted implanting | transitive intransitive
-incense incenses incensed incensing | transitive
-incite incites incited inciting | transitive
-indent indents indented indenting | transitive
-induce induces induced inducing | transitive
-infest infests infested infesting | transitive
-infix infixes infixed infixing | transitive
-ingrain ingrains ingrained ingraining | transitive
-inhibit inhibits inhibited inhibiting | transitive
-inquire inquires inquired inquiring | transitive intransitive
-inscribe inscribes inscribed inscribing | transitive
-inspect inspects inspected inspecting | transitive
-inspire inspires inspired inspiring | transitive
-institute institutes instituted instituting | transitive
-intercede intercedes interceded interceding | intransitive
-intercept intercepts intercepted intercepting | transitive
-interject interjects interjected interjecting | transitive
-interlock interlocks interlocked interlocking | transitive intransitive
-interlude interludes interluded interluding | intransitive
-intermingle intermingles intermingled intermingling | transitive intransitive
-interpose interposes interposed interposing | transitive
-interrupt interrupts interrupted interrupting | transitive intransitive
-intersect intersects intersected intersecting | intransitive
-intersperse intersperses interspersed interspersing | transitive
-intertwine intertwines intertwined intertwining | transitive intransitive
-interview interviews interviewed interviewing | intransitive
-introvert introverts introverted introverting | transitive intransitive
-intrude intrudes intruded intruding | intransitive
-invert inverts inverted inverting | transitive
-invoke invokes invoked invoking | transitive
-iron irons ironed ironing | transitive
-itch itches itched itching | transitive intransitive
-jab jabs jabbed jabbing | transitive
-jabber jabbers jabbered jabbering | intransitive
-jam jams jammed jamming | transitive
-jangle jangles jangled jangling | intransitive
-jaunt jaunts jaunted jaunting | intransitive
-jaywalk jaywalks jaywalked jaywalking | intransitive
-jazz jazzes jazzed jazzing | transitive intransitive
-jest jests jested jesting | intransitive
-jig jigs jigged jigging | intransitive
-jiggle jiggles jiggled jiggling | transitive intransitive
-jingle jingles jingled jingling | intransitive
-jolly jollies jollied jollying | intransitive
-jolt jolts jolted jolting | transitive intransitive
-jostle jostles jostled jostling | transitive intransitive
-jot jots jotted jotting | transitive
-journey journeys journeyed journeying | transitive intransitive
-joy joys joyed joying | intransitive
-jump jumps jumped jumping | transitive intransitive
-junket junkets junketed junketing | intransitive
-juxtapose juxtaposes juxtaposed juxtaposing | transitive
-kink kinks kinked kinking | transitive intransitive
-kiss kisses kissed kissing | transitive intransitive
-knead kneads kneaded kneading | transitive
-kneel kneels knelt kneeling | intransitive
-knit knits knitted knitting | transitive intransitive
-knuckle knuckles knuckled knuckling | transitive intransitive
-kowtow kowtows kowtowed kowtowing | intransitive
-lace laces laced lacing | transitive intransitive
-lade lades laded lading | transitive intransitive
-laden ladens ladened ladening | transitive intransitive
-ladle ladles ladled ladling | transitive
-lag lags lagged lagging | intransitive
-lament laments lamented lamenting | transitive
-lampoon lampoons lampooned lampooning | transitive
-land lands landed landing | transitive intransitive
-landscape landscapes landscaped landscaping | transitive intransitive
-languish languishes languished languishing | intransitive
-lapse lapses lapsed lapsing | intransitive
-lard lards larded larding | transitive
-lash lashes lashed lashing | transitive
-latch latches latched latching | transitive
-lather lathers lathered lathering | transitive intransitive
-laud lauds lauded lauding | transitive
-laugh laughs laughed laughing | intransitive
-launder launders laundered laundering | transitive
-layer layers layered layering | transitive intransitive
-lead leads led leading | transitive
-league leagues leagued leaguing | intransitive
-leak leaks leaked leaking | transitive intransitive
-lean leans leaned leaning | intransitive
-leap leaps leaped leaping | intransitive
-leapfrog leapfrogs leapfrogged leapfrogging | intransitive
-leash leashes leashed leashing | transitive
-leave leaves left leaving | intransitive
-leer leers leered leering | intransitive
-lend lends lent lending | transitive giving
-lengthen lengthens lengthened lengthening | transitive intransitive
-lessen lessens lessened lessening | transitive intransitive
-lever levers levered levering | transitive
-lick licks licked licking | transitive
-lighten lightens lightened lightening | transitive intransitive
-like likes liked liking | transitive
-lilt lilts lilted lilting | intransitive
-limp limps limped limping | intransitive
-lisp lisps lisped lisping | intransitive
-liven livens livened livening | transitive
-loathe loathes loathed loathing | transitive
-lob lobs lobbed lobbing | transitive
-loop loops looped looping | transitive intransitive
-loosen loosens loosened loosening | transitive
-lop lops lopped lopping | transitive
-lope lopes loped loping | intransitive
-lounge lounges lounged lounging | intransitive
-love loves loved loving | transitive
-lug lugs lugged lugging | transitive
-lull lulls lulled lulling | intransitive
-lumber lumbers lumbered lumbering | intransitive
-lurch lurches lurched lurching | intransitive
-malfunction malfunctions malfunctioned malfunctioning | intransitive
-malign maligns maligned maligning | transitive
-maneuver maneuvers maneuvered maneuvering | transitive intransitive
-mangle mangles mangled mangling | transitive
-manufacture manufactures manufactured manufacturing | transitive
-manure manures manured manuring | transitive
-mar mars marred marring | transitive
-march marches marched marching | intransitive
-marshal marshals marshaled marshaling | transitive
-marvel marvels marveled marveling | transitive
-mash mashes mashed mashing | transitive intransitive
-mask masks masked masking | transitive
-mature matures matured maturing | transitive intransitive
-meet meets met meeting | transitive
-mellow mellows mellowed mellowing | transitive intransitive
-melt melts melted melting | transitive intransitive
-mend mends mended mending | transitive intransitive
-mentor mentors mentored mentoring | intransitive
-meow meows meowed meowing | intransitive
-mesh meshes meshed meshing | transitive intransitive
-metamorphose metamorphoses metamorphosed metamorphosing | intransitive
-mew mews mewed mewing | intransitive
-milk milks milked milking | transitive
-mill mills milled milling | transitive intransitive
-mime mimes mimed miming | transitive intransitive
-mimic mimics mimicked mimicking | transitive
-mince minces minced mincing | transitive intransitive
-mingle mingles mingled mingling | transitive intransitive
-misinterpret misinterprets misinterpreted misinterpreting | transitive
-mislay mislays mislaid mislaying | transitive
-mismatch mismatches mismatched mismatching | transitive
-misplace misplaces misplaced misplacing | transitive
-misprint misprints misprinted misprinting | transitive
-misquote misquotes misquoted misquoting | transitive
-misrepresent misrepresents misrepresented misrepresenting | transitive
-misspell misspells misspelled misspelling | transitive
-moan moans moaned moaning | intransitive
-moisten moistens moistened moistening | transitive
-molt molts molted molting | intransitive
-moo moos mooed mooing | intransitive
-moot moots mooted mooting | intransitive
-mop mops mopped mopping | transitive intransitive
-mope mopes moped moping | intransitive
-mount mounts mounted mounting | transitive intransitive
-mourn mourns mourned mourning | intransitive
-move moves moved moving | transitive intransitive
-mow mows mowed mowing | transitive intransitive
-muck mucks mucked mucking | transitive
-muddy muddies muddied muddying | transitive
-muffle muffles muffled muffling | transitive
-mumble mumbles mumbled mumbling | transitive intransitive
-murmur murmurs murmured murmuring | transitive intransitive
-mush mushes mushed mushing | transitive intransitive
-muss musses mussed mussing | transitive
-muster musters mustered mustering | transitive
-mute mutes muted muting | transitive
-mutter mutters muttered muttering | transitive intransitive
-nab nabs nabbed nabbing | transitive
-nag nags nagged nagging | intransitive
-nail nails nailed nailing | transitive
-nap naps napped napping | intransitive
-near nears neared nearing | transitive intransitive
-neigh neighs neighed neighing | intransitive
-nestle nestles nestled nestling | transitive intransitive
-nettle nettles nettled nettling | transitive
-nibble nibbles nibbled nibbling | transitive intransitive
-nick nicks nicked nicking | transitive
-nip nips nipped nipping | transitive
-nod nods nodded nodding | transitive intransitive
-notch notches notched notching | transitive
-nudge nudges nudged nudging | transitive
-nurture nurtures nurtured nurturing | transitive
-nuzzle nuzzles nuzzled nuzzling | transitive intransitive
-offer offers offered offering | transitive giving
-ogle ogles ogled ogling | transitive
-orbit orbits orbited orbiting | transitive
-ornament ornaments ornamented ornamenting | transitive
-outdistance outdistances outdistanced outdistancing | transitive
-outgrow outgrows outgrew outgrowing | transitive
-outrun outruns outran outrunning | transitive
-overcrowd overcrowds overcrowded overcrowding | transitive intransitive
-overflow overflows overflowed overflowing | intransitive
-overhaul overhauls overhauled overhauling | transitive
-overhear overhears overheard overhearing | transitive
-overheat overheats overheated overheating | transitive intransitive
-overlook overlooks overlooked overlooking | transitive
-overprint overprints overprinted overprinting | transitive
-overrun overruns overran overrunning | transitive intransitive
-overstep oversteps overstepped overstepping | transitive
-overturn overturns overturned overturning | transitive intransitive
-overwhelm overwhelms overwhelmed overwhelming | transitive
-overwork overworks overworked overworking | transitive
-pace paces paced pacing | transitive intransitive
-pad pads padded padding | transitive
-paint paints painted painting | transitive intransitive
-pan pans panned panning | transitive intransitive
-panic panics panicked panicking | intransitive
-pantomime pantomimes pantomimed pantomiming | intransitive
-parachute parachutes parachuted parachuting | intransitive
-parade parades paraded parading | intransitive
-paralyze paralyzes paralyzed paralyzing | transitive
-paraphrase paraphrases paraphrased paraphrasing | transitive
-parch parches parched parching | transitive
-pardon pardons pardoned pardoning | transitive
-pare pares pared paring | transitive
-parody parodies parodied parodying | transitive
-partition partitions partitioned partitioning | transitive
-pat pats patted patting | transitive
-paw paws pawed pawing | transitive
-peal peals pealed pealing | intransitive
-peck pecks pecked pecking | transitive
-pedal pedals pedaled pedaling | intransitive
-peel peels peeled peeling | transitive intransitive
-peep peeps peeped peeping | transitive intransitive
-pepper peppers peppered peppering | transitive
-perceive perceives perceived perceiving | transitive
-perch perches perched perching | intransitive
-perish perishes perished perishing | intransitive
-persevere perseveres persevered persevering | intransitive
-perturb perturbs perturbed perturbing | transitive
-peruse peruses perused perusing | transitive
-pervade pervades pervaded pervading | transitive
-photograph photographs photographed photographing | transitive intransitive
-pierce pierces pierced piercing | transitive
-pigeonhole pigeonholes pigeonholed pigeonholing | transitive
-piggyback piggybacks piggybacked piggybacking | transitive intransitive
-pinch pinches pinched pinching | transitive
-pinion pinions pinioned pinioning | transitive
-pirouette pirouettes pirouetted pirouetting | intransitive
-pitch pitches pitched pitching | transitive intransitive
-pivot pivots pivoted pivoting | transitive intransitive
-placard placards placarded placarding | transitive
-plead pleads pleaded pleading | transitive
-please pleases pleased pleasing | intransitive
-pleat pleats pleated pleating | transitive
-pledge pledges pledged pledging | transitive
-plight plights plighted plighting | transitive
-plop plops plopped plopping | transitive intransitive
-plow plows plowed plowing | transitive intransitive
-pluck plucks plucked plucking | transitive
-plummet plummets plummeted plummeting | intransitive
-plump plumps plumped plumping | transitive intransitive
-plunge plunges plunged plunging | transitive intransitive
-pockmark pockmarks pockmarked pockmarking | transitive
-poke pokes poked poking | transitive
-polish polishes polished polishing | transitive
-polka polkas polkaed polkaing | intransitive
-pollute pollutes polluted polluting | transitive
-pop pops popped popping | transitive intransitive
-portend portends portended portending | transitive
-portray portrays portrayed portraying | transitive
-postmark postmarks postmarked postmarking | transitive
-potter potters pottered pottering | intransitive
-pouch pouches pouched pouching | transitive intransitive
-pour pours poured pouring | transitive
-prance prances pranced prancing | transitive intransitive
-prank pranks pranked pranking | transitive
-prattle prattles prattled prattling | intransitive
-pray prays prayed praying | intransitive
-preach preaches preached preaching | intransitive
-preamble preambles preambled preambling | intransitive
-preconceive preconceives preconceived preconceiving | transitive
-predict predicts predicted predicting | transitive
-preen preens preened preening | transitive intransitive
-prefix prefixes prefixed prefixing | transitive
-premier premiers premiered premiering | transitive intransitive
-premiere premieres premiered premiering | transitive intransitive
-prescribe prescribes prescribed prescribing | transitive
-pretend pretends pretended pretending | transitive intransitive
-preview previews previewed previewing | transitive
-prickle prickles prickled prickling | transitive intransitive
-prim prims primmed primming | transitive intransitive
-probe probes probed probing | transitive intransitive
-proceed proceeds proceeded proceeding | intransitive
-proclaim proclaims proclaimed proclaiming | transitive
-prod prods prodded prodding | transitive
-profess professes professed professing | transitive
-profile profiles profiled profiling | transitive
-prohibit prohibits prohibited prohibiting | transitive
-prolong prolongs prolonged prolonging | transitive
-promenade promenades promenaded promenading | intransitive
-pronounce pronounces pronounced pronouncing | transitive
-prop props propped propping | transitive
-propel propels propelled propelling | transitive
-prophesy prophesies prophesied prophesying | transitive intransitive
-protract protracts protracted protracting | transitive
-provoke provokes provoked provoking | transitive
-prowl prowls prowled prowling | transitive intransitive
-prune prunes pruned pruning | transitive
-pry pries pried prying | transitive intransitive
-pucker puckers puckered puckering | transitive intransitive
-pulse pulses pulsed pulsing | transitive intransitive
-pump pumps pumped pumping | transitive
-pun puns punned punning | intransitive
-punch punches punched punching | transitive intransitive
-puree purees pureed pureeing | transitive
-purr purrs purred purring | intransitive
-push pushes pushed pushing | transitive intransitive
-quack quacks quacked quacking | intransitive
-quail quails quailed quailing | intransitive
-quake quakes quaked quaking | intransitive
-quarantine quarantines quarantined quarantining | transitive
-quarrel quarrels quarreled quarreling | intransitive
-quaver quavers quavered quavering | transitive intransitive
-quell quells quelled quelling | transitive
-query queries queried querying | transitive
-quibble quibbles quibbled quibbling | intransitive
-quicken quickens quickened quickening | transitive intransitive
-quip quips quipped quipping | intransitive
-quirk quirks quirked quirking | transitive
-quiver quivers quivered quivering | intransitive
-race races raced racing | intransitive
-rack racks racked racking | transitive intransitive
-rake rakes raked raking | transitive
-rally rallies rallied rallying | transitive
-ram rams rammed ramming | transitive intransitive
-rant rants ranted ranting | intransitive
-rap raps rapped rapping | transitive intransitive
-rasp rasps rasped rasping | transitive intransitive
-rattle rattles rattled rattling | transitive intransitive
-ravage ravages ravaged ravaging | transitive
-ravel ravels raveled raveling | transitive intransitive
-raven ravens ravened ravening | intransitive
-raze razes razed razing | transitive
-reach reaches reached reaching | transitive
-read reads read reading | transitive intransitive giving
-readjust readjusts readjusted readjusting | transitive intransitive
-ream reams reamed reaming | transitive
-reap reaps reaped reaping | transitive
-reappear reappears reappeared reappearing | intransitive
-rear rears reared rearing | intransitive
-rearrange rearranges rearranged rearranging | transitive
-rebound rebounds rebounded rebounding | intransitive
-rebuff rebuffs rebuffed rebuffing | transitive
-rebuild rebuilds rebuilt rebuilding | transitive intransitive
-rebut rebuts rebutted rebutting | transitive
-recant recants recanted recanting | transitive intransitive
-recap recaps recapped recapping | transitive intransitive
-recapture recaptures recaptured recapturing | transitive
-recede recedes receded receding | transitive intransitive
-recess recesses recessed recessing | transitive intransitive
-recharge recharges recharged recharging | transitive
-recite recites recited reciting | transitive intransitive
-recline reclines reclined reclining | transitive intransitive
-recoil recoils recoiled recoiling | intransitive
-reconcile reconciles reconciled reconciling | transitive intransitive
-recondition reconditions reconditioned reconditioning | transitive
-recount recounts recounted recounting | transitive
-recur recurs recurred recurring | intransitive
-redden reddens reddened reddening | transitive intransitive
-redesign redesigns redesigned redesigning | transitive
-redirect redirects redirected redirecting | transitive
-rediscover rediscovers rediscovered rediscovering | transitive
-redistribute redistributes redistributed redistributing | transitive
-reek reeks reeked reeking | transitive intransitive
-reel reels reeled reeling | transitive intransitive
-refill refills refilled refilling | transitive
-refine refines refined refining | transitive
-reform reforms reformed reforming | transitive
-refurbish refurbishes refurbished refurbishing | transitive
-refute refutes refuted refuting | transitive
-regress regresses regressed regressing | intransitive
-regret regrets regretted regretting | transitive
-rehearse rehearses rehearsed rehearsing | transitive intransitive
-reinforce reinforces reinforced reinforcing | transitive
-rejoice rejoices rejoiced rejoicing | intransitive
-relapse relapses relapsed relapsing | intransitive
-relay relays relaid relaying | transitive
-relish relishes relished relishing | transitive
-reload reloads reloaded reloading | transitive
-remake remakes remade remaking | transitive
-remedy remedies remedied remedying | transitive
-remodel remodels remodeled remodeling | transitive
-rename renames renamed renaming | transitive
-rend rends rended rending | transitive intransitive
-renege reneges reneged reneging | transitive intransitive
-renew renews renewed renewing | transitive
-reopen reopens reopened reopening | transitive
-repeal repeals repealed repealing | transitive
-repel repels repelled repelling | transitive
-repent repents repented repenting | transitive intransitive
-rephrase rephrases rephrased rephrasing | transitive
-replay replays replayed replaying | transitive
-replenish replenishes replenished replenishing | transitive
-reprint reprints reprinted reprinting | transitive
-reschedule reschedules rescheduled rescheduling | transitive
-rescind rescinds rescinded rescinding | transitive
-resent resents resented resenting | transitive
-reset resets reset resetting | transitive
-reshuffle reshuffles reshuffled reshuffling | transitive
-resound resounds resounded resounding | intransitive
-restrain restrains restrained restraining | transitive
-restructure restructures restructured restructuring | transitive
-resume resumes resumed resuming | transitive intransitive
-resurface resurfaces resurfaced resurfacing | transitive intransitive
-retort retorts retorted retorting | intransitive
-retrace retraces retraced retracing | transitive
-retract retracts retracted retracting | transitive intransitive
-retreat retreats retreated retreating | transitive intransitive
-retrograde retrogrades retrograded retrograding | intransitive
-return returns returned returning | intransitive
-rev revs revved revving | transitive
-revamp revamps revamped revamping | transitive
-reverence reverences reverenced reverencing | transitive
-revert reverts reverted reverting | intransitive
-revile reviles reviled reviling | transitive
-revisit revisits revisited revisiting | transitive
-revolve revolves revolved revolving | transitive
-rewind rewinds rewound rewinding | transitive
-rework reworks reworked reworking | transitive
-rhyme rhymes rhymed rhyming | intransitive
-ricochet ricochets ricocheted ricocheting | intransitive
-riddle riddles riddled riddling | transitive
-ride rides rode riding | transitive intransitive
-ridicule ridicules ridiculed ridiculing | transitive
-rile riles riled riling | transitive
-rinse rinses rinsed rinsing | transitive intransitive
-rip rips ripped ripping | transitive intransitive
-ripen ripens ripened ripening | transitive intransitive
-riposte ripostes riposted riposting | intransitive
-ripple ripples rippled rippling | transitive intransitive
-roam roams roamed roaming | transitive intransitive
-roar roars roared roaring | intransitive
-roast roasts roasted roasting | transitive intransitive
-rock rocks rocked rocking | transitive intransitive
-roll rolls rolled rolling | intransitive
-romp romps romped romping | intransitive
-rot rots rotted rotting | transitive intransitive
-roughen roughens roughened roughening | transitive
-round rounds rounded rounding | transitive
-row rows rowed rowing | transitive intransitive
-rub rubs rubbed rubbing | transitive intransitive
-rue rues rued ruing | transitive
-ruffle ruffles ruffled ruffling | transitive intransitive
-ruin ruins ruined ruining | transitive
-rumble rumbles rumbled rumbling | intransitive
-rummage rummages rummaged rummaging | intransitive
-rumple rumples rumpled rumpling | transitive intransitive
-run runs ran running | intransitive
-rupture ruptures ruptured rupturing | transitive intransitive
-rush rushes rushed rushing | transitive intransitive
-rustle rustles rustled rustling | intransitive
-sadden saddens saddened saddening | intransitive
-saddle saddles saddled saddling | transitive
-sag sags sagged sagging | transitive intransitive
-sail sails sailed sailing | transitive intransitive
-salt salts salted salting | transitive
-sanction sanctions sanctioned sanctioning | transitive
-sand sands sanded sanding | transitive
-sandpaper sandpapers sandpapered sandpapering | transitive
-savor savors savored savoring | transitive intransitive
-scald scalds scalded scalding | transitive
-scar scars scarred scarring | transitive
-scarf scarfs scarfed scarfing | transitive intransitive
-scatter scatters scattered scattering | transitive intransitive
-scent scents scented scenting | transitive
-scoff scoffs scoffed scoffing | transitive
-scold scolds scolded scolding | intransitive
-scoop scoops scooped scooping | transitive
-scorch scorches scorched scorching | transitive intransitive
-scorn scorns scorned scorning | transitive
-scout scouts scouted scouting | transitive intransitive
-scowl scowls scowled scowling | intransitive
-scrabble scrabbles scrabbled scrabbling | transitive
-scram scrams scrammed scramming | intransitive
-scramble scrambles scrambled scrambling | transitive
-scrape scrapes scraped scraping | transitive
-scrawl scrawls scrawled scrawling | transitive intransitive
-scream screams screamed screaming | intransitive
-screech screeches screeched screeching | intransitive
-scribble scribbles scribbled scribbling | transitive intransitive
-scribe scribes scribed scribing | transitive
-scrub scrubs scrubbed scrubbing | transitive intransitive
-scuffle scuffles scuffled scuffling | intransitive
-seam seams seamed seaming | transitive
-sear sears seared searing | transitive intransitive
-seesaw seesaws seesawed seesawing | intransitive
-segment segments segmented segmenting | transitive intransitive
-send sends sent sending | transitive giving
-serenade serenades serenaded serenading | intransitive
-settle settles settled settling | transitive
-sever severs severed severing | transitive
-sew sews sewed sewing | transitive intransitive
-shackle shackles shackled shackling | transitive
-sham shams shammed shamming | transitive
-sharpen sharpens sharpened sharpening | transitive intransitive
-shatter shatters shattered shattering | transitive intransitive
-shear shears sheared shearing | transitive
-shed sheds shed shedding | transitive
-sheer sheers sheered sheering | transitive intransitive
-ship ships shipped shipping | transitive intransitive
-shiver shivers shivered shivering | intransitive
-shoal shoals shoaled shoaling | transitive intransitive
-shoo shoos shooed shooing | transitive
-shorten shortens shortened shortening | transitive
-shoulder shoulders shouldered shouldering | transitive
-shout shouts shouted shouting | transitive intransitive
-shove shoves shoved shoving | transitive intransitive
-show shows showed showing | transitive giving
-shred shreds shredded shredding | transitive intransitive
-shriek shrieks shrieked shrieking | transitive intransitive
-shrill shrills shrilled shrilling | transitive intransitive
-shrine shrines shrined shrining | transitive
-shrink shrinks shrank shrinking | transitive intransitive
-shrivel shrivels shriveled shriveling | intransitive
-shrug shrugs shrugged shrugging | intransitive
-shuck shucks shucked shucking | transitive
-shudder shudders shuddered shuddering | intransitive
-shuffle shuffles shuffled shuffling | transitive
-shun shuns shunned shunning | transitive
-shunt shunts shunted shunting | transitive
-shutter shutters shuttered shuttering | transitive
-shy shies shied shying | transitive intransitive
-sick sicks sicked sicking | intransitive
-sicken sickens sickened sickening | intransitive
-sidestep sidesteps sidestepped sidestepping | transitive
-sidetrack sidetracks sidetracked sidetracking | intransitive
-sift sifts sifted sifting | transitive
-sigh sighs sighed sighing | transitive intransitive
-simmer simmers simmered simmering | transitive intransitive
-sing sings sang singing | transitive intransitive giving
-singe singes singed singing | transitive intransitive
-sink sinks sank sinking | transitive intransitive
-siphon siphons siphoned siphoning | transitive
-sizzle sizzles sizzled sizzling | transitive intransitive
-sketch sketches sketched sketching | transitive
-skew skews skewed skewing | transitive intransitive
-skewer skewers skewered skewering | transitive
-skid skids skidded skidding | transitive intransitive
-skim skims skimmed skimming | transitive
-skyrocket skyrockets skyrocketed skyrocketing | intransitive
-slam slams slammed slamming | transitive intransitive
-slang slangs slanged slanging | intransitive
-slap slaps slapped slapping | transitive
-slash slashes slashed slashing | transitive
-sleek sleeks sleeked sleeking | transitive
-sleep sleeps slept sleeping | intransitive
-slew slews slewed slewing | intransitive
-slice slices sliced slicing | transitive intransitive
-slick slicks slicked slicking | transitive
-slide slides slid sliding | intransitive
-slim slims slimed sliming | intransitive
-sling slings slung slinging | transitive
-slip slips slipped slipping | intransitive
-slither slithers slithered slithering | intransitive
-slop slops slopped slopping | transitive intransitive
-slope slopes sloped sloping | intransitive
-slosh sloshes sloshed sloshing | intransitive
-slouch slouches slouched slouching | intransitive
-slumber slumbers slumbered slumbering | intransitive
-slump slumps slumped slumping | intransitive
-slur slurs slurred slurring | transitive
-slush slushes slushed slushing | intransitive
-smack smacks smacked smacking | transitive
-smart smarts smarted smarting | intransitive
-smash smashes smashed smashing | transitive
-smear smears smeared smearing | transitive
-smell smells smelled smelling | transitive intransitive
-smelt smelts smelted smelting | transitive
-smile smiles smiled smiling | transitive intransitive
-smirk smirks smirked smirking | intransitive
-smite smites smote smiting | transitive
-smock smocks smocked smocking | transitive
-smolder smolders smoldered smoldering | intransitive
-smother smothers smothered smothering | transitive
-smudge smudges smudged smudging | transitive
-smut smuts smutted smutting | transitive intransitive
-snag snags snagged snagging | transitive
-snap snaps snapped snapping | transitive intransitive
-snare snares snared snaring | transitive
-snarl snarls snarled snarling | transitive intransitive
-snatch snatches snatched snatching | transitive
-sneer sneers sneered sneering | intransitive
-snicker snickers snickered snickering | intransitive
-sniff sniffs sniffed sniffing | transitive intransitive
-snip snips snipped snipping | transitive
-snoop snoops snooped snooping | intransitive
-snooze snoozes snoozed snoozing | intransitive
-snore snores snored snoring | intransitive
-snort snorts snorted snorting | intransitive
-snub snubs snubbed snubbing | transitive
-snuff snuffs snuffed snuffing | transitive
-snuggle snuggles snuggled snuggling | transitive intransitive
-soak soaks soaked soaking | transitive
-soar soars soared soaring | intransitive
-sob sobs sobbed sobbing | intransitive
-soften softens softened softening | transitive intransitive
-soil soils soiled soiling | transitive
-solder solders soldered soldering | transitive
-sole soles soled soling | transitive
-solicit solicits solicited soliciting | intransitive
-somersault somersaults somersaulted somersaulting | intransitive
-soothe soothes soothed soothing | transitive
-soundproof soundproofs soundproofed soundproofing | transitive
-sour sours soured souring | transitive intransitive
-sow sows sowed sowing | transitive
-spangle spangles spangled spangling | transitive intransitive
-spark sparks sparked sparking | transitive
-spatter spatters spattered spattering | transitive
-spawn spawns spawned spawning | transitive intransitive
-speck specks specked specking | transitive
-spew spews spewed spewing | transitive intransitive
-spice spices spiced spicing | transitive
-spill spills spilled spilling | transitive intransitive
-spin spins spun spinning | transitive intransitive
-spiral spirals spiraled spiraling | intransitive
-splash splashes splashed splashing | transitive intransitive
-splatter splatters splattered splattering | transitive
-splice splices spliced splicing | transitive
-spoof spoofs spoofed spoofing | transitive
-spotlight spotlights spotlighted spotlighting | transitive
-spout spouts spouted spouting | intransitive
-spray sprays sprayed spraying | transitive intransitive
-spring springs sprang springing | intransitive
-sprinkle sprinkles sprinkled sprinkling | transitive
-sprint sprints sprinted sprinting | intransitive
-sprout sprouts sprouted sprouting | intransitive
-spruce spruces spruced sprucing | transitive intransitive
-spud spuds spudded spudding | transitive intransitive
-spurn spurns spurned spurning | transitive
-spurt spurts spurted spurting | intransitive
-sputter sputters sputtered sputtering | transitive intransitive
-spy spies spied spying | transitive intransitive
-squabble squabbles squabbled squabbling | intransitive
-squall squalls squalled squalling | intransitive
-squash squashes squashed squashing | transitive
-squat squats squatted squatting | intransitive
-squawk squawks squawked squawking | intransitive
-squeak squeaks squeaked squeaking | intransitive
-squeal squeals squealed squealing | intransitive
-squeeze squeezes squeezed squeezing | transitive
-squelch squelches squelched squelching | transitive intransitive
-squint squints squinted squinting | intransitive
-squirm squirms squirmed squirming | intransitive
-squirt squirts squirted squirting | transitive
-stack stacks stacked stacking | transitive
-stagger staggers staggered staggering | transitive intransitive
-stain stains stained staining | transitive intransitive
-stalk stalks stalked stalking | transitive intransitive
-stammer stammers stammered stammering | transitive intransitive
-stamp stamps stamped stamping | transitive intransitive
-stampede stampedes stampeded stampeding | transitive
-stanch stanches stanched stanching | transitive
-staple staples stapled stapling | transitive
-starboard starboards starboarded starboarding | transitive
-stare stares stared staring | intransitive
-startle startles startled startling | transitive intransitive
-staunch staunches staunched staunching | transitive
-steady steadies steadied steadying | transitive
-steam steams steamed steaming | intransitive
-steer steers steered steering | transitive intransitive
-stencil stencils stenciled stenciling | transitive
-step steps stepped stepping | intransitive
-stew stews stewed stewing | transitive intransitive
-stifle stifles stifled stifling | transitive
-still stills stilled stilling | transitive
-stink stinks stank stinking | intransitive
-stir stirs stirred stirring | transitive intransitive
-stitch stitches stitched stitching | transitive intransitive
-stomp stomps stomped stomping | intransitive
-stoop stoops stooped stooping | intransitive
-stop stops stopped stopping | intransitive
-stopper stoppers stoppered stoppering | transitive
-stow stows stowed stowing | transitive
-straggle straggles straggled straggling | intransitive
-straighten straightens straightened straightening | transitive intransitive
-strap straps strapped strapping | transitive
-stray strays strayed straying | transitive intransitive
-streak streaks streaked streaking | transitive intransitive
-streamline streamlines streamlined streamlining | transitive
-strengthen strengthens strengthened strengthening | transitive intransitive
-stress stresses stressed stressing | transitive
-strew strews strewed strewing | transitive
-stride strides strode striding | intransitive
-stripe stripes striped striping | transitive
-stroke strokes stroked stroking | transitive
-strum strums strummed strumming | transitive
-stub stubs stubbed stubbing | transitive
-stumble stumbles stumbled stumbling | intransitive
-stun stuns stunned stunning | transitive
-stupefy stupefies stupefied stupefying | transitive
-stutter stutters stuttered stuttering | transitive intransitive
-sublime sublimes sublimed subliming | transitive intransitive
-submerge submerges submerged submerging | transitive intransitive
-subside subsides subsided subsiding | intransitive
-succumb succumbs succumbed succumbing | intransitive
-suds sudses sudsed sudsing | transitive intransitive
-suffix suffixes suffixed suffixing | transitive
-summit summits summited summiting | transitive intransitive
-summon summons summoned summoning | transitive
-summons summonses summonsed summonsing | transitive
-sunbathe sunbathes sunbathed sunbathing | intransitive
-sunburn sunburns sunburned sunburning | intransitive
-superimpose superimposes superimposed superimposing | transitive
-supple supples suppled suppling | transitive
-suppress suppresses suppressed suppressing | transitive
-surge surges surged surging | intransitive
-swab swabs swabbed swabbing | transitive
-swagger swaggers swaggered swaggering | intransitive
-swat swats swatted swatting | transitive
-swathe swathes swathed swathing | transitive
-sway sways swayed swaying | intransitive
-swear swears swore swearing | transitive intransitive
-sweep sweeps swept sweeping | transitive
-sweeten sweetens sweetened sweetening | transitive intransitive
-swell swells swelled swelling | intransitive
-swerve swerves swerved swerving | intransitive
-swim swims swam swimming | transitive intransitive
-swing swings swung swinging | transitive intransitive
-swipe swipes swiped swiping | transitive
-swirl swirls swirled swirling | transitive intransitive
-swish swishes swished swishing | intransitive
-swivel swivels swiveled swiveling | transitive intransitive
-swoon swoons swooned swooning | intransitive
-swoop swoops swooped swooping | transitive
-tag tags tagged tagging | transitive
-tail tails tailed tailing | transitive
-taint taints tainted tainting | transitive
-tame tames tamed taming | transitive
-tap taps tapped tapping | transitive
-taper tapers tapered tapering | transitive intransitive
-tarnish tarnishes tarnished tarnishing | transitive intransitive
-tattle tattles tattled tattling | intransitive
-taxi taxis taxied taxiing | intransitive
-teach teaches taught teaching | transitive intransitive giving
-tell tells told telling | transitive giving
-temper tempers tempered tempering | transitive
-tether tethers tethered tethering | transitive
-thicken thickens thickened thickening | transitive intransitive
-thirst thirsts thirsted thirsting | intransitive
-thread threads threaded threading | transitive
-thresh threshes threshed threshing | transitive intransitive
-throb throbs throbbed throbbing | intransitive
-throttle throttles throttled throttling | transitive
-thrust thrusts thrust thrusting | transitive
-thud thuds thudded thudding | transitive intransitive
-thumb thumbs thumbed thumbing | transitive intransitive
-thump thumps thumped thumping | transitive intransitive
-tick ticks ticked ticking | transitive intransitive
-tickle tickles tickled tickling | transitive
-tighten tightens tightened tightening | transitive intransitive
-tilt tilts tilted tilting | transitive intransitive
-ting tings tinged tinging | transitive intransitive
-tinge tinges tinged tinging | transitive
-tingle tingles tingled tingling | intransitive
-tinker tinkers tinkered tinkering | intransitive
-tinkle tinkles tinkled tinkling | intransitive
-tint tints tinted tinting | transitive
-tiptoe tiptoes tiptoed tiptoeing | intransitive
-titter titters tittered tittering | intransitive
-toast toasts toasted toasting | transitive
-toll tolls tolled tolling | transitive
-tone tones toned toning | transitive
-toot toots tooted tooting | transitive intransitive
-topple topples toppled toppling | transitive intransitive
-toss tosses tossed tossing | transitive intransitive
-tot tots totted totting | transitive
-tote totes toted toting | transitive
-totter totters tottered tottering | intransitive
-toughen toughens toughened toughening | transitive
-tour tours toured touring | transitive intransitive
-tousle tousles tousled tousling | transitive
-tout touts touted touting | intransitive
-tow tows towed towing | transitive
-trail trails trailed trailing | transitive intransitive
-trample tramples trampled trampling | transitive
-transcribe transcribes transcribed transcribing | transitive
-transform transforms transformed transforming | transitive intransitive
-transit transits transited transiting | transitive intransitive
-transition transitions transitioned transitioning | intransitive
-transpire transpires transpired transpiring | intransitive
-transplant transplants transplanted transplanting | transitive
-transpose transposes transposed transposing | transitive intransitive
-travel travels traveled traveling | intransitive
-traverse traverses traversed traversing | transitive
-travesty travesties travestied travestying | transitive
-tread treads trod treading | transitive intransitive
-treble trebles trebled trebling | transitive intransitive
-trek treks trekked trekking | intransitive
-tremble trembles trembled trembling | intransitive
-trickle trickles trickled trickling | intransitive
-trigger triggers triggered triggering | transitive
-trill trills trilled trilling | transitive intransitive
-trim trims trimmed trimming | transitive
-trip trips tripped tripping | intransitive
-triple triples tripled tripling | transitive intransitive
-troll trolls trolled trolling | transitive intransitive
-troop troops trooped trooping | intransitive
-trot trots trotted trotting | intransitive
-trounce trounces trounced trouncing | transitive
-trowel trowels troweled troweling | transitive
-trump trumps trumped trumping | intransitive
-trumpet trumpets trumpeted trumpeting | transitive intransitive
-tug tugs tugged tugging | transitive intransitive
-tumble tumbles tumbled tumbling | transitive intransitive
-turn turns turned turning | intransitive
-tussle tussles tussled tussling | transitive intransitive
-twang twangs twanged twanging | transitive intransitive
-tweak tweaks tweaked tweaking | transitive
-tweet tweets tweeted tweeting | transitive intransitive
-twiddle twiddles twiddled twiddling | transitive intransitive
-twinge twinges twinged twinging | transitive intransitive
-twinkle twinkles twinkled twinkling | transitive intransitive
-twirl twirls twirled twirling | transitive intransitive
-twist twists twisted twisting | transitive intransitive
-twitch twitches twitched twitching | transitive intransitive
-twitter twitters twittered twittering | intransitive
-unblock unblocks unblocked unblocking | transitive
-uncover uncovers uncovered uncovering | transitive
-underlay underlays underlaid underlaying | transitive
-underline underlines underlined underlining | transitive
-underscore underscores underscored underscoring | transitive
-undertake undertakes undertook undertaking | transitive
-underwrite underwrites underwrote underwriting | transitive
-unfit unfits unfitted unfitting | transitive
-unfold unfolds unfolded unfolding | transitive intransitive
-unfurl unfurls unfurled unfurling | transitive intransitive
-unhook unhooks unhooked unhooking | transitive
-unleash unleashes unleashed unleashing | transitive
-unload unloads unloaded unloading | transitive
-unlock unlocks unlocked unlocking | transitive intransitive
-unmask unmasks unmasked unmasking | transitive
-unnerve unnerves unnerved unnerving | transitive
-unpack unpacks unpacked unpacking | transitive
-unsay unsays unsaid unsaying | transitive
-unscrew unscrews unscrewed unscrewing | transitive
-unsettle unsettles unsettled unsettling | transitive
-untangle untangles untangled untangling | transitive intransitive
-untie unties untied untying | transitive
-unveil unveils unveiled unveiling | transitive
-unwind unwinds unwound unwinding | transitive intransitive
-unwrap unwraps unwrapped unwrapping | transitive
-uplift uplifts uplifted uplifting | transitive intransitive
-urge urges urged urging | transitive
-usher ushers ushered ushering | intransitive
-utter utters uttered uttering | transitive intransitive
-vagabond vagabonds vagabonded vagabonding | transitive intransitive
-vanish vanishes vanished vanishing | intransitive
-vault vaults vaulted vaulting | transitive intransitive
-veer veers veered veering | intransitive
-veil veils veiled veiling | transitive
-vein veins veined veining | transitive
-vent vents vented venting | transitive
-verse verses versed versing | transitive intransitive
-vex vexes vexed vexing | transitive
-volley volleys volleyed volleying | transitive intransitive
-volunteer volunteers volunteered volunteering | transitive
-vouch vouches vouched vouching | transitive
-vow vows vowed vowing | transitive
-voyage voyages voyaged voyaging | intransitive
-wad wads wadded wadding | transitive
-wade wades waded wading | transitive intransitive
-wag wags wagged wagging | transitive intransitive
-wail wails wailed wailing | intransitive
-wake wakes woke waking | transitive intransitive
-walk walks walked walking | transitive intransitive
-wallop wallops walloped walloping | transitive
-waltz waltzes waltzed waltzing | intransitive
-wander wanders wandered wandering | transitive intransitive
-wane wanes waned waning | intransitive
-want wants wanted wanting | transitive
-warble warbles warbled warbling | transitive intransitive
-warp warps warped warping | transitive intransitive
-waterproof waterproofs waterproofed waterproofing | transitive
-wave waves waved waving | transitive intransitive
-weaken weakens weakened weakening | transitive intransitive
-wear wears wore wearing | transitive
-weary wearies wearied wearying | intransitive
-weave weaves wove weaving | transitive intransitive
-weep weeps wept weeping | intransitive
-weld welds welded welding | transitive
-welt welts welted welting | transitive
-welter welters weltered weltering | intransitive
-whack whacks whacked whacking | transitive
-whet whets whetted whetting | transitive
-whiff whiffs whiffed whiffing | transitive
-whimper whimpers whimpered whimpering | intransitive
-whine whines whined whining | intransitive
-whinny whinnies whinnied whinnying | intransitive
-whir whirs whirred whirring | intransitive
-whirl whirls whirled whirling | transitive intransitive
-whisk whisks whisked whisking | transitive intransitive
-whisper whispers whispered whispering | transitive intransitive
-whistle whistles whistled whistling | transitive intransitive
-whiten whitens whitened whitening | transitive intransitive
-whittle whittles whittled whittling | transitive
-whoop whoops whooped whooping | transitive intransitive
-wiggle wiggles wiggled wiggling | transitive intransitive
-wilt wilts wilted wilting | intransitive
-wince winces winced wincing | intransitive
-winch winches winched winching | transitive
-wink winks winked winking | transitive intransitive
-wipe wipes wiped wiping | transitive
-wisecrack wisecracks wisecracked wisecracking | intransitive
-wish wishes wished wishing | transitive
-withdraw withdraws withdrew withdrawing | transitive intransitive
-wither withers withered withering | intransitive
-witness witnesses witnessed witnessing | transitive
-wobble wobbles wobbled wobbling | intransitive
-worry worries worried worrying | intransitive
-worsen worsens worsened worsening | transitive intransitive
-worship worships worshiped worshiping | transitive
-wound wounds wounded wounding | transitive
-wrangle wrangles wrangled wrangling | intransitive
-wrap wraps wrapped wrapping | transitive
-wreak wreaks wreaked wreaking | transitive
-wreathe wreathes wreathed wreathing | transitive intransitive
-wreck wrecks wrecked wrecking | transitive
-wrench wrenches wrenched wrenching | transitive intransitive
-wrest wrests wrested wresting | transitive
-wriggle wriggles wriggled wriggling | intransitive
-wring wrings wrung wringing | transitive
-wrinkle wrinkles wrinkled wrinkling | transitive intransitive
-write writes wrote writing | transitive intransitive giving
-writhe writhes writhed writhing | intransitive
-yank yanks yanked yanking | transitive
-yawn yawns yawned yawning | intransitive
-yell yells yelled yelling | intransitive
-yelp yelps yelped yelping | intransitive
-yodel yodels yodeled yodeling | intransitive
-yowl yowls yowled yowling | intransitive
-zest zests zested zesting | transitive
-zigzag zigzags zigzagged zigzagging | intransitive
-zip zips zipped zipping | transitive
-zoom zooms zoomed zooming | intransitive
+abridge abridges abridged abridging | transitive | 55
+abscond absconds absconded absconding | intransitive | 55
+accede accedes acceded acceding | intransitive | 55
+accent accents accented accenting | transitive | 50
+acclaim acclaims acclaimed acclaiming | transitive intransitive | 55
+accomplish accomplishes accomplished accomplishing | transitive | 40
+accrue accrues accrued accruing | intransitive | 60
+ache aches ached aching | intransitive | 65
+acknowledge acknowledges acknowledged acknowledging | transitive | 35
+acquiesce acquiesces acquiesced acquiescing | intransitive | 50
+adapt adapts adapted adapting | transitive intransitive | 70
+adjoin adjoins adjoined adjoining | transitive | 55
+adjourn adjourns adjourned adjourning | transitive intransitive | 55
+admire admires admired admiring | transitive | 65
+adore adores adored adoring | transitive | 60
+adorn adorns adorned adorning | transitive | 60
+advert adverts adverted adverting | transitive intransitive | 65
+affix affixes affixed affixing | transitive | 60
+afflict afflicts afflicted afflicting | transitive | 55
+airmail airmails airmailed airmailing | transitive | 55
+align aligns aligned aligning | transitive | 70
+allay allays allayed allaying | transitive | 60
+allege alleges alleged alleging | transitive | 65
+amass amasses amassed amassing | intransitive | 60
+amend amends amended amending | transitive | 70
+anchor anchors anchored anchoring | transitive intransitive | 55
+anger angers angered angering | intransitive | 70
+append appends appended appending | transitive | 65
+applaud applauds applauded applauding | transitive intransitive | 55
+archive archives archived archiving | transitive | 65
+arouse arouses aroused arousing | transitive intransitive | 55
+array arrays arrayed arraying | transitive | 70
+arrive arrives arrived arriving | intransitive | 60
+ascend ascends ascended ascending | transitive intransitive | 65
+ascertain ascertains ascertained ascertaining | transitive | 40
+assemble assembles assembled assembling | transitive | 50
+assent assents assented assenting | intransitive | 40
+assert asserts asserted asserting | transitive | 65
+audition auditions auditioned auditioning | intransitive | 25
+augment augments augmented augmenting | transitive intransitive | 40
+autograph autographs autographed autographing | transitive | 40
+avalanche avalanches avalanched avalanching | intransitive | 40
+avow avows avowed avowing | transitive | 60
+babble babbles babbled babbling | transitive intransitive | 55
+backhand backhands backhanded backhanding | transitive | 50
+backtrack backtracks backtracked backtracking | intransitive | 50
+bake bakes baked baking | transitive intransitive | 75
+bald balds balded balding | intransitive | 65
+ballast ballasts ballasted ballasting | transitive | 55
+balloon balloons ballooned ballooning | intransitive | 55
+bandage bandages bandaged bandaging | transitive | 55
+bang bangs banged banging | transitive intransitive | 75
+banter banters bantered bantering | intransitive | 55
+barbecue barbecues barbecued barbecuing | transitive intransitive | 50
+bare bares bared baring | transitive | 75
+barge barges barged barging | transitive | 65
+bark barks barked barking | transitive intransitive | 75
+barricade barricades barricaded barricading | transitive | 40
+bask basks basked basking | transitive | 65
+bat bats batted batting | transitive intransitive | 75
+batch batches batched batching | transitive | 75
+bathe bathes bathed bathing | transitive intransitive | 65
+batter batters battered battering | transitive | 55
+bawl bawls bawled bawling | transitive intransitive | 65
+bay bays bayed baying | transitive intransitive | 75
+beach beaches beached beaching | intransitive | 75
+beacon beacons beaconed beaconing | intransitive | 55
+beam beams beamed beaming | transitive intransitive | 75
+beckon beckons beckoned beckoning | transitive intransitive | 55
+beef beefs beefed beefing | intransitive | 75
+begrudge begrudges begrudged begrudging | transitive | 50
+behold beholds beheld beholding | transitive | 55
+belittle belittles belittled belittling | transitive | 40
+bellow bellows bellowed bellowing | transitive intransitive | 55
+belly bellies bellied bellying | intransitive | 60
+belt belts belted belting | transitive | 75
+bemoan bemoans bemoaned bemoaning | transitive | 55
+beset besets beset besetting | transitive | 60
+betray betrays betrayed betraying | transitive | 55
+bewitch bewitches bewitched bewitching | transitive | 55
+bicker bickers bickered bickering | intransitive | 55
+billow billows billowed billowing | intransitive | 55
+bin bins binned binning | transitive | 75
+bisect bisects bisected bisecting | transitive | 55
+blab blabs blabbed blabbing | intransitive | 65
+blacken blackens blackened blackening | transitive intransitive | 55
+blare blares blared blaring | transitive intransitive | 65
+blaspheme blasphemes blasphemed blaspheming | intransitive | 50
+blast blasts blasted blasting | transitive intransitive | 75
+bleat bleats bleated bleating | intransitive | 65
+blemish blemishes blemished blemishing | transitive | 55
+blend blends blended blending | transitive intransitive | 65
+blind blinds blinded blinding | transitive | 75
+blink blinks blinked blinking | transitive intransitive | 75
+blinker blinkers blinkered blinkering | transitive | 55
+blister blisters blistered blistering | transitive intransitive | 55
+blither blithers blithered blithering | intransitive | 55
+blob blobs blobbed blobbing | transitive | 75
+blood bloods blooded blooding | transitive | 75
+bloom blooms bloomed blooming | intransitive | 65
+blossom blossoms blossomed blossoming | intransitive | 55
+blot blots blotted blotting | transitive | 65
+blotch blotches blotched blotching | transitive | 60
+blow blows blew blowing | intransitive | 70
+blueprint blueprints blueprinted blueprinting | transitive | 50
+blunt blunts blunted blunting | transitive | 65
+blurt blurts blurted blurting | transitive | 65
+blush blushes blushed blushing | intransitive | 65
+board boards boarded boarding | transitive | 70
+boast boasts boasted boasting | intransitive | 65
+bob bobs bobbed bobbing | transitive intransitive | 75
+bode bodes boded boding | transitive | 65
+boggle boggles boggled boggling | intransitive | 65
+boil boils boiled boiling | transitive intransitive | 75
+bolster bolsters bolstered bolstering | transitive | 55
+bolt bolts bolted bolting | transitive | 75
+bond bonds bonded bonding | intransitive | 75
+boo boos booed booing | intransitive | 65
+boom booms boomed booming | transitive intransitive | 75
+boomerang boomerangs boomeranged boomeranging | intransitive | 40
+boost boosts boosted boosting | transitive | 75
+bop bops bopped bopping | intransitive | 65
+border borders bordered bordering | transitive | 65
+bosom bosoms bosomed bosoming | transitive intransitive | 60
+bounce bounces bounced bouncing | transitive intransitive | 70
+bow bows bowed bowing | transitive intransitive | 75
+bowl bowls bowled bowling | transitive | 75
+brace braces braced bracing | transitive | 65
+brag brags bragged bragging | intransitive | 65
+braid braids braided braiding | transitive | 65
+brain brains brained braining | transitive | 75
+brake brakes braked braking | transitive intransitive | 75
+brandish brandishes brandished brandishing | transitive | 50
+bravo bravoes bravoed bravoing | transitive intransitive | 60
+brawl brawls brawled brawling | intransitive | 65
+bray brays brayed braying | transitive intransitive | 65
+brazen brazens brazened brazening | transitive | 55
+breathe breathes breathed breathing | transitive intransitive | 70
+breed breeds bred breeding | transitive intransitive | 75
+brew brews brewed brewing | transitive intransitive | 65
+bridle bridles bridled bridling | transitive intransitive | 55
+brighten brightens brightened brightening | transitive | 50
+bring brings brought bringing | transitive giving | 70
+broach broaches broached broaching | transitive | 60
+broaden broadens broadened broadening | transitive intransitive | 55
+broadside broadsides broadsided broadsiding | transitive | 50
+brocade brocades brocaded brocading | transitive | 55
+broil broils broiled broiling | transitive intransitive | 65
+brush brushes brushed brushing | transitive | 75
+bubble bubbles bubbled bubbling | intransitive | 65
+buckle buckles buckled buckling | transitive intransitive | 55
+bud buds budded budding | intransitive | 65
+budge budges budged budging | intransitive | 65
+buff buffs buffed buffing | transitive | 65
+buffet buffets buffeted buffeting | transitive | 55
+bugle bugles bugled bugling | transitive | 60
+bulge bulges bulged bulging | intransitive | 65
+bump bumps bumped bumping | transitive intransitive | 75
+buoy buoys buoyed buoying | transitive intransitive | 65
+burble burbles burbled burbling | intransitive | 55
+burden burdens burdened burdening | transitive | 65
+burn burns burned burning | transitive intransitive | 100
+burnish burnishes burnished burnishing | transitive | 55
+burr burrs burred burring | transitive | 65
+burst bursts burst bursting | transitive intransitive | 75
+bust busts busted busting | transitive intransitive | 75
+bustle bustles bustled bustling | intransitive | 55
+butt butts butted butting | transitive | 65
+buttress buttresses buttressed buttressing | transitive | 50
+buzz buzzes buzzed buzzing | intransitive | 65
+bypass bypasses bypassed bypassing | transitive | 65
+cable cables cabled cabling | transitive intransitive | 70
+cackle cackles cackled cackling | transitive intransitive | 55
+callus calluses callused callusing | transitive intransitive | 55
+calm calms calmed calming | transitive intransitive | 75
+calve calves calved calving | intransitive | 65
+camouflage camouflages camouflaged camouflaging | transitive | 30
+candle candles candled candling | transitive | 55
+cant cants canted canting | transitive intransitive | 60
+canter canters cantered cantering | intransitive | 55
+caper capers capered capering | intransitive | 60
+capsule capsules capsuled capsuling | transitive | 45
+capture captures captured capturing | transitive | 65
+caravan caravans caravaned caravaning | intransitive | 45
+caress caresses caressed caressing | transitive | 55
+caricature caricatures caricatured caricaturing | transitive | 15
+carol carols caroled caroling | transitive | 60
+carp carps carped carping | intransitive | 65
+cart carts carted carting | transitive | 65
+cartwheel cartwheels cartwheeled cartwheeling | intransitive | 50
+cascade cascades cascaded cascading | intransitive | 55
+cast casts cast casting | transitive | 75
+catnap catnaps catnapped catnapping | intransitive | 55
+cave caves caved caving | transitive | 75
+cavern caverns caverned caverning | transitive | 55
+caw caws cawed cawing | intransitive | 65
+cement cements cemented cementing | transitive | 40
+centrifuge centrifuges centrifuged centrifuging | transitive | 30
+chaff chaffs chaffed chaffing | intransitive | 65
+chalk chalks chalked chalking | transitive | 75
+challenge challenges challenged challenging | transitive | 60
+chant chants chanted chanting | transitive intransitive | 50
+chap chaps chapped chapping | intransitive | 75
+chariot chariots charioted charioting | transitive intransitive | 55
+chase chases chased chasing | transitive | 75
+chat chats chatted chatting | intransitive | 75
+chatter chatters chattered chattering | transitive intransitive | 55
+chauffeur chauffeurs chauffeured chauffeuring | intransitive | 50
+cheapen cheapens cheapened cheapening | transitive | 55
+checker checkers checkered checkering | transitive | 65
+cheep cheeps cheeped cheeping | intransitive | 65
+cherish cherishes cherished cherishing | transitive | 55
+chill chills chilled chilling | transitive intransitive | 65
+chime chimes chimed chiming | intransitive | 65
+chin chins chinned chinning | intransitive | 65
+chink chinks chinked chinking | transitive intransitive | 65
+chirp chirps chirped chirping | intransitive | 65
+choir choirs choired choiring | intransitive | 75
+chop chops chopped chopping | transitive | 75
+chord chords chorded chording | transitive | 75
+chortle chortles chortled chortling | intransitive | 55
+chorus choruses chorused chorusing | transitive intransitive | 65
+christen christens christened christening | transitive | 50
+chronicle chronicles chronicled chronicling | transitive | 40
+chuck chucks chucked chucking | transitive | 75
+chuckle chuckles chuckled chuckling | intransitive | 55
+chug chugs chugged chugging | intransitive | 65
+churn churns churned churning | transitive intransitive | 65
+chute chutes chuted chuting | intransitive | 65
+cinch cinches cinched cinching | transitive | 65
+circle circles circled circling | transitive intransitive | 60
+cite cites cited citing | transitive | 75
+clack clacks clacked clacking | intransitive | 65
+clam clams clammed clamming | intransitive | 65
+clamor clamors clamored clamoring | transitive intransitive | 55
+clamp clamps clamped clamping | transitive | 65
+clang clangs clanged clanging | transitive intransitive | 65
+clank clanks clanked clanking | transitive intransitive | 65
+clap claps clapped clapping | transitive intransitive | 65
+clash clashes clashed clashing | intransitive | 75
+clasp clasps clasped clasping | transitive | 65
+clatter clatters clattered clattering | intransitive | 55
+claw claws clawed clawing | transitive intransitive | 65
+cleanse cleanses cleansed cleansing | transitive intransitive | 60
+clench clenches clenched clenching | transitive | 60
+click clicks clicked clicking | transitive intransitive | 75
+clinch clinches clinched clinching | transitive intransitive | 60
+cling clings clung clinging | transitive intransitive | 65
+clink clinks clinked clinking | transitive intransitive | 65
+clip clips clipped clipping | transitive | 75
+cloak cloaks cloaked cloaking | transitive | 65
+clone clones cloned cloning | transitive | 75
+closet closets closeted closeting | transitive | 65
+closure closures closured closuring | transitive | 65
+clot clots clotted clotting | transitive intransitive | 65
+clout clouts clouted clouting | transitive | 65
+clown clowns clowned clowning | intransitive | 65
+cluck clucks clucked clucking | intransitive | 65
+clump clumps clumped clumping | intransitive | 65
+cluster clusters clustered clustering | transitive intransitive | 65
+clutch clutches clutched clutching | transitive | 60
+clutter clutters cluttered cluttering | transitive | 55
+coach coaches coached coaching | intransitive | 75
+coalesce coalesces coalesced coalescing | transitive intransitive | 50
+coarsen coarsens coarsened coarsening | transitive | 55
+coast coasts coasted coasting | intransitive | 75
+cocoon cocoons cocooned cocooning | transitive intransitive | 55
+coil coils coiled coiling | transitive intransitive | 65
+coin coins coined coining | transitive | 75
+collapse collapses collapsed collapsing | transitive intransitive | 55
+collar collars collared collaring | transitive | 65
+comb combs combed combing | transitive | 65
+come comes came coming | intransitive | 70
+comfort comforts comforted comforting | transitive | 65
+commandeer commandeers commandeered commandeering | transitive | 30
+commence commences commenced commencing | transitive intransitive | 45
+commend commends commended commending | transitive | 55
+commune communes communed communing | intransitive | 55
+complement complements complemented complementing | transitive | 25
+compound compounds compounded compounding | transitive | 60
+compress compresses compressed compressing | transitive | 60
+conceal conceals concealed concealing | transitive | 65
+concede concedes conceded conceding | transitive intransitive | 65
+conceive conceives conceived conceiving | transitive intransitive | 60
+concert concerts concerted concerting | transitive | 65
+concoct concocts concocted concocting | transitive | 55
+concur concurs concurred concurring | intransitive | 65
+condemn condemns condemned condemning | transitive | 65
+condense condenses condensed condensing | transitive intransitive | 60
+condone condones condoned condoning | transitive | 65
+cone cones coned coning | transitive | 65
+confer confers conferred conferring | intransitive | 55
+confess confesses confessed confessing | transitive intransitive | 65
+confide confides confided confiding | transitive | 55
+configure configures configured configuring | transitive | 50
+confine confines confined confining | transitive | 65
+conjure conjures conjured conjuring | transitive | 55
+connote connotes connoted connoting | transitive | 55
+conquer conquers conquered conquering | transitive | 55
+consent consents consented consenting | transitive | 50
+constrict constricts constricted constricting | transitive intransitive | 50
+consult consults consulted consulting | transitive intransitive | 65
+contend contends contended contending | transitive intransitive | 65
+contest contests contested contesting | transitive | 65
+contort contorts contorted contorting | transitive | 55
+contrive contrives contrived contriving | transitive | 60
+convalesce convalesces convalesced convalescing | intransitive | 30
+convene convenes convened convening | transitive intransitive | 55
+converse converses conversed conversing | intransitive | 60
+convey conveys conveyed conveying | transitive | 65
+convoy convoys convoyed convoying | transitive | 55
+convulse convulses convulsed convulsing | intransitive | 50
+coo coos cooed cooing | intransitive | 65
+cook cooks cooked cooking | transitive intransitive | 75
+cool cools cooled cooling | transitive intransitive | 75
+cooper coopers coopered coopering | transitive | 55
+cord cords corded cording | transitive | 65
+cork corks corked corking | transitive | 65
+corkscrew corkscrews corkscrewed corkscrewing | intransitive | 50
+corral corrals corralled corralling | transitive | 55
+corrode corrodes corroded corroding | transitive intransitive | 55
+countenance countenances countenanced countenancing | transitive | 10
+counterfeit counterfeits counterfeited counterfeiting | transitive | 25
+countersign countersigns countersigned countersigning | transitive intransitive | 25
+covet covets coveted coveting | transitive | 60
+crab crabs crabbed crabbing | transitive intransitive | 65
+crackle crackles crackled crackling | transitive intransitive | 55
+cradle cradles cradled cradling | transitive | 55
+craft crafts crafted crafting | transitive | 75
+cram crams crammed cramming | transitive | 65
+cramp cramps cramped cramping | transitive | 75
+crank cranks cranked cranking | transitive intransitive | 65
+crash crashes crashed crashing | intransitive | 70
+crawl crawls crawled crawling | intransitive | 75
+crayon crayons crayoned crayoning | transitive | 60
+craze crazes crazed crazing | intransitive | 65
+creak creaks creaked creaking | intransitive | 65
+cream creams creamed creaming | transitive | 75
+crease creases creased creasing | transitive intransitive | 60
+creep creeps crept creeping | intransitive | 75
+crescendo crescendoes crescendoed crescendoing | intransitive | 40
+cringe cringes cringed cringing | intransitive | 60
+crinkle crinkles crinkled crinkling | transitive intransitive | 55
+crisscross crisscrosses crisscrossed crisscrossing | transitive | 40
+critique critiques critiqued critiquing | transitive | 50
+croak croaks croaked croaking | intransitive | 65
+crochet crochets crocheted crocheting | transitive intransitive | 55
+crock crocks crocked crocking | transitive intransitive | 65
+crook crooks crooked crooking | transitive intransitive | 65
+croon croons crooned crooning | transitive intransitive | 65
+crop crops cropped cropping | transitive intransitive | 75
+croquet croquets croqueted croqueting | transitive | 55
+crouch crouches crouched crouching | intransitive | 60
+crow crows crowed crowing | intransitive | 65
+crowd crowds crowded crowding | transitive intransitive | 75
+crumble crumbles crumbled crumbling | intransitive | 55
+crumple crumples crumpled crumpling | transitive intransitive | 55
+crunch crunches crunched crunching | transitive intransitive | 70
+cuckoo cuckoos cuckooed cuckooing | transitive | 65
+cuddle cuddles cuddled cuddling | transitive intransitive | 55
+cuff cuffs cuffed cuffing | transitive | 65
+curry curries curried currying | transitive | 70
+curse curses cursed cursing | transitive intransitive | 75
+curtail curtails curtailed curtailing | transitive | 55
+curtsy curtsies curtsied curtsying | intransitive | 55
+curve curves curved curving | transitive intransitive | 75
+cushion cushions cushioned cushioning | transitive | 40
+dam dams dammed damming | transitive | 65
+damp damps damped damping | transitive | 75
+dampen dampens dampened dampening | transitive | 55
+dance dances danced dancing | transitive intransitive | 60
+darn darns darned darning | transitive | 65
+dart darts darted darting | intransitive | 65
+dash dashes dashed dashing | transitive | 75
+dawdle dawdles dawdled dawdling | intransitive | 55
+daydream daydreams daydreamed daydreaming | intransitive | 50
+daze dazes dazed dazing | transitive | 65
+dazzle dazzles dazzled dazzling | transitive | 55
+deaden deadens deadened deadening | transitive | 55
+debug debugs debugged debugging | transitive | 70
+debunk debunks debunked debunking | transitive | 55
+debut debuts debuted debuting | transitive intransitive | 60
+decline declines declined declining | transitive intransitive | 65
+decree decrees decreed decreeing | intransitive | 60
+decry decries decried decrying | transitive | 60
+deepen deepens deepened deepening | transitive intransitive | 55
+deface defaces defaced defacing | transitive | 55
+defend defends defended defending | transitive | 65
+defile defiles defiled defiling | transitive intransitive | 45
+deform deforms deformed deforming | transitive intransitive | 55
+defrost defrosts defrosted defrosting | transitive intransitive | 55
+degrade degrades degraded degrading | transitive intransitive | 65
+deluge deluges deluged deluging | transitive | 55
+delve delves delved delving | transitive intransitive | 65
+demolish demolishes demolished demolishing | transitive | 50
+denote denotes denoted denoting | transitive | 65
+denounce denounces denounced denouncing | transitive | 50
+dent dents dented denting | transitive | 50
+deny denies denied denying | transitive | 70
+depart departs departed departing | intransitive | 55
+depict depicts depicted depicting | transitive | 55
+deplore deplores deplored deploring | transitive | 55
+depress depresses depressed depressing | transitive | 65
+derail derails derailed derailing | transitive intransitive | 55
+derange deranges deranged deranging | transitive | 65
+descend descends descended descending | intransitive | 65
+despair despairs despaired despairing | intransitive | 65
+deter deters deterred deterring | transitive | 70
+detest detests detested detesting | transitive | 55
+detour detours detoured detouring | intransitive | 55
+detract detracts detracted detracting | transitive | 65
+devalue devalues devalued devaluing | transitive intransitive | 55
+devil devils deviled deviling | transitive | 70
+devour devours devoured devouring | transitive | 55
+diagram diagrams diagrammed diagramming | transitive | 65
+dial dials dialed dialing | intransitive | 60
+dice dices diced dicing | transitive | 75
+diffuse diffuses diffused diffusing | transitive intransitive | 55
+digress digresses digressed digressing | intransitive | 55
+dike dikes diked diking | transitive | 65
+dilute dilutes diluted diluting | transitive intransitive | 55
+dim dims dimmed dimming | transitive intransitive | 75
+dimension dimensions dimensioned dimensioning | transitive | 35
+diminish diminishes diminished diminishing | transitive intransitive | 40
+dimple dimples dimpled dimpling | transitive intransitive | 55
+din dins dinned dinning | intransitive | 65
+dip dips dipped dipping | transitive intransitive | 75
+disable disables disabled disabling | transitive | 55
+disallow disallows disallowed disallowing | transitive | 40
+disarray disarrays disarrayed disarraying | transitive | 40
+disavow disavows disavowed disavowing | transitive | 45
+disband disbands disbanded disbanding | intransitive | 55
+discern discerns discerned discerning | transitive | 55
+disclaim disclaims disclaimed disclaiming | transitive | 50
+disclose discloses disclosed disclosing | transitive | 50
+discolor discolors discolored discoloring | transitive intransitive | 40
+disconnect disconnects disconnected disconnecting | transitive | 40
+discourse discourses discoursed discoursing | transitive intransitive | 50
+disdain disdains disdained disdaining | transitive | 55
+disembark disembarks disembarked disembarking | intransitive | 40
+disengage disengages disengaged disengaging | transitive intransitive | 40
+disentangle disentangles disentangled disentangling | transitive | 10
+disfigure disfigures disfigured disfiguring | transitive | 40
+dislodge dislodges dislodged dislodging | transitive intransitive | 50
+dismantle dismantles dismantled dismantling | transitive | 40
+dismiss dismisses dismissed dismissing | transitive | 65
+dismount dismounts dismounted dismounting | intransitive | 50
+disorder disorders disordered disordering | transitive | 50
+disparage disparages disparaged disparaging | transitive | 40
+dispatch dispatches dispatched dispatching | transitive | 50
+dispel dispels dispelled dispelling | transitive | 55
+disperse disperses dispersed dispersing | transitive intransitive | 50
+dispute disputes disputed disputing | transitive intransitive | 65
+disregard disregards disregarded disregarding | transitive | 50
+disrupt disrupts disrupted disrupting | transitive intransitive | 65
+dissect dissects dissected dissecting | transitive | 55
+dissent dissents dissented dissenting | intransitive | 40
+dissolve dissolves dissolved dissolving | transitive intransitive | 50
+distort distorts distorted distorting | transitive intransitive | 65
+disturb disturbs disturbed disturbing | transitive | 60
+dither dithers dithered dithering | intransitive | 55
+dive dives dove diving | intransitive | 75
+diverge diverges diverged diverging | intransitive | 55
+divert diverts diverted diverting | transitive intransitive | 65
+divine divines divined divining | transitive intransitive | 65
+divulge divulges divulged divulging | transitive | 55
+dock docks docked docking | intransitive | 65
+doctor doctors doctored doctoring | transitive | 65
+dodge dodges dodged dodging | transitive intransitive | 75
+doodle doodles doodled doodling | intransitive | 55
+doom dooms doomed dooming | transitive | 75
+doze dozes dozed dozing | intransitive | 65
+draft drafts drafted drafting | transitive | 75
+drag drags dragged dragging | transitive | 75
+drain drains drained draining | transitive | 75
+drape drapes draped draping | transitive | 65
+drawl drawls drawled drawling | transitive intransitive | 65
+dread dreads dreaded dreading | transitive | 75
+dress dresses dressed dressing | transitive intransitive | 75
+dribble dribbles dribbled dribbling | intransitive | 55
+drift drifts drifted drifting | transitive intransitive | 100
+drill drills drilled drilling | transitive | 75
+drip drips dripped dripping | intransitive | 75
+drive drives drove driving | transitive intransitive | 70
+drone drones droned droning | intransitive | 65
+droop droops drooped drooping | intransitive | 65
+drowse drowses drowsed drowsing | intransitive | 60
+drum drums drummed drumming | intransitive | 75
+duck ducks ducked ducking | transitive intransitive | 75
+dull dulls dulled dulling | transitive intransitive | 75
+dunk dunks dunked dunking | transitive | 65
+duplex duplexes duplexed duplexing | transitive | 55
+dust dusts dusted dusting | transitive intransitive | 75
+dye dyes dyed dyeing | transitive | 65
+ease eases eased easing | transitive | 70
+eavesdrop eavesdrops eavesdropped eavesdropping | intransitive | 40
+ebb ebbs ebbed ebbing | intransitive | 65
+echo echoes echoed echoing | transitive intransitive | 70
+eddy eddies eddied eddying | intransitive | 60
+edge edges edged edging | transitive | 70
+eject ejects ejected ejecting | transitive intransitive | 60
+elapse elapses elapsed elapsing | intransitive | 55
+elicit elicits elicited eliciting | transitive | 45
+elope elopes eloped eloping | intransitive | 60
+elude eludes eluded eluding | transitive | 45
+embark embarks embarked embarking | intransitive | 55
+embed embeds embedded embedding | transitive | 70
+embellish embellishes embellished embellishing | transitive | 40
+emboss embosses embossed embossing | transitive | 55
+enamel enamels enameled enameling | transitive | 45
+encase encases encased encasing | transitive | 55
+enchant enchants enchanted enchanting | transitive | 40
+enclose encloses enclosed enclosing | transitive | 65
+encounter encounters encountered encountering | transitive | 45
+encroach encroaches encroached encroaching | intransitive | 50
+encumber encumbers encumbered encumbering | transitive | 40
+engender engenders engendered engendering | transitive | 40
+engrave engraves engraved engraving | transitive | 55
+enhance enhances enhanced enhancing | transitive | 50
+enlarge enlarges enlarged enlarging | transitive intransitive | 65
+enlighten enlightens enlightened enlightening | transitive | 50
+enliven enlivens enlivened enlivening | transitive | 45
+enrich enriches enriched enriching | transitive | 55
+enshrine enshrines enshrined enshrining | transitive | 50
+entrench entrenches entrenched entrenching | transitive | 50
+entwine entwines entwined entwining | transitive | 55
+envelop envelops enveloped enveloping | transitive | 45
+envy envies envied envying | transitive | 70
+erase erases erased erasing | transitive | 70
+erect erects erected erecting | transitive | 60
+erupt erupts erupted erupting | intransitive | 60
+escape escapes escaped escaping | transitive intransitive | 60
+escort escorts escorted escorting | transitive | 55
+etch etches etched etching | transitive | 65
+evade evades evaded evading | transitive | 60
+evoke evokes evoked evoking | transitive | 60
+evolve evolves evolved evolving | transitive intransitive | 65
+exalt exalts exalted exalting | transitive | 60
+excite excites excited exciting | transitive intransitive | 65
+exclaim exclaims exclaimed exclaiming | transitive | 55
+exit exits exited exiting | transitive intransitive | 70
+expand expands expanded expanding | transitive intransitive | 60
+explode explodes exploded exploding | transitive intransitive | 65
+expose exposes exposed exposing | transitive | 65
+expound expounds expounded expounding | transitive intransitive | 55
+extinguish extinguishes extinguished extinguishing | transitive | 30
+extol extols extolled extolling | transitive | 60
+exult exults exulted exulting | intransitive | 60
+eyeball eyeballs eyeballed eyeballing | transitive | 55
+faint faints fainted fainting | intransitive | 75
+fake fakes faked faking | transitive intransitive | 75
+fall falls fell falling | transitive intransitive | 100
+farce farces farced farcing | transitive | 75
+fawn fawns fawned fawning | intransitive | 65
+faze fazes fazed fazing | transitive | 65
+fear fears feared fearing | transitive | 70
+feel feels felt feeling | transitive | 70
+feign feigns feigned feigning | transitive | 65
+feint feints feinted feinting | transitive | 65
+fence fences fenced fencing | transitive | 60
+ferment ferments fermented fermenting | transitive intransitive | 40
+ferret ferrets ferreted ferreting | transitive | 55
+fetch fetches fetched fetching | transitive giving | 75
+fib fibs fibbed fibbing | intransitive | 65
+fidget fidgets fidgeted fidgeting | intransitive | 55
+filter filters filtered filtering | transitive intransitive | 65
+fingerprint fingerprints fingerprinted fingerprinting | transitive | 25
+fireproof fireproofs fireproofed fireproofing | transitive | 40
+fissure fissures fissured fissuring | transitive | 55
+flap flaps flapped flapping | transitive intransitive | 65
+flatten flattens flattened flattening | transitive intransitive | 55
+flaunt flaunts flaunted flaunting | transitive | 60
+flaw flaws flawed flawing | transitive | 75
+fleck flecks flecked flecking | transitive | 65
+flee flees fled fleeing | intransitive | 65
+fleet fleets fleeted fleeting | intransitive | 75
+flex flexes flexed flexing | transitive intransitive | 65
+flick flicks flicked flicking | transitive intransitive | 65
+flicker flickers flickered flickering | intransitive | 55
+flinch flinches flinched flinching | intransitive | 60
+fling flings flung flinging | transitive | 65
+flip flips flipped flipping | transitive intransitive | 75
+flirt flirts flirted flirting | intransitive | 65
+flit flits flitted flitting | intransitive | 65
+float floats floated floating | transitive intransitive | 70
+flock flocks flocked flocking | intransitive | 65
+flood floods flooded flooding | transitive | 75
+floss flosses flossed flossing | transitive intransitive | 65
+flounce flounces flounced flouncing | intransitive | 60
+flounder flounders floundered floundering | intransitive | 50
+flourish flourishes flourished flourishing | transitive intransitive | 50
+flow flows flowed flowing | transitive intransitive | 70
+flower flowers flowered flowering | intransitive | 65
+flurry flurries flurried flurrying | intransitive | 55
+flush flushes flushed flushing | transitive intransitive | 75
+fluster flusters flustered flustering | intransitive | 55
+flutter flutters fluttered fluttering | intransitive | 55
+flux fluxes fluxed fluxing | intransitive | 65
+fly flies flew flying | transitive intransitive | 70
+fog fogs fogged fogging | transitive | 75
+fold folds folded folding | transitive | 75
+follow follows followed following | transitive intransitive | 60
+footnote footnotes footnoted footnoting | transitive | 60
+forbid forbids forbade forbidding | transitive | 65
+ford fords forded fording | transitive | 65
+forebode forebodes foreboded foreboding | transitive | 40
+forecast forecasts forecast forecasting | transitive | 50
+foreground foregrounds foregrounded foregrounding | transitive | 30
+foreshadow foreshadows foreshadowed foreshadowing | transitive | 15
+foretell foretells foretold foretelling | transitive | 40
+forge forges forged forging | transitive | 65
+forgive forgives forgave forgiving | transitive | 65
+fork forks forked forking | transitive intransitive | 75
+fracture fractures fractured fracturing | transitive | 50
+frank franks franked franking | transitive | 75
+fray frays frayed fraying | transitive intransitive | 65
+freak freaks freaked freaking | intransitive | 75
+freeze freezes froze freezing | transitive intransitive | 70
+freight freights freighted freighting | transitive | 60
+freshen freshens freshened freshening | transitive intransitive | 55
+fret frets fretted fretting | intransitive | 65
+fringe fringes fringed fringing | transitive | 70
+frown frowns frowned frowning | intransitive | 75
+fulfill fulfills fulfilled fulfilling | transitive | 65
+fumble fumbles fumbled fumbling | transitive intransitive | 55
+fume fumes fumed fuming | transitive intransitive | 75
+funnel funnels funneled funneling | transitive | 55
+furrow furrows furrowed furrowing | transitive | 55
+fuse fuses fused fusing | intransitive | 75
+fuss fusses fussed fussing | intransitive | 75
+gag gags gagged gagging | transitive | 65
+gallivant gallivants gallivanted gallivanting | intransitive | 25
+gallop gallops galloped galloping | transitive intransitive | 55
+gape gapes gaped gaping | intransitive | 65
+garble garbles garbled garbling | transitive | 65
+gargle gargles gargled gargling | transitive intransitive | 55
+gash gashes gashed gashing | transitive | 65
+gasp gasps gasped gasping | intransitive | 75
+gawk gawks gawked gawking | intransitive | 65
+gaze gazes gazed gazing | intransitive | 65
+gazette gazettes gazetted gazetting | transitive | 55
+gee gees geed geeing | intransitive | 65
+gesture gestures gestured gesturing | intransitive | 65
+gibber gibbers gibbered gibbering | transitive intransitive | 55
+giggle giggles giggled giggling | intransitive | 55
+ginger gingers gingered gingering | transitive | 55
+girdle girdles girdled girdling | transitive | 55
+girth girths girthed girthing | transitive | 65
+give gives gave giving | transitive giving | 70
+gladden gladdens gladdened gladdening | intransitive | 55
+glamour glamours glamoured glamouring | transitive | 55
+glance glances glanced glancing | transitive | 55
+glare glares glared glaring | intransitive | 65
+gleam gleams gleamed gleaming | intransitive | 65
+glean gleans gleaned gleaning | transitive | 75
+glide glides glided gliding | transitive intransitive | 65
+glimmer glimmers glimmered glimmering | intransitive | 55
+glimpse glimpses glimpsed glimpsing | transitive | 60
+glint glints glinted glinting | intransitive | 65
+glisten glistens glistened glistening | intransitive | 55
+glitter glitters glittered glittering | intransitive | 55
+gloat gloats gloated gloating | intransitive | 65
+glory glories gloried glorying | intransitive | 70
+glow glows glowed glowing | intransitive | 75
+glower glowers glowered glowering | intransitive | 55
+glue glues glued gluing | transitive | 75
+gnarl gnarls gnarled gnarling | transitive intransitive | 65
+gnash gnashes gnashed gnashing | transitive | 65
+gnaw gnaws gnawed gnawing | transitive intransitive | 65
+goad goads goaded goading | transitive | 65
+goggle goggles goggled goggling | intransitive | 55
+gong gongs gonged gonging | transitive | 65
+gossip gossips gossiped gossiping | intransitive | 65
+gouge gouges gouged gouging | transitive | 65
+grab grabs grabbed grabbing | transitive | 75
+grace graces graced gracing | transitive | 75
+graft grafts grafted grafting | transitive | 65
+grain grains grained graining | transitive | 75
+grandstand grandstands grandstanded grandstanding | intransitive | 40
+grant grants granted granting | transitive giving | 55
+grasp grasps grasped grasping | transitive | 75
+gravel gravels graveled graveling | transitive | 55
+graze grazes grazed grazing | transitive intransitive | 65
+grease greases greased greasing | transitive | 60
+grieve grieves grieved grieving | intransitive | 60
+grill grills grilled grilling | transitive intransitive | 65
+grimace grimaces grimaced grimacing | intransitive | 55
+grime grimes grimed griming | transitive | 65
+grin grins grinned grinning | intransitive | 65
+gripe gripes griped griping | intransitive | 65
+groan groans groaned groaning | intransitive | 75
+groove grooves grooved grooving | transitive | 60
+grouch grouches grouched grouching | intransitive | 60
+growl growls growled growling | intransitive | 65
+grudge grudges grudged grudging | transitive intransitive | 60
+grumble grumbles grumbled grumbling | intransitive | 55
+grunt grunts grunted grunting | intransitive | 65
+guffaw guffaws guffawed guffawing | intransitive | 55
+guide guides guided guiding | transitive intransitive | 70
+gurgle gurgles gurgled gurgling | intransitive | 55
+gush gushes gushed gushing | intransitive | 65
+hail hails hailed hailing | transitive | 75
+halt halts halted halting | transitive intransitive | 75
+ham hams hammed hamming | transitive intransitive | 75
+hammer hammers hammered hammering | transitive | 65
+hamper hampers hampered hampering | transitive | 55
+hand hands handed handing | transitive giving | 70
+harbor harbors harbored harboring | transitive | 55
+hark harks harked harking | intransitive | 65
+harness harnesses harnessed harnessing | transitive | 55
+harrow harrows harrowed harrowing | transitive intransitive | 55
+harry harries harried harrying | transitive | 60
+harvest harvests harvested harvesting | transitive | 55
+hasten hastens hastened hastening | intransitive | 65
+hatch hatches hatched hatching | transitive intransitive | 65
+haul hauls hauled hauling | transitive | 65
+haunt haunts haunted haunting | transitive | 100
+hazard hazards hazarded hazarding | transitive | 65
+headline headlines headlined headlining | transitive | 60
+heal heals healed healing | intransitive | 65
+heave heaves hove heaving | transitive intransitive | 65
+hedge hedges hedged hedging | transitive | 65
+heel heels heeled heeling | transitive | 75
+helm helms helmed helming | intransitive | 65
+hem hems hemmed hemming | transitive intransitive | 65
+herald heralds heralded heralding | transitive | 55
+herd herds herded herding | transitive intransitive | 75
+hew hews hewed hewing | transitive | 65
+highlight highlights highlighted highlighting | transitive | 60
+hike hikes hiked hiking | transitive | 65
+hiss hisses hissed hissing | transitive intransitive | 65
+hitch hitches hitched hitching | intransitive | 65
+hitchhike hitchhikes hitchhiked hitchhiking | intransitive | 50
+hobble hobbles hobbled hobbling | transitive intransitive | 55
+hoe hoes hoed hoeing | transitive intransitive | 65
+hoist hoists hoisted hoisting | transitive | 65
+holler hollers hollered hollering | transitive intransitive | 55
+hollow hollows hollowed hollowing | transitive | 65
+homestead homesteads homesteaded homesteading | transitive | 40
+hone hones honed honing | transitive | 65
+honk honks honked honking | transitive intransitive | 65
+hook hooks hooked hooking | transitive | 75
+hoot hoots hooted hooting | intransitive | 65
+hop hops hopped hopping | transitive intransitive | 65
+hope hopes hoped hoping | intransitive | 70
+hound hounds hounded hounding | transitive | 65
+howl howls howled howling | intransitive | 100
+huddle huddles huddled huddling | intransitive | 55
+hug hugs hugged hugging | transitive intransitive | 65
+hum hums hummed humming | transitive intransitive | 75
+hump humps humped humping | intransitive | 65
+hunch hunches hunched hunching | intransitive | 65
+hunger hungers hungered hungering | intransitive | 55
+hurl hurls hurled hurling | transitive | 65
+hurrah hurrahs hurrahed hurrahing | intransitive | 55
+hurry hurries hurried hurrying | transitive intransitive | 65
+hurtle hurtles hurtled hurtling | transitive | 55
+hustle hustles hustled hustling | transitive intransitive | 55
+hymn hymns hymned hymning | transitive intransitive | 65
+idle idles idled idling | intransitive | 70
+immerse immerses immersed immersing | transitive | 55
+impair impairs impaired impairing | transitive | 65
+impel impels impelled impelling | transitive | 60
+implant implants implanted implanting | transitive intransitive | 40
+incense incenses incensed incensing | transitive | 55
+incite incites incited inciting | transitive | 55
+indent indents indented indenting | transitive | 50
+induce induces induced inducing | transitive | 65
+infest infests infested infesting | transitive | 55
+infix infixes infixed infixing | transitive | 60
+ingrain ingrains ingrained ingraining | transitive | 55
+inhibit inhibits inhibited inhibiting | transitive | 55
+inquire inquires inquired inquiring | transitive intransitive | 65
+inscribe inscribes inscribed inscribing | transitive | 50
+inspect inspects inspected inspecting | transitive | 65
+inspire inspires inspired inspiring | transitive | 65
+institute institutes instituted instituting | transitive | 50
+intercede intercedes interceded interceding | intransitive | 40
+intercept intercepts intercepted intercepting | transitive | 40
+interject interjects interjected interjecting | transitive | 40
+interlock interlocks interlocked interlocking | transitive intransitive | 40
+interlude interludes interluded interluding | intransitive | 25
+intermingle intermingles intermingled intermingling | transitive intransitive | 10
+interpose interposes interposed interposing | transitive | 40
+interrupt interrupts interrupted interrupting | transitive intransitive | 50
+intersect intersects intersected intersecting | intransitive | 40
+intersperse intersperses interspersed interspersing | transitive | 25
+intertwine intertwines intertwined intertwining | transitive intransitive | 30
+interview interviews interviewed interviewing | intransitive | 50
+introvert introverts introverted introverting | transitive intransitive | 40
+intrude intrudes intruded intruding | intransitive | 40
+invert inverts inverted inverting | transitive | 65
+invoke invokes invoked invoking | transitive | 65
+iron irons ironed ironing | transitive | 70
+itch itches itched itching | transitive intransitive | 65
+jab jabs jabbed jabbing | transitive | 65
+jabber jabbers jabbered jabbering | intransitive | 55
+jam jams jammed jamming | transitive | 75
+jangle jangles jangled jangling | intransitive | 55
+jaunt jaunts jaunted jaunting | intransitive | 65
+jaywalk jaywalks jaywalked jaywalking | intransitive | 55
+jazz jazzes jazzed jazzing | transitive intransitive | 75
+jest jests jested jesting | intransitive | 75
+jig jigs jigged jigging | intransitive | 65
+jiggle jiggles jiggled jiggling | transitive intransitive | 55
+jingle jingles jingled jingling | intransitive | 55
+jolly jollies jollied jollying | intransitive | 70
+jolt jolts jolted jolting | transitive intransitive | 65
+jostle jostles jostled jostling | transitive intransitive | 55
+jot jots jotted jotting | transitive | 65
+journey journeys journeyed journeying | transitive intransitive | 65
+joy joys joyed joying | intransitive | 70
+jump jumps jumped jumping | transitive intransitive | 70
+junket junkets junketed junketing | intransitive | 55
+juxtapose juxtaposes juxtaposed juxtaposing | transitive | 40
+kink kinks kinked kinking | transitive intransitive | 65
+kiss kisses kissed kissing | transitive intransitive | 75
+knead kneads kneaded kneading | transitive | 65
+kneel kneels knelt kneeling | intransitive | 65
+knit knits knitted knitting | transitive intransitive | 65
+knuckle knuckles knuckled knuckling | transitive intransitive | 55
+kowtow kowtows kowtowed kowtowing | intransitive | 55
+lace laces laced lacing | transitive intransitive | 65
+lade lades laded lading | transitive intransitive | 65
+laden ladens ladened ladening | transitive intransitive | 60
+ladle ladles ladled ladling | transitive | 60
+lag lags lagged lagging | intransitive | 75
+lament laments lamented lamenting | transitive | 40
+lampoon lampoons lampooned lampooning | transitive | 55
+land lands landed landing | transitive intransitive | 70
+landscape landscapes landscaped landscaping | transitive intransitive | 60
+languish languishes languished languishing | intransitive | 50
+lapse lapses lapsed lapsing | intransitive | 65
+lard lards larded larding | transitive | 65
+lash lashes lashed lashing | transitive | 65
+latch latches latched latching | transitive | 65
+lather lathers lathered lathering | transitive intransitive | 55
+laud lauds lauded lauding | transitive | 65
+laugh laughs laughed laughing | intransitive | 75
+launder launders laundered laundering | transitive | 55
+layer layers layered layering | transitive intransitive | 75
+lead leads led leading | transitive | 70
+league leagues leagued leaguing | intransitive | 70
+leak leaks leaked leaking | transitive intransitive | 75
+lean leans leaned leaning | intransitive | 75
+leap leaps leaped leaping | intransitive | 75
+leapfrog leapfrogs leapfrogged leapfrogging | intransitive | 50
+leash leashes leashed leashing | transitive | 65
+leave leaves left leaving | intransitive | 70
+leer leers leered leering | intransitive | 65
+lend lends lent lending | transitive giving | 70
+lengthen lengthens lengthened lengthening | transitive intransitive | 50
+lessen lessens lessened lessening | transitive intransitive | 55
+lever levers levered levering | transitive | 60
+lick licks licked licking | transitive | 65
+lighten lightens lightened lightening | transitive intransitive | 55
+like likes liked liking | transitive | 70
+lilt lilts lilted lilting | intransitive | 65
+limp limps limped limping | intransitive | 65
+lisp lisps lisped lisping | intransitive | 75
+liven livens livened livening | transitive | 60
+loathe loathes loathed loathing | transitive | 60
+lob lobs lobbed lobbing | transitive | 65
+loop loops looped looping | transitive intransitive | 70
+loosen loosens loosened loosening | transitive | 55
+lop lops lopped lopping | transitive | 65
+lope lopes loped loping | intransitive | 65
+lounge lounges lounged lounging | intransitive | 60
+love loves loved loving | transitive | 70
+lug lugs lugged lugging | transitive | 65
+lull lulls lulled lulling | intransitive | 65
+lumber lumbers lumbered lumbering | intransitive | 55
+lurch lurches lurched lurching | intransitive | 65
+malfunction malfunctions malfunctioned malfunctioning | intransitive | 20
+malign maligns maligned maligning | transitive | 55
+maneuver maneuvers maneuvered maneuvering | transitive intransitive | 40
+mangle mangles mangled mangling | transitive | 65
+manufacture manufactures manufactured manufacturing | transitive | 20
+manure manures manured manuring | transitive | 55
+mar mars marred marring | transitive | 65
+march marches marched marching | intransitive | 70
+marshal marshals marshaled marshaling | transitive | 55
+marvel marvels marveled marveling | transitive | 55
+mash mashes mashed mashing | transitive intransitive | 65
+mask masks masked masking | transitive | 75
+mature matures matured maturing | transitive intransitive | 65
+meet meets met meeting | transitive | 70
+mellow mellows mellowed mellowing | transitive intransitive | 55
+melt melts melted melting | transitive intransitive | 75
+mend mends mended mending | transitive intransitive | 75
+mentor mentors mentored mentoring | intransitive | 55
+meow meows meowed meowing | intransitive | 65
+mesh meshes meshed meshing | transitive intransitive | 65
+metamorphose metamorphoses metamorphosed metamorphosing | intransitive | 10
+mew mews mewed mewing | intransitive | 65
+milk milks milked milking | transitive | 75
+mill mills milled milling | transitive intransitive | 75
+mime mimes mimed miming | transitive intransitive | 65
+mimic mimics mimicked mimicking | transitive | 55
+mince minces minced mincing | transitive intransitive | 65
+mingle mingles mingled mingling | transitive intransitive | 55
+misinterpret misinterprets misinterpreted misinterpreting | transitive | 20
+mislay mislays mislaid mislaying | transitive | 55
+mismatch mismatches mismatched mismatching | transitive | 50
+misplace misplaces misplaced misplacing | transitive | 60
+misprint misprints misprinted misprinting | transitive | 60
+misquote misquotes misquoted misquoting | transitive | 50
+misrepresent misrepresents misrepresented misrepresenting | transitive | 5
+misspell misspells misspelled misspelling | transitive | 50
+moan moans moaned moaning | intransitive | 75
+moisten moistens moistened moistening | transitive | 55
+molt molts molted molting | intransitive | 65
+moo moos mooed mooing | intransitive | 65
+moot moots mooted mooting | intransitive | 65
+mop mops mopped mopping | transitive intransitive | 65
+mope mopes moped moping | intransitive | 65
+mount mounts mounted mounting | transitive intransitive | 75
+mourn mourns mourned mourning | intransitive | 65
+move moves moved moving | transitive intransitive | 70
+mow mows mowed mowing | transitive intransitive | 65
+muck mucks mucked mucking | transitive | 75
+muddy muddies muddied muddying | transitive | 60
+muffle muffles muffled muffling | transitive | 55
+mumble mumbles mumbled mumbling | transitive intransitive | 65
+murmur murmurs murmured murmuring | transitive intransitive | 55
+mush mushes mushed mushing | transitive intransitive | 65
+muss musses mussed mussing | transitive | 65
+muster musters mustered mustering | transitive | 55
+mute mutes muted muting | transitive | 65
+mutter mutters muttered muttering | transitive intransitive | 65
+nab nabs nabbed nabbing | transitive | 65
+nag nags nagged nagging | intransitive | 65
+nail nails nailed nailing | transitive | 75
+nap naps napped napping | intransitive | 65
+near nears neared nearing | transitive intransitive | 70
+neigh neighs neighed neighing | intransitive | 65
+nestle nestles nestled nestling | transitive intransitive | 55
+nettle nettles nettled nettling | transitive | 55
+nibble nibbles nibbled nibbling | transitive intransitive | 55
+nick nicks nicked nicking | transitive | 75
+nip nips nipped nipping | transitive | 65
+nod nods nodded nodding | transitive intransitive | 65
+notch notches notched notching | transitive | 65
+nudge nudges nudged nudging | transitive | 65
+nurture nurtures nurtured nurturing | transitive | 55
+nuzzle nuzzles nuzzled nuzzling | transitive intransitive | 55
+offer offers offered offering | transitive giving | 65
+ogle ogles ogled ogling | transitive | 60
+orbit orbits orbited orbiting | transitive | 70
+ornament ornaments ornamented ornamenting | transitive | 25
+outdistance outdistances outdistanced outdistancing | transitive | 10
+outgrow outgrows outgrew outgrowing | transitive | 55
+outrun outruns outran outrunning | transitive | 55
+overcrowd overcrowds overcrowded overcrowding | transitive intransitive | 40
+overflow overflows overflowed overflowing | intransitive | 50
+overhaul overhauls overhauled overhauling | transitive | 40
+overhear overhears overheard overhearing | transitive | 40
+overheat overheats overheated overheating | transitive intransitive | 40
+overlook overlooks overlooked overlooking | transitive | 50
+overprint overprints overprinted overprinting | transitive | 40
+overrun overruns overran overrunning | transitive intransitive | 45
+overstep oversteps overstepped overstepping | transitive | 40
+overturn overturns overturned overturning | transitive intransitive | 40
+overwhelm overwhelms overwhelmed overwhelming | transitive | 50
+overwork overworks overworked overworking | transitive | 40
+pace paces paced pacing | transitive intransitive | 75
+pad pads padded padding | transitive | 75
+paint paints painted painting | transitive intransitive | 75
+pan pans panned panning | transitive intransitive | 75
+panic panics panicked panicking | intransitive | 55
+pantomime pantomimes pantomimed pantomiming | intransitive | 40
+parachute parachutes parachuted parachuting | intransitive | 40
+parade parades paraded parading | intransitive | 65
+paralyze paralyzes paralyzed paralyzing | transitive | 40
+paraphrase paraphrases paraphrased paraphrasing | transitive | 40
+parch parches parched parching | transitive | 65
+pardon pardons pardoned pardoning | transitive | 65
+pare pares pared paring | transitive | 65
+parody parodies parodied parodying | transitive | 55
+partition partitions partitioned partitioning | transitive | 35
+pat pats patted patting | transitive | 75
+paw paws pawed pawing | transitive | 65
+peal peals pealed pealing | intransitive | 65
+peck pecks pecked pecking | transitive | 65
+pedal pedals pedaled pedaling | intransitive | 70
+peel peels peeled peeling | transitive intransitive | 65
+peep peeps peeped peeping | transitive intransitive | 65
+pepper peppers peppered peppering | transitive | 55
+perceive perceives perceived perceiving | transitive | 60
+perch perches perched perching | intransitive | 65
+perish perishes perished perishing | intransitive | 55
+persevere perseveres persevered persevering | intransitive | 40
+perturb perturbs perturbed perturbing | transitive | 55
+peruse peruses perused perusing | transitive | 55
+pervade pervades pervaded pervading | transitive | 55
+photograph photographs photographed photographing | transitive intransitive | 40
+pierce pierces pierced piercing | transitive | 60
+pigeonhole pigeonholes pigeonholed pigeonholing | transitive | 15
+piggyback piggybacks piggybacked piggybacking | transitive intransitive | 40
+pinch pinches pinched pinching | transitive | 75
+pinion pinions pinioned pinioning | transitive | 40
+pirouette pirouettes pirouetted pirouetting | intransitive | 50
+pitch pitches pitched pitching | transitive intransitive | 75
+pivot pivots pivoted pivoting | transitive intransitive | 60
+placard placards placarded placarding | transitive | 55
+plead pleads pleaded pleading | transitive | 65
+please pleases pleased pleasing | intransitive | 65
+pleat pleats pleated pleating | transitive | 65
+pledge pledges pledged pledging | transitive | 60
+plight plights plighted plighting | transitive | 60
+plop plops plopped plopping | transitive intransitive | 65
+plow plows plowed plowing | transitive intransitive | 65
+pluck plucks plucked plucking | transitive | 65
+plummet plummets plummeted plummeting | intransitive | 55
+plump plumps plumped plumping | transitive intransitive | 65
+plunge plunges plunged plunging | transitive intransitive | 60
+pockmark pockmarks pockmarked pockmarking | transitive | 50
+poke pokes poked poking | transitive | 75
+polish polishes polished polishing | transitive | 65
+polka polkas polkaed polkaing | intransitive | 60
+pollute pollutes polluted polluting | transitive | 55
+pop pops popped popping | transitive intransitive | 70
+portend portends portended portending | transitive | 55
+portray portrays portrayed portraying | transitive | 65
+postmark postmarks postmarked postmarking | transitive | 50
+potter potters pottered pottering | intransitive | 55
+pouch pouches pouched pouching | transitive intransitive | 65
+pour pours poured pouring | transitive | 75
+prance prances pranced prancing | transitive intransitive | 45
+prank pranks pranked pranking | transitive | 65
+prattle prattles prattled prattling | intransitive | 55
+pray prays prayed praying | intransitive | 75
+preach preaches preached preaching | intransitive | 70
+preamble preambles preambled preambling | intransitive | 50
+preconceive preconceives preconceived preconceiving | transitive | 25
+predict predicts predicted predicting | transitive | 65
+preen preens preened preening | transitive intransitive | 65
+prefix prefixes prefixed prefixing | transitive | 65
+premier premiers premiered premiering | transitive intransitive | 55
+premiere premieres premiered premiering | transitive intransitive | 50
+prescribe prescribes prescribed prescribing | transitive | 60
+pretend pretends pretended pretending | transitive intransitive | 65
+preview previews previewed previewing | transitive | 65
+prickle prickles prickled prickling | transitive intransitive | 55
+prim prims primmed primming | transitive intransitive | 65
+probe probes probed probing | transitive intransitive | 65
+proceed proceeds proceeded proceeding | intransitive | 65
+proclaim proclaims proclaimed proclaiming | transitive | 60
+prod prods prodded prodding | transitive | 65
+profess professes professed professing | transitive | 55
+profile profiles profiled profiling | transitive | 55
+prohibit prohibits prohibited prohibiting | transitive | 50
+prolong prolongs prolonged prolonging | transitive | 65
+promenade promenades promenaded promenading | intransitive | 40
+pronounce pronounces pronounced pronouncing | transitive | 60
+prop props propped propping | transitive | 65
+propel propels propelled propelling | transitive | 55
+prophesy prophesies prophesied prophesying | transitive intransitive | 40
+protract protracts protracted protracting | transitive | 50
+provoke provokes provoked provoking | transitive | 65
+prowl prowls prowled prowling | transitive intransitive | 65
+prune prunes pruned pruning | transitive | 65
+pry pries pried prying | transitive intransitive | 65
+pucker puckers puckered puckering | transitive intransitive | 55
+pulse pulses pulsed pulsing | transitive intransitive | 75
+pump pumps pumped pumping | transitive | 75
+pun puns punned punning | intransitive | 75
+punch punches punched punching | transitive intransitive | 75
+puree purees pureed pureeing | transitive | 65
+purr purrs purred purring | intransitive | 65
+push pushes pushed pushing | transitive intransitive | 70
+quack quacks quacked quacking | intransitive | 65
+quail quails quailed quailing | intransitive | 65
+quake quakes quaked quaking | intransitive | 65
+quarantine quarantines quarantined quarantining | transitive | 30
+quarrel quarrels quarreled quarreling | intransitive | 55
+quaver quavers quavered quavering | transitive intransitive | 55
+quell quells quelled quelling | transitive | 65
+query queries queried querying | transitive | 70
+quibble quibbles quibbled quibbling | intransitive | 65
+quicken quickens quickened quickening | transitive intransitive | 55
+quip quips quipped quipping | intransitive | 65
+quirk quirks quirked quirking | transitive | 65
+quiver quivers quivered quivering | intransitive | 55
+race races raced racing | intransitive | 70
+rack racks racked racking | transitive intransitive | 75
+rake rakes raked raking | transitive | 65
+rally rallies rallied rallying | transitive | 60
+ram rams rammed ramming | transitive intransitive | 75
+rant rants ranted ranting | intransitive | 60
+rap raps rapped rapping | transitive intransitive | 65
+rasp rasps rasped rasping | transitive intransitive | 65
+rattle rattles rattled rattling | transitive intransitive | 65
+ravage ravages ravaged ravaging | transitive | 55
+ravel ravels raveled raveling | transitive intransitive | 60
+raven ravens ravened ravening | intransitive | 60
+raze razes razed razing | transitive | 65
+reach reaches reached reaching | transitive | 70
+read reads read reading | transitive intransitive giving | 70
+readjust readjusts readjusted readjusting | transitive intransitive | 50
+ream reams reamed reaming | transitive | 65
+reap reaps reaped reaping | transitive | 65
+reappear reappears reappeared reappearing | intransitive | 50
+rear rears reared rearing | intransitive | 75
+rearrange rearranges rearranged rearranging | transitive | 60
+rebound rebounds rebounded rebounding | intransitive | 55
+rebuff rebuffs rebuffed rebuffing | transitive | 55
+rebuild rebuilds rebuilt rebuilding | transitive intransitive | 65
+rebut rebuts rebutted rebutting | transitive | 60
+recant recants recanted recanting | transitive intransitive | 40
+recap recaps recapped recapping | transitive intransitive | 60
+recapture recaptures recaptured recapturing | transitive | 40
+recede recedes receded receding | transitive intransitive | 55
+recess recesses recessed recessing | transitive intransitive | 55
+recharge recharges recharged recharging | transitive | 50
+recite recites recited reciting | transitive intransitive | 55
+recline reclines reclined reclining | transitive intransitive | 55
+recoil recoils recoiled recoiling | intransitive | 55
+reconcile reconciles reconciled reconciling | transitive intransitive | 35
+recondition reconditions reconditioned reconditioning | transitive | 1
+recount recounts recounted recounting | transitive | 55
+recur recurs recurred recurring | intransitive | 60
+redden reddens reddened reddening | transitive intransitive | 55
+redesign redesigns redesigned redesigning | transitive | 40
+redirect redirects redirected redirecting | transitive | 50
+rediscover rediscovers rediscovered rediscovering | transitive | 15
+redistribute redistributes redistributed redistributing | transitive | 10
+reek reeks reeked reeking | transitive intransitive | 65
+reel reels reeled reeling | transitive intransitive | 65
+refill refills refilled refilling | transitive | 55
+refine refines refined refining | transitive | 65
+reform reforms reformed reforming | transitive | 65
+refurbish refurbishes refurbished refurbishing | transitive | 40
+refute refutes refuted refuting | transitive | 65
+regress regresses regressed regressing | intransitive | 55
+regret regrets regretted regretting | transitive | 60
+rehearse rehearses rehearsed rehearsing | transitive intransitive | 50
+reinforce reinforces reinforced reinforcing | transitive | 50
+rejoice rejoices rejoiced rejoicing | intransitive | 55
+relapse relapses relapsed relapsing | intransitive | 55
+relay relays relaid relaying | transitive | 70
+relish relishes relished relishing | transitive | 55
+reload reloads reloaded reloading | transitive | 55
+remake remakes remade remaking | transitive | 55
+remedy remedies remedied remedying | transitive | 55
+remodel remodels remodeled remodeling | transitive | 45
+rename renames renamed renaming | transitive | 65
+rend rends rended rending | transitive intransitive | 75
+renege reneges reneged reneging | transitive intransitive | 55
+renew renews renewed renewing | transitive | 70
+reopen reopens reopened reopening | transitive | 55
+repeal repeals repealed repealing | transitive | 55
+repel repels repelled repelling | transitive | 60
+repent repents repented repenting | transitive intransitive | 50
+rephrase rephrases rephrased rephrasing | transitive | 60
+replay replays replayed replaying | transitive | 55
+replenish replenishes replenished replenishing | transitive | 40
+reprint reprints reprinted reprinting | transitive | 55
+reschedule reschedules rescheduled rescheduling | transitive | 15
+rescind rescinds rescinded rescinding | transitive | 55
+resent resents resented resenting | transitive | 50
+reset resets reset resetting | transitive | 70
+reshuffle reshuffles reshuffled reshuffling | transitive | 40
+resound resounds resounded resounding | intransitive | 55
+restrain restrains restrained restraining | transitive | 60
+restructure restructures restructured restructuring | transitive | 25
+resume resumes resumed resuming | transitive intransitive | 65
+resurface resurfaces resurfaced resurfacing | transitive intransitive | 40
+retort retorts retorted retorting | intransitive | 55
+retrace retraces retraced retracing | transitive | 55
+retract retracts retracted retracting | transitive intransitive | 65
+retreat retreats retreated retreating | transitive intransitive | 55
+retrograde retrogrades retrograded retrograding | intransitive | 30
+return returns returned returning | intransitive | 60
+rev revs revved revving | transitive | 65
+revamp revamps revamped revamping | transitive | 55
+reverence reverences reverenced reverencing | transitive | 25
+revert reverts reverted reverting | intransitive | 65
+revile reviles reviled reviling | transitive | 45
+revisit revisits revisited revisiting | transitive | 45
+revolve revolves revolved revolving | transitive | 55
+rewind rewinds rewound rewinding | transitive | 55
+rework reworks reworked reworking | transitive | 55
+rhyme rhymes rhymed rhyming | intransitive | 75
+ricochet ricochets ricocheted ricocheting | intransitive | 40
+riddle riddles riddled riddling | transitive | 55
+ride rides rode riding | transitive intransitive | 70
+ridicule ridicules ridiculed ridiculing | transitive | 25
+rile riles riled riling | transitive | 60
+rinse rinses rinsed rinsing | transitive intransitive | 65
+rip rips ripped ripping | transitive intransitive | 75
+ripen ripens ripened ripening | transitive intransitive | 60
+riposte ripostes riposted riposting | intransitive | 55
+ripple ripples rippled rippling | transitive intransitive | 55
+roam roams roamed roaming | transitive intransitive | 65
+roar roars roared roaring | intransitive | 65
+roast roasts roasted roasting | transitive intransitive | 65
+rock rocks rocked rocking | transitive intransitive | 75
+roll rolls rolled rolling | intransitive | 70
+romp romps romped romping | intransitive | 65
+rot rots rotted rotting | transitive intransitive | 75
+roughen roughens roughened roughening | transitive | 55
+round rounds rounded rounding | transitive | 70
+row rows rowed rowing | transitive intransitive | 70
+rub rubs rubbed rubbing | transitive intransitive | 75
+rue rues rued ruing | transitive | 65
+ruffle ruffles ruffled ruffling | transitive intransitive | 55
+ruin ruins ruined ruining | transitive | 75
+rumble rumbles rumbled rumbling | intransitive | 55
+rummage rummages rummaged rummaging | intransitive | 55
+rumple rumples rumpled rumpling | transitive intransitive | 55
+run runs ran running | intransitive | 70
+rupture ruptures ruptured rupturing | transitive intransitive | 55
+rush rushes rushed rushing | transitive intransitive | 70
+rustle rustles rustled rustling | intransitive | 55
+sadden saddens saddened saddening | intransitive | 65
+saddle saddles saddled saddling | transitive | 55
+sag sags sagged sagging | transitive intransitive | 65
+sail sails sailed sailing | transitive intransitive | 75
+salt salts salted salting | transitive | 75
+sanction sanctions sanctioned sanctioning | transitive | 35
+sand sands sanded sanding | transitive | 75
+sandpaper sandpapers sandpapered sandpapering | transitive | 40
+savor savors savored savoring | transitive intransitive | 60
+scald scalds scalded scalding | transitive | 65
+scar scars scarred scarring | transitive | 65
+scarf scarfs scarfed scarfing | transitive intransitive | 75
+scatter scatters scattered scattering | transitive intransitive | 65
+scent scents scented scenting | transitive | 50
+scoff scoffs scoffed scoffing | transitive | 65
+scold scolds scolded scolding | intransitive | 65
+scoop scoops scooped scooping | transitive | 65
+scorch scorches scorched scorching | transitive intransitive | 60
+scorn scorns scorned scorning | transitive | 65
+scout scouts scouted scouting | transitive intransitive | 65
+scowl scowls scowled scowling | intransitive | 65
+scrabble scrabbles scrabbled scrabbling | transitive | 50
+scram scrams scrammed scramming | intransitive | 65
+scramble scrambles scrambled scrambling | transitive | 50
+scrape scrapes scraped scraping | transitive | 60
+scrawl scrawls scrawled scrawling | transitive intransitive | 60
+scream screams screamed screaming | intransitive | 70
+screech screeches screeched screeching | intransitive | 60
+scribble scribbles scribbled scribbling | transitive intransitive | 50
+scribe scribes scribed scribing | transitive | 60
+scrub scrubs scrubbed scrubbing | transitive intransitive | 65
+scuffle scuffles scuffled scuffling | intransitive | 55
+seam seams seamed seaming | transitive | 65
+sear sears seared searing | transitive intransitive | 65
+seesaw seesaws seesawed seesawing | intransitive | 55
+segment segments segmented segmenting | transitive intransitive | 50
+send sends sent sending | transitive giving | 70
+serenade serenades serenaded serenading | intransitive | 40
+settle settles settled settling | transitive | 60
+sever severs severed severing | transitive | 60
+sew sews sewed sewing | transitive intransitive | 65
+shackle shackles shackled shackling | transitive | 55
+sham shams shammed shamming | transitive | 65
+sharpen sharpens sharpened sharpening | transitive intransitive | 55
+shatter shatters shattered shattering | transitive intransitive | 55
+shear shears sheared shearing | transitive | 65
+shed sheds shed shedding | transitive | 75
+sheer sheers sheered sheering | transitive intransitive | 75
+ship ships shipped shipping | transitive intransitive | 70
+shiver shivers shivered shivering | intransitive | 55
+shoal shoals shoaled shoaling | transitive intransitive | 65
+shoo shoos shooed shooing | transitive | 65
+shorten shortens shortened shortening | transitive | 65
+shoulder shoulders shouldered shouldering | transitive | 60
+shout shouts shouted shouting | transitive intransitive | 75
+shove shoves shoved shoving | transitive intransitive | 75
+show shows showed showing | transitive giving | 70
+shred shreds shredded shredding | transitive intransitive | 65
+shriek shrieks shrieked shrieking | transitive intransitive | 60
+shrill shrills shrilled shrilling | transitive intransitive | 60
+shrine shrines shrined shrining | transitive | 60
+shrink shrinks shrank shrinking | transitive intransitive | 60
+shrivel shrivels shriveled shriveling | intransitive | 55
+shrug shrugs shrugged shrugging | intransitive | 65
+shuck shucks shucked shucking | transitive | 65
+shudder shudders shuddered shuddering | intransitive | 55
+shuffle shuffles shuffled shuffling | transitive | 55
+shun shuns shunned shunning | transitive | 65
+shunt shunts shunted shunting | transitive | 65
+shutter shutters shuttered shuttering | transitive | 55
+shy shies shied shying | transitive intransitive | 75
+sick sicks sicked sicking | intransitive | 75
+sicken sickens sickened sickening | intransitive | 65
+sidestep sidesteps sidestepped sidestepping | transitive | 40
+sidetrack sidetracks sidetracked sidetracking | intransitive | 40
+sift sifts sifted sifting | transitive | 65
+sigh sighs sighed sighing | transitive intransitive | 75
+simmer simmers simmered simmering | transitive intransitive | 55
+sing sings sang singing | transitive intransitive giving | 75
+singe singes singed singing | transitive intransitive | 65
+sink sinks sank sinking | transitive intransitive | 75
+siphon siphons siphoned siphoning | transitive | 55
+sizzle sizzles sizzled sizzling | transitive intransitive | 55
+sketch sketches sketched sketching | transitive | 70
+skew skews skewed skewing | transitive intransitive | 65
+skewer skewers skewered skewering | transitive | 55
+skid skids skidded skidding | transitive intransitive | 65
+skim skims skimmed skimming | transitive | 65
+skyrocket skyrockets skyrocketed skyrocketing | intransitive | 40
+slam slams slammed slamming | transitive intransitive | 65
+slang slangs slanged slanging | intransitive | 75
+slap slaps slapped slapping | transitive | 65
+slash slashes slashed slashing | transitive | 75
+sleek sleeks sleeked sleeking | transitive | 65
+sleep sleeps slept sleeping | intransitive | 100
+slew slews slewed slewing | intransitive | 65
+slice slices sliced slicing | transitive intransitive | 75
+slick slicks slicked slicking | transitive | 65
+slide slides slid sliding | intransitive | 75
+slim slims slimed sliming | intransitive | 75
+sling slings slung slinging | transitive | 65
+slip slips slipped slipping | intransitive | 70
+slither slithers slithered slithering | intransitive | 55
+slop slops slopped slopping | transitive intransitive | 65
+slope slopes sloped sloping | intransitive | 75
+slosh sloshes sloshed sloshing | intransitive | 65
+slouch slouches slouched slouching | intransitive | 60
+slumber slumbers slumbered slumbering | intransitive | 55
+slump slumps slumped slumping | intransitive | 65
+slur slurs slurred slurring | transitive | 65
+slush slushes slushed slushing | intransitive | 65
+smack smacks smacked smacking | transitive | 65
+smart smarts smarted smarting | intransitive | 75
+smash smashes smashed smashing | transitive | 75
+smear smears smeared smearing | transitive | 65
+smell smells smelled smelling | transitive intransitive | 75
+smelt smelts smelted smelting | transitive | 65
+smile smiles smiled smiling | transitive intransitive | 65
+smirk smirks smirked smirking | intransitive | 65
+smite smites smote smiting | transitive | 65
+smock smocks smocked smocking | transitive | 65
+smolder smolders smoldered smoldering | intransitive | 55
+smother smothers smothered smothering | transitive | 55
+smudge smudges smudged smudging | transitive | 60
+smut smuts smutted smutting | transitive intransitive | 65
+snag snags snagged snagging | transitive | 75
+snap snaps snapped snapping | transitive intransitive | 65
+snare snares snared snaring | transitive | 65
+snarl snarls snarled snarling | transitive intransitive | 65
+snatch snatches snatched snatching | transitive | 60
+sneer sneers sneered sneering | intransitive | 65
+snicker snickers snickered snickering | intransitive | 55
+sniff sniffs sniffed sniffing | transitive intransitive | 75
+snip snips snipped snipping | transitive | 65
+snoop snoops snooped snooping | intransitive | 65
+snooze snoozes snoozed snoozing | intransitive | 60
+snore snores snored snoring | intransitive | 65
+snort snorts snorted snorting | intransitive | 65
+snub snubs snubbed snubbing | transitive | 65
+snuff snuffs snuffed snuffing | transitive | 65
+snuggle snuggles snuggled snuggling | transitive intransitive | 55
+soak soaks soaked soaking | transitive | 65
+soar soars soared soaring | intransitive | 65
+sob sobs sobbed sobbing | intransitive | 65
+soften softens softened softening | transitive intransitive | 55
+soil soils soiled soiling | transitive | 75
+solder solders soldered soldering | transitive | 55
+sole soles soled soling | transitive | 70
+solicit solicits solicited soliciting | intransitive | 45
+somersault somersaults somersaulted somersaulting | intransitive | 30
+soothe soothes soothed soothing | transitive | 60
+soundproof soundproofs soundproofed soundproofing | transitive | 40
+sour sours soured souring | transitive intransitive | 65
+sow sows sowed sowing | transitive | 65
+spangle spangles spangled spangling | transitive intransitive | 55
+spark sparks sparked sparking | transitive | 65
+spatter spatters spattered spattering | transitive | 55
+spawn spawns spawned spawning | transitive intransitive | 65
+speck specks specked specking | transitive | 65
+spew spews spewed spewing | transitive intransitive | 65
+spice spices spiced spicing | transitive | 65
+spill spills spilled spilling | transitive intransitive | 75
+spin spins spun spinning | transitive intransitive | 75
+spiral spirals spiraled spiraling | intransitive | 65
+splash splashes splashed splashing | transitive intransitive | 60
+splatter splatters splattered splattering | transitive | 50
+splice splices spliced splicing | transitive | 60
+spoof spoofs spoofed spoofing | transitive | 75
+spotlight spotlights spotlighted spotlighting | transitive | 50
+spout spouts spouted spouting | intransitive | 75
+spray sprays sprayed spraying | transitive intransitive | 75
+spring springs sprang springing | intransitive | 65
+sprinkle sprinkles sprinkled sprinkling | transitive | 50
+sprint sprints sprinted sprinting | intransitive | 60
+sprout sprouts sprouted sprouting | intransitive | 60
+spruce spruces spruced sprucing | transitive intransitive | 60
+spud spuds spudded spudding | transitive intransitive | 65
+spurn spurns spurned spurning | transitive | 65
+spurt spurts spurted spurting | intransitive | 65
+sputter sputters sputtered sputtering | transitive intransitive | 55
+spy spies spied spying | transitive intransitive | 75
+squabble squabbles squabbled squabbling | intransitive | 50
+squall squalls squalled squalling | intransitive | 60
+squash squashes squashed squashing | transitive | 70
+squat squats squatted squatting | intransitive | 65
+squawk squawks squawked squawking | intransitive | 60
+squeak squeaks squeaked squeaking | intransitive | 60
+squeal squeals squealed squealing | intransitive | 60
+squeeze squeezes squeezed squeezing | transitive | 70
+squelch squelches squelched squelching | transitive intransitive | 60
+squint squints squinted squinting | intransitive | 60
+squirm squirms squirmed squirming | intransitive | 60
+squirt squirts squirted squirting | transitive | 60
+stack stacks stacked stacking | transitive | 75
+stagger staggers staggered staggering | transitive intransitive | 65
+stain stains stained staining | transitive intransitive | 65
+stalk stalks stalked stalking | transitive intransitive | 65
+stammer stammers stammered stammering | transitive intransitive | 55
+stamp stamps stamped stamping | transitive intransitive | 75
+stampede stampedes stampeded stampeding | transitive | 50
+stanch stanches stanched stanching | transitive | 60
+staple staples stapled stapling | transitive | 55
+starboard starboards starboarded starboarding | transitive | 50
+stare stares stared staring | intransitive | 75
+startle startles startled startling | transitive intransitive | 65
+staunch staunches staunched staunching | transitive | 60
+steady steadies steadied steadying | transitive | 65
+steam steams steamed steaming | intransitive | 75
+steer steers steered steering | transitive intransitive | 75
+stencil stencils stenciled stenciling | transitive | 55
+step steps stepped stepping | intransitive | 70
+stew stews stewed stewing | transitive intransitive | 65
+stifle stifles stifled stifling | transitive | 55
+still stills stilled stilling | transitive | 70
+stink stinks stank stinking | intransitive | 65
+stir stirs stirred stirring | transitive intransitive | 75
+stitch stitches stitched stitching | transitive intransitive | 60
+stomp stomps stomped stomping | intransitive | 65
+stoop stoops stooped stooping | intransitive | 65
+stop stops stopped stopping | intransitive | 70
+stopper stoppers stoppered stoppering | transitive | 55
+stow stows stowed stowing | transitive | 65
+straggle straggles straggled straggling | intransitive | 50
+straighten straightens straightened straightening | transitive intransitive | 40
+strap straps strapped strapping | transitive | 65
+stray strays strayed straying | transitive intransitive | 75
+streak streaks streaked streaking | transitive intransitive | 60
+streamline streamlines streamlined streamlining | transitive | 40
+strengthen strengthens strengthened strengthening | transitive intransitive | 50
+stress stresses stressed stressing | transitive | 70
+strew strews strewed strewing | transitive | 65
+stride strides strode striding | intransitive | 60
+stripe stripes striped striping | transitive | 60
+stroke strokes stroked stroking | transitive | 70
+strum strums strummed strumming | transitive | 65
+stub stubs stubbed stubbing | transitive | 65
+stumble stumbles stumbled stumbling | intransitive | 65
+stun stuns stunned stunning | transitive | 75
+stupefy stupefies stupefied stupefying | transitive | 45
+stutter stutters stuttered stuttering | transitive intransitive | 55
+sublime sublimes sublimed subliming | transitive intransitive | 55
+submerge submerges submerged submerging | transitive intransitive | 50
+subside subsides subsided subsiding | intransitive | 55
+succumb succumbs succumbed succumbing | intransitive | 55
+suds sudses sudsed sudsing | transitive intransitive | 65
+suffix suffixes suffixed suffixing | transitive | 65
+summit summits summited summiting | transitive intransitive | 55
+summon summons summoned summoning | transitive | 55
+summons summonses summonsed summonsing | transitive | 55
+sunbathe sunbathes sunbathed sunbathing | intransitive | 50
+sunburn sunburns sunburned sunburning | intransitive | 55
+superimpose superimposes superimposed superimposing | transitive | 10
+supple supples suppled suppling | transitive | 55
+suppress suppresses suppressed suppressing | transitive | 60
+surge surges surged surging | intransitive | 65
+swab swabs swabbed swabbing | transitive | 65
+swagger swaggers swaggered swaggering | intransitive | 55
+swat swats swatted swatting | transitive | 65
+swathe swathes swathed swathing | transitive | 60
+sway sways swayed swaying | intransitive | 65
+swear swears swore swearing | transitive intransitive | 75
+sweep sweeps swept sweeping | transitive | 75
+sweeten sweetens sweetened sweetening | transitive intransitive | 55
+swell swells swelled swelling | intransitive | 65
+swerve swerves swerved swerving | intransitive | 60
+swim swims swam swimming | transitive intransitive | 75
+swing swings swung swinging | transitive intransitive | 75
+swipe swipes swiped swiping | transitive | 65
+swirl swirls swirled swirling | transitive intransitive | 65
+swish swishes swished swishing | intransitive | 65
+swivel swivels swiveled swiveling | transitive intransitive | 55
+swoon swoons swooned swooning | intransitive | 65
+swoop swoops swooped swooping | transitive | 65
+tag tags tagged tagging | transitive | 75
+tail tails tailed tailing | transitive | 75
+taint taints tainted tainting | transitive | 65
+tame tames tamed taming | transitive | 75
+tap taps tapped tapping | transitive | 75
+taper tapers tapered tapering | transitive intransitive | 60
+tarnish tarnishes tarnished tarnishing | transitive intransitive | 55
+tattle tattles tattled tattling | intransitive | 55
+taxi taxis taxied taxiing | intransitive | 70
+teach teaches taught teaching | transitive intransitive giving | 70
+tell tells told telling | transitive giving | 70
+temper tempers tempered tempering | transitive | 65
+tether tethers tethered tethering | transitive | 55
+thicken thickens thickened thickening | transitive intransitive | 55
+thirst thirsts thirsted thirsting | intransitive | 70
+thread threads threaded threading | transitive | 70
+thresh threshes threshed threshing | transitive intransitive | 60
+throb throbs throbbed throbbing | intransitive | 65
+throttle throttles throttled throttling | transitive | 50
+thrust thrusts thrust thrusting | transitive | 70
+thud thuds thudded thudding | transitive intransitive | 65
+thumb thumbs thumbed thumbing | transitive intransitive | 75
+thump thumps thumped thumping | transitive intransitive | 65
+tick ticks ticked ticking | transitive intransitive | 75
+tickle tickles tickled tickling | transitive | 55
+tighten tightens tightened tightening | transitive intransitive | 55
+tilt tilts tilted tilting | transitive intransitive | 65
+ting tings tinged tinging | transitive intransitive | 65
+tinge tinges tinged tinging | transitive | 65
+tingle tingles tingled tingling | intransitive | 55
+tinker tinkers tinkered tinkering | intransitive | 55
+tinkle tinkles tinkled tinkling | intransitive | 55
+tint tints tinted tinting | transitive | 65
+tiptoe tiptoes tiptoed tiptoeing | intransitive | 60
+titter titters tittered tittering | intransitive | 55
+toast toasts toasted toasting | transitive | 75
+toll tolls tolled tolling | transitive | 75
+tone tones toned toning | transitive | 75
+toot toots tooted tooting | transitive intransitive | 65
+topple topples toppled toppling | transitive intransitive | 55
+toss tosses tossed tossing | transitive intransitive | 75
+tot tots totted totting | transitive | 65
+tote totes toted toting | transitive | 65
+totter totters tottered tottering | intransitive | 55
+toughen toughens toughened toughening | transitive | 55
+tour tours toured touring | transitive intransitive | 75
+tousle tousles tousled tousling | transitive | 55
+tout touts touted touting | intransitive | 65
+tow tows towed towing | transitive | 65
+trail trails trailed trailing | transitive intransitive | 75
+trample tramples trampled trampling | transitive | 55
+transcribe transcribes transcribed transcribing | transitive | 40
+transform transforms transformed transforming | transitive intransitive | 60
+transit transits transited transiting | transitive intransitive | 65
+transition transitions transitioned transitioning | intransitive | 25
+transpire transpires transpired transpiring | intransitive | 50
+transplant transplants transplanted transplanting | transitive | 25
+transpose transposes transposed transposing | transitive intransitive | 50
+travel travels traveled traveling | intransitive | 60
+traverse traverses traversed traversing | transitive | 50
+travesty travesties travestied travestying | transitive | 40
+tread treads trod treading | transitive intransitive | 75
+treble trebles trebled trebling | transitive intransitive | 55
+trek treks trekked trekking | intransitive | 75
+tremble trembles trembled trembling | intransitive | 55
+trickle trickles trickled trickling | intransitive | 55
+trigger triggers triggered triggering | transitive | 65
+trill trills trilled trilling | transitive intransitive | 65
+trim trims trimmed trimming | transitive | 65
+trip trips tripped tripping | intransitive | 70
+triple triples tripled tripling | transitive intransitive | 65
+troll trolls trolled trolling | transitive intransitive | 65
+troop troops trooped trooping | intransitive | 75
+trot trots trotted trotting | intransitive | 65
+trounce trounces trounced trouncing | transitive | 60
+trowel trowels troweled troweling | transitive | 55
+trump trumps trumped trumping | intransitive | 65
+trumpet trumpets trumpeted trumpeting | transitive intransitive | 65
+tug tugs tugged tugging | transitive intransitive | 65
+tumble tumbles tumbled tumbling | transitive intransitive | 55
+turn turns turned turning | intransitive | 70
+tussle tussles tussled tussling | transitive intransitive | 55
+twang twangs twanged twanging | transitive intransitive | 65
+tweak tweaks tweaked tweaking | transitive | 65
+tweet tweets tweeted tweeting | transitive intransitive | 65
+twiddle twiddles twiddled twiddling | transitive intransitive | 55
+twinge twinges twinged twinging | transitive intransitive | 60
+twinkle twinkles twinkled twinkling | transitive intransitive | 55
+twirl twirls twirled twirling | transitive intransitive | 65
+twist twists twisted twisting | transitive intransitive | 75
+twitch twitches twitched twitching | transitive intransitive | 60
+twitter twitters twittered twittering | intransitive | 55
+unblock unblocks unblocked unblocking | transitive | 55
+uncover uncovers uncovered uncovering | transitive | 45
+underlay underlays underlaid underlaying | transitive | 50
+underline underlines underlined underlining | transitive | 50
+underscore underscores underscored underscoring | transitive | 30
+undertake undertakes undertook undertaking | transitive | 50
+underwrite underwrites underwrote underwriting | transitive | 30
+unfit unfits unfitted unfitting | transitive | 60
+unfold unfolds unfolded unfolding | transitive intransitive | 55
+unfurl unfurls unfurled unfurling | transitive intransitive | 55
+unhook unhooks unhooked unhooking | transitive | 55
+unleash unleashes unleashed unleashing | transitive | 55
+unload unloads unloaded unloading | transitive | 65
+unlock unlocks unlocked unlocking | transitive intransitive | 65
+unmask unmasks unmasked unmasking | transitive | 55
+unnerve unnerves unnerved unnerving | transitive | 55
+unpack unpacks unpacked unpacking | transitive | 55
+unsay unsays unsaid unsaying | transitive | 60
+unscrew unscrews unscrewed unscrewing | transitive | 55
+unsettle unsettles unsettled unsettling | transitive | 40
+untangle untangles untangled untangling | transitive intransitive | 40
+untie unties untied untying | transitive | 65
+unveil unveils unveiled unveiling | transitive | 55
+unwind unwinds unwound unwinding | transitive intransitive | 55
+unwrap unwraps unwrapped unwrapping | transitive | 55
+uplift uplifts uplifted uplifting | transitive intransitive | 55
+urge urges urged urging | transitive | 75
+usher ushers ushered ushering | intransitive | 60
+utter utters uttered uttering | transitive intransitive | 70
+vagabond vagabonds vagabonded vagabonding | transitive intransitive | 40
+vanish vanishes vanished vanishing | intransitive | 100
+vault vaults vaulted vaulting | transitive intransitive | 65
+veer veers veered veering | intransitive | 65
+veil veils veiled veiling | transitive | 65
+vein veins veined veining | transitive | 75
+vent vents vented venting | transitive | 50
+verse verses versed versing | transitive intransitive | 75
+vex vexes vexed vexing | transitive | 65
+volley volleys volleyed volleying | transitive intransitive | 55
+volunteer volunteers volunteered volunteering | transitive | 50
+vouch vouches vouched vouching | transitive | 75
+vow vows vowed vowing | transitive | 65
+voyage voyages voyaged voyaging | intransitive | 60
+wad wads wadded wadding | transitive | 65
+wade wades waded wading | transitive intransitive | 75
+wag wags wagged wagging | transitive intransitive | 65
+wail wails wailed wailing | intransitive | 65
+wake wakes woke waking | transitive intransitive | 75
+walk walks walked walking | transitive intransitive | 70
+wallop wallops walloped walloping | transitive | 55
+waltz waltzes waltzed waltzing | intransitive | 65
+wander wanders wandered wandering | transitive intransitive | 100
+wane wanes waned waning | intransitive | 65
+want wants wanted wanting | transitive | 55
+warble warbles warbled warbling | transitive intransitive | 55
+warp warps warped warping | transitive intransitive | 75
+waterproof waterproofs waterproofed waterproofing | transitive | 30
+wave waves waved waving | transitive intransitive | 75
+weaken weakens weakened weakening | transitive intransitive | 55
+wear wears wore wearing | transitive | 70
+weary wearies wearied wearying | intransitive | 70
+weave weaves wove weaving | transitive intransitive | 65
+weep weeps wept weeping | intransitive | 65
+weld welds welded welding | transitive | 65
+welt welts welted welting | transitive | 65
+welter welters weltered weltering | intransitive | 55
+whack whacks whacked whacking | transitive | 65
+whet whets whetted whetting | transitive | 65
+whiff whiffs whiffed whiffing | transitive | 65
+whimper whimpers whimpered whimpering | intransitive | 55
+whine whines whined whining | intransitive | 65
+whinny whinnies whinnied whinnying | intransitive | 55
+whir whirs whirred whirring | intransitive | 65
+whirl whirls whirled whirling | transitive intransitive | 65
+whisk whisks whisked whisking | transitive intransitive | 65
+whisper whispers whispered whispering | transitive intransitive | 55
+whistle whistles whistled whistling | transitive intransitive | 65
+whiten whitens whitened whitening | transitive intransitive | 55
+whittle whittles whittled whittling | transitive | 55
+whoop whoops whooped whooping | transitive intransitive | 75
+wiggle wiggles wiggled wiggling | transitive intransitive | 55
+wilt wilts wilted wilting | intransitive | 65
+wince winces winced wincing | intransitive | 65
+winch winches winched winching | transitive | 65
+wink winks winked winking | transitive intransitive | 65
+wipe wipes wiped wiping | transitive | 75
+wisecrack wisecracks wisecracked wisecracking | intransitive | 40
+wish wishes wished wishing | transitive | 70
+withdraw withdraws withdrew withdrawing | transitive intransitive | 55
+wither withers withered withering | intransitive | 55
+witness witnesses witnessed witnessing | transitive | 65
+wobble wobbles wobbled wobbling | intransitive | 55
+worry worries worried worrying | intransitive | 65
+worsen worsens worsened worsening | transitive intransitive | 55
+worship worships worshiped worshiping | transitive | 65
+wound wounds wounded wounding | transitive | 75
+wrangle wrangles wrangled wrangling | intransitive | 55
+wrap wraps wrapped wrapping | transitive | 75
+wreak wreaks wreaked wreaking | transitive | 65
+wreathe wreathes wreathed wreathing | transitive intransitive | 60
+wreck wrecks wrecked wrecking | transitive | 75
+wrench wrenches wrenched wrenching | transitive intransitive | 60
+wrest wrests wrested wresting | transitive | 65
+wriggle wriggles wriggled wriggling | intransitive | 55
+wring wrings wrung wringing | transitive | 65
+wrinkle wrinkles wrinkled wrinkling | transitive intransitive | 55
+write writes wrote writing | transitive intransitive giving | 70
+writhe writhes writhed writhing | intransitive | 60
+yank yanks yanked yanking | transitive | 65
+yawn yawns yawned yawning | intransitive | 75
+yell yells yelled yelling | intransitive | 65
+yelp yelps yelped yelping | intransitive | 65
+yodel yodels yodeled yodeling | intransitive | 60
+yowl yowls yowled yowling | intransitive | 65
+zest zests zested zesting | transitive | 65
+zigzag zigzags zigzagged zigzagging | intransitive | 55
+zip zips zipped zipping | transitive | 65
+zoom zooms zoomed zooming | intransitive | 75

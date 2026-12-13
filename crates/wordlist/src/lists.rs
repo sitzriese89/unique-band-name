@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::blocklist::Blocklist;
+use crate::boost::Boost;
 use crate::classes::{self, Adjective, HandClass, Source};
 use crate::forms;
 use crate::rules::*;
@@ -23,6 +24,8 @@ pub struct Noun {
     pub plural: Option<String>,
     pub kinds: Vec<&'static str>,
     pub plain: bool,
+    /// 1 to 100 (ADR-37); 0 until the lists are scored.
+    pub score: u8,
 }
 
 impl Noun {
@@ -36,7 +39,7 @@ impl Noun {
         if self.plain {
             kinds.push_str(" plain");
         }
-        format!("{forms} | {kinds}")
+        format!("{forms} | {kinds} | {}", self.score)
     }
 }
 
@@ -47,6 +50,8 @@ pub struct Verb {
     pub transitive: bool,
     pub intransitive: bool,
     pub giving: bool,
+    /// 1 to 100 (ADR-37); 0 until the lists are scored.
+    pub score: u8,
 }
 
 impl Verb {
@@ -61,15 +66,28 @@ impl Verb {
         if self.giving {
             uses.push("giving");
         }
-        format!("{} | {}", self.forms.join(" "), uses.join(" "))
+        format!(
+            "{} | {} | {}",
+            self.forms.join(" "),
+            uses.join(" "),
+            self.score
+        )
     }
+}
+
+/// An adverb of manner and its score.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Adverb {
+    pub word: String,
+    /// 1 to 100 (ADR-37); 0 until the lists are scored.
+    pub score: u8,
 }
 
 /// What the filters and mapping make of a WordNet file.
 #[derive(Debug, Default)]
 pub struct Lists {
     pub adjectives: Vec<Adjective>,
-    pub adverbs: Vec<String>,
+    pub adverbs: Vec<Adverb>,
     pub nouns: Vec<Noun>,
     pub verbs: Vec<Verb>,
 }
@@ -82,6 +100,8 @@ pub struct Context<'a> {
     pub pins: &'a [Noun],
     /// The adjective classes set by hand (`adjective-classes.txt`).
     pub classes: &'a [HandClass],
+    /// The words proven as band names, which get the top score (`boost.txt`).
+    pub boost: &'a Boost,
 }
 
 impl Context<'_> {
@@ -256,6 +276,7 @@ impl Context<'_> {
             plural,
             kinds,
             plain,
+            score: 0,
         })
     }
 
@@ -324,6 +345,7 @@ impl Context<'_> {
             transitive,
             intransitive,
             giving,
+            score: 0,
         })
     }
 
@@ -365,6 +387,7 @@ impl Context<'_> {
                 word: entry.lemma.clone(),
                 classes: classes::in_order(classes),
                 source,
+                score: 0,
             })
         };
         if let Some(hand) = self.classes.iter().find(|h| h.word == entry.lemma) {
@@ -501,7 +524,10 @@ impl Context<'_> {
                 }
                 "r" => {
                     if self.adverb(entry).is_ok() && seen_adverbs.insert(entry.lemma.clone()) {
-                        lists.adverbs.push(entry.lemma.clone());
+                        lists.adverbs.push(Adverb {
+                            word: entry.lemma.clone(),
+                            score: 0,
+                        });
                     }
                 }
                 "n" => {
@@ -526,10 +552,73 @@ impl Context<'_> {
             }
         }
         lists.adjectives.sort_by(|a, b| a.word.cmp(&b.word));
-        lists.adverbs.sort();
+        lists.adverbs.sort_by(|a, b| a.word.cmp(&b.word));
         lists.nouns.sort_by(|a, b| a.singular.cmp(&b.singular));
         lists.verbs.sort_by(|a, b| a.forms[0].cmp(&b.forms[0]));
+        self.score(&mut lists)?;
         Ok(lists)
+    }
+}
+
+impl Context<'_> {
+    /// Gives every word its score (ADR-37): the formula of `rules.rs`, or [`SCORE_BOOST`] for a
+    /// word on the boost list. A boost entry that is in no list is an error: it is a typo or a
+    /// word a later filter dropped, and the list should say what it does.
+    fn score(&self, lists: &mut Lists) -> Result<(), String> {
+        let mut used: HashSet<String> = HashSet::new();
+        let mut boosted = |word: &str, pos: char| {
+            let hit = self.boost.boosts(word, pos);
+            if hit {
+                used.insert(word.to_owned());
+                used.insert(format!("{pos}:{word}"));
+            }
+            hit
+        };
+        let level = |word: &str| self.levels.level(word).unwrap_or(80);
+        for adjective in &mut lists.adjectives {
+            adjective.score = if boosted(&adjective.word, 'a') {
+                SCORE_BOOST
+            } else {
+                score(
+                    &adjective.word,
+                    level(&adjective.word),
+                    class_points(&adjective.classes),
+                )
+            };
+        }
+        for adverb in &mut lists.adverbs {
+            adverb.score = if boosted(&adverb.word, 'r') {
+                SCORE_BOOST
+            } else {
+                score(&adverb.word, level(&adverb.word), 0)
+            };
+        }
+        for noun in &mut lists.nouns {
+            noun.score = if boosted(&noun.singular, 'n') {
+                SCORE_BOOST
+            } else {
+                score(
+                    &noun.singular,
+                    level(&noun.singular),
+                    kind_points(&noun.kinds),
+                )
+            };
+        }
+        for verb in &mut lists.verbs {
+            verb.score = if boosted(&verb.forms[0], 'v') {
+                SCORE_BOOST
+            } else {
+                score(&verb.forms[0], level(&verb.forms[0]), 0)
+            };
+        }
+        for entry in self.boost.entries() {
+            if !used.contains(entry) {
+                return Err(format!(
+                    "boost.txt: {entry:?} is in none of the lists (a typo, or a word the rules drop)"
+                ));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -556,7 +645,10 @@ impl Lists {
 
     /// The adverb file's entry lines.
     pub fn adverb_lines(&self) -> Vec<String> {
-        self.adverbs.clone()
+        self.adverbs
+            .iter()
+            .map(|a| format!("{} | {}", a.word, a.score))
+            .collect()
     }
 
     /// The noun file's entry lines, grouped by main kind, each group with a comment line.

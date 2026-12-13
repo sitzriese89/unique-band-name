@@ -107,6 +107,7 @@ fn fits(noun: Tags, slot: Tags) -> bool {
 #[derive(Debug)]
 struct Word {
     word: &'static str,
+    score: u8,
 }
 
 /// An adjective: one form and what it describes.
@@ -114,6 +115,7 @@ struct Word {
 struct ListedAdjective {
     word: &'static str,
     classes: Tags,
+    score: u8,
 }
 
 /// What an adjective describes (ADR-30). The list names one or more per adjective, and
@@ -224,6 +226,7 @@ struct Verb {
     /// The -ing form: `sleeping`.
     ing: &'static str,
     uses: Tags,
+    score: u8,
 }
 
 /// Which form of a verb a slot asks for.
@@ -287,6 +290,7 @@ struct Noun {
     /// `None` for a noun that reads badly in the plural (`rust`): it fills singular slots only.
     plural: Option<&'static str>,
     kinds: Tags,
+    score: u8,
 }
 
 /// One part of a pattern.
@@ -1262,6 +1266,7 @@ fn attempt(
     rng: &mut SplitMix64,
 ) -> Option<Generated> {
     let slots = table()[pattern].slots;
+    let limits = table()[pattern].limits;
     // The words chosen so far, and the word to include from the start: an adjective is drawn
     // for the noun it describes, and a noun for the adjectives that describe it, whichever
     // of the two comes first.
@@ -1280,7 +1285,15 @@ fn attempt(
             }
             _ => None,
         };
-        known[index] = Some(draw(slots, index, &known, third, lexicon, rng)?);
+        known[index] = Some(draw(
+            slots,
+            index,
+            limits[index],
+            &known,
+            third,
+            lexicon,
+            rng,
+        )?);
     }
     let mut parts: Vec<Part> = known
         .into_iter()
@@ -1331,7 +1344,7 @@ fn fallback(
             )
         }
         None => {
-            let adjective = pick(rng, lexicon.adjectives.iter());
+            let adjective = pick_scored(rng, lexicon.adjectives.iter());
             (
                 Part::Adjective(adjective),
                 None,
@@ -1354,7 +1367,7 @@ fn fallback(
             && !colour_before_person(&candidate(n).parts, custom.as_deref())
             && !is_avoided(&candidate(n).text())
     });
-    let noun = pick(rng, nouns);
+    let noun = pick_scored(rng, nouns);
     candidate(noun)
 }
 
@@ -1522,6 +1535,7 @@ fn noun_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) 
 fn draw(
     slots: &[Slot],
     index: usize,
+    limit: Option<usize>,
     known: &[Option<Part>],
     third: Option<bool>,
     lexicon: &'static Lexicon,
@@ -1540,17 +1554,26 @@ fn draw(
                 .iter()
                 .filter(|p| third.is_none_or(|third| p.third == third)),
         )),
-        Adjective | AdjectiveComma | Sensory => Part::Adjective(try_pick(
+        Adjective | AdjectiveComma | Sensory => Part::Adjective(try_pick_scored(
             rng,
             lexicon
                 .adjectives
                 .iter()
-                .filter(|a| adjective_fits(slots, index, known, a)),
+                .filter(|a| short_enough(a.word, limit) && adjective_fits(slots, index, known, a)),
         )?),
-        Adverb => Part::Adverb(try_pick(rng, lexicon.adverbs.iter())?),
+        Adverb => Part::Adverb(try_pick_scored(
+            rng,
+            lexicon
+                .adverbs
+                .iter()
+                .filter(|a| short_enough(a.word, limit)),
+        )?),
         V(form, _) => {
             let verbs = lexicon.verbs.iter();
-            let verb = try_pick(rng, verbs.filter(|v| slot.takes_verb(v)))?;
+            let verb = try_pick_scored(
+                rng,
+                verbs.filter(|v| slot.takes_verb(v) && short_enough(v.base, limit)),
+            )?;
             let written = match form {
                 Form::Base => Written::Base,
                 Form::Past => Written::Past,
@@ -1563,13 +1586,21 @@ fn draw(
             };
             Part::Verb(verb, written)
         }
-        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => Part::Noun(try_pick(
+        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => Part::Noun(try_pick_scored(
             rng,
-            nouns.filter(|n| slot.takes(n) && noun_fits(slots, index, known, n)),
+            nouns.filter(|n| {
+                short_enough(n.singular, limit)
+                    && slot.takes(n)
+                    && noun_fits(slots, index, known, n)
+            }),
         )?),
-        Ns(_) => Part::Nouns(try_pick(
+        Ns(_) => Part::Nouns(try_pick_scored(
             rng,
-            nouns.filter(|n| slot.takes(n) && noun_fits(slots, index, known, n)),
+            nouns.filter(|n| {
+                n.plural.is_some_and(|plural| short_enough(plural, limit))
+                    && slot.takes(n)
+                    && noun_fits(slots, index, known, n)
+            }),
         )?),
         Compound => {
             let firsts = nouns.clone().filter(|n| compound_first(n));
@@ -1577,8 +1608,8 @@ fn draw(
             // Most pairs join well; a few tries find one, or the draw fails.
             let mut found = None;
             for _ in 0..COMPOUND_TRIES {
-                let first = try_pick(rng, firsts.clone())?;
-                let second = try_pick(rng, seconds.clone())?;
+                let first = try_pick_scored(rng, firsts.clone())?;
+                let second = try_pick_scored(rng, seconds.clone())?;
                 if joins_well(first.singular, second.singular) {
                     found = Some(Part::Compound(first, second));
                     break;
@@ -1591,6 +1622,68 @@ fn draw(
 
 /// How many pairs a compound slot tries before the draw fails.
 const COMPOUND_TRIES: usize = 50;
+
+/// A listed word and its score (ADR-37).
+trait Scored {
+    fn score(&self) -> u8;
+}
+
+macro_rules! scored {
+    ($($word:ty),*) => {
+        $(impl Scored for $word {
+            fn score(&self) -> u8 {
+                self.score
+            }
+        })*
+    };
+}
+
+scored!(ListedAdjective, Word, Noun, Verb);
+
+/// The weight a word is drawn with, from its score (ADR-37): the square, so that a word of 100 is
+/// drawn four times as often as one of 50 and a hundred times as often as one of 10, and a word
+/// of 1 still has a weight of 1 and can come up.
+fn draw_weight(score: u8) -> usize {
+    usize::from(score).pow(2)
+}
+
+/// One of `items`, picked by the weight of its score; `None` if there are none.
+fn try_pick_scored<'a, T: Scored + 'a>(
+    rng: &mut SplitMix64,
+    items: impl Iterator<Item = &'a T> + Clone,
+) -> Option<&'a T> {
+    let total: usize = items.clone().map(|item| draw_weight(item.score())).sum();
+    if total == 0 {
+        return None;
+    }
+    Some(pick_at(items, rng.below(total)))
+}
+
+/// The item at position `pick` of the weights laid end to end: an item of weight `w` owns `w`
+/// consecutive values of `pick`. `pick` is below the total weight.
+fn pick_at<'a, T: Scored + 'a>(items: impl Iterator<Item = &'a T>, mut pick: usize) -> &'a T {
+    for item in items {
+        let weight = draw_weight(item.score());
+        if pick < weight {
+            return item;
+        }
+        pick -= weight;
+    }
+    unreachable!("the pick is below the total weight")
+}
+
+/// Like [`try_pick_scored`], for lists known not to be empty.
+fn pick_scored<'a, T: Scored + 'a>(
+    rng: &mut SplitMix64,
+    items: impl Iterator<Item = &'a T> + Clone,
+) -> &'a T {
+    try_pick_scored(rng, items).expect("the list is not empty")
+}
+
+/// Whether `word` is within the difficulty limit of a slot: at most that many syllables (ADR-37).
+fn short_enough(word: &str, limit: Option<usize>) -> bool {
+    limit.is_none_or(|most| syllables(word) <= most)
+}
 
 /// One of `items`, picked evenly; `None` if there are none.
 fn try_pick<T>(rng: &mut SplitMix64, items: impl Iterator<Item = T> + Clone) -> Option<T> {
@@ -1670,6 +1763,15 @@ fn fields(line: &str) -> Vec<&str> {
     line.split('|').map(str::trim).collect()
 }
 
+/// The score of a word: a whole number from 1 to 100 (ADR-37). Never 0, so every word has a
+/// weight and can be drawn.
+fn parse_score(text: &str) -> Result<u8, String> {
+    match text.parse::<u8>() {
+        Ok(score) if (1..=100).contains(&score) => Ok(score),
+        _ => Err(format!("the score {text:?} is not a number from 1 to 100")),
+    }
+}
+
 fn check_word(word: &str) -> Result<(), String> {
     if !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase()) {
         Ok(())
@@ -1678,33 +1780,40 @@ fn check_word(word: &str) -> Result<(), String> {
     }
 }
 
-/// `word | classes`: at least one class, each once.
+/// `word | classes | score`: at least one class, each once.
 fn parse_adjective(line: &'static str) -> Result<ListedAdjective, String> {
-    let [word, classes] = fields(line)[..] else {
-        return Err("expected `word | classes`".into());
+    let [word, classes, score] = fields(line)[..] else {
+        return Err("expected `word | classes | score`".into());
     };
+    let score = parse_score(score)?;
     check_word(word)?;
     let classes = Tags::parse(classes, &CLASS_NAMES)?;
     if classes == Tags::default() {
         return Err("an adjective needs at least one class".into());
     }
-    Ok(ListedAdjective { word, classes })
+    Ok(ListedAdjective {
+        word,
+        classes,
+        score,
+    })
 }
 
-/// `word`.
+/// `word | score`.
 fn parse_word(line: &'static str) -> Result<Word, String> {
-    let [word] = fields(line)[..] else {
-        return Err("expected `word`".into());
+    let [word, score] = fields(line)[..] else {
+        return Err("expected `word | score`".into());
     };
+    let score = parse_score(score)?;
     check_word(word)?;
-    Ok(Word { word })
+    Ok(Word { word, score })
 }
 
-/// `singular [plural] | kinds`.
+/// `singular [plural] | kinds | score`.
 fn parse_noun(line: &'static str) -> Result<Noun, String> {
-    let [forms, kinds] = fields(line)[..] else {
-        return Err("expected `forms | kinds`".into());
+    let [forms, kinds, score] = fields(line)[..] else {
+        return Err("expected `forms | kinds | score`".into());
     };
+    let score = parse_score(score)?;
     let (singular, plural) = match forms.split(' ').collect::<Vec<_>>()[..] {
         [singular] => (singular, None),
         [singular, plural] if singular != plural => (singular, Some(plural)),
@@ -1725,14 +1834,16 @@ fn parse_noun(line: &'static str) -> Result<Noun, String> {
         singular,
         plural,
         kinds,
+        score,
     })
 }
 
-/// `base third past ing | uses`.
+/// `base third past ing | uses | score`.
 fn parse_verb(line: &'static str) -> Result<Verb, String> {
-    let [forms, uses] = fields(line)[..] else {
-        return Err("expected `forms | uses`".into());
+    let [forms, uses, score] = fields(line)[..] else {
+        return Err("expected `forms | uses | score`".into());
     };
+    let score = parse_score(score)?;
     let [base, third, past, ing] = forms.split(' ').collect::<Vec<_>>()[..] else {
         return Err("expected four forms: base, third person, past, -ing".into());
     };
@@ -1752,6 +1863,7 @@ fn parse_verb(line: &'static str) -> Result<Verb, String> {
         past,
         ing,
         uses,
+        score,
     })
 }
 
@@ -1830,11 +1942,11 @@ mod tests {
     }
 
     const PINNED: [&str; 5] = [
-        "Hungering with Bedbugs",
-        "Shaggy as Tusk",
-        "Ten Campsites",
-        "The Regretful Frontiers",
-        "Dye and the Mourners",
+        "Humming with Bears",
+        "Shady as Peacetime",
+        "Ten Deserts",
+        "The Rose Bogs",
+        "Gravel and the Guests",
     ];
 
     #[test]
@@ -2395,32 +2507,41 @@ mod tests {
             [1, 1, 1, 2, 2, 2, 3]
         );
         let noun = |line| parse_noun(line).unwrap();
-        assert!(compound_first(&noun("moon moons | nature")));
-        assert!(!compound_first(&noun("jade | material")), "not elemental");
-        assert!(!compound_first(&noun("wax | material")), "not elemental");
-        assert!(compound_second(&noun("harbor harbors | place")));
-        assert!(compound_second(&noun("raven ravens | creature")));
+        assert!(compound_first(&noun("moon moons | nature | 50")));
         assert!(
-            !compound_second(&noun("beach beaches | place")),
+            !compound_first(&noun("jade | material | 50")),
+            "not elemental"
+        );
+        assert!(
+            !compound_first(&noun("wax | material | 50")),
+            "not elemental"
+        );
+        assert!(compound_second(&noun("harbor harbors | place | 50")));
+        assert!(compound_second(&noun("raven ravens | creature | 50")));
+        assert!(
+            !compound_second(&noun("beach beaches | place | 50")),
             "not a built place"
         );
         assert!(
-            !compound_second(&noun("museum museums | place plain")),
+            !compound_second(&noun("museum museums | place plain | 50")),
             "not a built place"
         );
         assert!(
-            !compound_second(&noun("owl owls | creature")),
+            !compound_second(&noun("owl owls | creature | 50")),
             "starts with a vowel"
         );
         assert!(
-            !compound_second(&noun("panther panthers | creature")),
+            !compound_second(&noun("panther panthers | creature | 50")),
             "too long"
         );
         assert!(
-            !compound_second(&noun("galaxy galaxies | nature place")),
+            !compound_second(&noun("galaxy galaxies | nature place | 50")),
             "nature"
         );
-        assert!(!compound_second(&noun("bell bells | object")), "an object");
+        assert!(
+            !compound_second(&noun("bell bells | object | 50")),
+            "an object"
+        );
     }
 
     #[test]
@@ -2813,53 +2934,65 @@ mod tests {
 
     #[test]
     fn the_parser_rejects_bad_lines() {
-        assert!(parse_noun("wolf wolves | creature").is_ok());
-        assert!(parse_noun("rust | material").is_ok());
+        assert!(parse_noun("wolf wolves | creature | 50").is_ok());
+        assert!(parse_noun("rust | material | 50").is_ok());
         assert!(parse_noun("wolf wolves").is_err(), "no kind");
         assert!(parse_noun("wolf wolves | ").is_err(), "empty kinds");
-        assert!(parse_noun("wolf wolves | beast").is_err(), "unknown kind");
         assert!(
-            parse_noun("wolf wolves | creature | dark").is_err(),
+            parse_noun("wolf wolves | beast | 50").is_err(),
+            "unknown kind"
+        );
+        assert!(
+            parse_noun("wolf wolves | creature | 50 | dark").is_err(),
             "a third field"
         );
         assert!(
-            parse_noun("wolf wolves | creature creature").is_err(),
+            parse_noun("wolf wolves | creature creature | 50").is_err(),
             "tag twice"
         );
         assert!(
-            parse_noun("sheep sheep | creature").is_err(),
+            parse_noun("sheep sheep | creature | 50").is_err(),
             "plural is the singular"
         );
-        assert!(parse_noun("a b c | creature").is_err(), "three forms");
-        assert!(parse_noun("Wolf wolves | creature").is_err(), "uppercase");
-        assert!(parse_noun("jacket jackets | object plain").is_ok());
-        assert!(parse_noun("jacket jackets | plain").is_err(), "plain alone");
-        assert!(parse_noun("weekend weekends | time plain").is_ok());
+        assert!(parse_noun("a b c | creature | 50").is_err(), "three forms");
         assert!(
-            parse_noun("wolf wolves | creature plain").is_err(),
+            parse_noun("Wolf wolves | creature | 50").is_err(),
+            "uppercase"
+        );
+        assert!(parse_noun("jacket jackets | object plain | 50").is_ok());
+        assert!(
+            parse_noun("jacket jackets | plain | 50").is_err(),
+            "plain alone"
+        );
+        assert!(parse_noun("weekend weekends | time plain | 50").is_ok());
+        assert!(
+            parse_noun("wolf wolves | creature plain | 50").is_err(),
             "a plain creature"
         );
-        assert!(parse_verb("sleep sleeps slept sleeping | intransitive").is_ok());
-        assert!(parse_verb("read reads read reading | transitive giving").is_ok());
+        assert!(parse_verb("sleep sleeps slept sleeping | intransitive | 50").is_ok());
+        assert!(parse_verb("read reads read reading | transitive giving | 50").is_ok());
         assert!(
-            parse_verb("sleep sleeps slept | intransitive").is_err(),
+            parse_verb("sleep sleeps slept | intransitive | 50").is_err(),
             "three forms"
         );
         assert!(parse_verb("sleep sleeps slept sleeping").is_err(), "no use");
         assert!(
-            parse_verb("sleep sleeps slept sleeping | dreamy").is_err(),
+            parse_verb("sleep sleeps slept sleeping | dreamy | 50").is_err(),
             "not a use"
         );
         assert!(
-            parse_verb("give gives gave giving | giving").is_err(),
+            parse_verb("give gives gave giving | giving | 50").is_err(),
             "giving alone"
         );
         assert!(
-            parse_verb("Sleep sleeps slept sleeping | intransitive").is_err(),
+            parse_verb("Sleep sleeps slept sleeping | intransitive | 50").is_err(),
             "uppercase"
         );
-        assert!(parse_word("velvet").is_ok());
-        assert!(parse_word("velvet | dreamy").is_err(), "a second field");
+        assert!(parse_word("velvet | 50").is_ok());
+        assert!(
+            parse_word("velvet | 50 | dreamy").is_err(),
+            "a second field"
+        );
         assert!(parse_word("old-fashioned").is_err());
     }
 
@@ -3663,27 +3796,42 @@ mod tests {
 
     #[test]
     fn the_list_format_has_classes() {
-        let pale = parse_adjective("pale | light").unwrap();
+        let pale = parse_adjective("pale | light | 50").unwrap();
         assert_eq!((pale.word, pale.classes), ("pale", class_tags("light")));
-        let hollow = parse_adjective("hollow | texture size").unwrap();
+        let hollow = parse_adjective("hollow | texture size | 50").unwrap();
         assert_eq!(hollow.classes, class_tags("texture size"));
-        assert!(parse_adjective("pale | light  mood ").is_ok(), "spaces");
+        assert!(
+            parse_adjective("pale | light  mood | 50 ").is_ok(),
+            "spaces"
+        );
         assert!(parse_adjective("pale").is_err(), "no classes");
         assert!(parse_adjective("pale | ").is_err(), "empty classes");
-        assert!(parse_adjective("pale | glow").is_err(), "an unknown class");
-        assert!(parse_adjective("pale | Light").is_err(), "upper case");
         assert!(
-            parse_adjective("pale | light light").is_err(),
+            parse_adjective("pale | glow | 50").is_err(),
+            "an unknown class"
+        );
+        assert!(parse_adjective("pale | Light | 50").is_err(), "upper case");
+        assert!(
+            parse_adjective("pale | light light | 50").is_err(),
             "class twice"
         );
         assert!(
-            parse_adjective("pale | light | mood").is_err(),
+            parse_adjective("pale | light | 50 | mood").is_err(),
             "a third field"
         );
-        assert!(parse_adjective("Pale | light").is_err(), "uppercase word");
-        assert!(parse_adjective("pale-ish | light").is_err(), "not letters");
+        assert!(
+            parse_adjective("Pale | light | 50").is_err(),
+            "uppercase word"
+        );
+        assert!(
+            parse_adjective("pale-ish | light | 50").is_err(),
+            "not letters"
+        );
         // Adverbs stay one word per line.
-        assert!(parse_word("softly | light").is_err());
+        assert!(
+            parse_word("softly | light").is_err(),
+            "a class is not a score"
+        );
         // Every adjective of the list has a class.
         for adjective in &lexicon().adjectives {
             assert_ne!(adjective.classes, Tags::default(), "{}", adjective.word);
@@ -4092,7 +4240,7 @@ mod tests {
     #[test]
     fn without_a_pattern_the_names_are_those_of_before() {
         // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
-        // Repinned by M8.1, which changed the weights the patterns are drawn with.
+        // Repinned by M8.2, which draws words by their score.
         let names = |word: Option<&str>| -> Vec<String> {
             (0..6)
                 .map(|seed| {
@@ -4106,45 +4254,45 @@ mod tests {
         assert_eq!(
             names(None),
             [
-                "Hungering with Bedbugs",
-                "Shaggy as Tusk",
-                "Ten Campsites",
-                "The Regretful Frontiers",
-                "Dye and the Mourners",
-                "The Brass Hounds",
+                "Humming with Bears",
+                "Shady as Peacetime",
+                "Ten Deserts",
+                "The Rose Bogs",
+                "Gravel and the Guests",
+                "The Charcoal Goslings",
             ]
         );
         assert_eq!(
             names(Some("wolf")),
             [
-                "Wolves Babbled the Waterfront",
-                "Impair the Wolf",
-                "Shutter the Wolf",
-                "The Obstinate Wolves",
-                "Rhinestone Wolves",
-                "Wolves of the Brook",
+                "Wolves Bandaged the Waterway",
+                "Hug the Wolf",
+                "Skim the Wolf",
+                "The Orange Wolves",
+                "Pigment Wolves",
+                "Wolves of the Boundary",
             ]
         );
         assert_eq!(
             names(Some("zephyrine")),
             [
-                "The Zephyrine Bipeds",
-                "Zephyrine Stones",
-                "Zephyrine Stripes",
-                "Zephyrine Crocus",
-                "The Zephyrine Daisies",
-                "The Zephyrine Busboys",
+                "The Zephyrine Beetles",
+                "Zephyrine Tangles",
+                "Zephyrine Trombones",
+                "Zephyrine Venue",
+                "The Zephyrine Flowers",
+                "The Zephyrine Toucans",
             ]
         );
         assert_eq!(
             names(Some("slept")),
             [
-                "Aimlessly Sleeping",
-                "Sleeping with Troubadours",
-                "Sleeping with Tapeworms",
+                "Anxiously Sleeping",
+                "Sleeping with Strangers",
+                "Sleeping with Queens",
                 "While He Sleeps",
                 "As I Lay Sleeping",
-                "As I Slept beyond the Fairground",
+                "As I Slept beyond the Dune",
             ]
         );
     }
@@ -4396,5 +4544,251 @@ mod tests {
                 }
             }
         }
+    }
+
+    // Word scores, weighted picks and slot limits (M8.2, ADR-37).
+
+    /// A word that is only a score, to test the weighted pick on its own.
+    #[derive(Debug)]
+    struct Scoreful(u8);
+
+    impl Scored for Scoreful {
+        fn score(&self) -> u8 {
+            self.0
+        }
+    }
+
+    #[test]
+    fn every_word_of_every_list_has_a_score_from_one_to_a_hundred() {
+        let lexicon = lexicon();
+        let scores = lexicon
+            .adjectives
+            .iter()
+            .map(|a| a.score)
+            .chain(lexicon.adverbs.iter().map(|a| a.score))
+            .chain(lexicon.nouns.iter().map(|n| n.score))
+            .chain(lexicon.verbs.iter().map(|v| v.score));
+        let mut count = 0;
+        for score in scores {
+            assert!((1..=100).contains(&score), "{score}");
+            count += 1;
+        }
+        assert!(count > 4_000);
+    }
+
+    #[test]
+    fn the_parsers_read_the_score_and_refuse_a_bad_one() {
+        assert_eq!(parse_adjective("pale | light | 72").unwrap().score, 72);
+        assert_eq!(parse_word("softly | 9").unwrap().score, 9);
+        assert_eq!(
+            parse_noun("wolf wolves | creature | 100").unwrap().score,
+            100
+        );
+        let verb = parse_verb("sleep sleeps slept sleeping | intransitive | 1").unwrap();
+        assert_eq!(verb.score, 1);
+        for bad in ["0", "101", "-3", "", "high", "50.5", "256"] {
+            let line: &'static str = Box::leak(format!("wolf wolves | creature | {bad}").into());
+            assert!(parse_noun(line).is_err(), "{bad:?}");
+        }
+        // A list from before M8.2 has no score: the line is refused, not given a default.
+        assert!(parse_adjective("pale | light").is_err());
+        assert!(parse_word("softly").is_err());
+        assert!(parse_noun("wolf wolves | creature").is_err());
+        assert!(parse_verb("sleep sleeps slept sleeping | intransitive").is_err());
+        assert!(parse_word("softly | 50 | 50").is_err(), "a third field");
+    }
+
+    #[test]
+    fn a_higher_score_has_a_higher_weight_and_none_has_none() {
+        let weights: Vec<usize> = (1..=100).map(draw_weight).collect();
+        assert!(weights.iter().all(|&w| w >= 1));
+        assert!(weights.windows(2).all(|pair| pair[0] < pair[1]));
+    }
+
+    #[test]
+    fn every_word_can_be_drawn() {
+        // An item owns the values of `pick` from the weights before it up to its own: the first
+        // of them picks it. So no word is out of reach, whatever its score.
+        fn reachable<T: Scored>(items: &[T]) {
+            let mut start = 0;
+            for (index, item) in items.iter().enumerate() {
+                let found = pick_at(items.iter(), start);
+                assert!(std::ptr::eq(found, item), "item {index}");
+                let found = pick_at(items.iter(), start + draw_weight(item.score()) - 1);
+                assert!(std::ptr::eq(found, item), "item {index}, last value");
+                start += draw_weight(item.score());
+            }
+        }
+        let lexicon = lexicon();
+        reachable(&lexicon.adjectives);
+        reachable(&lexicon.adverbs);
+        reachable(&lexicon.nouns);
+        reachable(&lexicon.verbs);
+        // And through the random pick: the lowest score is drawn too.
+        let items = [Scoreful(1), Scoreful(100)];
+        let mut rng = SplitMix64(7);
+        let seen: HashSet<u8> = (0..400_000)
+            .map(|_| pick_scored(&mut rng, items.iter()).0)
+            .collect();
+        assert_eq!(seen, HashSet::from([1, 100]));
+    }
+
+    #[test]
+    fn picks_follow_the_weights() {
+        let scores = [10, 20, 40, 100];
+        let items = scores.map(Scoreful);
+        let total: usize = scores.iter().map(|&s| draw_weight(s)).sum();
+        let mut counts = [0usize; 4];
+        let mut rng = SplitMix64(2024);
+        let draws = 200_000;
+        for _ in 0..draws {
+            let picked = pick_scored(&mut rng, items.iter());
+            counts[scores.iter().position(|&s| s == picked.0).unwrap()] += 1;
+        }
+        for (index, &score) in scores.iter().enumerate() {
+            let expected = draw_weight(score) as f64 / total as f64;
+            let seen = counts[index] as f64 / draws as f64;
+            assert!(
+                (seen - expected).abs() < 0.005,
+                "score {score}: {seen:.4} against {expected:.4}"
+            );
+        }
+        // Nothing to pick from.
+        let none: [Scoreful; 0] = [];
+        assert!(try_pick_scored(&mut rng, none.iter()).is_none());
+    }
+
+    #[test]
+    fn names_are_made_of_words_of_a_higher_score_than_the_list() {
+        // The drawn nouns of 10,000 names score higher on average than the nouns of the list:
+        // good names are the common case. (The list average is about 55.)
+        let lexicon = lexicon();
+        let list_mean = lexicon
+            .nouns
+            .iter()
+            .map(|n| usize::from(n.score))
+            .sum::<usize>() as f64
+            / lexicon.nouns.len() as f64;
+        let (mut sum, mut count) = (0, 0);
+        for seed in 0..10_000 {
+            for part in &generate(seed).parts {
+                if let Part::Noun(noun) | Part::Nouns(noun) = part {
+                    sum += usize::from(noun.score);
+                    count += 1;
+                }
+            }
+        }
+        let drawn_mean = sum as f64 / count as f64;
+        assert!(
+            drawn_mean > list_mean + 8.0,
+            "{drawn_mean} against {list_mean}"
+        );
+    }
+
+    proptest! {
+        #[test]
+        fn a_pick_lands_in_the_interval_of_its_item(
+            scores in proptest::collection::vec(1u8..=100, 1..40),
+            at in 0.0f64..1.0,
+        ) {
+            let items: Vec<Scoreful> = scores.iter().copied().map(Scoreful).collect();
+            let total: usize = scores.iter().map(|&s| draw_weight(s)).sum();
+            let pick = ((at * total as f64) as usize).min(total - 1);
+            let found = pick_at(items.iter(), pick);
+            let index = items.iter().position(|i| std::ptr::eq(i, found)).unwrap();
+            let before: usize = scores[..index].iter().map(|&s| draw_weight(s)).sum();
+            prop_assert!(before <= pick && pick < before + draw_weight(scores[index]));
+        }
+    }
+
+    /// The word of a part as a slot limit counts it: the form written for nouns and the
+    /// dictionary form of a verb. `None` for a part with no limit to hold (fixed words,
+    /// pronouns, compounds).
+    fn counted(part: &Part) -> Option<&'static str> {
+        match *part {
+            Part::Adjective(adjective) => Some(adjective.word),
+            Part::Adverb(adverb) => Some(adverb.word),
+            Part::Noun(noun) => Some(noun.singular),
+            Part::Nouns(noun) => noun.plural,
+            Part::Verb(verb, _) => Some(verb.base),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn slot_limits_hold_in_ten_thousand_seeds() {
+        let mut limited = 0;
+        for seed in 0..10_000 {
+            let generated = generate(seed);
+            let pattern = &table()[generated.pattern];
+            for ((part, limit), slot) in generated
+                .parts
+                .iter()
+                .zip(pattern.limits)
+                .zip(pattern.slots)
+            {
+                let Some(limit) = limit else { continue };
+                let word = counted(part).unwrap_or_else(|| panic!("{slot:?} has a limit"));
+                assert!(
+                    syllables(word) <= *limit,
+                    "seed {seed}: {word:?} in {} has {} syllables, over {limit}",
+                    pattern.id,
+                    syllables(word)
+                );
+                limited += 1;
+            }
+        }
+        assert!(
+            limited > 10_000,
+            "{limited} limited words: the limits are in use"
+        );
+    }
+
+    #[test]
+    fn the_limits_of_the_file_are_where_the_samples_wanted_them() {
+        let limits_of = |id: &str| {
+            table()
+                .iter()
+                .find(|p| p.id == id)
+                .map(|p| (p.slots, p.limits))
+                .expect("a pattern")
+        };
+        // An adjective in front of a noun has at most three syllables, and so has the noun.
+        let (slots, limits) = limits_of("adjective-noun");
+        assert!(matches!(slots, [Adjective, N(_)]));
+        assert_eq!(limits, [Some(3), Some(3)]);
+        // Long abstract nouns stay possible after "of": the mass noun there has no limit.
+        let (slots, limits) = limits_of("nouns-of-mass");
+        assert!(matches!(slots, [Ns(_), Fixed("of"), Mass(_)]));
+        assert_eq!(limits, [Some(3), None, None]);
+        assert!(
+            lexicon().nouns.iter().any(|n| n.plural.is_none()
+                && n.kinds.intersects(ABSTRACT)
+                && syllables(n.singular) > 3),
+            "there are such nouns"
+        );
+        // A compound and fixed words have none.
+        assert_eq!(limits_of("compound").1, [None]);
+        // Each pattern has as many limits as slots.
+        for pattern in table() {
+            assert_eq!(pattern.limits.len(), pattern.slots.len(), "{}", pattern.id);
+        }
+    }
+
+    #[test]
+    fn a_word_to_include_ignores_the_limits() {
+        // "Inveterate" has four syllables, over the limit of an adjective slot, and goes in.
+        let name = super::generate_with(&GenerateOptions {
+            seed: 3,
+            word: Some(IncludedWord::parse("inveterate").unwrap()),
+            pattern: Some(PatternId::parse("adjective-noun").unwrap()),
+            ..GenerateOptions::default()
+        })
+        .unwrap();
+        assert!(
+            name.name().as_str().contains("Inveterate"),
+            "{}",
+            name.name().as_str()
+        );
     }
 }

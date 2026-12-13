@@ -35,6 +35,15 @@ fn provenance(file: &str) -> String {
     )
 }
 
+/// The score field, explained in every list (ADR-37).
+const SCORE_DOC: &str = "\
+#   score  1 to 100: how often the word is drawn compared with the others (core draws by a
+#          weight made from it, and every word can still come up). From SCOWL level,
+#          syllables, length, Latinate endings and how concrete the word is; 100 is a word of
+#          crates/wordlist/boost.txt, set by hand (ADR-37).
+#
+";
+
 const COMMON_RULES: &str = "\
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
@@ -45,7 +54,7 @@ pub fn adjectives(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One adjective per line:   word | classes
+# One adjective per line:   word | classes | score
 #
 #   classes  one or more of: light temperature texture sound age size mood character sacred.
 #            What the word describes; core says which nouns each class goes with (SPEC §6.5,
@@ -62,6 +71,7 @@ pub fn adjectives(lists: &Lists) -> String {
 #
 ",
     );
+    text.push_str(SCORE_DOC);
     text.push_str(COMMON_RULES);
     text.push('\n');
     push_lines(&mut text, &lists.adjective_lines());
@@ -73,10 +83,11 @@ pub fn adverbs(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One adverb per line:   word
+# One adverb per line:   word | score
 #
 ",
     );
+    text.push_str(SCORE_DOC);
     text.push_str(COMMON_RULES);
     text.push('\n');
     push_lines(&mut text, &lists.adverb_lines());
@@ -88,7 +99,7 @@ pub fn nouns(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One noun per line:   forms | kinds
+# One noun per line:   forms | kinds | score
 #
 #   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular is a
 #          mass noun (`rust`, `midnight`): never used in the plural, and the only nouns
@@ -101,6 +112,7 @@ pub fn nouns(lists: &Lists) -> String {
 #
 ",
     );
+    text.push_str(SCORE_DOC);
     text.push_str(COMMON_RULES);
     text.push('\n');
     push_lines(&mut text, &lists.noun_lines());
@@ -112,7 +124,7 @@ pub fn verbs(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One verb per line:   forms | uses
+# One verb per line:   forms | uses | score
 #
 #   forms  four forms, written out (no spelling rules): the plain form, the third person
 #          singular, the past and the -ing form: `sleep sleeps slept sleeping`.
@@ -124,6 +136,7 @@ pub fn verbs(lists: &Lists) -> String {
 #
 ",
     );
+    text.push_str(SCORE_DOC);
     text.push_str(COMMON_RULES);
     text.push('\n');
     push_lines(&mut text, &lists.verb_lines());

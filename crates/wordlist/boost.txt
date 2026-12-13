@@ -1,0 +1,90 @@
+# Words proven as band names, which get the top score (100) whatever the formula says
+# (ADR-37). Hand-written, like keep.txt.
+#
+# One entry per line: `word` boosts it in every list it is in; `n:word`, `v:word`, `a:word` or
+# `r:word` only as a noun, verb, adjective or adverb (`n:iron` and not the adjective). Each
+# entry must be a word of one of the generated lists, or the tool stops: a typo, or a word the
+# rules drop, shows at once. Keep it short and to words that name bands, creatures and things
+# a band would put on a sleeve (wolf, velvet, lantern): a word that is only good belongs in the
+# formula's factors, not here. Lines starting with `#` and blank lines are ignored.
+
+# creatures
+n:wolf
+n:raven
+n:crow
+n:fox
+n:bear
+n:lion
+n:serpent
+n:viper
+n:hawk
+n:eagle
+n:owl
+n:moth
+n:ghost
+n:phantom
+
+# nature and weather
+n:ash
+n:ember
+n:flame
+n:fire
+n:frost
+n:ice
+n:snow
+n:rain
+n:storm
+n:thunder
+n:thorn
+n:stone
+n:shadow
+n:moon
+n:sun
+n:star
+n:comet
+n:tide
+n:sea
+n:ocean
+
+# things and places
+n:lantern
+n:mirror
+n:throne
+n:castle
+n:tower
+n:bridge
+n:harbor
+n:iron
+n:steel
+n:silver
+n:gold
+n:copper
+n:rust
+n:echo
+n:midnight
+n:twilight
+n:winter
+
+# adjectives
+a:velvet
+a:scarlet
+a:crimson
+a:hollow
+a:pale
+a:golden
+a:silent
+a:lonely
+a:savage
+
+# verbs and adverbs
+v:burn
+v:fall
+v:haunt
+v:sleep
+v:wander
+v:drift
+v:howl
+v:vanish
+r:gently
+r:softly
+r:darkly

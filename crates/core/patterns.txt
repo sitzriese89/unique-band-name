@@ -35,6 +35,13 @@
 #                     (`transitive`, `intransitive` or `giving`). `present` agrees with the
 #                     `<Pronoun>` just before it.
 #
+#   max<N>  A difficulty limit, written among the arguments of a slot that draws a word:
+#           `<Adjective:max3>`, `<Noun:any,max3>`, `<Verb:base,transitive,max3>`. The word drawn
+#           there has at most N syllables (1 to 9), counted as core counts them: a noun as it is
+#           written, so the plural of a plural slot, a verb in its plain form. No limit without it.
+#           It does not apply to the word to include, and the pool estimate ignores it (ADR-37).
+#           Not for `<Pronoun>`, `<Article>` and `<Compound>`, which draw no listed word.
+#
 #   kinds   Comma-separated: the kinds `creature`, `person`, `object`, `place`, `nature`,
 #           `material`, `abstract`, `time` and `plain`, and these sets of them:
 #             head      creature, person, object: things that can be "of" something
@@ -51,45 +58,49 @@
 # `adjective-nouns`, is the fallback when a word to include leaves too few choices (the code
 # uses `<Adjective> <Nouns>` for it; tests check both).
 #
+# Every adjective, adverb, verb and noun slot is limited to 3 syllables (`max3`) but that one: the
+# samples of M8.2 read better without 4-syllable words (ADR-37).
+#
 # Phrases (a name that is a noun phrase or an idiom)
 # Weights: the plain adjective and noun shapes (the first eight) carry 43 of the 100, the two-word
 # ones among them 18; compounds and verb phrases are rarer, as they stand out when repeated.
-adjective-noun | Adjective Noun | Scarlet Town | 8 | phrase | <Adjective> <Noun:any>
-the-adjective-nouns | The Adjective Nouns | The Brisk Outlaws | 7 | phrase | The <Adjective> <Nouns:described>
-adjective-nouns | Adjective Nouns | Brittle Blossoms | 5 | phrase | <Adjective> <Nouns:described>
-nouns-of-mass | Nouns of Mass | Oars of Eventide | 6 | phrase | <Nouns:head> of <Mass:material,abstract,time>
+adjective-noun | Adjective Noun | Scarlet Town | 8 | phrase | <Adjective:max3> <Noun:any,max3>
+the-adjective-nouns | The Adjective Nouns | The Brisk Outlaws | 7 | phrase | The <Adjective:max3> <Nouns:described,max3>
+adjective-nouns | Adjective Nouns | Brittle Blossoms | 5 | phrase | <Adjective:max3> <Nouns:described,max3>
+# The mass noun after "of" has no limit: a long abstract noun reads well there (ADR-37).
+nouns-of-mass | Nouns of Mass | Oars of Eventide | 6 | phrase | <Nouns:head,max3> of <Mass:material,abstract,time>
 # Big nature nouns are places too: Wolves of the Moon.
-nouns-of-the-noun | Nouns of the Noun | Witches of the Theater | 4 | phrase | <Nouns:head> of the <Noun:place>
-noun-nouns | Noun Nouns | Iron Rats | 5 | phrase | <Noun:modifier> <Nouns:head>
-the-noun-nouns | The Noun Nouns | The Fairground Wraiths | 4 | phrase | The <Noun:modifier> <Nouns:head>
-noun-and-the-nouns | Noun and the Nouns | Lava and the Ravens | 4 | phrase | <Noun:band,nature,material> and the <Nouns:band>
+nouns-of-the-noun | Nouns of the Noun | Witches of the Theater | 4 | phrase | <Nouns:head,max3> of the <Noun:place,max3>
+noun-nouns | Noun Nouns | Iron Rats | 5 | phrase | <Noun:modifier,max3> <Nouns:head,max3>
+the-noun-nouns | The Noun Nouns | The Fairground Wraiths | 4 | phrase | The <Noun:modifier,max3> <Nouns:head,max3>
+noun-and-the-nouns | Noun and the Nouns | Lava and the Ravens | 4 | phrase | <Noun:band,nature,material,max3> and the <Nouns:band,max3>
 compound | Compound | Sunbear | 2 | phrase | <Compound>
-verb-the-noun | Verb the Noun | Abandon the Griffin | 3 | phrase | <Verb:base,transitive> the <Noun:any,-person,-material,-plain>
-verb-the-nouns | Verb the Nouns | Outrun the Hourglasses | 3 | phrase | <Verb:base,transitive> the <Nouns:seen,-person>
-adjective-as-mass | Adjective as Mass | Cold as Iron | 4 | phrase | <Sensory> as <Mass:material,nature,time>
-number-nouns | Number Nouns | Seven Lanterns | 4 | phrase | {Two/Three/Four/Five/Six/Seven/Eight/Nine/Ten/Twelve/Thirteen/Forty} <Nouns:seen>
+verb-the-noun | Verb the Noun | Abandon the Griffin | 3 | phrase | <Verb:base,transitive,max3> the <Noun:any,-person,-material,-plain,max3>
+verb-the-nouns | Verb the Nouns | Outrun the Hourglasses | 3 | phrase | <Verb:base,transitive,max3> the <Nouns:seen,-person,max3>
+adjective-as-mass | Adjective as Mass | Cold as Iron | 4 | phrase | <Sensory:max3> as <Mass:material,nature,time,max3>
+number-nouns | Number Nouns | Seven Lanterns | 4 | phrase | {Two/Three/Four/Five/Six/Seven/Eight/Nine/Ten/Twelve/Thirteen/Forty} <Nouns:seen,max3>
 # A creature or a person owns, never a place or a plant (ADR-31).
-possessive-nouns | Noun's Nouns | Widow's Orchards | 5 | phrase | <One:creature,person>'s <Nouns:seen>
-nouns-in-mass | Nouns in Mass | Wolves in Amber | 4 | phrase | <Nouns:head> in <Mass:material,nature>
-children-of-the-noun | Children of the Noun | Children of the Harbor | 2 | phrase | Children of the <One:place,nature,creature>
-no-nouns | No Nouns | No Lanterns | 2 | phrase | No <Nouns:seen>
-two-adjectives-nouns | Adjective, Adjective Nouns | Cold, Dark Wolves | 3 | phrase | <Adjective>, <Adjective> <Nouns:described>
+possessive-nouns | Noun's Nouns | Widow's Orchards | 5 | phrase | <One:creature,person,max3>'s <Nouns:seen,max3>
+nouns-in-mass | Nouns in Mass | Wolves in Amber | 4 | phrase | <Nouns:head,max3> in <Mass:material,nature,max3>
+children-of-the-noun | Children of the Noun | Children of the Harbor | 2 | phrase | Children of the <One:place,nature,creature,max3>
+no-nouns | No Nouns | No Lanterns | 2 | phrase | No <Nouns:seen,max3>
+two-adjectives-nouns | Adjective, Adjective Nouns | Cold, Dark Wolves | 3 | phrase | <Adjective:max3>, <Adjective:max3> <Nouns:described,max3>
 # Sentences (a name that reads as a clause)
-while-pronoun-verb | While Pronoun Verb | While They Melt | 3 | sentence | While <Pronoun> <Verb:present,intransitive>
+while-pronoun-verb | While Pronoun Verb | While They Melt | 3 | sentence | While <Pronoun> <Verb:present,intransitive,max3>
 # The object is a place, countable: not "the Courage", "the Tiger", "the Scroll".
-nouns-verb-the-noun | Nouns Verb the Noun | Monks Buried the Planet | 3 | sentence | <Nouns:band> <Verb:past,transitive> the <One:place>
-we-verb-as-nouns | We Verb as Nouns | We Drifted as Magpies | 2 | sentence | We <Verb:past,intransitive> as <Nouns:band>
+nouns-verb-the-noun | Nouns Verb the Noun | Monks Buried the Planet | 3 | sentence | <Nouns:band,max3> <Verb:past,transitive,max3> the <One:place,max3>
+we-verb-as-nouns | We Verb as Nouns | We Drifted as Magpies | 2 | sentence | We <Verb:past,intransitive,max3> as <Nouns:band,max3>
 # Something grand to be given: a place, never a thing ("Read Me the Capsule") or a small piece of
 # nature ("Show Me the Lily").
-verb-me-the-noun | Verb Me the Noun | Send Me the Mountain | 2 | sentence | <Verb:base,giving> Me the <One:place>
+verb-me-the-noun | Verb Me the Noun | Send Me the Mountain | 2 | sentence | <Verb:base,giving,max3> Me the <One:place,max3>
 # Both read well before any place; "under" and "beneath" do not ("under the Swamp").
-as-pronoun-verb-beyond-the-noun | As Pronoun Verb beyond the Noun | As They Wandered beyond the Meadow | 2 | sentence | As <Pronoun> <Verb:past,intransitive> {beyond/across} the <One:place>
-as-i-lay-verbing | As I Lay Verbing | As I Lay Dreaming | 2 | sentence | As I Lay <Verb:ing,intransitive>
+as-pronoun-verb-beyond-the-noun | As Pronoun Verb beyond the Noun | As They Wandered beyond the Meadow | 2 | sentence | As <Pronoun> <Verb:past,intransitive,max3> {beyond/across} the <One:place,max3>
+as-i-lay-verbing | As I Lay Verbing | As I Lay Dreaming | 2 | sentence | As I Lay <Verb:ing,intransitive,max3>
 # Company, not "Withering with Ferns".
-verbing-with-nouns | Verbing with Nouns | Dreaming with Wizards | 3 | sentence | <Verb:ing,intransitive> with <Nouns:band>
+verbing-with-nouns | Verbing with Nouns | Dreaming with Wizards | 3 | sentence | <Verb:ing,intransitive,max3> with <Nouns:band,max3>
 # The evocative times that take "a" well; not mass words like `noon` ("A Noon to Fall") or plain
 # ones like `overtime`.
-a-time-to-verb | A Time to Verb | A Lifetime to Vanish | 2 | sentence | <Article> [autumn/century/eon/equinox/evening/hour/interlude/lifetime/midnight/midsummer/midwinter/moment/morning/night/season/summer/twilight/vigil/winter/year] to <Verb:base,intransitive>
+a-time-to-verb | A Time to Verb | A Lifetime to Vanish | 2 | sentence | <Article> [autumn/century/eon/equinox/evening/hour/interlude/lifetime/midnight/midsummer/midwinter/moment/morning/night/season/summer/twilight/vigil/winter/year] to <Verb:base,intransitive,max3>
 # The subject is never a person, so no colour describes one ("The Sailor Is Black").
-the-noun-is-adjective | The Noun Is Adjective | The Harbor Is Quiet | 3 | sentence | The <One:creature,object,place,nature> Is <Adjective>
-adverb-verbing | Adverb Verbing | Gently Burning | 3 | sentence | <Adverb> <Verb:ing,intransitive>
+the-noun-is-adjective | The Noun Is Adjective | The Harbor Is Quiet | 3 | sentence | The <One:creature,object,place,nature,max3> Is <Adjective:max3>
+adverb-verbing | Adverb Verbing | Gently Burning | 3 | sentence | <Adverb:max3> <Verb:ing,intransitive,max3>
