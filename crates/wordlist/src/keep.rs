@@ -39,6 +39,7 @@ pub fn parse(text: &str) -> Result<Vec<Noun>, String> {
             plural: plural.map(str::to_owned),
             kinds: tags,
             plain: false,
+            score: 0,
         });
     }
     Ok(nouns)

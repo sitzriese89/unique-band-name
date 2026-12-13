@@ -34,12 +34,19 @@ pub struct Adjective {
     pub word: String,
     pub classes: Vec<&'static str>,
     pub source: Source,
+    /// 1 to 100 (ADR-37); 0 until the lists are scored.
+    pub score: u8,
 }
 
 impl Adjective {
-    /// The line in the adjective list: `word | classes`.
+    /// The line in the adjective list: `word | classes | score`.
     pub fn line(&self) -> String {
-        format!("{} | {}", self.word, self.classes.join(" "))
+        format!(
+            "{} | {} | {}",
+            self.word,
+            self.classes.join(" "),
+            self.score
+        )
     }
 }
 

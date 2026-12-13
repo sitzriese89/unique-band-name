@@ -8,449 +8,454 @@
 #
 # Adverbs for the name generator (SPEC §6.5).
 #
-# One adverb per line:   word
+# One adverb per line:   word | score
+#
+#   score  1 to 100: how often the word is drawn compared with the others (core draws by a
+#          weight made from it, and every word can still come up). From SCOWL level,
+#          syllables, length, Latinate endings and how concrete the word is; 100 is a word of
+#          crates/wordlist/boost.txt, set by hand (ADR-37).
 #
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
 
-ably
-abnormally
-abruptly
-acceptably
-accurately
-actively
-admirably
-adroitly
-adversely
-affably
-aggressively
-aimlessly
-alternately
-ambiguously
-ambitiously
-amiably
-amicably
-amusingly
-angrily
-anonymously
-anxiously
-aptly
-arbitrarily
-ardently
-arduously
-arrogantly
-articulately
-artificially
-artistically
-astutely
-atrociously
-attentively
-audibly
-awkwardly
-beautifully
-bitterly
-blankly
-blatantly
-blindly
-blithely
-bluntly
-boastfully
-bodily
-boldly
-boringly
-bravely
-brightly
-brilliantly
-briskly
-broadly
-brotherly
-brutally
-busily
-calmly
-capably
-carelessly
-casually
-cautiously
-ceaselessly
-charitably
-cheaply
-cheerfully
-chemically
-cleanly
-cleverly
-clumsily
-coherently
-coldly
-collectively
-comfortably
-competently
-concisely
-conclusively
-confidently
-consciously
-consistently
-conveniently
-convincingly
-coolly
-cordially
-courageously
-courteously
-covertly
-cozily
-craftily
-crazily
-creatively
-critically
-crudely
-cunningly
-daintily
-darkly
-deadly
-deceitfully
-decently
-decisively
-defiantly
-deftly
-delicately
-deliciously
-deliriously
-demurely
-densely
-desperately
-digitally
-diligently
-dimly
-disagreeably
-discreetly
-dishonestly
-dismally
-distantly
-doggedly
-dolefully
-doubtfully
-drunkenly
-dryly
-dubiously
-dully
-duly
-dutifully
-dynamically
-eagerly
-earnestly
-efficiently
-effortlessly
-effusively
-elaborately
-electrically
-elegantly
-eloquently
-emotionally
-enviously
-erratically
-erroneously
-ethically
-evenly
-excellently
-expertly
-explicitly
-expressively
-faintly
-faithfully
-falsely
-fashionably
-favorably
-fearfully
-fearlessly
-ferociously
-feverishly
-fiercely
-flagrantly
-flamboyantly
-flatly
-flawlessly
-flexibly
-fluently
-fondly
-foolishly
-forcefully
-forcibly
-formally
-frantically
-fraudulently
-fretfully
-frugally
-fruitlessly
-funnily
-furiously
-furtively
-gaily
-generously
-genetically
-genially
-gently
-gingerly
-gladly
-glibly
-gloriously
-gracefully
-graciously
-graphically
-gratefully
-gratuitously
-gravely
-greedily
-grimly
-gruffly
-guiltily
-harmfully
-harmlessly
-harshly
-hastily
-hatefully
-haughtily
-heartily
-heatedly
-helpfully
-helplessly
-hotly
-humanely
-humbly
-humorously
-hungrily
-hurriedly
-huskily
-hysterically
-idly
-illegally
-illegibly
-immaculately
-impartially
-impatiently
-imperfectly
-impersonally
-impetuously
-implicitly
-improperly
-impulsively
-incessantly
-incoherently
-incompatibly
-incorrectly
-indelibly
-indignantly
-indirectly
-inexorably
-inextricably
-informally
-ingeniously
-innocently
-insanely
-insincerely
-intelligibly
-intensely
-intuitively
-inversely
-invisibly
-inwardly
-irrationally
-irrevocably
-irritably
-jauntily
-jealously
-jointly
-jovially
-joyfully
-joyously
-judiciously
-justifiably
-knowingly
-laboriously
-legibly
-legitimately
-leisurely
-liberally
-lightly
-linearly
-loosely
-lovingly
-madly
-magically
-majestically
-maliciously
-manly
-manually
-mechanically
-meekly
-memorably
-mentally
-mercifully
-mercilessly
-merrily
-mindlessly
-miserably
-mistakenly
-moodily
-motherly
-musically
-mutely
-mutually
-mysteriously
-naively
-narrowly
-nastily
-naughtily
-neatly
-needlessly
-negatively
-negligently
-nervously
-nicely
-nimbly
-nobly
-noiselessly
-noisily
-nonchalantly
-obediently
-objectively
-ominously
-openly
-optionally
-ornately
-outrageously
-overtly
-painlessly
-passionately
-passively
-pathetically
-patiently
-peacefully
-pensively
-persistently
-persuasively
-piteously
-placidly
-plausibly
-playfully
-pleasantly
-plentifully
-pointedly
-politely
-popularly
-primly
-privately
-proficiently
-prominently
-proudly
-quarterly
-rashly
-rationally
-raucously
-ravenously
-recklessly
-relentlessly
-reliably
-reluctantly
-resolutely
-responsibly
-restlessly
-reverently
-righteously
-rigidly
-rigorously
-romantically
-royally
-rudely
-ruthlessly
-savagely
-secondarily
-secretly
-securely
-selectively
-sequentially
-shabbily
-sharply
-sheepishly
-silently
-singly
-slyly
-smartly
-smoothly
-smugly
-snugly
-softly
-solemnly
-solidly
-soundly
-splendidly
-squarely
-staunchly
-steadily
-stealthily
-sternly
-stiffly
-stolidly
-strangely
-strenuously
-stupidly
-successively
-succinctly
-summarily
-suspiciously
-sweetly
-swiftly
-tacitly
-tactfully
-tactlessly
-tamely
-tastefully
-tediously
-tenderly
-tentatively
-tersely
-thankfully
-thickly
-thinly
-thoughtfully
-tightly
-timidly
-tolerably
-trivially
-typically
-unanimously
-uneasily
-unevenly
-unfairly
-unhappily
-unilaterally
-uniquely
-unjustly
-unkindly
-unpleasantly
-unreasonably
-unwittingly
-urgently
-usefully
-uselessly
-validly
-variously
-vehemently
-verbally
-vicariously
-viciously
-vigorously
-violently
-virtuously
-visibly
-vivaciously
-vividly
-vociferously
-voluntarily
-warmly
-weakly
-wearily
-wickedly
-willfully
-willingly
-wisely
-wistfully
-wrongly
+ably | 60
+abnormally | 25
+abruptly | 40
+acceptably | 15
+accurately | 15
+actively | 35
+admirably | 25
+adroitly | 40
+adversely | 35
+affably | 45
+aggressively | 1
+aimlessly | 40
+alternately | 1
+ambiguously | 10
+ambitiously | 10
+amiably | 45
+amicably | 25
+amusingly | 25
+angrily | 45
+anonymously | 1
+anxiously | 40
+aptly | 60
+arbitrarily | 10
+ardently | 40
+arduously | 40
+arrogantly | 15
+articulately | 1
+artificially | 10
+artistically | 1
+astutely | 25
+atrociously | 10
+attentively | 1
+audibly | 45
+awkwardly | 40
+beautifully | 20
+bitterly | 40
+blankly | 55
+blatantly | 50
+blindly | 65
+blithely | 40
+bluntly | 55
+boastfully | 30
+bodily | 45
+boldly | 55
+boringly | 40
+bravely | 45
+brightly | 60
+brilliantly | 35
+briskly | 55
+broadly | 65
+brotherly | 40
+brutally | 40
+busily | 45
+calmly | 55
+capably | 45
+carelessly | 15
+casually | 40
+cautiously | 30
+ceaselessly | 10
+charitably | 15
+cheaply | 65
+cheerfully | 30
+chemically | 15
+cleanly | 65
+cleverly | 40
+clumsily | 40
+coherently | 15
+coldly | 55
+collectively | 1
+comfortably | 20
+competently | 10
+concisely | 25
+conclusively | 1
+confidently | 10
+consciously | 35
+consistently | 20
+conveniently | 20
+convincingly | 20
+coolly | 55
+cordially | 40
+courageously | 10
+courteously | 25
+covertly | 40
+cozily | 45
+craftily | 40
+crazily | 45
+creatively | 15
+critically | 15
+crudely | 45
+cunningly | 40
+daintily | 40
+darkly | 100
+deadly | 65
+deceitfully | 10
+decently | 40
+decisively | 5
+defiantly | 40
+deftly | 55
+delicately | 5
+deliciously | 10
+deliriously | 10
+demurely | 25
+densely | 45
+desperately | 10
+digitally | 25
+diligently | 15
+dimly | 60
+disagreeably | 10
+discreetly | 30
+dishonestly | 10
+dismally | 40
+distantly | 40
+doggedly | 40
+dolefully | 25
+doubtfully | 30
+drunkenly | 40
+dryly | 60
+dubiously | 40
+dully | 60
+duly | 70
+dutifully | 25
+dynamically | 10
+eagerly | 55
+earnestly | 40
+efficiently | 20
+effortlessly | 10
+effusively | 5
+elaborately | 1
+electrically | 1
+elegantly | 25
+eloquently | 15
+emotionally | 10
+enviously | 40
+erratically | 1
+erroneously | 10
+ethically | 25
+evenly | 55
+excellently | 10
+expertly | 40
+explicitly | 25
+expressively | 1
+faintly | 55
+faithfully | 30
+falsely | 45
+fashionably | 10
+favorably | 25
+fearfully | 40
+fearlessly | 30
+ferociously | 10
+feverishly | 15
+fiercely | 40
+flagrantly | 30
+flamboyantly | 25
+flatly | 55
+flawlessly | 30
+flexibly | 40
+fluently | 50
+fondly | 55
+foolishly | 40
+forcefully | 15
+forcibly | 50
+formally | 50
+frantically | 10
+fraudulently | 10
+fretfully | 40
+frugally | 40
+fruitlessly | 25
+funnily | 45
+furiously | 40
+furtively | 25
+gaily | 60
+generously | 15
+genetically | 10
+genially | 40
+gently | 100
+gingerly | 40
+gladly | 65
+glibly | 55
+gloriously | 30
+gracefully | 15
+graciously | 30
+graphically | 10
+gratefully | 25
+gratuitously | 20
+gravely | 45
+greedily | 40
+grimly | 55
+gruffly | 55
+guiltily | 40
+harmfully | 40
+harmlessly | 30
+harshly | 55
+hastily | 45
+hatefully | 25
+haughtily | 40
+heartily | 50
+heatedly | 40
+helpfully | 40
+helplessly | 30
+hotly | 60
+humanely | 25
+humbly | 65
+humorously | 15
+hungrily | 40
+hurriedly | 40
+huskily | 45
+hysterically | 1
+idly | 60
+illegally | 35
+illegibly | 25
+immaculately | 1
+impartially | 10
+impatiently | 10
+imperfectly | 10
+impersonally | 1
+impetuously | 10
+implicitly | 25
+improperly | 15
+impulsively | 1
+incessantly | 10
+incoherently | 1
+incompatibly | 1
+incorrectly | 20
+indelibly | 25
+indignantly | 10
+indirectly | 25
+inexorably | 5
+inextricably | 1
+informally | 25
+ingeniously | 10
+innocently | 15
+insanely | 25
+insincerely | 1
+intelligibly | 1
+intensely | 35
+intuitively | 1
+inversely | 25
+invisibly | 25
+inwardly | 40
+irrationally | 1
+irrevocably | 1
+irritably | 25
+jauntily | 40
+jealously | 40
+jointly | 65
+jovially | 40
+joyfully | 40
+joyously | 50
+judiciously | 10
+justifiably | 20
+knowingly | 40
+laboriously | 10
+legibly | 45
+legitimately | 10
+leisurely | 25
+liberally | 25
+lightly | 65
+linearly | 40
+loosely | 55
+lovingly | 40
+madly | 60
+magically | 25
+majestically | 1
+maliciously | 10
+manly | 60
+manually | 50
+mechanically | 1
+meekly | 55
+memorably | 25
+mentally | 50
+mercifully | 15
+mercilessly | 10
+merrily | 45
+mindlessly | 30
+miserably | 35
+mistakenly | 25
+moodily | 45
+motherly | 40
+musically | 25
+mutely | 45
+mutually | 50
+mysteriously | 20
+naively | 45
+narrowly | 40
+nastily | 45
+naughtily | 40
+neatly | 65
+needlessly | 40
+negatively | 5
+negligently | 10
+nervously | 40
+nicely | 55
+nimbly | 55
+nobly | 60
+noiselessly | 10
+noisily | 45
+nonchalantly | 10
+obediently | 15
+objectively | 1
+ominously | 25
+openly | 55
+optionally | 25
+ornately | 25
+outrageously | 10
+overtly | 45
+painlessly | 30
+passionately | 1
+passively | 25
+pathetically | 1
+patiently | 40
+peacefully | 15
+pensively | 25
+persistently | 10
+persuasively | 1
+piteously | 40
+placidly | 40
+plausibly | 40
+playfully | 40
+pleasantly | 40
+plentifully | 10
+pointedly | 40
+politely | 25
+popularly | 25
+primly | 55
+privately | 35
+proficiently | 10
+prominently | 10
+proudly | 55
+quarterly | 40
+rashly | 55
+rationally | 25
+raucously | 40
+ravenously | 15
+recklessly | 30
+relentlessly | 10
+reliably | 50
+reluctantly | 20
+resolutely | 5
+responsibly | 10
+restlessly | 30
+reverently | 15
+righteously | 25
+rigidly | 45
+rigorously | 15
+romantically | 1
+royally | 55
+rudely | 45
+ruthlessly | 30
+savagely | 25
+secondarily | 1
+secretly | 50
+securely | 25
+selectively | 10
+sequentially | 10
+shabbily | 40
+sharply | 65
+sheepishly | 30
+silently | 40
+singly | 55
+slyly | 60
+smartly | 55
+smoothly | 60
+smugly | 55
+snugly | 55
+softly | 100
+solemnly | 40
+solidly | 45
+soundly | 55
+splendidly | 30
+squarely | 40
+staunchly | 50
+steadily | 50
+stealthily | 30
+sternly | 55
+stiffly | 55
+stolidly | 40
+strangely | 50
+strenuously | 25
+stupidly | 40
+successively | 1
+succinctly | 30
+summarily | 25
+suspiciously | 20
+sweetly | 55
+swiftly | 55
+tacitly | 45
+tactfully | 40
+tactlessly | 30
+tamely | 45
+tastefully | 15
+tediously | 40
+tenderly | 40
+tentatively | 10
+tersely | 45
+thankfully | 40
+thickly | 55
+thinly | 55
+thoughtfully | 25
+tightly | 65
+timidly | 45
+tolerably | 25
+trivially | 50
+typically | 35
+unanimously | 1
+uneasily | 25
+unevenly | 25
+unfairly | 40
+unhappily | 25
+unilaterally | 1
+uniquely | 35
+unjustly | 40
+unkindly | 40
+unpleasantly | 10
+unreasonably | 1
+unwittingly | 10
+urgently | 50
+usefully | 35
+uselessly | 25
+validly | 45
+variously | 40
+vehemently | 15
+verbally | 50
+vicariously | 10
+viciously | 40
+vigorously | 25
+violently | 50
+virtuously | 30
+visibly | 45
+vivaciously | 10
+vividly | 45
+vociferously | 1
+voluntarily | 10
+warmly | 55
+weakly | 55
+wearily | 45
+wickedly | 40
+willfully | 40
+willingly | 50
+wisely | 45
+wistfully | 40
+wrongly | 65

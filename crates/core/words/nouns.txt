@@ -8,7 +8,7 @@
 #
 # Nouns for the name generator (SPEC §6.5).
 #
-# One noun per line:   forms | kinds
+# One noun per line:   forms | kinds | score
 #
 #   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular is a
 #          mass noun (`rust`, `midnight`): never used in the plural, and the only nouns
@@ -19,1699 +19,1704 @@
 #          adjective or stands in front of another noun ("The Lonesome Envelopes",
 #          "Motel Ghosts"), never heads a phrase.
 #
+#   score  1 to 100: how often the word is drawn compared with the others (core draws by a
+#          weight made from it, and every word can still come up). From SCOWL level,
+#          syllables, length, Latinate endings and how concrete the word is; 100 is a word of
+#          crates/wordlist/boost.txt, set by hand (ADR-37).
+#
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
 
 # creature
-aardvark | creature
-ant ants | creature
-anteater anteaters | creature
-antelope antelopes | creature
-armadillo armadillos | creature
-baboon baboons | creature
-badger badgers | creature
-barnacle barnacles | creature
-bat bats | creature
-beagle beagles | creature
-bear bears | creature
-bedbug bedbugs | creature
-bee bees | creature
-beetle beetles | creature
-biped bipeds | creature
-bird birds | creature
-blackbird blackbirds | creature
-bloodhound bloodhounds | creature
-bluebird bluebirds | creature
-boar boars | creature
-bobcat bobcats | creature
-bovine bovines | creature
-bronco broncos | creature
-buffalo buffaloes | creature
-bug bugs | creature
-bull bulls | creature
-bulldog bulldogs | creature
-bullfrog bullfrogs | creature
-bumblebee bumblebees | creature
-burro burros | creature
-butterfly butterflies | creature
-buzzard buzzards | creature
-calf calves | creature
-caribou caribous | creature
-carnivore carnivores | creature
-cat cats | creature
-caterpillar caterpillars | creature
-centipede centipedes | creature
-charger | creature
-cheetah cheetahs | creature
-chickadee chickadees | creature
-chimp chimps | creature
-chimpanzee chimpanzees | creature
-chipmunk chipmunks | creature
-clam clams | creature
-cobra cobras | creature
-collie collies | creature
-colt colts | creature
-condor condors | creature
-copperhead copperheads | creature
-cottontail cottontails | creature
-cougar cougars | creature
-cow cows | creature
-coyote coyotes | creature
-crab crabs | creature
-cricket crickets | creature
-critter critters | creature
-crocodile crocodiles | creature
-crow crows | creature
-crustacean crustaceans | creature
-dachshund dachshunds | creature
-dinosaur dinosaurs | creature
-dog dogs | creature
-dolphin dolphins | creature
-dove doves | creature
-dragon dragons | creature
-dragonfly dragonflies | creature
-duck ducks | creature
-eagle eagles | creature
-earthworm earthworms | creature
-elephant elephants | creature
-elk elks | creature
-equine equines | creature
-ewe ewes | creature
-falcon falcons | creature
-feline felines | creature
-ferret ferrets | creature
-fetus fetuses | creature
-filly fillies | creature
-finch finches | creature
-firefly fireflies | creature
-fish fishes | creature
-flamingo flamingos | creature
-flea fleas | creature
-fly flies | creature
-foal foals | creature
-fowl fowls | creature
-fox foxes | creature
-frog frogs | creature
-gander ganders | creature
-gazelle gazelles | creature
-gelding geldings | creature
-gerbil gerbils | creature
-ghost ghosts | creature
-giant giants | creature
-giraffe giraffes | creature
-glowworm glowworms | creature
-gnat gnats | creature
-gnu gnus | creature
-goat goats | creature
-goldfish goldfishes | creature
-goose geese | creature
-gorilla gorillas | creature
-gosling goslings | creature
-grasshopper grasshoppers | creature
-greyhound greyhounds | creature
-grizzly grizzlies | creature
-groundhog groundhogs | creature
-guppy guppies | creature
-hamster hamsters | creature
-hare hares | creature
-hart harts | creature
-hawk hawks | creature
-hedgehog hedgehogs | creature
-heifer heifers | creature
-hen hens | creature
-herbivore herbivores | creature
-heron herons | creature
-hind hinds | creature
-hippo hippos | creature
-hippopotamus hippopotamuses | creature
-hornet hornets | creature
-horse horses | creature
-hound hounds | creature
-hummingbird hummingbirds | creature
-husky huskies | creature
-hyena hyenas | creature
-iguana iguanas | creature
-insect insects | creature
-invertebrate invertebrates | creature
-jackal jackals | creature
-jackdaw | creature
-jay jays | creature
-jellyfish jellyfishes | creature
-kangaroo kangaroos | creature
-kingfisher kingfishers | creature
-kitten kittens | creature
-koala koalas | creature
-ladybug ladybugs | creature
-lamb lambs | creature
-lark larks | creature
-larva larvae | creature
-leech leeches | creature
-lion lions | creature
-lioness lionesses | creature
-livestock | creature
-lizard lizards | creature
-llama llamas | creature
-locust locusts | creature
-louse lice | creature
-maggot maggots | creature
-magpie magpies | creature
-mallard mallards | creature
-mammal mammals | creature
-mammoth mammoths | creature
-mare mares | creature
-marsupial marsupials | creature
-martin | creature
-minnow minnows | creature
-mockingbird mockingbirds | creature
-mollusk mollusks | creature
-mongoose | creature
-mosquito mosquitoes | creature
-moth moths | creature
-mouse mice | creature
-mule mules | creature
-mustang mustangs | creature
-mutt mutts | creature
-nestling | creature
-newt newts | creature
-nightingale nightingales | creature
-opossum opossums | creature
-orangutan orangutans | creature
-oriole orioles | creature
-owl owls | creature
-oyster oysters | creature
-palomino palominos | creature
-panda pandas | creature
-panther panthers | creature
-parakeet parakeets | creature
-parrot parrots | creature
-peacock peacocks | creature
-pelican pelicans | creature
-penguin penguins | creature
-phantom phantoms | creature
-pheasant pheasants | creature
-pig pigs | creature
-pigeon pigeons | creature
-piggy piggies | creature
-piglet piglets | creature
-pony ponies | creature
-pooch pooches | creature
-poodle poodles | creature
-porcupine porcupines | creature
-porpoise porpoises | creature
-possum possums | creature
-poultry | creature
-pup pups | creature
-puppy puppies | creature
-python pythons | creature
-quadruped quadrupeds | creature
-queen queens | creature
-rabbit rabbits | creature
-rat rats | creature
-rattler rattlers | creature
-rattlesnake rattlesnakes | creature
-raven ravens | creature
-reptile reptiles | creature
-reptilian reptilians | creature
-retriever retrievers | creature
-rhino rhinos | creature
-rhinoceros rhinoceroses | creature
-roadrunner roadrunners | creature
-robin robins | creature
-rodent rodents | creature
-rooster roosters | creature
-scad scads | creature
-scorpion scorpions | creature
-serpent serpents | creature
-shark sharks | creature
-snail snails | creature
-snake snakes | creature
-snipe snipes | creature
-sow sows | creature
-spaniel spaniels | creature
-sparrow sparrows | creature
-spider spiders | creature
-spirit spirits | creature
-squirrel squirrels | creature
-stag stags | creature
-stallion stallions | creature
-starfish starfishes | creature
-stork storks | creature
-swan swans | creature
-swift swifts | creature
-tabby tabbies | creature
-tadpole tadpoles | creature
-tapeworm tapeworms | creature
-tarantula tarantulas | creature
-termite termites | creature
-terrier terriers | creature
-toad toads | creature
-tomcat tomcats | creature
-tortoise tortoises | creature
-toucan toucans | creature
-turkey turkeys | creature
-vertebrate vertebrates | creature
-viper vipers | creature
-vulture vultures | creature
-walrus walruses | creature
-wasp wasps | creature
-wolf wolves | creature
-wombat wombats | creature
-woodchuck woodchucks | creature
-woodpecker woodpeckers | creature
-worm worms | creature
-wraith wraiths | creature
-wren wrens | creature
-zebra zebras | creature
+aardvark | creature | 70
+ant ants | creature | 60
+anteater anteaters | creature | 50
+antelope antelopes | creature | 50
+armadillo armadillos | creature | 35
+baboon baboons | creature | 65
+badger badgers | creature | 65
+barnacle barnacles | creature | 50
+bat bats | creature | 85
+beagle beagles | creature | 65
+bear bears | creature | 100
+bedbug bedbugs | creature | 65
+bee bees | creature | 75
+beetle beetles | creature | 65
+biped bipeds | creature | 70
+bird birds | creature | 85
+blackbird blackbirds | creature | 60
+bloodhound bloodhounds | creature | 50
+bluebird bluebirds | creature | 60
+boar boars | creature | 75
+bobcat bobcats | creature | 65
+bovine bovines | creature | 65
+bronco broncos | creature | 65
+buffalo buffaloes | creature | 55
+bug bugs | creature | 80
+bull bulls | creature | 85
+bulldog bulldogs | creature | 65
+bullfrog bullfrogs | creature | 60
+bumblebee bumblebees | creature | 60
+burro burros | creature | 70
+butterfly butterflies | creature | 50
+buzzard buzzards | creature | 65
+calf calves | creature | 75
+caribou caribous | creature | 55
+carnivore carnivores | creature | 50
+cat cats | creature | 80
+caterpillar caterpillars | creature | 20
+centipede centipedes | creature | 50
+charger | creature | 65
+cheetah cheetahs | creature | 65
+chickadee chickadees | creature | 50
+chimp chimps | creature | 75
+chimpanzee chimpanzees | creature | 50
+chipmunk chipmunks | creature | 60
+clam clams | creature | 75
+cobra cobras | creature | 70
+collie collies | creature | 70
+colt colts | creature | 75
+condor condors | creature | 65
+copperhead copperheads | creature | 40
+cottontail cottontails | creature | 40
+cougar cougars | creature | 65
+cow cows | creature | 85
+coyote coyotes | creature | 70
+crab crabs | creature | 75
+cricket crickets | creature | 75
+critter critters | creature | 55
+crocodile crocodiles | creature | 35
+crow crows | creature | 100
+crustacean crustaceans | creature | 40
+dachshund dachshunds | creature | 60
+dinosaur dinosaurs | creature | 50
+dog dogs | creature | 80
+dolphin dolphins | creature | 65
+dove doves | creature | 75
+dragon dragons | creature | 75
+dragonfly dragonflies | creature | 50
+duck ducks | creature | 85
+eagle eagles | creature | 100
+earthworm earthworms | creature | 60
+elephant elephants | creature | 45
+elk elks | creature | 75
+equine equines | creature | 65
+ewe ewes | creature | 75
+falcon falcons | creature | 65
+feline felines | creature | 65
+ferret ferrets | creature | 65
+fetus fetuses | creature | 70
+filly fillies | creature | 70
+finch finches | creature | 75
+firefly fireflies | creature | 55
+fish fishes | creature | 80
+flamingo flamingos | creature | 50
+flea fleas | creature | 75
+fly flies | creature | 80
+foal foals | creature | 75
+fowl fowls | creature | 75
+fox foxes | creature | 100
+frog frogs | creature | 85
+gander ganders | creature | 65
+gazelle gazelles | creature | 55
+gelding geldings | creature | 65
+gerbil gerbils | creature | 65
+ghost ghosts | creature | 100
+giant giants | creature | 70
+giraffe giraffes | creature | 65
+glowworm glowworms | creature | 50
+gnat gnats | creature | 75
+gnu gnus | creature | 75
+goat goats | creature | 85
+goldfish goldfishes | creature | 70
+goose geese | creature | 75
+gorilla gorillas | creature | 55
+gosling goslings | creature | 65
+grasshopper grasshoppers | creature | 35
+greyhound greyhounds | creature | 60
+grizzly grizzlies | creature | 65
+groundhog groundhogs | creature | 50
+guppy guppies | creature | 70
+hamster hamsters | creature | 65
+hare hares | creature | 75
+hart harts | creature | 75
+hawk hawks | creature | 100
+hedgehog hedgehogs | creature | 50
+heifer heifers | creature | 65
+hen hens | creature | 75
+herbivore herbivores | creature | 40
+heron herons | creature | 70
+hind hinds | creature | 75
+hippo hippos | creature | 60
+hippopotamus hippopotamuses | creature | 10
+hornet hornets | creature | 65
+horse horses | creature | 80
+hound hounds | creature | 75
+hummingbird hummingbirds | creature | 35
+husky huskies | creature | 70
+hyena hyenas | creature | 70
+iguana iguanas | creature | 55
+insect insects | creature | 75
+invertebrate invertebrates | creature | 20
+jackal jackals | creature | 65
+jackdaw | creature | 65
+jay jays | creature | 75
+jellyfish jellyfishes | creature | 50
+kangaroo kangaroos | creature | 50
+kingfisher kingfishers | creature | 40
+kitten kittens | creature | 65
+koala koalas | creature | 70
+ladybug ladybugs | creature | 55
+lamb lambs | creature | 75
+lark larks | creature | 85
+larva larvae | creature | 70
+leech leeches | creature | 75
+lion lions | creature | 100
+lioness lionesses | creature | 65
+livestock | creature | 50
+lizard lizards | creature | 65
+llama llamas | creature | 70
+locust locusts | creature | 65
+louse lice | creature | 75
+maggot maggots | creature | 65
+magpie magpies | creature | 70
+mallard mallards | creature | 65
+mammal mammals | creature | 65
+mammoth mammoths | creature | 65
+mare mares | creature | 75
+marsupial marsupials | creature | 35
+martin | creature | 65
+minnow minnows | creature | 65
+mockingbird mockingbirds | creature | 35
+mollusk mollusks | creature | 65
+mongoose | creature | 60
+mosquito mosquitoes | creature | 50
+moth moths | creature | 100
+mouse mice | creature | 85
+mule mules | creature | 70
+mustang mustangs | creature | 65
+mutt mutts | creature | 75
+nestling | creature | 60
+newt newts | creature | 75
+nightingale nightingales | creature | 20
+opossum opossums | creature | 55
+orangutan orangutans | creature | 35
+oriole orioles | creature | 45
+owl owls | creature | 100
+oyster oysters | creature | 65
+palomino palominos | creature | 35
+panda pandas | creature | 70
+panther panthers | creature | 65
+parakeet parakeets | creature | 50
+parrot parrots | creature | 75
+peacock peacocks | creature | 65
+pelican pelicans | creature | 55
+penguin penguins | creature | 75
+phantom phantoms | creature | 100
+pheasant pheasants | creature | 45
+pig pigs | creature | 85
+pigeon pigeons | creature | 75
+piggy piggies | creature | 60
+piglet piglets | creature | 55
+pony ponies | creature | 70
+pooch pooches | creature | 65
+poodle poodles | creature | 65
+porcupine porcupines | creature | 50
+porpoise porpoises | creature | 60
+possum possums | creature | 65
+poultry | creature | 65
+pup pups | creature | 75
+puppy puppies | creature | 70
+python pythons | creature | 75
+quadruped quadrupeds | creature | 50
+queen queens | creature | 85
+rabbit rabbits | creature | 75
+rat rats | creature | 85
+rattler rattlers | creature | 65
+rattlesnake rattlesnakes | creature | 35
+raven ravens | creature | 100
+reptile reptiles | creature | 55
+reptilian reptilians | creature | 40
+retriever retrievers | creature | 50
+rhino rhinos | creature | 70
+rhinoceros rhinoceroses | creature | 25
+roadrunner roadrunners | creature | 30
+robin robins | creature | 70
+rodent rodents | creature | 50
+rooster roosters | creature | 65
+scad scads | creature | 65
+scorpion scorpions | creature | 45
+serpent serpents | creature | 100
+shark sharks | creature | 75
+snail snails | creature | 85
+snake snakes | creature | 75
+snipe snipes | creature | 75
+sow sows | creature | 75
+spaniel spaniels | creature | 65
+sparrow sparrows | creature | 65
+spider spiders | creature | 65
+spirit spirits | creature | 70
+squirrel squirrels | creature | 60
+stag stags | creature | 75
+stallion stallions | creature | 45
+starfish starfishes | creature | 60
+stork storks | creature | 75
+swan swans | creature | 75
+swift swifts | creature | 75
+tabby tabbies | creature | 70
+tadpole tadpoles | creature | 55
+tapeworm tapeworms | creature | 40
+tarantula tarantulas | creature | 35
+termite termites | creature | 65
+terrier terriers | creature | 65
+toad toads | creature | 85
+tomcat tomcats | creature | 65
+tortoise tortoises | creature | 60
+toucan toucans | creature | 65
+turkey turkeys | creature | 65
+vertebrate vertebrates | creature | 40
+viper vipers | creature | 100
+vulture vultures | creature | 65
+walrus walruses | creature | 65
+wasp wasps | creature | 75
+wolf wolves | creature | 100
+wombat wombats | creature | 75
+woodchuck woodchucks | creature | 60
+woodpecker woodpeckers | creature | 40
+worm worms | creature | 85
+wraith wraiths | creature | 60
+wren wrens | creature | 85
+zebra zebras | creature | 70
 
 # person
-abbot abbots | person
-actor actors | person
-actress actresses | person
-alumna alumnae | person
-apostle apostles | person
-aristocrat aristocrats | person
-astronaut astronauts | person
-backpacker backpackers | person
-ballerina ballerinas | person
-bard bards | person
-baron barons | person
-bassist bassists | person
-believer believers | person
-bombshell bombshells | person
-bride brides | person
-busboy busboys | person
-cavalier cavaliers | person
-champ champs | person
-champion champions | person
-cheerleader cheerleaders | person
-clairvoyant clairvoyants | person
-colonist colonists | person
-comedian comedians | person
-countess countesses | person
-courier couriers | person
-crooner crooners | person
-czar czars | person
-dancer dancers | person
-darling darlings | person
-deaconess deaconesses | person
-diviner | person
-dreamer dreamers | person
-drifter drifters | person
-duchess duchesses | person
-duke dukes | person
-earl earls | person
-emcee emcees | person
-emir emirs | person
-emperor emperors | person
-empress empresses | person
-entertainer entertainers | person
-escapist escapists | person
-evacuee evacuees | person
-exile exiles | person
-fiddler fiddlers | person
-friar friars | person
-fugitive fugitives | person
-gallant gallants | person
-governess governesses | person
-guest guests | person
-headmaster headmasters | person
-headmistress headmistresses | person
-heartthrob heartthrobs | person
-heiress heiresses | person
-herald heralds | person
-heretic heretics | person
-hermit hermits | person
-hero heroes | person
-heroine | person
-homemaker homemakers | person
-hotshot hotshots | person
-househusband househusbands | person
-hunter hunters | person
-jester jesters | person
-joker jokers | person
-juggler jugglers | person
-juvenile juveniles | person
-kiddie kiddies | person
-lord lords | person
-lover lovers | person
-magician magicians | person
-maid maids | person
-mariner mariners | person
-masseur masseurs | person
-masseuse masseuses | person
-midwife midwives | person
-mime mimes | person
-minstrel minstrels | person
-monastic monastics | person
-monk monks | person
-motorcyclist motorcyclists | person
-mourner mourners | person
-musician musicians | person
-nanny nannies | person
-noble nobles | person
-nomad nomads | person
-nun nuns | person
-orphan orphans | person
-outcast outcasts | person
-painter painters | person
-pallbearer pallbearers | person
-performer performers | person
-pilgrim pilgrims | person
-playboy playboys | person
-preschooler preschoolers | person
-priestess priestesses | person
-princess princesses | person
-prophet prophets | person
-puppeteer puppeteers | person
-purser pursers | person
-rebel rebels | person
-recluse recluses | person
-rubberneck rubbernecks | person
-ruler rulers | person
-sailor sailors | person
-sculptor sculptors | person
-seer | person
-shepherd shepherds | person
-sightseer sightseers | person
-singer singers | person
-songwriter songwriters | person
-sorcerer sorcerers | person
-sorceress sorceresses | person
-sovereign sovereigns | person
-stalker stalkers | person
-stepbrother stepbrothers | person
-stepfather stepfathers | person
-stepsister stepsisters | person
-stranger strangers | person
-stroller strollers | person
-sultan sultans | person
-surfer surfers | person
-sweetie sweeties | person
-traveler travelers | person
-trespasser trespassers | person
-troubadour troubadours | person
-trumpeter trumpeters | person
-tyrant tyrants | person
-valet valets | person
-violinist violinists | person
-visionary visionaries | person
-voyager voyagers | person
-wanderer wanderers | person
-widow widows | person
-witch witches | person
-wizard wizards | person
-worshiper worshipers | person
+abbot abbots | person | 60
+actor actors | person | 70
+actress actresses | person | 55
+alumna alumnae | person | 35
+apostle apostles | person | 45
+aristocrat aristocrats | person | 15
+astronaut astronauts | person | 40
+backpacker backpackers | person | 20
+ballerina ballerinas | person | 25
+bard bards | person | 65
+baron barons | person | 60
+bassist bassists | person | 45
+believer believers | person | 50
+bombshell bombshells | person | 40
+bride brides | person | 65
+busboy busboys | person | 45
+cavalier cavaliers | person | 40
+champ champs | person | 65
+champion champions | person | 45
+cheerleader cheerleaders | person | 15
+clairvoyant clairvoyants | person | 20
+colonist colonists | person | 30
+comedian comedians | person | 40
+countess countesses | person | 50
+courier couriers | person | 65
+crooner crooners | person | 45
+czar czars | person | 65
+dancer dancers | person | 55
+darling darlings | person | 65
+deaconess deaconesses | person | 30
+diviner | person | 45
+dreamer dreamers | person | 55
+drifter drifters | person | 45
+duchess duchesses | person | 55
+duke dukes | person | 65
+earl earls | person | 65
+emcee emcees | person | 55
+emir emirs | person | 60
+emperor emperors | person | 45
+empress empresses | person | 55
+entertainer entertainers | person | 10
+escapist escapists | person | 30
+evacuee evacuees | person | 45
+exile exiles | person | 50
+fiddler fiddlers | person | 55
+friar friars | person | 65
+fugitive fugitives | person | 40
+gallant gallants | person | 40
+governess governesses | person | 40
+guest guests | person | 75
+headmaster headmasters | person | 30
+headmistress headmistresses | person | 15
+heartthrob heartthrobs | person | 30
+heiress heiresses | person | 45
+herald heralds | person | 55
+heretic heretics | person | 30
+hermit hermits | person | 55
+hero heroes | person | 70
+heroine | person | 55
+homemaker homemakers | person | 15
+hotshot hotshots | person | 45
+househusband househusbands | person | 1
+hunter hunters | person | 55
+jester jesters | person | 55
+joker jokers | person | 60
+juggler jugglers | person | 55
+juvenile juveniles | person | 35
+kiddie kiddies | person | 50
+lord lords | person | 75
+lover lovers | person | 70
+magician magicians | person | 40
+maid maids | person | 65
+mariner mariners | person | 45
+masseur masseurs | person | 45
+masseuse masseuses | person | 40
+midwife midwives | person | 55
+mime mimes | person | 65
+minstrel minstrels | person | 50
+monastic monastics | person | 25
+monk monks | person | 65
+motorcyclist motorcyclists | person | 1
+mourner mourners | person | 55
+musician musicians | person | 50
+nanny nannies | person | 50
+noble nobles | person | 70
+nomad nomads | person | 60
+nun nuns | person | 75
+orphan orphans | person | 55
+outcast outcasts | person | 55
+painter painters | person | 55
+pallbearer pallbearers | person | 30
+performer performers | person | 40
+pilgrim pilgrims | person | 55
+playboy playboys | person | 45
+preschooler preschoolers | person | 15
+priestess priestesses | person | 50
+princess princesses | person | 50
+prophet prophets | person | 65
+puppeteer puppeteers | person | 30
+purser pursers | person | 45
+rebel rebels | person | 60
+recluse recluses | person | 55
+rubberneck rubbernecks | person | 20
+ruler rulers | person | 70
+sailor sailors | person | 55
+sculptor sculptors | person | 50
+seer | person | 65
+shepherd shepherds | person | 50
+sightseer sightseers | person | 40
+singer singers | person | 65
+songwriter songwriters | person | 20
+sorcerer sorcerers | person | 40
+sorceress sorceresses | person | 40
+sovereign sovereigns | person | 40
+stalker stalkers | person | 45
+stepbrother stepbrothers | person | 15
+stepfather stepfathers | person | 20
+stepsister stepsisters | person | 20
+stranger strangers | person | 60
+stroller strollers | person | 50
+sultan sultans | person | 55
+surfer surfers | person | 45
+sweetie sweeties | person | 50
+traveler travelers | person | 40
+trespasser trespassers | person | 30
+troubadour troubadours | person | 20
+trumpeter trumpeters | person | 30
+tyrant tyrants | person | 40
+valet valets | person | 60
+violinist violinists | person | 30
+visionary visionaries | person | 25
+voyager voyagers | person | 55
+wanderer wanderers | person | 40
+widow widows | person | 60
+witch witches | person | 75
+wizard wizards | person | 65
+worshiper worshipers | person | 40
 
 # object
-abbey abbeys | object place
-accordion accordions | object
-adornment adornments | object
-altar altars | object plain
-apparel apparels | object plain
-aqueduct aqueducts | object place plain
-archway archways | object place plain
-arctic arctics | object plain
-attire attires | object plain
-awning awnings | object plain
-bagpipe bagpipes | object
-balloon balloons | object plain
-bangle bangles | object
-banjo banjos | object
-banner banners | object
-barge barges | object plain
-barroom barrooms | object place plain
-bassoon bassoons | object
-bathrobe bathrobes | object plain
-battleship battleships | object
-bazaar bazaars | object place plain
-bead beads | object
-beading | object
-beaker beakers | object plain
-bedpan bedpans | object plain
-belfry belfries | object place
-bell bells | object
-beltway beltways | object place plain
-beret berets | object plain
-blanket blankets | object plain
-blindfold blindfolds | object plain
-boardroom boardrooms | object place plain
-boardwalk boardwalks | object place plain
-bongo bongos | object
-bootee bootees | object plain
-bouquet bouquets | object
-braiding | object
-bridge bridges | object place
-broach broaches | object
-brogue brogues | object plain
-brooch brooches | object
-bugle bugles | object
-buzzer buzzers | object
-cameo cameos | object
-candle candles | object
-cannery canneries | object place
-canoe canoes | object plain
-canopy canopies | object plain
-capitol capitols | object place plain
-carriageway | object place plain
-carving carvings | object
-castle castles | object place
-catamaran catamarans | object plain
-cathedral cathedrals | object place
-cello cellos | object
-cellophane | object plain
-cesspool cesspools | object plain
-chalice chalices | object plain
-chapel chapels | object place plain
-chariot chariots | object plain
-chime chimes | object
-clarinet clarinets | object
-cloakroom cloakrooms | object place plain
-cloister cloisters | object place plain
-clubhouse clubhouses | object place plain
-cockpit cockpits | object place plain
-coffeehouse coffeehouses | object place plain
-compress compresses | object plain
-condo condos | object place plain
-cornet cornets | object
-corsage corsages | object
-costume costumes | object plain
-courthouse courthouses | object place plain
-coverall coveralls | object plain
-cradle cradles | object plain
-cravat cravats | object plain
-crematorium crematoria | object place plain
-crucifix crucifixes | object
-cruiser cruisers | object plain
-crypt crypts | object place
-curtain curtains | object plain
-cymbal cymbals | object
-darkroom darkrooms | object place plain
-decal decals | object
-decor | object
-decoration decorations | object
-derby derbies | object plain
-destroyer destroyers | object
-dollhouse dollhouses | object place plain
-doorbell doorbells | object
-dorm dorms | object place plain
-drape drapes | object plain
-drapery draperies | object plain
-drawbridge drawbridges | object place
-drum drums | object
-dwelling dwellings | object place plain
-earmuff earmuffs | object plain
-earring earrings | object
-eatery eateries | object place plain
-edifice edifices | object place plain
-emblem emblems | object
-entryway entryways | object place plain
-envelope envelopes | object plain
-epaulet epaulets | object
-farmhouse farmhouses | object place plain
-feedbag feedbags | object plain
-ferry ferries | object plain
-festoon festoons | object plain
-fez fezzes | object plain
-fiddle fiddles | object
-filigree | object
-flashlight flashlights | object
-flask flasks | object plain
-floodlight floodlights | object
-flophouse flophouses | object place plain
-flounce flounces | object
-flowerpot flowerpots | object plain
-flute flutes | object
-footbridge footbridges | object place
-footlocker footlockers | object plain
-forklift forklifts | object plain
-fortress fortresses | object place
-fountain fountains | object place
-freighter freighters | object
-frieze friezes | object
-frigate frigates | object
-frock frocks | object plain
-furniture | object plain
-galley galleys | object plain
-galosh galoshes | object plain
-garb garbs | object plain
-gate gates | object place
-gateway gateways | object place plain
-gazebo gazebos | object place plain
-getup | object plain
-glider gliders | object plain
-goblet goblets | object plain
-gondola gondolas | object plain
-gong gongs | object
-gown gowns | object plain
-gravestone gravestones | object place
-guitar guitars | object
-gunboat gunboats | object plain
-gunnysack gunnysacks | object plain
-haberdashery haberdasheries | object place plain
-hairpiece hairpieces | object plain
-hall halls | object place
-harmonica harmonicas | object
-harp harps | object
-harpsichord harpsichords | object
-hatchback hatchbacks | object plain
-headgear | object plain
-headlight headlights | object
-helicopter helicopters | object plain
-helmet helmets | object plain
-homeroom homerooms | object place plain
-hospice hospices | object place plain
-hourglass hourglasses | object
-houseboat houseboats | object plain
-hubcap hubcaps | object plain
-hydroplane hydroplanes | object plain
-icebreaker icebreakers | object
-jacket jackets | object plain
-jackhammer jackhammers | object plain
-jet jets | object plain
-jewel jewels | object
-jigger jiggers | object plain
-jockstrap jockstraps | object plain
-john johns | object place plain
-jumpsuit jumpsuits | object plain
-kayak kayaks | object plain
-kerchief kerchiefs | object plain
-kilt kilts | object plain
-kimono kimonos | object plain
-knife knives | object plain
-ladder ladders | object place plain
-lamp lamps | object
-lampshade lampshades | object plain
-lander | object plain
-lantern lanterns | object
-lapel lapels | object plain
-launch launches | object plain
-lectern lecterns | object plain
-lifeboat lifeboats | object plain
-lighthouse lighthouses | object place
-limo limos | object plain
-locket lockets | object plain
-locomotive locomotives | object plain
-lounge lounges | object plain
-lyre lyres | object
-mandolin mandolins | object
-manger mangers | object plain
-manor manors | object place plain
-mask masks | object plain
-matchbox matchboxes | object plain
-maul mauls | object plain
-mausoleum mausoleums | object place
-meetinghouse meetinghouses | object place plain
-mews | object place plain
-microscope microscopes | object
-mill mills | object place
-mini minis | object plain
-miniskirt miniskirts | object plain
-minivan minivans | object plain
-mirror mirrors | object
-mitten mittens | object plain
-mobile mobiles | object
-moccasin moccasins | object plain
-monastery monasteries | object place plain
-monument monuments | object place
-moped mopeds | object plain
-mosque mosques | object place plain
-motif motifs | object
-motorbike motorbikes | object plain
-motorboat motorboats | object plain
-motorcycle motorcycles | object plain
-necklace necklaces | object
-nightie nighties | object plain
-oboe oboes | object
-orchard orchards | object
-ornament ornaments | object
-pagoda pagodas | object place
-palace palaces | object place
-parasol parasols | object plain
-pendant pendants | object
-pew pews | object plain
-piano pianos | object
-piccolo piccolos | object
-pike pikes | object place plain
-pin pins | object
-pincer pincers | object plain
-pinnacle pinnacles | object place
-pinstripe pinstripes | object plain
-plating | object plain
-playhouse playhouses | object plain
-playroom playrooms | object place plain
-pocketknife pocketknives | object plain
-poncho ponchos | object plain
-pontoon pontoons | object plain
-portal portals | object place plain
-portfolio portfolios | object plain
-posy posies | object
-powerboat powerboats | object plain
-pullover pullovers | object plain
-pylon pylons | object place
-quilt quilts | object plain
-raincoat raincoats | object plain
-ram rams | object plain
-rickshaw rickshaws | object plain
-ringside | object place plain
-roadhouse roadhouses | object place plain
-roadway roadways | object place plain
-robe robes | object plain
-rocket rockets | object plain
-roof roofs | object plain
-rook rooks | object
-roost roosts | object plain
-rotunda rotundas | object place plain
-router | object plain
-rowboat rowboats | object plain
-ruffle ruffles | object
-sailboat sailboats | object
-sandal sandals | object plain
-sari saris | object plain
-sax saxes | object
-saxophone saxophones | object
-scarf scarves | object plain
-schooner schooners | object plain
-scooter scooters | object plain
-sculpture sculptures | object
-scythe scythes | object plain
-searchlight searchlights | object
-sepulcher sepulchers | object place
-sequin sequins | object
-shawl shawls | object plain
-shield shields | object plain
-shipwreck shipwrecks | object
-shirtsleeve shirtsleeves | object plain
-shortcut shortcuts | object place plain
-shrine shrines | object place plain
-sickle sickles | object plain
-silencer silencers | object place plain
-silo silos | object place
-siphon siphons | object place plain
-skateboard skateboards | object plain
-skullcap skullcaps | object plain
-sledgehammer sledgehammers | object plain
-sleeve sleeves | object plain
-sleigh sleighs | object plain
-slipper slippers | object plain
-sluice sluices | object place plain
-smokestack smokestacks | object place plain
-snowmobile snowmobiles | object plain
-snowplow snowplows | object plain
-solitaire solitaires | object
-spacecraft spacecrafts | object plain
-spaceship spaceships | object plain
-spangle spangles | object
-speedboat speedboats | object plain
-speedway speedways | object place plain
-spire spires | object place
-stabling | object place plain
-stagecoach stagecoaches | object plain
-staircase staircases | object place plain
-stairway stairways | object place plain
-statue statues | object
-steamboat steamboats | object plain
-steeple steeples | object place
-stole stoles | object plain
-stopwatch stopwatches | object
-streetlight streetlights | object
-stripe stripes | object
-submarine submarines | object
-suitcase suitcases | object plain
-sulky sulkies | object plain
-sundial sundials | object
-superhighway superhighways | object place plain
-swathe swathes | object plain
-sweatshirt sweatshirts | object plain
-swimsuit swimsuits | object plain
-synagogue synagogues | object place
-tabernacle tabernacles | object place
-taillight taillights | object
-tailpipe tailpipes | object place plain
-tambourine tambourines | object
-tankard tankards | object plain
-tanker tankers | object
-tassel tassels | object
-teakettle teakettles | object plain
-telescope telescopes | object
-temple temples | object place
-throne thrones | object plain
-tiara tiaras | object plain
-timer timers | object
-tinsel | object
-toga togas | object plain
-tollbooth tollbooths | object place plain
-tool tools | object plain
-toothpick toothpicks | object plain
-torch torches | object
-tower towers | object place
-toy toys | object plain
-tractor tractors | object plain
-trapeze trapezes | object plain
-trestle trestles | object place
-trike trikes | object plain
-trinket trinkets | object
-trombone trombones | object
-trumpet trumpets | object
-trundle trundles | object plain
-tuba tubas | object
-tube tubes | object place plain
-tubing | object place plain
-tugboat tugboats | object
-tunnel tunnels | object place plain
-turban turbans | object plain
-turret turrets | object place
-turtle turtles | object plain
-tux tuxes | object plain
-umbrella umbrellas | object plain
-urn urns | object plain
-vase vases | object plain
-vault vaults | object place
-vehicle vehicles | object plain
-veil veils | object plain
-vestment vestments | object plain
-viaduct viaducts | object place
-villa villas | object place plain
-violin violins | object
-visor visors | object plain
-wagon wagons | object plain
-wallet wallets | object plain
-weave weaves | object
-wig wigs | object plain
-windbreaker windbreakers | object plain
-windmill windmills | object
-windscreen windscreens | object plain
-windshield windshields | object plain
-wineglass wineglasses | object plain
-woodwind woodwinds | object
-wreath wreaths | object
-wristwatch wristwatches | object
-xylophone xylophones | object
-yacht yachts | object plain
-yarmulke yarmulkes | object plain
+abbey abbeys | object place | 70
+accordion accordions | object | 35
+adornment adornments | object | 35
+altar altars | object plain | 70
+apparel apparels | object plain | 55
+aqueduct aqueducts | object place plain | 50
+archway archways | object place plain | 65
+arctic arctics | object plain | 40
+attire attires | object plain | 65
+awning awnings | object plain | 65
+bagpipe bagpipes | object | 55
+balloon balloons | object plain | 65
+bangle bangles | object | 55
+banjo banjos | object | 70
+banner banners | object | 75
+barge barges | object plain | 75
+barroom barrooms | object place plain | 55
+bassoon bassoons | object | 65
+bathrobe bathrobes | object plain | 50
+battleship battleships | object | 40
+bazaar bazaars | object place plain | 65
+bead beads | object | 75
+beading | object | 65
+beaker beakers | object plain | 65
+bedpan bedpans | object plain | 55
+belfry belfries | object place | 65
+bell bells | object | 85
+beltway beltways | object place plain | 55
+beret berets | object plain | 70
+blanket blankets | object plain | 75
+blindfold blindfolds | object plain | 60
+boardroom boardrooms | object place plain | 50
+boardwalk boardwalks | object place plain | 60
+bongo bongos | object | 60
+bootee bootees | object plain | 70
+bouquet bouquets | object | 65
+braiding | object | 60
+bridge bridges | object place | 100
+broach broaches | object | 70
+brogue brogues | object plain | 60
+brooch brooches | object | 70
+bugle bugles | object | 70
+buzzer buzzers | object | 65
+cameo cameos | object | 70
+candle candles | object | 65
+cannery canneries | object place | 55
+canoe canoes | object plain | 75
+canopy canopies | object plain | 55
+capitol capitols | object place plain | 45
+carriageway | object place plain | 20
+carving carvings | object | 65
+castle castles | object place | 100
+catamaran catamarans | object plain | 25
+cathedral cathedrals | object place | 60
+cello cellos | object | 70
+cellophane | object plain | 40
+cesspool cesspools | object plain | 50
+chalice chalices | object plain | 65
+chapel chapels | object place plain | 75
+chariot chariots | object plain | 65
+chime chimes | object | 75
+clarinet clarinets | object | 50
+cloakroom cloakrooms | object place plain | 50
+cloister cloisters | object place plain | 60
+clubhouse clubhouses | object place plain | 60
+cockpit cockpits | object place plain | 65
+coffeehouse coffeehouses | object place plain | 25
+compress compresses | object plain | 70
+condo condos | object place plain | 60
+cornet cornets | object | 65
+corsage corsages | object | 65
+costume costumes | object plain | 65
+courthouse courthouses | object place plain | 50
+coverall coveralls | object plain | 40
+cradle cradles | object plain | 65
+cravat cravats | object plain | 55
+crematorium crematoria | object place plain | 10
+crucifix crucifixes | object | 50
+cruiser cruisers | object plain | 65
+crypt crypts | object place | 75
+curtain curtains | object plain | 75
+cymbal cymbals | object | 65
+darkroom darkrooms | object place plain | 50
+decal decals | object | 60
+decor | object | 60
+decoration decorations | object | 10
+derby derbies | object plain | 60
+destroyer destroyers | object | 60
+dollhouse dollhouses | object place plain | 50
+doorbell doorbells | object | 50
+dorm dorms | object place plain | 65
+drape drapes | object plain | 75
+drapery draperies | object plain | 55
+drawbridge drawbridges | object place | 50
+drum drums | object | 85
+dwelling dwellings | object place plain | 60
+earmuff earmuffs | object plain | 55
+earring earrings | object | 65
+eatery eateries | object place plain | 45
+edifice edifices | object place plain | 55
+emblem emblems | object | 65
+entryway entryways | object place plain | 40
+envelope envelopes | object plain | 60
+epaulet epaulets | object | 55
+farmhouse farmhouses | object place plain | 50
+feedbag feedbags | object plain | 55
+ferry ferries | object plain | 70
+festoon festoons | object plain | 65
+fez fezzes | object plain | 75
+fiddle fiddles | object | 75
+filigree | object | 50
+flashlight flashlights | object | 50
+flask flasks | object plain | 75
+floodlight floodlights | object | 50
+flophouse flophouses | object place plain | 50
+flounce flounces | object | 70
+flowerpot flowerpots | object plain | 40
+flute flutes | object | 85
+footbridge footbridges | object place | 40
+footlocker footlockers | object plain | 30
+forklift forklifts | object plain | 50
+fortress fortresses | object place | 60
+fountain fountains | object place | 70
+freighter freighters | object | 60
+frieze friezes | object | 70
+frigate frigates | object | 65
+frock frocks | object plain | 75
+furniture | object plain | 60
+galley galleys | object plain | 65
+galosh galoshes | object plain | 55
+garb garbs | object plain | 75
+gate gates | object place | 85
+gateway gateways | object place plain | 65
+gazebo gazebos | object place plain | 45
+getup | object plain | 60
+glider gliders | object plain | 65
+goblet goblets | object plain | 65
+gondola gondolas | object plain | 55
+gong gongs | object | 75
+gown gowns | object plain | 85
+gravestone gravestones | object place | 40
+guitar guitars | object | 75
+gunboat gunboats | object plain | 55
+gunnysack gunnysacks | object plain | 40
+haberdashery haberdasheries | object place plain | 1
+hairpiece hairpieces | object plain | 50
+hall halls | object place | 80
+harmonica harmonicas | object | 35
+harp harps | object | 75
+harpsichord harpsichords | object | 35
+hatchback hatchbacks | object plain | 50
+headgear | object plain | 50
+headlight headlights | object | 60
+helicopter helicopters | object plain | 35
+helmet helmets | object plain | 75
+homeroom homerooms | object place plain | 40
+hospice hospices | object place plain | 55
+hourglass hourglasses | object | 60
+houseboat houseboats | object plain | 50
+hubcap hubcaps | object plain | 55
+hydroplane hydroplanes | object plain | 40
+icebreaker icebreakers | object | 25
+jacket jackets | object plain | 75
+jackhammer jackhammers | object plain | 30
+jet jets | object plain | 85
+jewel jewels | object | 70
+jigger jiggers | object plain | 55
+jockstrap jockstraps | object plain | 50
+john johns | object place plain | 65
+jumpsuit jumpsuits | object plain | 50
+kayak kayaks | object plain | 75
+kerchief kerchiefs | object plain | 60
+kilt kilts | object plain | 75
+kimono kimonos | object plain | 55
+knife knives | object plain | 85
+ladder ladders | object place plain | 75
+lamp lamps | object | 85
+lampshade lampshades | object plain | 50
+lander | object plain | 65
+lantern lanterns | object | 100
+lapel lapels | object plain | 70
+launch launches | object plain | 80
+lectern lecterns | object plain | 65
+lifeboat lifeboats | object plain | 50
+lighthouse lighthouses | object place | 50
+limo limos | object plain | 60
+locket lockets | object plain | 65
+locomotive locomotives | object plain | 25
+lounge lounges | object plain | 70
+lyre lyres | object | 75
+mandolin mandolins | object | 50
+manger mangers | object plain | 65
+manor manors | object place plain | 70
+mask masks | object plain | 85
+matchbox matchboxes | object plain | 50
+maul mauls | object plain | 75
+mausoleum mausoleums | object place | 50
+meetinghouse meetinghouses | object place plain | 25
+mews | object place plain | 75
+microscope microscopes | object | 40
+mill mills | object place | 85
+mini minis | object plain | 60
+miniskirt miniskirts | object plain | 40
+minivan minivans | object plain | 45
+mirror mirrors | object | 100
+mitten mittens | object plain | 65
+mobile mobiles | object | 65
+moccasin moccasins | object plain | 50
+monastery monasteries | object place plain | 35
+monument monuments | object place | 35
+moped mopeds | object plain | 70
+mosque mosques | object place plain | 70
+motif motifs | object | 70
+motorbike motorbikes | object plain | 50
+motorboat motorboats | object plain | 40
+motorcycle motorcycles | object plain | 25
+necklace necklaces | object | 60
+nightie nighties | object plain | 60
+oboe oboes | object | 75
+orchard orchards | object | 65
+ornament ornaments | object | 35
+pagoda pagodas | object place | 55
+palace palaces | object place | 75
+parasol parasols | object plain | 55
+pendant pendants | object | 50
+pew pews | object plain | 75
+piano pianos | object | 80
+piccolo piccolos | object | 55
+pike pikes | object place plain | 75
+pin pins | object | 85
+pincer pincers | object plain | 55
+pinnacle pinnacles | object place | 50
+pinstripe pinstripes | object plain | 50
+plating | object plain | 65
+playhouse playhouses | object plain | 60
+playroom playrooms | object place plain | 50
+pocketknife pocketknives | object plain | 25
+poncho ponchos | object plain | 65
+pontoon pontoons | object plain | 65
+portal portals | object place plain | 65
+portfolio portfolios | object plain | 50
+posy posies | object | 70
+powerboat powerboats | object plain | 40
+pullover pullovers | object plain | 50
+pylon pylons | object place | 60
+quilt quilts | object plain | 75
+raincoat raincoats | object plain | 60
+ram rams | object plain | 85
+rickshaw rickshaws | object plain | 60
+ringside | object place plain | 50
+roadhouse roadhouses | object place plain | 50
+roadway roadways | object place plain | 55
+robe robes | object plain | 75
+rocket rockets | object plain | 75
+roof roofs | object plain | 85
+rook rooks | object | 75
+roost roosts | object plain | 75
+rotunda rotundas | object place plain | 55
+router | object plain | 65
+rowboat rowboats | object plain | 65
+ruffle ruffles | object | 65
+sailboat sailboats | object | 60
+sandal sandals | object plain | 65
+sari saris | object plain | 70
+sax saxes | object | 65
+saxophone saxophones | object | 50
+scarf scarves | object plain | 85
+schooner schooners | object plain | 60
+scooter scooters | object plain | 65
+sculpture sculptures | object | 60
+scythe scythes | object plain | 70
+searchlight searchlights | object | 45
+sepulcher sepulchers | object place | 50
+sequin sequins | object | 65
+shawl shawls | object plain | 75
+shield shields | object plain | 70
+shipwreck shipwrecks | object | 60
+shirtsleeve shirtsleeves | object plain | 35
+shortcut shortcuts | object place plain | 50
+shrine shrines | object place plain | 70
+sickle sickles | object plain | 65
+silencer silencers | object place plain | 40
+silo silos | object place | 70
+siphon siphons | object place plain | 65
+skateboard skateboards | object plain | 40
+skullcap skullcaps | object plain | 50
+sledgehammer sledgehammers | object plain | 20
+sleeve sleeves | object plain | 70
+sleigh sleighs | object plain | 70
+slipper slippers | object plain | 65
+sluice sluices | object place plain | 70
+smokestack smokestacks | object place plain | 40
+snowmobile snowmobiles | object plain | 15
+snowplow snowplows | object plain | 60
+solitaire solitaires | object | 50
+spacecraft spacecrafts | object plain | 40
+spaceship spaceships | object plain | 50
+spangle spangles | object | 65
+speedboat speedboats | object plain | 60
+speedway speedways | object place plain | 50
+spire spires | object place | 75
+stabling | object place plain | 60
+stagecoach stagecoaches | object plain | 40
+staircase staircases | object place plain | 70
+stairway stairways | object place plain | 60
+statue statues | object | 70
+steamboat steamboats | object plain | 50
+steeple steeples | object place | 65
+stole stoles | object plain | 80
+stopwatch stopwatches | object | 60
+streetlight streetlights | object | 35
+stripe stripes | object | 70
+submarine submarines | object | 50
+suitcase suitcases | object plain | 60
+sulky sulkies | object plain | 70
+sundial sundials | object | 50
+superhighway superhighways | object place plain | 10
+swathe swathes | object plain | 70
+sweatshirt sweatshirts | object plain | 40
+swimsuit swimsuits | object plain | 50
+synagogue synagogues | object place | 50
+tabernacle tabernacles | object place | 25
+taillight taillights | object | 60
+tailpipe tailpipes | object place plain | 50
+tambourine tambourines | object | 40
+tankard tankards | object plain | 65
+tanker tankers | object | 65
+tassel tassels | object | 65
+teakettle teakettles | object plain | 40
+telescope telescopes | object | 60
+temple temples | object place | 75
+throne thrones | object plain | 100
+tiara tiaras | object plain | 70
+timer timers | object | 80
+tinsel | object | 65
+toga togas | object plain | 70
+tollbooth tollbooths | object place plain | 50
+tool tools | object plain | 85
+toothpick toothpicks | object plain | 60
+torch torches | object | 75
+tower towers | object place | 100
+toy toys | object plain | 85
+tractor tractors | object plain | 65
+trapeze trapezes | object plain | 65
+trestle trestles | object place | 65
+trike trikes | object plain | 65
+trinket trinkets | object | 65
+trombone trombones | object | 60
+trumpet trumpets | object | 75
+trundle trundles | object plain | 55
+tuba tubas | object | 70
+tube tubes | object place plain | 85
+tubing | object place plain | 65
+tugboat tugboats | object | 55
+tunnel tunnels | object place plain | 75
+turban turbans | object plain | 65
+turret turrets | object place | 65
+turtle turtles | object plain | 65
+tux tuxes | object plain | 65
+umbrella umbrellas | object plain | 60
+urn urns | object plain | 75
+vase vases | object plain | 75
+vault vaults | object place | 75
+vehicle vehicles | object plain | 65
+veil veils | object plain | 75
+vestment vestments | object plain | 45
+viaduct viaducts | object place | 65
+villa villas | object place plain | 70
+violin violins | object | 75
+visor visors | object plain | 70
+wagon wagons | object plain | 70
+wallet wallets | object plain | 75
+weave weaves | object | 75
+wig wigs | object plain | 75
+windbreaker windbreakers | object plain | 25
+windmill windmills | object | 60
+windscreen windscreens | object plain | 50
+windshield windshields | object plain | 50
+wineglass wineglasses | object plain | 40
+woodwind woodwinds | object | 60
+wreath wreaths | object | 70
+wristwatch wristwatches | object | 50
+xylophone xylophones | object | 50
+yacht yachts | object plain | 75
+yarmulke yarmulkes | object plain | 50
 
 # place
-abode abodes | place
-archipelago archipelagos | place nature
-barren barrens | place
-battlefield battlefields | place
-battleground battlegrounds | place
-bay bays | place nature
-bayou bayous | place nature
-beach beaches | place nature
-bedside bedsides | place
-beeline beelines | place
-bluff bluffs | place nature
-bog bogs | place nature
-bonanza bonanzas | place nature
-border borders | place
-borderline borderlines | place
-borough boroughs | place
-boundary boundaries | place
-breadbasket breadbaskets | place
-brook brooks | place nature
-butte buttes | place nature
-campground campgrounds | place
-campsite campsites | place
-campus campuses | place
-canal canals | place nature
-canyon canyons | place nature
-cape capes | place nature
-cascade cascades | place nature
-cave caves | place nature
-checkpoint checkpoints | place
-cliff cliffs | place nature
-coast coasts | place nature
-coastline coastlines | place
-commonwealth commonwealths | place
-commune communes | place
-continent continents | place nature
-countryside | place
-cove coves | place nature
-crag crags | place nature
-crater craters | place nature
-creek creeks | place nature
-crest crests | place
-delta deltas | place nature
-den dens | place
-desert deserts | place
-destination destinations | place
-diocese dioceses | place
-dune dunes | place nature
-emirate emirates | place
-enclave enclaves | place
-epicenter epicenters | place
-estuary estuaries | place nature
-fairground fairgrounds | place
-farmland | place
-fireside firesides | place
-fjord fjords | place nature
-foothill foothills | place nature
-ford fords | place nature
-frontier frontiers | place
-geyser geysers | place nature
-glacier glaciers | place nature
-glade glades | place
-glen glens | place nature
-gorge gorges | place nature
-grassland | place
-grave graves | place
-grotto grottoes | place nature
-gulch gulches | place nature
-gulf gulfs | place nature
-gully gullies | place nature
-habitat habitats | place
-habitation habitations | place
-hammock hammocks | place nature
-hangout hangouts | place
-harbor harbors | place
-haunt haunts | place
-headland headlands | place nature
-heartland heartlands | place
-heaven heavens | place
-hemisphere hemispheres | place
-hemline hemlines | place
-hideaway hideaways | place
-hideout hideouts | place
-highland highlands | place nature
-hillside hillsides | place nature
-hilltop hilltops | place
-hinterland hinterlands | place
-hometown hometowns | place
-horizon horizons | place
-iceberg icebergs | place nature
-inlet inlets | place nature
-island islands | place nature
-isle isles | place nature
-isthmus isthmuses | place nature
-jungle jungles | place
-junkyard junkyards | place
-knoll knolls | place nature
-lagoon lagoons | place nature
-lair lairs | place
-lake lakes | place nature
-landfill landfills | place nature
-landmark landmarks | place
-landscape landscapes | place
-lawn lawns | place
-ledge ledges | place nature
-locale locales | place
-locality localities | place
-mainland mainlands | place nature
-mansion mansions | place
-marsh marshes | place nature
-meadow meadows | place
-mecca meccas | place
-mire mires | place nature
-moor moors | place nature
-mooring moorings | place
-morass morasses | place nature
-mountain mountains | place nature
-mountainside mountainsides | place nature
-municipality municipalities | place
-neighborhood neighborhoods | place
-nook nooks | place
-oasis oases | place
-ocean oceans | place nature
-oilfield oilfields | place
-orbit orbits | place
-orient orients | place
-outback outbacks | place
-outpost outposts | place
-outpouring outpourings | place nature
-outskirt outskirts | place
-overlook overlooks | place
-paddy paddies | place
-panhandle panhandles | place
-paradise paradises | place
-pasture pastures | place
-peninsula peninsulas | place nature
-plateau plateaus | place nature
-playground playgrounds | place
-plaza plazas | place
-pond ponds | place nature
-prairie prairies | place
-precinct precincts | place
-precipice precipices | place nature
-principality principalities | place
-promontory promontories | place nature
-province provinces | place
-pueblo pueblos | place
-quadrant quadrants | place
-quagmire quagmires | place nature
-ravine ravines | place nature
-reef reefs | place nature
-refuge refuges | place
-reservation reservations | place
-residence residences | place
-ridge ridges | place nature
-riverbed riverbeds | place nature
-riverside riversides | place nature
-rooftop rooftops | place
-sea seas | place nature
-seaport seaports | place
-seashore seashores | place nature
-seaside seasides | place nature
-shire | place
-shoal shoals | place nature
-shore shores | place nature
-silhouette silhouettes | place
-skyline skylines | place
-slope slopes | place nature
-spit spits | place nature
-star stars | place nature
-stopover stopovers | place
-strait straits | place nature
-suburb suburbs | place
-swamp swamps | place nature
-tee tees | place
-terminus termini | place
-terrain terrains | place
-territory territories | place
-township townships | place
-tract tracts | place
-tributary tributaries | place nature
-tropic tropics | place
-tundra tundras | place nature
-valley valleys | place nature
-venue venues | place
-wasteland wastelands | place
-waterfall waterfalls | place nature
-waterfront waterfronts | place
-watershed watersheds | place
-waterway waterways | place nature
-woodland woodlands | place nature
-zenith zeniths | place
-zone zones | place
+abode abodes | place | 70
+archipelago archipelagos | place nature | 10
+barren barrens | place | 65
+battlefield battlefields | place | 35
+battleground battlegrounds | place | 25
+bay bays | place nature | 85
+bayou bayous | place nature | 75
+beach beaches | place nature | 85
+bedside bedsides | place | 65
+beeline beelines | place | 55
+bluff bluffs | place nature | 75
+bog bogs | place nature | 85
+bonanza bonanzas | place nature | 45
+border borders | place | 75
+borderline borderlines | place | 50
+borough boroughs | place | 65
+boundary boundaries | place | 60
+breadbasket breadbaskets | place | 25
+brook brooks | place nature | 75
+butte buttes | place nature | 75
+campground campgrounds | place | 40
+campsite campsites | place | 50
+campus campuses | place | 75
+canal canals | place nature | 70
+canyon canyons | place nature | 65
+cape capes | place nature | 75
+cascade cascades | place nature | 65
+cave caves | place nature | 85
+checkpoint checkpoints | place | 50
+cliff cliffs | place nature | 85
+coast coasts | place nature | 85
+coastline coastlines | place | 60
+commonwealth commonwealths | place | 35
+commune communes | place | 65
+continent continents | place nature | 45
+countryside | place | 45
+cove coves | place nature | 75
+crag crags | place nature | 75
+crater craters | place nature | 65
+creek creeks | place nature | 75
+crest crests | place | 75
+delta deltas | place nature | 80
+den dens | place | 75
+desert deserts | place | 75
+destination destinations | place | 15
+diocese dioceses | place | 65
+dune dunes | place nature | 75
+emirate emirates | place | 45
+enclave enclaves | place | 55
+epicenter epicenters | place | 25
+estuary estuaries | place nature | 45
+fairground fairgrounds | place | 40
+farmland | place | 60
+fireside firesides | place | 50
+fjord fjords | place nature | 65
+foothill foothills | place nature | 60
+ford fords | place nature | 75
+frontier frontiers | place | 60
+geyser geysers | place nature | 65
+glacier glaciers | place nature | 65
+glade glades | place | 75
+glen glens | place nature | 75
+gorge gorges | place nature | 75
+grassland | place | 50
+grave graves | place | 80
+grotto grottoes | place nature | 65
+gulch gulches | place nature | 75
+gulf gulfs | place nature | 85
+gully gullies | place nature | 70
+habitat habitats | place | 55
+habitation habitations | place | 10
+hammock hammocks | place nature | 65
+hangout hangouts | place | 65
+harbor harbors | place | 100
+haunt haunts | place | 75
+headland headlands | place nature | 60
+heartland heartlands | place | 50
+heaven heavens | place | 75
+hemisphere hemispheres | place | 40
+hemline hemlines | place | 55
+hideaway hideaways | place | 50
+hideout hideouts | place | 55
+highland highlands | place nature | 60
+hillside hillsides | place nature | 60
+hilltop hilltops | place | 55
+hinterland hinterlands | place | 40
+hometown hometowns | place | 40
+horizon horizons | place | 65
+iceberg icebergs | place nature | 55
+inlet inlets | place nature | 70
+island islands | place nature | 75
+isle isles | place nature | 70
+isthmus isthmuses | place nature | 65
+jungle jungles | place | 75
+junkyard junkyards | place | 50
+knoll knolls | place nature | 75
+lagoon lagoons | place nature | 65
+lair lairs | place | 75
+lake lakes | place nature | 85
+landfill landfills | place nature | 50
+landmark landmarks | place | 60
+landscape landscapes | place | 70
+lawn lawns | place | 85
+ledge ledges | place nature | 75
+locale locales | place | 55
+locality localities | place | 20
+mainland mainlands | place nature | 60
+mansion mansions | place | 50
+marsh marshes | place nature | 75
+meadow meadows | place | 65
+mecca meccas | place | 60
+mire mires | place nature | 75
+moor moors | place nature | 75
+mooring moorings | place | 65
+morass morasses | place nature | 65
+mountain mountains | place nature | 70
+mountainside mountainsides | place nature | 25
+municipality municipalities | place | 1
+neighborhood neighborhoods | place | 45
+nook nooks | place | 75
+oasis oases | place | 70
+ocean oceans | place nature | 100
+oilfield oilfields | place | 50
+orbit orbits | place | 80
+orient orients | place | 60
+outback outbacks | place | 55
+outpost outposts | place | 65
+outpouring outpourings | place nature | 30
+outskirt outskirts | place | 60
+overlook overlooks | place | 60
+paddy paddies | place | 70
+panhandle panhandles | place | 50
+paradise paradises | place | 60
+pasture pastures | place | 65
+peninsula peninsulas | place nature | 35
+plateau plateaus | place nature | 65
+playground playgrounds | place | 60
+plaza plazas | place | 70
+pond ponds | place nature | 75
+prairie prairies | place | 70
+precinct precincts | place | 60
+precipice precipices | place nature | 50
+principality principalities | place | 1
+promontory promontories | place nature | 25
+province provinces | place | 60
+pueblo pueblos | place | 65
+quadrant quadrants | place | 45
+quagmire quagmires | place nature | 60
+ravine ravines | place nature | 65
+reef reefs | place nature | 75
+refuge refuges | place | 65
+reservation reservations | place | 15
+residence residences | place | 45
+ridge ridges | place nature | 75
+riverbed riverbeds | place nature | 40
+riverside riversides | place nature | 40
+rooftop rooftops | place | 55
+sea seas | place nature | 100
+seaport seaports | place | 65
+seashore seashores | place nature | 60
+seaside seasides | place nature | 65
+shire | place | 75
+shoal shoals | place nature | 75
+shore shores | place nature | 75
+silhouette silhouettes | place | 50
+skyline skylines | place | 65
+slope slopes | place nature | 85
+spit spits | place nature | 85
+star stars | place nature | 100
+stopover stopovers | place | 50
+strait straits | place nature | 70
+suburb suburbs | place | 65
+swamp swamps | place nature | 85
+tee tees | place | 75
+terminus termini | place | 50
+terrain terrains | place | 65
+territory territories | place | 45
+township townships | place | 50
+tract tracts | place | 75
+tributary tributaries | place nature | 35
+tropic tropics | place | 40
+tundra tundras | place nature | 65
+valley valleys | place nature | 75
+venue venues | place | 85
+wasteland wastelands | place | 50
+waterfall waterfalls | place nature | 50
+waterfront waterfronts | place | 40
+watershed watersheds | place | 50
+waterway waterways | place nature | 50
+woodland woodlands | place nature | 60
+zenith zeniths | place | 65
+zone zones | place | 85
 
 # nature
-abyss abysses | nature
-acorn acorns | nature
-aerosol | nature
-affinity | nature
-alfalfa | nature
-arbor arbors | nature
-arc | nature
-aspen aspens | nature
-attraction | nature
-azalea azaleas | nature
-ballistics | nature
-bamboo bamboos | nature
-bark barks | nature
-bedrock | nature
-beech beeches | nature
-birch birches | nature
-blade blades | nature
-blizzard blizzards | nature
-blossom blossoms | nature
-bluebell bluebells | nature
-bluegrass | nature
-blusher blushers | nature
-bond | nature
-bough boughs | nature
-boulder boulders | nature
-breeze breezes | nature
-bubble bubbles | nature
-bud buds | nature
-bulb bulbs | nature
-burr burrs | nature
-buttercup buttercups | nature
-cacao cacaos | nature
-cactus cacti | nature
-camellia camellias | nature
-candlelight | nature
-capacitance | nature
-caper capers | nature
-carnation carnations | nature
-cataclysm | nature
-catnip | nature
-cavern caverns | nature
-cedar cedars | nature
-chasm chasms | nature
-chestnut chestnuts | nature
-chive chives | nature
-chop | nature
-cinder cinders | nature
-cloud | nature
-cloudburst | nature
-clover clovers | nature
-comet comets | nature
-conifer conifers | nature
-cosmos | nature
-cottonwood cottonwoods | nature
-crevasse crevasses | nature
-crocus crocuses | nature
-current | nature
-cypress cypresses | nature
-daffodil daffodils | nature
-daisy daisies | nature
-dandelion dandelions | nature
-defile defiles | nature
-deposit | nature
-dogwood dogwoods | nature
-downpour | nature
-drag | nature
-drift | nature
-drizzle | nature
-easterly easterlies | nature
-eggshell eggshells | nature
-electricity | nature
-electron electrons | nature
-elm elms | nature
-elves | nature
-ember embers | nature
-endive endives | nature
-evergreen evergreens | nature
-exchange | nature
-fern ferns | nature
-fir firs | nature
-fire fires | nature
-flame flames | nature
-fleck flecks | nature
-flood floods | nature
-flower flowers | nature
-foam foams | nature
-fog | nature
-foliage | nature
-fragment fragments | nature
-frond fronds | nature
-froth froths | nature
-fruit fruits | nature
-fume | nature
-fungus fungi | nature
-gale gales | nature
-gardenia gardenias | nature
-geranium geraniums | nature
-globule globules | nature
-glowing | nature
-grain grains | nature
-granule granules | nature
-grass grasses | nature
-greenery | nature
-greening | nature
-gust gusts | nature
-hail | nature
-harvest harvests | nature
-haze | nature
-hazel hazels | nature
-hazelnut hazelnuts | nature
-headwind headwinds | nature
-heat | nature
-heath | nature
-heather | nature
-herb herbs | nature
-hickory hickories | nature
-holly hollies | nature
-honeycomb honeycombs | nature
-honeysuckle honeysuckles | nature
-hurricane hurricanes | nature
-impedance | nature
-impetus | nature
-interrupt | nature
-inundation inundations | nature
-ion ions | nature
-iris irises | nature
-ivy ivies | nature
-juniper junipers | nature
-kernel kernels | nature
-laurel laurels | nature
-lavender lavenders | nature
-leaf leaves | nature
-leverage | nature
-lightning | nature
-lilac lilacs | nature
-lily lilies | nature
-lotus lotuses | nature
-lupine lupines | nature
-magnetism | nature
-magnolia magnolias | nature
-mahogany mahoganies | nature
-mandarin mandarins | nature
-mangrove mangroves | nature
-maple maples | nature
-marigold marigolds | nature
-meteor meteors | nature
-meteorite meteorites | nature
-microwave | nature
-mirage | nature
-mist | nature
-mistletoe | nature
-monsoon monsoons | nature
-moon moons | nature place
-moonbeam | nature
-moonlight | nature
-moss mosses | nature
-nest nests | nature
-nettle nettles | nature
-neutron neutrons | nature
-northerly northerlies | nature
-nut nuts | nature
-nutshell nutshells | nature
-oak oaks | nature
-olive olives | nature
-orchid orchids | nature
-outcrop outcrops | nature
-outcropping outcroppings | nature
-pansy pansies | nature
-pebble pebbles | nature
-peeling | nature
-peony peonies | nature
-petal petals | nature
-petunia petunias | nature
-photon photons | nature
-pine pines | nature
-plantain plantains | nature
-pod pods | nature
-poinsettia poinsettias | nature
-polarization | nature
-pollen | nature
-pomegranate pomegranates | nature
-poplar poplars | nature
-pressure | nature
-prickle prickles | nature
-primrose primroses | nature
-propulsion | nature
-proton protons | nature
-radiance | nature
-radiation | nature
-rain | nature
-rainbow rainbows | nature
-rainfall | nature
-rainstorm rainstorms | nature
-ray | nature
-redwood redwoods | nature
-reed reeds | nature
-refraction | nature
-rejuvenation | nature
-repulsion | nature
-resonance | nature
-rhododendron rhododendrons | nature
-ribbon ribbons | nature
-rift rifts | nature
-rock rocks | nature
-root roots | nature
-rose roses | nature
-rosemary | nature
-rubbing | nature
-sagebrush | nature
-sandblast sandblasts | nature
-sandstorm sandstorms | nature
-sapling saplings | nature
-savory savories | nature
-sediment sediments | nature
-seed seeds | nature
-seedling seedlings | nature
-sequoia sequoias | nature
-shadow shadows | nature
-shamrock shamrocks | nature
-shrub shrubs | nature
-sky skies | nature
-sleet | nature
-sliver slivers | nature
-smoke | nature
-snow | nature
-snowball snowballs | nature
-snowdrift snowdrifts | nature
-snowfall | nature
-snowstorm snowstorms | nature
-southerly southerlies | nature
-soybean soybeans | nature
-splint splints | nature
-splinter splinters | nature
-spore spores | nature
-sprig sprigs | nature
-sprout sprouts | nature
-spruce spruces | nature
-squall squalls | nature
-starlight | nature
-stigma stigmas | nature
-stone stones | nature
-storm storms | nature
-stratosphere | nature
-streamer | nature
-streaming | nature
-stump stumps | nature
-succulent succulents | nature
-suction | nature
-sun | nature
-sunflower sunflowers | nature
-sunlight | nature
-sunshine | nature
-sycamore sycamores | nature
-tangle tangles | nature
-teak teaks | nature
-tendril tendrils | nature
-thistle thistles | nature
-thorn thorns | nature
-thrust | nature
-thunder | nature
-thunderbolt thunderbolts | nature
-thunderstorm thunderstorms | nature
-tide tides | nature
-toadstool toadstools | nature
-tornado tornadoes | nature
-torque | nature
-torrent | nature
-traction | nature
-trail trails | nature
-trajectory | nature
-transparency | nature
-tree trees | nature
-treetop treetops | nature
-trunk trunks | nature
-tulip tulips | nature
-turbulence | nature
-twig twigs | nature
-twister twisters | nature
-typhoon typhoons | nature
-ultrasound | nature
-ultraviolet | nature
-universe universes | nature
-vine vines | nature
-viola violas | nature
-violet violets | nature
-volcano volcanoes | nature
-voltage | nature
-westerly westerlies | nature
-whirlwind whirlwinds | nature
-willow willows | nature
-wind winds | nature
-yew yews | nature
+abyss abysses | nature | 70
+acorn acorns | nature | 80
+aerosol | nature | 55
+affinity | nature | 20
+alfalfa | nature | 45
+arbor arbors | nature | 70
+arc | nature | 85
+aspen aspens | nature | 70
+attraction | nature | 35
+azalea azaleas | nature | 55
+ballistics | nature | 40
+bamboo bamboos | nature | 65
+bark barks | nature | 85
+bedrock | nature | 65
+beech beeches | nature | 75
+birch birches | nature | 75
+blade blades | nature | 85
+blizzard blizzards | nature | 60
+blossom blossoms | nature | 65
+bluebell bluebells | nature | 60
+bluegrass | nature | 60
+blusher blushers | nature | 55
+bond | nature | 85
+bough boughs | nature | 75
+boulder boulders | nature | 65
+breeze breezes | nature | 80
+bubble bubbles | nature | 75
+bud buds | nature | 75
+bulb bulbs | nature | 85
+burr burrs | nature | 75
+buttercup buttercups | nature | 50
+cacao cacaos | nature | 70
+cactus cacti | nature | 65
+camellia camellias | nature | 40
+candlelight | nature | 25
+capacitance | nature | 5
+caper capers | nature | 70
+carnation carnations | nature | 35
+cataclysm | nature | 50
+catnip | nature | 65
+cavern caverns | nature | 65
+cedar cedars | nature | 70
+chasm chasms | nature | 75
+chestnut chestnuts | nature | 70
+chive chives | nature | 65
+chop | nature | 85
+cinder cinders | nature | 65
+cloud | nature | 85
+cloudburst | nature | 50
+clover clovers | nature | 65
+comet comets | nature | 100
+conifer conifers | nature | 55
+cosmos | nature | 65
+cottonwood cottonwoods | nature | 40
+crevasse crevasses | nature | 60
+crocus crocuses | nature | 65
+current | nature | 55
+cypress cypresses | nature | 65
+daffodil daffodils | nature | 50
+daisy daisies | nature | 70
+dandelion dandelions | nature | 35
+defile defiles | nature | 55
+deposit | nature | 65
+dogwood dogwoods | nature | 65
+downpour | nature | 60
+drag | nature | 85
+drift | nature | 85
+drizzle | nature | 65
+easterly easterlies | nature | 50
+eggshell eggshells | nature | 50
+electricity | nature | 5
+electron electrons | nature | 60
+elm elms | nature | 75
+elves | nature | 70
+ember embers | nature | 100
+endive endives | nature | 65
+evergreen evergreens | nature | 50
+exchange | nature | 65
+fern ferns | nature | 75
+fir firs | nature | 75
+fire fires | nature | 100
+flame flames | nature | 100
+fleck flecks | nature | 75
+flood floods | nature | 85
+flower flowers | nature | 75
+foam foams | nature | 85
+fog | nature | 85
+foliage | nature | 65
+fragment fragments | nature | 55
+frond fronds | nature | 75
+froth froths | nature | 75
+fruit fruits | nature | 85
+fume | nature | 85
+fungus fungi | nature | 65
+gale gales | nature | 70
+gardenia gardenias | nature | 50
+geranium geraniums | nature | 50
+globule globules | nature | 55
+glowing | nature | 75
+grain grains | nature | 85
+granule granules | nature | 55
+grass grasses | nature | 85
+greenery | nature | 50
+greening | nature | 60
+gust gusts | nature | 75
+hail | nature | 85
+harvest harvests | nature | 65
+haze | nature | 75
+hazel hazels | nature | 70
+hazelnut hazelnuts | nature | 40
+headwind headwinds | nature | 50
+heat | nature | 80
+heath | nature | 75
+heather | nature | 65
+herb herbs | nature | 75
+hickory hickories | nature | 55
+holly hollies | nature | 70
+honeycomb honeycombs | nature | 50
+honeysuckle honeysuckles | nature | 20
+hurricane hurricanes | nature | 50
+impedance | nature | 35
+impetus | nature | 55
+interrupt | nature | 60
+inundation inundations | nature | 10
+ion ions | nature | 70
+iris irises | nature | 70
+ivy ivies | nature | 70
+juniper junipers | nature | 55
+kernel kernels | nature | 75
+laurel laurels | nature | 65
+lavender lavenders | nature | 50
+leaf leaves | nature | 80
+leverage | nature | 50
+lightning | nature | 70
+lilac lilacs | nature | 70
+lily lilies | nature | 70
+lotus lotuses | nature | 70
+lupine lupines | nature | 65
+magnetism | nature | 35
+magnolia magnolias | nature | 50
+mahogany mahoganies | nature | 35
+mandarin mandarins | nature | 40
+mangrove mangroves | nature | 60
+maple maples | nature | 70
+marigold marigolds | nature | 50
+meteor meteors | nature | 65
+meteorite meteorites | nature | 50
+microwave | nature | 60
+mirage | nature | 65
+mist | nature | 85
+mistletoe | nature | 60
+monsoon monsoons | nature | 65
+moon moons | nature place | 100
+moonbeam | nature | 60
+moonlight | nature | 60
+moss mosses | nature | 75
+nest nests | nature | 85
+nettle nettles | nature | 65
+neutron neutrons | nature | 65
+northerly northerlies | nature | 50
+nut nuts | nature | 85
+nutshell nutshells | nature | 60
+oak oaks | nature | 75
+olive olives | nature | 70
+orchid orchids | nature | 65
+outcrop outcrops | nature | 55
+outcropping outcroppings | nature | 25
+pansy pansies | nature | 70
+pebble pebbles | nature | 65
+peeling | nature | 65
+peony peonies | nature | 70
+petal petals | nature | 70
+petunia petunias | nature | 55
+photon photons | nature | 65
+pine pines | nature | 75
+plantain plantains | nature | 60
+pod pods | nature | 75
+poinsettia poinsettias | nature | 40
+polarization | nature | 1
+pollen | nature | 65
+pomegranate pomegranates | nature | 20
+poplar poplars | nature | 65
+pressure | nature | 65
+prickle prickles | nature | 65
+primrose primroses | nature | 60
+propulsion | nature | 25
+proton protons | nature | 65
+radiance | nature | 45
+radiation | nature | 45
+rain | nature | 100
+rainbow rainbows | nature | 75
+rainfall | nature | 60
+rainstorm rainstorms | nature | 60
+ray | nature | 85
+redwood redwoods | nature | 55
+reed reeds | nature | 75
+refraction | nature | 25
+rejuvenation | nature | 1
+repulsion | nature | 35
+resonance | nature | 35
+rhododendron rhododendrons | nature | 20
+ribbon ribbons | nature | 75
+rift rifts | nature | 75
+rock rocks | nature | 85
+root roots | nature | 80
+rose roses | nature | 85
+rosemary | nature | 35
+rubbing | nature | 65
+sagebrush | nature | 50
+sandblast sandblasts | nature | 50
+sandstorm sandstorms | nature | 60
+sapling saplings | nature | 65
+savory savories | nature | 55
+sediment sediments | nature | 35
+seed seeds | nature | 85
+seedling seedlings | nature | 60
+sequoia sequoias | nature | 55
+shadow shadows | nature | 100
+shamrock shamrocks | nature | 60
+shrub shrubs | nature | 75
+sky skies | nature | 85
+sleet | nature | 75
+sliver slivers | nature | 65
+smoke | nature | 85
+snow | nature | 100
+snowball snowballs | nature | 60
+snowdrift snowdrifts | nature | 60
+snowfall | nature | 60
+snowstorm snowstorms | nature | 60
+southerly southerlies | nature | 50
+soybean soybeans | nature | 55
+splint splints | nature | 70
+splinter splinters | nature | 60
+spore spores | nature | 75
+sprig sprigs | nature | 75
+sprout sprouts | nature | 70
+spruce spruces | nature | 70
+squall squalls | nature | 70
+starlight | nature | 60
+stigma stigmas | nature | 65
+stone stones | nature | 100
+storm storms | nature | 100
+stratosphere | nature | 35
+streamer | nature | 60
+streaming | nature | 60
+stump stumps | nature | 75
+succulent succulents | nature | 35
+suction | nature | 50
+sun | nature | 100
+sunflower sunflowers | nature | 50
+sunlight | nature | 70
+sunshine | nature | 70
+sycamore sycamores | nature | 40
+tangle tangles | nature | 65
+teak teaks | nature | 75
+tendril tendrils | nature | 65
+thistle thistles | nature | 65
+thorn thorns | nature | 100
+thrust | nature | 80
+thunder | nature | 100
+thunderbolt thunderbolts | nature | 35
+thunderstorm thunderstorms | nature | 35
+tide tides | nature | 100
+toadstool toadstools | nature | 60
+tornado tornadoes | nature | 55
+torque | nature | 70
+torrent | nature | 50
+traction | nature | 45
+trail trails | nature | 85
+trajectory | nature | 15
+transparency | nature | 20
+tree trees | nature | 80
+treetop treetops | nature | 55
+trunk trunks | nature | 80
+tulip tulips | nature | 70
+turbulence | nature | 25
+twig twigs | nature | 75
+twister twisters | nature | 65
+typhoon typhoons | nature | 65
+ultrasound | nature | 30
+ultraviolet | nature | 20
+universe universes | nature | 60
+vine vines | nature | 75
+viola violas | nature | 70
+violet violets | nature | 65
+volcano volcanoes | nature | 55
+voltage | nature | 75
+westerly westerlies | nature | 50
+whirlwind whirlwinds | nature | 60
+willow willows | nature | 65
+wind winds | nature | 80
+yew yews | nature | 75
 
 # material
-adamant | material
-adobe | material
-alloy | material
-amethyst | material
-antacid | material
-aquamarine | material
-ash | material
-asphalt | material
-bran | material
-brass | material
-brimstone | material
-bronze | material
-brownstone | material
-carbon | material
-celluloid | material
-cement | material
-chaff | material
-chalk | material
-charcoal | material
-chrome | material
-clapboard | material
-clay | material
-coal | material
-coke | material
-compost | material
-concrete | material
-copper | material
-cork | material
-crepe | material
-crud | material
-crystal | material
-dew | material
-driftwood | material
-dust | material
-dye | material
-earth | material
-emerald | material
-ether | material
-firebrand | material
-fleece | material
-fluff | material
-frost | material
-fuel | material
-garnet | material
-gel | material
-glass | material
-glue | material
-gold | material
-granite | material
-graphite | material
-gravel | material
-grit | material
-gumbo | material
-gunk | material
-hailstone | material
-husk | material
-hyacinth | material
-ice | material
-icicle | material
-indigo | material
-ink | material
-iron | material
-ivory | material
-jade | material
-lacquer | material
-latex | material
-lava | material
-lead | material
-limestone | material
-lint | material
-loam | material
-log | material
-lubricant | material
-marble | material
-metal | material
-mineral | material
-mouthwash | material
-mud | material
-opal | material
-ore | material
-paper | material
-papyrus | material
-parchment | material
-paving | material
-peat | material
-pewter | material
-pigment | material
-plaster | material
-plastic | material
-powder | material
-puddle | material
-pumice | material
-quartz | material
-rhinestone | material
-rubber | material
-rubble | material
-rust | material
-salt | material
-sand | material
-sandpaper | material
-sandstone | material
-sap | material
-sapphire | material
-sawdust | material
-shingle | material
-silt | material
-silver | material
-solder | material
-soot | material
-sourdough | material
-spar | material
-spill | material
-sponge | material
-stalk | material
-steam | material
-steel | material
-straw | material
-stubble | material
-talc | material
-tarmac | material
-timber | material
-tin | material
-tinder | material
-topaz | material
-turquoise | material
-tusk | material
-vapor | material
-wafer | material
-water | material
-wicker | material
-wood | material
-yeast | material
+adamant | material | 40
+adobe | material | 70
+alloy | material | 70
+amethyst | material | 50
+antacid | material | 45
+aquamarine | material | 25
+ash | material | 100
+asphalt | material | 65
+bran | material | 75
+brass | material | 85
+brimstone | material | 60
+bronze | material | 70
+brownstone | material | 40
+carbon | material | 75
+celluloid | material | 40
+cement | material | 50
+chaff | material | 75
+chalk | material | 85
+charcoal | material | 60
+chrome | material | 70
+clapboard | material | 50
+clay | material | 75
+coal | material | 85
+coke | material | 85
+compost | material | 65
+concrete | material | 65
+copper | material | 100
+cork | material | 75
+crepe | material | 75
+crud | material | 65
+crystal | material | 75
+dew | material | 75
+driftwood | material | 60
+dust | material | 85
+dye | material | 75
+earth | material | 80
+emerald | material | 55
+ether | material | 70
+firebrand | material | 40
+fleece | material | 70
+fluff | material | 75
+frost | material | 100
+fuel | material | 85
+garnet | material | 65
+gel | material | 75
+glass | material | 80
+glue | material | 85
+gold | material | 100
+granite | material | 65
+graphite | material | 60
+gravel | material | 65
+grit | material | 75
+gumbo | material | 60
+gunk | material | 65
+hailstone | material | 60
+husk | material | 75
+hyacinth | material | 60
+ice | material | 100
+icicle | material | 55
+indigo | material | 55
+ink | material | 85
+iron | material | 100
+ivory | material | 60
+jade | material | 75
+lacquer | material | 65
+latex | material | 70
+lava | material | 70
+lead | material | 80
+limestone | material | 50
+lint | material | 75
+loam | material | 75
+log | material | 80
+lubricant | material | 35
+marble | material | 65
+metal | material | 75
+mineral | material | 55
+mouthwash | material | 50
+mud | material | 85
+opal | material | 70
+ore | material | 75
+paper | material | 75
+papyrus | material | 55
+parchment | material | 45
+paving | material | 65
+peat | material | 75
+pewter | material | 65
+pigment | material | 50
+plaster | material | 75
+plastic | material | 55
+powder | material | 75
+puddle | material | 65
+pumice | material | 65
+quartz | material | 70
+rhinestone | material | 30
+rubber | material | 70
+rubble | material | 65
+rust | material | 100
+salt | material | 85
+sand | material | 85
+sandpaper | material | 50
+sandstone | material | 60
+sap | material | 75
+sapphire | material | 60
+sawdust | material | 65
+shingle | material | 65
+silt | material | 75
+silver | material | 100
+solder | material | 65
+soot | material | 75
+sourdough | material | 50
+spar | material | 75
+spill | material | 85
+sponge | material | 70
+stalk | material | 75
+steam | material | 85
+steel | material | 100
+straw | material | 85
+stubble | material | 65
+talc | material | 75
+tarmac | material | 55
+timber | material | 65
+tin | material | 80
+tinder | material | 65
+topaz | material | 70
+turquoise | material | 60
+tusk | material | 75
+vapor | material | 70
+wafer | material | 70
+water | material | 75
+wicker | material | 65
+wood | material | 85
+yeast | material | 75
 
 # abstract
-abhorrence | abstract
-admiration | abstract
-adoration | abstract
-affection | abstract
-aggravation | abstract
-agony | abstract
-alienation | abstract
-alleviation | abstract
-amazement | abstract
-ambition | abstract
-ambivalence | abstract
-amusement | abstract
-anger | abstract
-angst | abstract
-anguish | abstract
-animosity | abstract
-anticipation | abstract
-antipathy | abstract
-apathy | abstract
-appetite | abstract
-apprehension | abstract
-approbation | abstract
-ardor | abstract
-astonishment | abstract
-attachment | abstract
-aversion | abstract
-awe | abstract
-belligerence | abstract
-belonging | abstract
-benevolence | abstract
-bitterness | abstract
-boredom | abstract
-buoyancy | abstract
-caprice | abstract
-chagrin | abstract
-closeness | abstract
-compassion | abstract
-complacency | abstract
-compunction | abstract
-conceit | abstract
-consolation | abstract
-contempt | abstract
-contentment | abstract
-contrition | abstract
-coolness | abstract
-craving | abstract
-cynicism | abstract
-darkness | abstract
-delight | abstract
-despising | abstract
-destiny | abstract
-detachment | abstract
-devotion | abstract
-disapproval | abstract
-discontent | abstract
-disdain | abstract
-disgust | abstract
-dismay | abstract
-displeasure | abstract
-disquiet | abstract
-distaste | abstract
-distress | abstract
-dread | abstract
-dream dreams | abstract
-eagerness | abstract
-earnestness | abstract
-echo echoes | abstract
-emotion | abstract
-empathy | abstract
-emulation | abstract
-enchantment | abstract
-enjoyment | abstract
-enthusiasm | abstract
-envy | abstract
-euphoria | abstract
-exasperation | abstract
-excitement | abstract
-exhilaration | abstract
-expectancy | abstract
-exuberance | abstract
-exultation | abstract
-fate | abstract
-fearlessness | abstract
-fervor | abstract
-fondness | abstract
-foreboding | abstract
-forgiveness | abstract
-freedom | abstract
-friendliness | abstract
-fright | abstract
-frustration | abstract
-fulfillment | abstract
-fury | abstract
-gaiety | abstract
-glee | abstract
-gratitude | abstract
-grief | abstract
-grievance | abstract
-grudge | abstract
-gusto | abstract
-hankering | abstract
-hatred | abstract
-heart hearts | abstract
-heartbreak | abstract
-hesitancy | abstract
-hilarity | abstract
-homesickness | abstract
-hopelessness | abstract
-horror | abstract
-indifference | abstract
-indignation | abstract
-infatuation | abstract
-ingratitude | abstract
-ire | abstract
-irritability | abstract
-jealousy | abstract
-jocularity | abstract
-joyfulness | abstract
-jubilation | abstract
-languor | abstract
-legend | abstract
-levity | abstract
-lightness | abstract
-loathing | abstract
-longing | abstract
-malevolence | abstract
-malice | abstract
-masochism | abstract
-meekness | abstract
-melancholy | abstract
-memory | abstract
-merriment | abstract
-mirth | abstract
-misgiving | abstract
-misogyny | abstract
-moodiness | abstract
-mystery mysteries | abstract
-nervousness | abstract
-nightmare nightmares | abstract
-nostalgia | abstract
-nymphomania | abstract
-optimism | abstract
-outrage | abstract
-pang | abstract
-panic | abstract
-passion | abstract
-penance | abstract
-penitence | abstract
-pessimism | abstract
-phlegm | abstract
-pity | abstract
-playfulness | abstract
-pleasure | abstract
-premonition | abstract
-presage | abstract
-pride | abstract
-prurience | abstract
-qualm | abstract
-quiver | abstract
-rage | abstract
-rancor | abstract
-rejoicing | abstract
-relief | abstract
-relish | abstract
-remorse | abstract
-repentance | abstract
-repugnance | abstract
-resentment | abstract
-resignation | abstract
-reverence | abstract
-revulsion | abstract
-rhapsody | abstract
-sadness | abstract
-satisfaction | abstract
-scorn | abstract
-seriousness | abstract
-shudder | abstract
-shyness | abstract
-silence | abstract
-sincerity | abstract
-smugness | abstract
-solace | abstract
-solitude | abstract
-song | abstract
-sorrow | abstract
-surrender | abstract
-suspense | abstract
-tedium | abstract
-temper | abstract
-terror | abstract
-thrill | abstract
-timidity | abstract
-tingle | abstract
-togetherness | abstract
-trepidation | abstract
-twinge | abstract
-uneasiness | abstract
-unhappiness | abstract
-vanity | abstract
-veneration | abstract
-vexation | abstract
-vision visions | abstract
-whim | abstract
-whisper whispers | abstract
-wildness | abstract
-wisdom | abstract
-wrath | abstract
-yearning | abstract
-zeal | abstract
+abhorrence | abstract | 1
+admiration | abstract | 1
+adoration | abstract | 1
+affection | abstract | 15
+aggravation | abstract | 1
+agony | abstract | 40
+alienation | abstract | 1
+alleviation | abstract | 1
+amazement | abstract | 1
+ambition | abstract | 5
+ambivalence | abstract | 1
+amusement | abstract | 1
+anger | abstract | 50
+angst | abstract | 45
+anguish | abstract | 45
+animosity | abstract | 1
+anticipation | abstract | 1
+antipathy | abstract | 5
+apathy | abstract | 35
+appetite | abstract | 20
+apprehension | abstract | 1
+approbation | abstract | 1
+ardor | abstract | 40
+astonishment | abstract | 1
+attachment | abstract | 5
+aversion | abstract | 5
+awe | abstract | 45
+belligerence | abstract | 1
+belonging | abstract | 30
+benevolence | abstract | 1
+bitterness | abstract | 10
+boredom | abstract | 35
+buoyancy | abstract | 30
+caprice | abstract | 35
+chagrin | abstract | 35
+closeness | abstract | 20
+compassion | abstract | 5
+complacency | abstract | 1
+compunction | abstract | 1
+conceit | abstract | 35
+consolation | abstract | 1
+contempt | abstract | 40
+contentment | abstract | 1
+contrition | abstract | 1
+coolness | abstract | 20
+craving | abstract | 35
+cynicism | abstract | 5
+darkness | abstract | 40
+delight | abstract | 45
+despising | abstract | 20
+destiny | abstract | 25
+detachment | abstract | 1
+devotion | abstract | 5
+disapproval | abstract | 1
+discontent | abstract | 1
+disdain | abstract | 35
+disgust | abstract | 45
+dismay | abstract | 35
+displeasure | abstract | 5
+disquiet | abstract | 30
+distaste | abstract | 30
+distress | abstract | 40
+dread | abstract | 55
+dream dreams | abstract | 50
+eagerness | abstract | 20
+earnestness | abstract | 5
+echo echoes | abstract | 100
+emotion | abstract | 20
+empathy | abstract | 25
+emulation | abstract | 1
+enchantment | abstract | 1
+enjoyment | abstract | 15
+enthusiasm | abstract | 20
+envy | abstract | 50
+euphoria | abstract | 10
+exasperation | abstract | 1
+excitement | abstract | 1
+exhilaration | abstract | 1
+expectancy | abstract | 1
+exuberance | abstract | 1
+exultation | abstract | 1
+fate | abstract | 50
+fearlessness | abstract | 1
+fervor | abstract | 35
+fondness | abstract | 30
+foreboding | abstract | 1
+forgiveness | abstract | 1
+freedom | abstract | 40
+friendliness | abstract | 5
+fright | abstract | 40
+frustration | abstract | 1
+fulfillment | abstract | 1
+fury | abstract | 40
+gaiety | abstract | 35
+glee | abstract | 45
+gratitude | abstract | 5
+grief | abstract | 55
+grievance | abstract | 15
+grudge | abstract | 40
+gusto | abstract | 30
+hankering | abstract | 20
+hatred | abstract | 45
+heart hearts | abstract | 50
+heartbreak | abstract | 20
+hesitancy | abstract | 5
+hilarity | abstract | 1
+homesickness | abstract | 1
+hopelessness | abstract | 1
+horror | abstract | 45
+indifference | abstract | 1
+indignation | abstract | 1
+infatuation | abstract | 1
+ingratitude | abstract | 1
+ire | abstract | 45
+irritability | abstract | 1
+jealousy | abstract | 20
+jocularity | abstract | 1
+joyfulness | abstract | 1
+jubilation | abstract | 1
+languor | abstract | 35
+legend | abstract | 45
+levity | abstract | 10
+lightness | abstract | 30
+loathing | abstract | 30
+longing | abstract | 35
+malevolence | abstract | 1
+malice | abstract | 35
+masochism | abstract | 1
+meekness | abstract | 30
+melancholy | abstract | 1
+memory | abstract | 30
+merriment | abstract | 5
+mirth | abstract | 45
+misgiving | abstract | 20
+misogyny | abstract | 1
+moodiness | abstract | 10
+mystery mysteries | abstract | 35
+nervousness | abstract | 5
+nightmare nightmares | abstract | 40
+nostalgia | abstract | 30
+nymphomania | abstract | 1
+optimism | abstract | 5
+outrage | abstract | 45
+pang | abstract | 45
+panic | abstract | 35
+passion | abstract | 30
+penance | abstract | 20
+penitence | abstract | 5
+pessimism | abstract | 5
+phlegm | abstract | 40
+pity | abstract | 35
+playfulness | abstract | 5
+pleasure | abstract | 40
+premonition | abstract | 1
+presage | abstract | 25
+pride | abstract | 55
+prurience | abstract | 5
+qualm | abstract | 45
+quiver | abstract | 35
+rage | abstract | 55
+rancor | abstract | 35
+rejoicing | abstract | 20
+relief | abstract | 45
+relish | abstract | 35
+remorse | abstract | 35
+repentance | abstract | 1
+repugnance | abstract | 1
+resentment | abstract | 1
+resignation | abstract | 1
+reverence | abstract | 5
+revulsion | abstract | 5
+rhapsody | abstract | 20
+sadness | abstract | 35
+satisfaction | abstract | 1
+scorn | abstract | 45
+seriousness | abstract | 15
+shudder | abstract | 35
+shyness | abstract | 35
+silence | abstract | 30
+sincerity | abstract | 1
+smugness | abstract | 20
+solace | abstract | 35
+solitude | abstract | 5
+song | abstract | 55
+sorrow | abstract | 35
+surrender | abstract | 20
+suspense | abstract | 30
+tedium | abstract | 35
+temper | abstract | 45
+terror | abstract | 45
+thrill | abstract | 40
+timidity | abstract | 1
+tingle | abstract | 35
+togetherness | abstract | 1
+trepidation | abstract | 1
+twinge | abstract | 40
+uneasiness | abstract | 1
+unhappiness | abstract | 1
+vanity | abstract | 10
+veneration | abstract | 1
+vexation | abstract | 5
+vision visions | abstract | 25
+whim | abstract | 55
+whisper whispers | abstract | 35
+wildness | abstract | 30
+wisdom | abstract | 45
+wrath | abstract | 55
+yearning | abstract | 30
+zeal | abstract | 45
 
 # time
-afternoon afternoons | time
-anniversary anniversaries | time
-antiquity antiquities | time
-autumn autumns | time
-bedtime | time
-birthday birthdays | time
-boyhood boyhoods | time
-centenary centenaries | time
-century centuries | time
-childhood childhoods | time
-dawning | time
-day days | time
-daybreak | time
-daylight | time
-daytime | time
-decade decades | time
-doomsday | time
-dusk | time
-eon | time
-equinox | time
-era eras | time
-eve eves | time
-evening evenings | time
-fall falls | time
-festival festivals | time
-girlhood girlhoods | time
-halftime halftimes | time
-heyday heydays | time
-hour hours | time
-interlude interludes | time
-jiffy jiffies | time
-jubilee jubilees | time
-lifetime lifetimes | time
-lunchtime | time
-mealtime | time
-midday | time
-midnight | time
-midsummer | time
-midterm midterms | time
-midweek midweeks | time
-midwinter | time
-millennium millennia | time
-moment moments | time
-morn morns | time
-morning mornings | time
-night nights | time
-nightfall | time
-nighttime | time
-noon | time
-outset outsets | time
-payday paydays | time
-peacetime | time
-prehistory | time
-season seasons | time
-spring springs | time
-springtime | time
-summer summers | time
-summertime | time
-sundown | time
-sunrise | time
-sunset | time
-sunup | time
-tiebreaker tiebreakers | time
-tomorrow tomorrows | time
-twilight | time
-vigil vigils | time
-wartime | time
-weeknight weeknights | time
-winter winters | time
-wintertime | time
-year years | time
-yesterday yesterdays | time
+afternoon afternoons | time | 45
+anniversary anniversaries | time | 10
+antiquity antiquities | time | 10
+autumn autumns | time | 60
+bedtime | time | 55
+birthday birthdays | time | 60
+boyhood boyhoods | time | 55
+centenary centenaries | time | 15
+century centuries | time | 50
+childhood childhoods | time | 60
+dawning | time | 55
+day days | time | 70
+daybreak | time | 50
+daylight | time | 60
+daytime | time | 65
+decade decades | time | 60
+doomsday | time | 40
+dusk | time | 65
+eon | time | 65
+equinox | time | 45
+era eras | time | 70
+eve eves | time | 65
+evening evenings | time | 50
+fall falls | time | 70
+festival festivals | time | 50
+girlhood girlhoods | time | 50
+halftime halftimes | time | 40
+heyday heydays | time | 55
+hour hours | time | 70
+interlude interludes | time | 25
+jiffy jiffies | time | 60
+jubilee jubilees | time | 55
+lifetime lifetimes | time | 45
+lunchtime | time | 60
+mealtime | time | 40
+midday | time | 65
+midnight | time | 100
+midsummer | time | 40
+midterm midterms | time | 45
+midweek midweeks | time | 45
+midwinter | time | 30
+millennium millennia | time | 20
+moment moments | time | 45
+morn morns | time | 65
+morning mornings | time | 60
+night nights | time | 70
+nightfall | time | 50
+nighttime | time | 50
+noon | time | 75
+outset outsets | time | 65
+payday paydays | time | 45
+peacetime | time | 30
+prehistory | time | 5
+season seasons | time | 60
+spring springs | time | 65
+springtime | time | 40
+summer summers | time | 60
+summertime | time | 20
+sundown | time | 55
+sunrise | time | 65
+sunset | time | 55
+sunup | time | 60
+tiebreaker tiebreakers | time | 20
+tomorrow tomorrows | time | 45
+twilight | time | 100
+vigil vigils | time | 60
+wartime | time | 65
+weeknight weeknights | time | 40
+winter winters | time | 100
+wintertime | time | 30
+year years | time | 70
+yesterday yesterdays | time | 45

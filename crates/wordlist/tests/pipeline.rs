@@ -5,10 +5,12 @@ use std::fs::File;
 use std::io::BufReader;
 
 use wordlist::blocklist::{self, Blocklist};
+use wordlist::boost::Boost;
 use wordlist::classes::{self, HandClass, Source};
 use wordlist::keep;
 use wordlist::lists::{Context, Lists, Noun};
 use wordlist::output;
+use wordlist::rules;
 use wordlist::scowl::Levels;
 use wordlist::wordnet::{self, WordNet};
 
@@ -170,6 +172,7 @@ fn build_with_hand(blocklist: &str, pins: &[Noun], hand: &[HandClass]) -> Result
         blocklist: &blocklist,
         pins,
         classes: hand,
+        boost: &Boost::default(),
     }
     .build()
 }
@@ -178,11 +181,18 @@ fn build() -> Lists {
     build_with(blocklist::COMMITTED, &[])
 }
 
+/// A list line without its score: the tests of the mapping are about words, kinds and uses.
+fn without_score(line: String) -> String {
+    let (rest, _) = line.rsplit_once('|').expect("a score field");
+    rest.trim_end().to_owned()
+}
+
 fn adjective_line(lists: &Lists, word: &str) -> Option<String> {
     lists
         .adjective_lines()
         .into_iter()
         .find(|l| l.split(' ').next() == Some(word))
+        .map(without_score)
 }
 
 fn has_adjective(lists: &Lists, word: &str) -> bool {
@@ -194,6 +204,7 @@ fn noun_line(lists: &Lists, word: &str) -> Option<String> {
         .noun_lines()
         .into_iter()
         .find(|l| l.split(' ').next() == Some(word))
+        .map(without_score)
 }
 
 fn verb_line(lists: &Lists, word: &str) -> Option<String> {
@@ -201,6 +212,7 @@ fn verb_line(lists: &Lists, word: &str) -> Option<String> {
         .verb_lines()
         .into_iter()
         .find(|l| l.split(' ').next() == Some(word))
+        .map(without_score)
 }
 
 #[test]
@@ -304,6 +316,7 @@ fn the_frequency_band_cuts_the_common_and_the_rare() {
             blocklist: &blocklist,
             pins: &[],
             classes: &[],
+            boost: &Boost::default(),
         };
         let lists = context.build().expect("the lists");
         assert_eq!(has_adjective(&lists, "loud"), kept, "level {level}");
@@ -325,6 +338,7 @@ fn everyday_creatures_and_times_may_be_common_but_things_may_not() {
         blocklist: &blocklist,
         pins: &[],
         classes: &[],
+        boost: &Boost::default(),
     }
     .build()
     .expect("the lists");
@@ -358,9 +372,10 @@ fn no_word_of_the_committed_blocklist_comes_out() {
         .collect();
     let verbs: Vec<String> = lists.verbs.iter().flat_map(|v| v.forms.clone()).collect();
     let adjectives: Vec<String> = lists.adjectives.iter().map(|a| a.word.clone()).collect();
+    let adverbs: Vec<String> = lists.adverbs.iter().map(|a| a.word.clone()).collect();
     for (pos, words) in [
         ('a', &adjectives),
-        ('r', &lists.adverbs),
+        ('r', &adverbs),
         ('n', &nouns),
         ('v', &verbs),
     ] {
@@ -401,6 +416,7 @@ fn pins_come_in_by_hand_and_are_checked_against_the_dictionary() {
             blocklist: &blocklist,
             pins: &pins,
             classes: &[],
+            boost: &Boost::default(),
         }
         .build()
     };
@@ -439,6 +455,7 @@ fn build_with_levels(levels: &Levels) -> Lists {
         blocklist: &blocklist,
         pins: &[],
         classes: &hand(),
+        boost: &Boost::default(),
     }
     .build()
     .expect("the lists")
@@ -498,7 +515,7 @@ fn only_the_giving_list_gives_giving_and_other_verbs_stay_transitive() {
         Some("convey conveys conveyed conveying | transitive")
     );
     // Nothing else has `giving`.
-    for line in lists.verb_lines() {
+    for line in lists.verb_lines().into_iter().map(without_score) {
         let base = line.split(' ').next().unwrap();
         assert_eq!(
             line.ends_with(" giving"),
@@ -541,9 +558,10 @@ fn adverbs_are_manner_words_in_ly_inside_the_band() {
     // `softly` is a manner adverb at level 35. `slowly` is level 10, too common; `very` is
     // an adverb of degree and `often` one of frequency; `flop` is a manner adverb that does
     // not end in `ly`.
-    assert_eq!(lists.adverb_lines(), ["softly"]);
+    let words: Vec<&str> = lists.adverbs.iter().map(|a| a.word.as_str()).collect();
+    assert_eq!(words, ["softly"]);
     for word in ["slowly", "very", "often", "flop"] {
-        assert!(!lists.adverbs.contains(&word.to_owned()), "{word}");
+        assert!(!words.contains(&word), "{word}");
     }
     assert!(
         build_with("softly", &[]).adverbs.is_empty(),
@@ -661,6 +679,7 @@ fn an_adjective_without_a_class_is_left_out() {
         blocklist: &blocklist,
         pins: &[],
         classes: &[],
+        boost: &Boost::default(),
     };
     let entry = wordnet
         .entries
@@ -719,9 +738,10 @@ fn the_adjective_list_has_a_class_on_every_line() {
     let text = output::adjectives(&lists);
     assert!(text.contains("# One adjective per line:   word | classes"));
     assert!(text.contains("light temperature texture sound age size mood character sacred"));
-    let entries: Vec<&str> = text
+    let entries: Vec<String> = text
         .lines()
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| without_score(l.to_owned()))
         .collect();
     assert_eq!(
         entries,
@@ -760,6 +780,7 @@ fn explain_shows_the_classes_and_where_they_came_from() {
         blocklist: &blocklist,
         pins: &[],
         classes: &hand,
+        boost: &Boost::default(),
     };
     let text = context.explain("tiny").join("\n");
     assert!(text.contains("attribute (through its head)"), "{text}");
@@ -775,4 +796,145 @@ fn explain_shows_the_classes_and_where_they_came_from() {
         text.contains("hand file: mood (a feeling of the mind)"),
         "{text}"
     );
+}
+
+// Word scores and the boost list (M8.2, ADR-37).
+
+/// The score field of a list line.
+fn score_of(line: &str) -> u8 {
+    line.rsplit('|')
+        .next()
+        .and_then(|field| field.trim().parse().ok())
+        .unwrap_or_else(|| panic!("{line:?} has no score"))
+}
+
+fn build_with_boost(boost: &str) -> Result<Lists, String> {
+    let wordnet = wordnet();
+    let levels = levels();
+    let blocklist = Blocklist::parse(blocklist::COMMITTED).expect("a valid blocklist");
+    let boost = Boost::parse(boost).expect("a valid boost list");
+    Context {
+        wordnet: &wordnet,
+        levels: &levels,
+        blocklist: &blocklist,
+        pins: &[],
+        classes: &hand(),
+        boost: &boost,
+    }
+    .build()
+}
+
+fn find(lines: Vec<String>, word: &str) -> String {
+    lines
+        .into_iter()
+        .find(|l| l.split(' ').next() == Some(word))
+        .unwrap_or_else(|| panic!("{word} is in no list"))
+}
+
+#[test]
+fn every_word_of_every_list_has_a_score_from_one_to_a_hundred() {
+    let lists = build();
+    let lines: Vec<String> = [
+        lists.adjective_lines(),
+        lists.adverb_lines(),
+        lists.noun_lines(),
+        lists.verb_lines(),
+    ]
+    .concat()
+    .into_iter()
+    .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    .collect();
+    assert!(lines.len() > 20);
+    for line in lines {
+        assert!((1..=100).contains(&score_of(&line)), "{line}");
+    }
+}
+
+#[test]
+fn the_score_follows_the_formula_for_each_kind_of_word() {
+    let lists = build();
+    // wolf: level 20, one syllable, four letters, a creature.
+    let wolf = rules::score("wolf", 20, rules::kind_points(&["creature"]));
+    assert_eq!(score_of(&find(lists.noun_lines(), "wolf")), wolf);
+    // sorrow: level 35, abstract (a mass noun).
+    let sorrow = rules::score("sorrow", 35, rules::kind_points(&["abstract"]));
+    assert_eq!(score_of(&find(lists.noun_lines(), "sorrow")), sorrow);
+    // velvet: level 35, texture.
+    let velvet = rules::score("velvet", 35, rules::class_points(&["texture"]));
+    assert_eq!(score_of(&find(lists.adjective_lines(), "velvet")), velvet);
+    // softly (an adverb) and sleep (a verb) have no concreteness.
+    assert_eq!(
+        score_of(&find(lists.adverb_lines(), "softly")),
+        rules::score("softly", 35, 0)
+    );
+    assert_eq!(
+        score_of(&find(lists.verb_lines(), "sleep")),
+        rules::score("sleep", 10, 0)
+    );
+    assert!(
+        wolf > sorrow,
+        "a concrete, common word beats an abstract one"
+    );
+}
+
+#[test]
+fn the_boost_list_gives_the_top_score_whatever_the_formula_says() {
+    let plain = build_with_boost("").expect("the lists");
+    let boosted = build_with_boost("n:sorrow\na:hollow\nv:sleep\nr:softly").expect("the lists");
+    for (before, after, word) in [
+        (plain.noun_lines(), boosted.noun_lines(), "sorrow"),
+        (plain.adjective_lines(), boosted.adjective_lines(), "hollow"),
+        (plain.verb_lines(), boosted.verb_lines(), "sleep"),
+        (plain.adverb_lines(), boosted.adverb_lines(), "softly"),
+    ] {
+        let formula = score_of(&find(before, word));
+        assert!(formula <= rules::SCORE_FORMULA_MAX as u8, "{word}");
+        assert_eq!(score_of(&find(after, word)), rules::SCORE_BOOST, "{word}");
+    }
+    // Only the entries boost: `wolf` is untouched.
+    assert_eq!(
+        find(plain.noun_lines(), "wolf"),
+        find(boosted.noun_lines(), "wolf")
+    );
+}
+
+#[test]
+fn a_boost_for_one_part_of_speech_leaves_the_others_alone() {
+    // `black` is an adjective only here; boosting it as a noun finds no word.
+    assert!(build_with_boost("a:black").is_ok());
+    assert!(build_with_boost("n:black").is_err());
+}
+
+#[test]
+fn a_boost_entry_that_is_in_no_list_stops_the_tool() {
+    let error = build_with_boost("zzyzx").expect_err("not a word of any list");
+    assert!(error.contains("zzyzx"), "{error}");
+}
+
+#[test]
+fn the_score_is_written_as_the_last_field_of_every_list() {
+    let lists = build();
+    for (text, header) in [
+        (output::adjectives(&lists), "word | classes | score"),
+        (output::adverbs(&lists), "word | score"),
+        (output::nouns(&lists), "forms | kinds | score"),
+        (output::verbs(&lists), "forms | uses | score"),
+    ] {
+        assert!(text.contains(header), "{header}");
+        assert!(text.contains("#   score  1 to 100"), "{header}");
+        for line in text
+            .lines()
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            assert!(
+                line.rsplit('|')
+                    .next()
+                    .unwrap()
+                    .trim()
+                    .parse::<u8>()
+                    .is_ok(),
+                "{line}"
+            );
+        }
+    }
 }

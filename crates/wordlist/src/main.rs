@@ -12,6 +12,7 @@ use std::process::ExitCode;
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 use wordlist::blocklist::{self, Blocklist};
+use wordlist::boost::{self, Boost};
 use wordlist::classes::{self, Source};
 use wordlist::keep;
 use wordlist::lists::Context;
@@ -82,12 +83,14 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let blocklist = Blocklist::parse(blocklist::COMMITTED)?;
     let pins = keep::parse(keep::COMMITTED)?;
     let hand_classes = classes::parse(classes::COMMITTED)?;
+    let boost = Boost::parse(boost::COMMITTED)?;
     let context = Context {
         wordnet: &wordnet,
         levels: &levels,
         blocklist: &blocklist,
         pins: &pins,
         classes: &hand_classes,
+        boost: &boost,
     };
 
     if let Some(word) = explain {

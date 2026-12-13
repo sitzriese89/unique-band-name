@@ -1024,3 +1024,233 @@ pub const DEFINITION_KEYWORDS: &[(&str, &[&str])] = &[
         ],
     ),
 ];
+
+// --- Word scores (M8.2, ADR-37) -------------------------------------------------------------
+//
+// Every word of the four lists gets a score from 1 to 100. Core draws words by a weight made
+// from it, so short, common, concrete words come up often and long, bookish ones rarely, but
+// every word can still come up. The score is the sum of a base and one term per factor,
+// kept to `SCORE_MIN..=SCORE_FORMULA_MAX`; a word on the boost list (`boost.txt`) gets
+// `SCORE_BOOST` instead, whatever the formula says. The weights below were chosen by reading
+// samples of the names they make (see the PR of M8.2).
+
+/// The lowest score, so that no word has a weight of 0.
+pub const SCORE_MIN: i32 = 1;
+
+/// The highest score the formula gives. Only the boost list reaches [`SCORE_BOOST`].
+pub const SCORE_FORMULA_MAX: i32 = 90;
+
+/// The score of a word on the boost list: the top, over the formula.
+pub const SCORE_BOOST: u8 = 100;
+
+/// Where every word starts, before the factors.
+pub const SCORE_BASE: i32 = 40;
+
+/// SCOWL level: how known the word is. 10 is the thousand commonest words (dull, and kept only
+/// for words whose kind makes them strong), 20 is common, 35 is known to most readers, 40 and
+/// above is rare.
+pub fn level_points(level: u8) -> i32 {
+    match level {
+        0..=10 => 5,
+        11..=20 => 10,
+        21..=35 => 0,
+        _ => -10,
+    }
+}
+
+/// Syllables: short words are strong in a name (`wolf`, `ash`, `velvet`).
+pub fn syllable_points(syllables: usize) -> i32 {
+    match syllables {
+        0 | 1 => 15,
+        2 => 10,
+        3 => 0,
+        4 => -15,
+        _ => -25,
+    }
+}
+
+/// Length in letters, on top of the syllables: `strength` is one syllable and long.
+pub fn length_points(letters: usize) -> i32 {
+    match letters {
+        0..=5 => 10,
+        6..=7 => 5,
+        8..=9 => 0,
+        10 => -10,
+        _ => -15,
+    }
+}
+
+/// Endings of Latin-based words (`ferocious`, `permanent`, `eternity`, `ironic`, `exhibition`,
+/// `reluctance`, `argument`, `symbolism`, `solitude`) that read as bookish.
+pub const LATINATE_ENDINGS: &[&str] = &[
+    "ous", "ent", "ant", "ity", "ic", "ion", "ence", "ance", "ment", "ism", "ude", "ial",
+];
+
+/// The penalty of a Latinate ending.
+pub const LATINATE_PENALTY: i32 = -15;
+
+/// Whether the word ends like a Latin-based word.
+pub fn is_latinate(word: &str) -> bool {
+    LATINATE_ENDINGS.iter().any(|e| word.ends_with(e))
+}
+
+pub fn latinate_points(word: &str) -> i32 {
+    if is_latinate(word) {
+        LATINATE_PENALTY
+    } else {
+        0
+    }
+}
+
+/// How concrete a noun is, by its kinds: something to see or touch is strong, a feeling or an
+/// idea is not. The most concrete kind counts (`moon` is nature and a place).
+pub fn kind_points(kinds: &[&str]) -> i32 {
+    kinds
+        .iter()
+        .map(|kind| match *kind {
+            "creature" | "object" | "place" | "nature" | "material" => 10,
+            "abstract" => -20,
+            _ => 0, // person, time
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// How concrete an adjective is, by its classes: colour, temperature, texture, sound and size
+/// can be seen or felt, mood, character and holiness are ideas. The most concrete class counts.
+pub fn class_points(classes: &[&str]) -> i32 {
+    classes
+        .iter()
+        .map(|class| match *class {
+            "light" | "temperature" | "texture" | "sound" | "size" => 10,
+            "mood" | "character" | "sacred" => -10,
+            _ => 0, // age
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// A rough syllable count: groups of vowels, not counting a final silent `e`. The same rule as
+/// core's `syllables` (which the slot limits and the stats use), so that the score and the
+/// limits agree on what a long word is.
+pub fn syllables(word: &str) -> usize {
+    let vowel = |b: u8| b"aeiouy".contains(&b);
+    let bytes = word.as_bytes();
+    let groups = bytes
+        .iter()
+        .enumerate()
+        .filter(|&(i, &b)| vowel(b) && (i == 0 || !vowel(bytes[i - 1])))
+        .count();
+    let silent_e = groups > 1 && word.ends_with('e') && !word.ends_with("le");
+    groups - usize::from(silent_e)
+}
+
+/// The score of a word by the formula: the base plus the points of its SCOWL `level`, its
+/// syllables, its length and its Latinate ending, plus `concreteness` (from [`kind_points`] or
+/// [`class_points`], 0 for verbs and adverbs), kept to 1..=90.
+pub fn score(word: &str, level: u8, concreteness: i32) -> u8 {
+    let raw = SCORE_BASE
+        + level_points(level)
+        + syllable_points(syllables(word))
+        + length_points(word.len())
+        + latinate_points(word)
+        + concreteness;
+    raw.clamp(SCORE_MIN, SCORE_FORMULA_MAX) as u8
+}
+
+#[cfg(test)]
+mod score_tests {
+    use super::*;
+
+    #[test]
+    fn a_rarer_word_scores_lower() {
+        assert!(level_points(20) > level_points(35));
+        assert!(level_points(35) > level_points(40));
+        assert!(score("harbor", 20, 0) > score("harbor", 35, 0));
+        assert!(score("harbor", 35, 0) > score("harbor", 40, 0));
+    }
+
+    #[test]
+    fn more_syllables_score_lower() {
+        let points: Vec<i32> = (1..=5).map(syllable_points).collect();
+        assert!(
+            points.windows(2).all(|pair| pair[0] > pair[1]),
+            "{points:?}"
+        );
+        // Same length and level, one syllable against two.
+        assert!(score("stone", 20, 0) > score("stoli", 20, 0));
+    }
+
+    #[test]
+    fn syllables_are_counted_as_core_counts_them() {
+        for (word, count) in [
+            ("wolf", 1),
+            ("stone", 1),
+            ("velvet", 2),
+            ("lantern", 2),
+            ("candle", 2),
+            ("harbinger", 3),
+            ("inveterate", 4),
+        ] {
+            assert_eq!(syllables(word), count, "{word}");
+        }
+    }
+
+    #[test]
+    fn a_longer_word_scores_lower_at_the_same_syllables() {
+        assert!(length_points(5) > length_points(8));
+        assert!(length_points(8) > length_points(12));
+        // One syllable each: `wolf` against `strengths`.
+        assert!(score("wolf", 20, 0) > score("strengths", 20, 0));
+    }
+
+    #[test]
+    fn a_latinate_ending_costs_points() {
+        for word in ["ferocious", "permanent", "eternity", "ironic", "solitude"] {
+            assert!(is_latinate(word), "{word}");
+            assert_eq!(latinate_points(word), LATINATE_PENALTY, "{word}");
+        }
+        for word in ["wolf", "velvet", "lantern", "harbor"] {
+            assert!(!is_latinate(word), "{word}");
+            assert_eq!(latinate_points(word), 0, "{word}");
+        }
+        // Same length, level and syllables, one with the ending.
+        assert!(score("velvet", 20, 0) > score("virent", 20, 0));
+    }
+
+    #[test]
+    fn a_concrete_noun_scores_higher_than_an_abstract_one() {
+        assert!(kind_points(&["creature"]) > kind_points(&["person"]));
+        assert!(kind_points(&["person"]) > kind_points(&["abstract"]));
+        // The most concrete kind counts.
+        assert_eq!(kind_points(&["nature", "place"]), kind_points(&["nature"]));
+        assert_eq!(
+            kind_points(&["abstract", "object"]),
+            kind_points(&["object"])
+        );
+        assert!(
+            score("sorrow", 20, kind_points(&["abstract"]))
+                < score("sorrow", 20, kind_points(&["nature"]))
+        );
+    }
+
+    #[test]
+    fn a_concrete_adjective_scores_higher_than_an_abstract_one() {
+        assert!(class_points(&["light"]) > class_points(&["age"]));
+        assert!(class_points(&["age"]) > class_points(&["mood"]));
+        assert_eq!(
+            class_points(&["mood", "texture"]),
+            class_points(&["texture"])
+        );
+    }
+
+    #[test]
+    fn the_formula_stays_between_one_and_ninety() {
+        // The best word: short, common, concrete.
+        assert_eq!(score("ash", 20, 10), 85);
+        assert!(score("ash", 10, 10) <= SCORE_FORMULA_MAX as u8);
+        // The worst: long, rare, Latinate, abstract.
+        assert_eq!(score("unintelligibility", 80, -20), SCORE_MIN as u8);
+        assert!(i32::from(SCORE_BOOST) > SCORE_FORMULA_MAX);
+    }
+}

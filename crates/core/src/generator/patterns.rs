@@ -37,6 +37,9 @@ pub(super) struct Pattern {
     #[cfg_attr(not(test), allow(dead_code))]
     pub(super) group: Group,
     pub(super) slots: &'static [Slot],
+    /// The difficulty limit of each slot, parallel to `slots`: at most this many syllables for the
+    /// word drawn there (ADR-37). `None` for no limit.
+    pub(super) limits: &'static [Option<usize>],
     /// An estimate of how many names the pattern can make ([`pool_size`]); set once the word
     /// lists are parsed.
     pub(super) pool: f64,
@@ -166,10 +169,12 @@ pub(super) fn parse_pattern(line: &'static str) -> Result<Pattern, String> {
         "sentence" => Group::Sentence,
         other => return Err(format!("unknown group {other:?} (phrase or sentence)")),
     };
-    let slots = slots
+    let (slots, limits): (Vec<Slot>, Vec<Option<usize>>) = slots
         .split_whitespace()
         .map(parse_slot)
-        .collect::<Result<Vec<_>, _>>()?;
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .unzip();
     if slots.is_empty() {
         return Err("a pattern needs at least one slot".into());
     }
@@ -181,6 +186,7 @@ pub(super) fn parse_pattern(line: &'static str) -> Result<Pattern, String> {
         group,
         // Slots live as long as the table, which lives as long as the program.
         slots: Box::leak(slots.into_boxed_slice()),
+        limits: Box::leak(limits.into_boxed_slice()),
         pool: 0.0,
         drawn: 0,
     })
@@ -203,15 +209,15 @@ fn check_id(id: &str) -> Result<(), String> {
 }
 
 /// One slot, as the file spells it (see the top of `patterns.txt`).
-fn parse_slot(token: &'static str) -> Result<Slot, String> {
+fn parse_slot(token: &'static str) -> Result<(Slot, Option<usize>), String> {
     if let Some(list) = token.strip_prefix('{').and_then(|t| t.strip_suffix('}')) {
-        return Ok(Slot::Choice(word_list(list, token)?));
+        return Ok((Slot::Choice(word_list(list, token)?), None));
     }
     if let Some(list) = token.strip_prefix('[').and_then(|t| t.strip_suffix(']')) {
-        return Ok(Slot::Among(word_list(list, token)?));
+        return Ok((Slot::Among(word_list(list, token)?), None));
     }
     let Some(rest) = token.strip_prefix('<') else {
-        return fixed_word(token).map(Slot::Fixed);
+        return Ok((fixed_word(token).map(Slot::Fixed)?, None));
     };
     let (body, suffix) = rest
         .split_once('>')
@@ -220,6 +226,8 @@ fn parse_slot(token: &'static str) -> Result<Slot, String> {
         Some((name, args)) => (name, Some(args)),
         None => (body, None),
     };
+    let (args, limit) = take_limit(args).map_err(|e| format!("{token:?}: {e}"))?;
+    let args = args.as_deref();
     let no_args = |slot: Slot| match args {
         None => Ok(slot),
         Some(_) => Err(format!("{token:?}: <{name}> takes no arguments")),
@@ -244,6 +252,9 @@ fn parse_slot(token: &'static str) -> Result<Slot, String> {
         "Verb" => parse_verb_slot(args, token)?,
         _ => return Err(format!("{token:?}: unknown slot <{name}>")),
     };
+    if limit.is_some() && matches!(slot, Slot::Subject | Slot::Article | Slot::Compound) {
+        return Err(format!("{token:?}: <{name}> takes no difficulty limit"));
+    }
     // What a slot writes after its word: only these two exist.
     let allowed = match slot {
         Slot::AdjectiveComma => ",",
@@ -255,7 +266,35 @@ fn parse_slot(token: &'static str) -> Result<Slot, String> {
             "{token:?}: <{name}> cannot be followed by {suffix:?} (only `<Adjective>,` and `<One:kinds>'s`)"
         ));
     }
-    Ok(slot)
+    Ok((slot, limit))
+}
+
+/// Takes a difficulty limit, `max<N>`, out of a slot's arguments (`any,max3`, `max2`): at most N
+/// syllables for the word the slot draws (ADR-37). Returns the other arguments, `None` when
+/// there are none, and the limit.
+fn take_limit(args: Option<&str>) -> Result<(Option<String>, Option<usize>), String> {
+    let Some(args) = args else {
+        return Ok((None, None));
+    };
+    let mut limit = None;
+    let mut rest = Vec::new();
+    for item in args.split(',') {
+        match item.strip_prefix("max") {
+            Some(count) => {
+                let count: usize = count
+                    .parse()
+                    .ok()
+                    .filter(|count| (1..=9).contains(count))
+                    .ok_or_else(|| format!("{item:?} is not a limit (max1 to max9 syllables)"))?;
+                if limit.replace(count).is_some() {
+                    return Err("a slot has one difficulty limit".into());
+                }
+            }
+            None => rest.push(item),
+        }
+    }
+    let rest = rest.join(",");
+    Ok(((!rest.is_empty()).then_some(rest), limit))
 }
 
 /// `form,use[,use]`: `base,transitive`, `present,intransitive`.
@@ -531,5 +570,92 @@ mod tests {
             "never zero: the pattern stays reachable"
         );
         assert!(drawn_weight(2, 1000.0) < drawn_weight(2, 5000.0));
+    }
+
+    // Difficulty limits (M8.2, ADR-37).
+
+    fn limits(text: &'static str) -> Vec<Option<usize>> {
+        parse_pattern(Box::leak(
+            format!("x | X | X | 1 | phrase | {text}").into_boxed_str(),
+        ))
+        .unwrap_or_else(|e| panic!("{text}: {e}"))
+        .limits
+        .to_vec()
+    }
+
+    #[test]
+    fn a_slot_has_no_limit_unless_the_file_gives_one() {
+        assert_eq!(
+            limits("The <Adjective> <Noun:any> {a/b} [x/y] <Compound>"),
+            [None; 6]
+        );
+    }
+
+    #[test]
+    fn max_and_a_number_limit_the_syllables_of_a_slot() {
+        assert_eq!(
+            limits("<Adjective:max3> <Noun:any,max2> <Nouns:max1,head> <Mass:material,max9>"),
+            [Some(3), Some(2), Some(1), Some(9)]
+        );
+        assert_eq!(
+            limits("<Sensory:max2> <Adverb:max3> <One:creature,max2>'s <Adjective:max3>,"),
+            [Some(2), Some(3), Some(2), Some(3)]
+        );
+        // The limit does not change the slot.
+        let parsed = slots("<Noun:any,-person,max3> <Adjective:max3>, <Verb:base,transitive,max2>");
+        assert!(matches!(parsed[0], Slot::Noun(kinds) if kinds == ANY_KIND.and_not(PERSON)));
+        assert!(matches!(parsed[1], Slot::AdjectiveComma));
+        assert!(matches!(parsed[2], Slot::Verb(Form::Base, uses) if uses == TRANSITIVE));
+        assert_eq!(
+            limits("<Verb:past,transitive,max2> <Verb:ing,intransitive,giving,max1>"),
+            [Some(2), Some(1)]
+        );
+    }
+
+    #[test]
+    fn a_bad_limit_is_an_error() {
+        for (text, part) in [
+            ("<Adjective:max0>", "not a limit"),
+            ("<Adjective:max10>", "not a limit"),
+            ("<Adjective:max>", "not a limit"),
+            ("<Adjective:maxx>", "not a limit"),
+            ("<Adjective:max-1>", "not a limit"),
+            ("<Adjective:max2,max3>", "one difficulty limit"),
+            ("<Noun:any,max2,max3>", "one difficulty limit"),
+            ("<Noun:max3>", "needs kinds"),
+            ("<Verb:max3>", "needs a form"),
+            ("<Verb:base,max3>", "needs a form and a use"),
+            ("<Pronoun:max2>", "no difficulty limit"),
+            ("<Article:max2>", "no difficulty limit"),
+            ("<Compound:max2>", "no difficulty limit"),
+            ("{beyond/across:max2}", "not a word"),
+        ] {
+            let message = error(text);
+            assert!(message.contains(part), "{text}: {message}");
+        }
+    }
+
+    #[test]
+    fn the_file_limits_adjectives_and_nouns_and_the_pool_ignores_it() {
+        let patterns = parse_table(PATTERNS_TXT).expect("the compiled-in file parses");
+        let limited = patterns
+            .iter()
+            .flat_map(|p| p.limits.iter())
+            .filter(|l| l.is_some())
+            .count();
+        assert!(limited > 30, "{limited}");
+        for pattern in &patterns {
+            assert_eq!(pattern.limits.len(), pattern.slots.len(), "{}", pattern.id);
+        }
+        // The pool is the same with and without the limits (ADR-37): they change how often
+        // words come up, and the estimate only ranks patterns.
+        let lexicon = lexicon();
+        let unlimited = parse_pattern("x | X | X | 1 | phrase | <Adjective> <Noun:any>").unwrap();
+        let limited =
+            parse_pattern("x | X | X | 1 | phrase | <Adjective:max1> <Noun:any,max1>").unwrap();
+        assert_eq!(
+            pool_size(unlimited.slots, lexicon),
+            pool_size(limited.slots, lexicon)
+        );
     }
 }
