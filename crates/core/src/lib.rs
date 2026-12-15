@@ -18,7 +18,7 @@ pub use availability::{
 };
 pub use generator::{
     ContentWord, GenerateError, GenerateOptions, GeneratedName, IncludedWord, Lemma,
-    MAX_WORD_CHARS, NameWord, PatternError, PatternId, PatternInfo, WordError, WordList,
+    MAX_WORD_CHARS, NameWord, PatternError, PatternId, PatternInfo, Theme, WordError, WordList,
     generate_name, generate_with, patterns,
 };
 pub use matching::{

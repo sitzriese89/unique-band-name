@@ -16,13 +16,15 @@ use crate::name::BandName;
 
 mod patterns;
 mod score;
+mod theme;
 use patterns::table;
+use theme::{Preference, THEME_NAMES};
 
-/// Adjectives, one per line: `word | classes`.
+/// Adjectives, one per line: `word | classes | score`, then `| themes` if it has any.
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
 /// Adverbs, one per line: `word`.
 const ADVERBS_TXT: &str = include_str!("../words/adverbs.txt");
-/// Nouns, one per line: `singular plural | kinds`.
+/// Nouns, one per line: `singular plural | kinds | score`, then `| themes` if it has any.
 const NOUNS_TXT: &str = include_str!("../words/nouns.txt");
 /// Verbs, one per line: `base third past ing | uses`.
 const VERBS_TXT: &str = include_str!("../words/verbs.txt");
@@ -120,6 +122,8 @@ struct ListedAdjective {
     classes: Tags,
     score: u8,
     syllables: u8,
+    /// The themes it belongs to (ADR-41); none for most words.
+    themes: Tags,
 }
 
 /// What an adjective describes (ADR-30). The list names one or more per adjective, and
@@ -300,6 +304,8 @@ struct Noun {
     /// Of the singular, and of the plural (0 for a noun with none).
     syllables: u8,
     plural_syllables: u8,
+    /// The themes it belongs to (ADR-41); none for most words.
+    themes: Tags,
 }
 
 /// One part of a pattern.
@@ -404,6 +410,12 @@ impl Slot {
             self,
             N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) | Ns(_)
         )
+    }
+
+    /// Whether this slot draws a word that can have a theme (ADR-41): an adjective, a noun or a
+    /// compound, not a verb or an adverb.
+    fn takes_theme(self) -> bool {
+        self.is_adjective() || self.is_noun() || matches!(self, Compound)
     }
 
     /// What is written right after the word of this slot, without a space: `'s`, `,`.
@@ -615,6 +627,8 @@ struct Generated {
     custom: Option<String>,
     /// Which part is the word to include, if one was asked for.
     included: Option<usize>,
+    /// The theme the name was drawn with (an index into [`THEME_NAMES`]), if any (ADR-41).
+    theme: Option<usize>,
 }
 
 impl Generated {
@@ -715,9 +729,15 @@ impl Generated {
             .collect()
     }
 
-    /// The score of the name (ADR-38).
+    /// The score of the name (ADR-38), less [`score::theme_missed`] when it drew a theme and no
+    /// word of its adjectives and nouns is of it (ADR-41).
     fn score(&self) -> u32 {
-        score::score(&self.units())
+        let score = score::score(&self.units());
+        if self.theme.is_some() && !self.parts.iter().any(|part| self.is_on_theme(part)) {
+            score::theme_missed(score)
+        } else {
+            score
+        }
     }
 
     fn to_name(&self) -> BandName {
@@ -733,8 +753,24 @@ impl Generated {
             .map(|(index, part)| ContentWord {
                 text: self.word_text(index).to_lowercase(),
                 lemmas: part.lemmas(self.custom.as_deref()),
+                on_theme: self.is_on_theme(part),
             })
             .collect()
+    }
+
+    /// Whether a word of the name has the theme of the name (a compound: one of its nouns).
+    fn is_on_theme(&self, part: &Part) -> bool {
+        let Some(theme) = self.theme.map(Tags::bit) else {
+            return false;
+        };
+        match *part {
+            Part::Adjective(adjective) => adjective.themes.intersects(theme),
+            Part::Noun(noun) | Part::Nouns(noun) => noun.themes.intersects(theme),
+            Part::Compound(first, second) => {
+                first.themes.intersects(theme) || second.themes.intersects(theme)
+            }
+            _ => false,
+        }
     }
 
     fn words(&self) -> Vec<NameWord> {
@@ -947,6 +983,7 @@ pub struct GeneratedName {
     words: Vec<NameWord>,
     content_words: Vec<ContentWord>,
     score: u32,
+    theme: Option<Theme>,
 }
 
 impl GeneratedName {
@@ -973,6 +1010,13 @@ impl GeneratedName {
     /// ranked by. For measuring the generator.
     pub fn score(&self) -> u32 {
         self.score
+    }
+
+    /// The theme the name was drawn with (ADR-41), if it has one: most of its words are of it,
+    /// but not all (a word may be off the theme, and a slot may have no word of it). For
+    /// measuring the generator; the API does not show it.
+    pub fn theme(&self) -> Option<Theme> {
+        self.theme
     }
 
     pub fn into_name(self) -> BandName {
@@ -1037,6 +1081,37 @@ pub struct ContentWord {
     /// The words of the lists it is made of, by base form: `wolf`; `sun` and `bear`. The
     /// included word, when it is not listed, is its own lemma.
     pub lemmas: Vec<Lemma>,
+    /// Whether the word is of the theme of the name (ADR-41): one of its words, for a compound.
+    /// Always false in a name without a theme, and for the word to include when it is not
+    /// listed.
+    pub on_theme: bool,
+}
+
+impl ContentWord {
+    /// Whether the word is of a list whose words can have a theme: an adjective or a noun (a
+    /// compound too). Verbs, adverbs and a word to include that is not listed cannot.
+    pub fn can_have_theme(&self) -> bool {
+        self.lemmas
+            .iter()
+            .any(|lemma| matches!(lemma.list, Some(WordList::Adjectives | WordList::Nouns)))
+    }
+}
+
+/// A theme of the word lists (ADR-41): a world, such as the sea or the night, that a name draws
+/// most of its words from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Theme(usize);
+
+impl Theme {
+    /// Every theme, in the order of the word lists.
+    pub fn all() -> impl Iterator<Item = Theme> {
+        (0..THEME_NAMES.len()).map(Theme)
+    }
+
+    /// The name as written in the lists: `sea`.
+    pub fn as_str(&self) -> &'static str {
+        THEME_NAMES[self.0]
+    }
 }
 
 /// A word by its base form and the list it is from.
@@ -1092,6 +1167,7 @@ pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, Generat
         words: generated.words(),
         content_words: generated.content_words(),
         score: generated.score(),
+        theme: generated.theme.map(Theme),
     })
 }
 
@@ -1283,26 +1359,44 @@ fn candidates(
         let custom = custom_of(include.as_ref());
         for _ in 0..count {
             made.push(
-                draws(
-                    pattern,
-                    include.as_ref(),
-                    &custom,
-                    lexicon,
-                    rng,
-                    CHOSEN_DRAWS,
-                )
+                {
+                    let theme = draw_theme(lexicon, rng);
+                    draws(
+                        pattern,
+                        include.as_ref(),
+                        &custom,
+                        lexicon,
+                        rng,
+                        CHOSEN_DRAWS,
+                        theme,
+                    )
+                }
                 .unwrap_or_else(|| witness.clone()),
             );
         }
     } else {
         for _ in 0..count {
-            made.push(
-                stage(include.as_ref(), &options.avoid, lexicon, rng)
-                    .unwrap_or_else(|| fallback(options, lexicon, rng)),
-            );
+            made.push({
+                let theme = draw_theme(lexicon, rng);
+                stage(include.as_ref(), &options.avoid, lexicon, rng, theme)
+                    .unwrap_or_else(|| fallback(options, lexicon, rng))
+            });
         }
     }
     Ok(made)
+}
+
+/// The theme of one candidate (ADR-41): three draws from the random stream whether or not it has
+/// one, so that what comes after does not depend on it. `None` when no word has a theme.
+fn draw_theme(lexicon: &'static Lexicon, rng: &mut SplitMix64) -> Option<theme::Drawn> {
+    let total: usize = lexicon.theme_sizes.iter().sum();
+    let chance = rng.below(100);
+    let off_chance = rng.below(100);
+    if total == 0 {
+        return None;
+    }
+    let pick = rng.below(total);
+    theme::drawn(chance, pick, off_chance, &lexicon.theme_sizes)
 }
 
 /// One of `candidates`, kept by the weight of its score ([`score::selection_weight`]): not
@@ -1349,7 +1443,7 @@ fn in_pattern(
 ) -> Result<Generated, GenerateError> {
     let witness = witness(pattern, include, lexicon)?;
     let custom = custom_of(include);
-    Ok(draws(pattern, include, &custom, lexicon, rng, random_draws).unwrap_or(witness))
+    Ok(draws(pattern, include, &custom, lexicon, rng, random_draws, None).unwrap_or(witness))
 }
 
 /// The first name over fixed seeds that has the chosen `pattern` and holds the word to include:
@@ -1364,7 +1458,17 @@ fn witness(
     }
     let custom = custom_of(include);
     (0..WITNESS_SEEDS)
-        .find_map(|seed| draws(pattern, include, &custom, lexicon, &mut SplitMix64(seed), 1))
+        .find_map(|seed| {
+            draws(
+                pattern,
+                include,
+                &custom,
+                lexicon,
+                &mut SplitMix64(seed),
+                1,
+                None,
+            )
+        })
         .ok_or(GenerateError::WordDoesNotFit)
 }
 
@@ -1375,6 +1479,7 @@ fn stage(
     avoid: &[PatternId],
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
+    theme: Option<theme::Drawn>,
 ) -> Option<Generated> {
     let custom = custom_of(include);
     let fits = |p: usize| include.is_none_or(|include| !include.placements(p).is_empty());
@@ -1386,7 +1491,15 @@ fn stage(
     };
     for _ in 0..PATTERN_TRIES {
         let pattern = pick_pattern(rng, |p| fits(p) && !avoided(p, avoid));
-        if let Some(generated) = draws(pattern, include, &custom, lexicon, rng, DRAWS_PER_PATTERN) {
+        if let Some(generated) = draws(
+            pattern,
+            include,
+            &custom,
+            lexicon,
+            rng,
+            DRAWS_PER_PATTERN,
+            theme,
+        ) {
             return Some(generated);
         }
     }
@@ -1401,10 +1514,11 @@ fn draws(
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
     count: usize,
+    theme: Option<theme::Drawn>,
 ) -> Option<Generated> {
     for _ in 0..count {
         let forced = include.map(|include| include.place(pattern, rng));
-        if let Some(generated) = attempt(pattern, forced, custom, lexicon, rng) {
+        if let Some(generated) = attempt(pattern, forced, custom, lexicon, rng, theme) {
             return Some(generated);
         }
     }
@@ -1419,6 +1533,7 @@ fn attempt(
     custom: &Option<String>,
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
+    theme: Option<theme::Drawn>,
 ) -> Option<Generated> {
     let slots = table()[pattern].slots;
     let limits = table()[pattern].limits;
@@ -1429,6 +1544,16 @@ fn attempt(
     if let Some((at, part)) = forced {
         known[at] = Some(part);
     }
+    // The slots a theme can fill: drawn, not the word to include. A pattern with none has no
+    // theme (ADR-41): "Slowly Dying" cannot take one, and is not scored as if it had missed.
+    let themable: Vec<usize> = (0..slots.len())
+        .filter(|&index| known[index].is_none() && slots[index].takes_theme())
+        .collect();
+    let theme = theme.filter(|_| !themable.is_empty());
+    // The one slot without the theme, when the name has two or more such slots.
+    let off_slot = theme
+        .filter(|drawn| drawn.off && themable.len() >= 2)
+        .map(|_| themable[rng.below(themable.len())]);
     for index in 0..slots.len() {
         if known[index].is_some() {
             continue;
@@ -1440,15 +1565,18 @@ fn attempt(
             }
             _ => None,
         };
-        known[index] = Some(draw(
-            slots,
-            index,
-            limits[index],
-            &known,
-            third,
-            lexicon,
-            rng,
-        )?);
+        let preference = match theme {
+            Some(drawn) if slots[index].takes_theme() && off_slot == Some(index) => {
+                Preference::Avoid(drawn.tag())
+            }
+            Some(drawn) if slots[index].takes_theme() => Preference::Prefer(drawn.tag()),
+            _ => Preference::Any,
+        };
+        let how = Drawing {
+            limit: limits[index],
+            preference,
+        };
+        known[index] = Some(draw(slots, index, how, &known, third, lexicon, rng)?);
     }
     let mut parts: Vec<Part> = known
         .into_iter()
@@ -1470,6 +1598,7 @@ fn attempt(
         parts,
         custom: custom.clone(),
         included: forced.map(|(at, _)| at),
+        theme: theme.map(|drawn| drawn.index),
     };
     (!is_avoided(&generated.text()) && !generated.has_contained_words()).then_some(generated)
 }
@@ -1522,6 +1651,7 @@ fn fallback(
         parts: vec![first, Part::Nouns(noun)],
         custom: custom.clone(),
         included,
+        theme: None,
     };
     let nouns = lexicon.nouns.iter().filter(|n| {
         slot.takes(n)
@@ -1691,6 +1821,14 @@ fn noun_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) 
     })
 }
 
+/// What a slot asks of the words it draws, besides what it takes: at most so many syllables
+/// (ADR-37) and a preference for the theme of the name (ADR-41).
+#[derive(Debug, Clone, Copy)]
+struct Drawing {
+    limit: Option<usize>,
+    preference: Preference,
+}
+
 /// Draws a part for the slot at `index` of `slots`. `known` holds the parts chosen so far
 /// (and the word to include), the part before the slot among them, which a present-tense
 /// verb agrees with; `third` asks a subject pronoun for the third person singular or not.
@@ -1700,12 +1838,13 @@ fn noun_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) 
 fn draw(
     slots: &[Slot],
     index: usize,
-    limit: Option<usize>,
+    how: Drawing,
     known: &[Option<Part>],
     third: Option<bool>,
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
 ) -> Option<Part> {
+    let Drawing { limit, preference } = how;
     let slot = slots[index];
     let previous = index.checked_sub(1).and_then(|i| known[i].as_ref());
     let nouns = lexicon.nouns.iter();
@@ -1719,12 +1858,13 @@ fn draw(
                 .iter()
                 .filter(|p| third.is_none_or(|third| p.third == third)),
         )),
-        Adjective | AdjectiveComma | Sensory => Part::Adjective(try_pick_scored(
+        Adjective | AdjectiveComma | Sensory => Part::Adjective(try_pick_themed(
             rng,
             lexicon
                 .adjectives
                 .iter()
                 .filter(|a| within(a.syllables, limit) && adjective_fits(slots, index, known, a)),
+            preference,
         )?),
         Adverb => Part::Adverb(try_pick_scored(
             rng,
@@ -1751,13 +1891,14 @@ fn draw(
             };
             Part::Verb(verb, written)
         }
-        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => Part::Noun(try_pick_scored(
+        N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) => Part::Noun(try_pick_themed(
             rng,
             nouns.filter(|n| {
                 within(n.syllables, limit) && slot.takes(n) && noun_fits(slots, index, known, n)
             }),
+            preference,
         )?),
-        Ns(_) => Part::Nouns(try_pick_scored(
+        Ns(_) => Part::Nouns(try_pick_themed(
             rng,
             nouns.filter(|n| {
                 n.plural.is_some()
@@ -1765,6 +1906,7 @@ fn draw(
                     && slot.takes(n)
                     && noun_fits(slots, index, known, n)
             }),
+            preference,
         )?),
         Compound => {
             let firsts = nouns.clone().filter(|n| compound_first(n));
@@ -1772,8 +1914,8 @@ fn draw(
             // Most pairs join well; a few tries find one, or the draw fails.
             let mut found = None;
             for _ in 0..COMPOUND_TRIES {
-                let first = try_pick_scored(rng, firsts.clone())?;
-                let second = try_pick_scored(rng, seconds.clone())?;
+                let first = try_pick_themed(rng, firsts.clone(), preference)?;
+                let second = try_pick_themed(rng, seconds.clone(), preference)?;
                 if joins_well(first.singular, second.singular) {
                     found = Some(Part::Compound(first, second));
                     break;
@@ -1790,19 +1932,29 @@ const COMPOUND_TRIES: usize = 50;
 /// A listed word and its score (ADR-37).
 trait Scored {
     fn score(&self) -> u8;
+
+    /// The themes of the word (ADR-41); none for a word of a list without themes.
+    fn themes(&self) -> Tags {
+        Tags::default()
+    }
 }
 
 macro_rules! scored {
-    ($($word:ty),*) => {
+    ($($word:ty $(=> $themes:ident)?),*) => {
         $(impl Scored for $word {
             fn score(&self) -> u8 {
                 self.score
             }
+            $(
+                fn themes(&self) -> Tags {
+                    self.$themes
+                }
+            )?
         })*
     };
 }
 
-scored!(ListedAdjective, Word, Noun, Verb);
+scored!(ListedAdjective => themes, Word, Noun => themes, Verb);
 
 /// The weight a word is drawn with, from its score (ADR-37): the square, so that a word of 100 is
 /// drawn four times as often as one of 50 and a hundred times as often as one of 10, and a word
@@ -1816,18 +1968,42 @@ fn try_pick_scored<'a, T: Scored + 'a>(
     rng: &mut SplitMix64,
     items: impl Iterator<Item = &'a T> + Clone,
 ) -> Option<&'a T> {
-    let total: usize = items.clone().map(|item| draw_weight(item.score())).sum();
+    try_pick_themed(rng, items, Preference::Any)
+}
+
+/// Like [`try_pick_scored`], with the weights changed by the theme of the name (ADR-41). A slot
+/// that avoids the theme and has nothing but words of it picks among them as if it had no
+/// preference: a theme is never a reason for a draw to fail.
+fn try_pick_themed<'a, T: Scored + 'a>(
+    rng: &mut SplitMix64,
+    items: impl Iterator<Item = &'a T> + Clone,
+    preference: Preference,
+) -> Option<&'a T> {
+    let total = |preference| -> usize {
+        items
+            .clone()
+            .map(|item| theme::weight(item.score(), item.themes(), preference))
+            .sum()
+    };
+    let (total, preference) = match total(preference) {
+        0 => (total(Preference::Any), Preference::Any),
+        total => (total, preference),
+    };
     if total == 0 {
         return None;
     }
-    Some(pick_at(items, rng.below(total)))
+    Some(pick_at(items, rng.below(total), preference))
 }
 
 /// The item at position `pick` of the weights laid end to end: an item of weight `w` owns `w`
 /// consecutive values of `pick`. `pick` is below the total weight.
-fn pick_at<'a, T: Scored + 'a>(items: impl Iterator<Item = &'a T>, mut pick: usize) -> &'a T {
+fn pick_at<'a, T: Scored + 'a>(
+    items: impl Iterator<Item = &'a T>,
+    mut pick: usize,
+    preference: Preference,
+) -> &'a T {
     for item in items {
-        let weight = draw_weight(item.score());
+        let weight = theme::weight(item.score(), item.themes(), preference);
         if pick < weight {
             return item;
         }
@@ -1901,15 +2077,28 @@ struct Lexicon {
     adverbs: Vec<Word>,
     nouns: Vec<Noun>,
     verbs: Vec<Verb>,
+    /// How many nouns and adjectives each theme has, in the order of [`THEME_NAMES`]: a theme is
+    /// drawn by its size (ADR-41).
+    theme_sizes: [usize; THEME_NAMES.len()],
 }
 
 fn lexicon() -> &'static Lexicon {
     static LEXICON: OnceLock<Lexicon> = OnceLock::new();
-    LEXICON.get_or_init(|| Lexicon {
-        adjectives: parse_all(ADJECTIVES_TXT, parse_adjective),
-        adverbs: parse_all(ADVERBS_TXT, parse_word),
-        nouns: parse_all(NOUNS_TXT, parse_noun),
-        verbs: parse_all(VERBS_TXT, parse_verb),
+    LEXICON.get_or_init(|| {
+        let adjectives = parse_all(ADJECTIVES_TXT, parse_adjective);
+        let nouns = parse_all(NOUNS_TXT, parse_noun);
+        let theme_sizes = std::array::from_fn(|index| {
+            let has = |themes: Tags| themes.intersects(Tags::bit(index));
+            adjectives.iter().filter(|a| has(a.themes)).count()
+                + nouns.iter().filter(|n| has(n.themes)).count()
+        });
+        Lexicon {
+            adjectives,
+            adverbs: parse_all(ADVERBS_TXT, parse_word),
+            nouns,
+            verbs: parse_all(VERBS_TXT, parse_verb),
+            theme_sizes,
+        }
     })
 }
 
@@ -1941,6 +2130,20 @@ fn parse_score(text: &str) -> Result<u8, String> {
     }
 }
 
+/// Splits a line's fields into those every entry has and its optional last field, the themes
+/// (ADR-41): `a | b | c | themes` is `[a, b, c]` and the themes; a line of three fields has none.
+/// A theme field must name at least one theme, each a known one, once.
+fn split_themes(fields: Vec<&str>) -> Result<(Vec<&str>, Tags), String> {
+    if fields.len() != 4 {
+        return Ok((fields, Tags::default()));
+    }
+    let themes = Tags::parse(fields[3], &THEME_NAMES)?;
+    if themes == Tags::default() {
+        return Err("a theme field needs at least one theme".into());
+    }
+    Ok((fields[..3].to_vec(), themes))
+}
+
 fn check_word(word: &str) -> Result<(), String> {
     if !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase()) {
         Ok(())
@@ -1949,10 +2152,11 @@ fn check_word(word: &str) -> Result<(), String> {
     }
 }
 
-/// `word | classes | score`: at least one class, each once.
+/// `word | classes | score [| themes]`: at least one class, each once.
 fn parse_adjective(line: &'static str) -> Result<ListedAdjective, String> {
-    let [word, classes, score] = fields(line)[..] else {
-        return Err("expected `word | classes | score`".into());
+    let (fields, themes) = split_themes(fields(line))?;
+    let [word, classes, score] = fields[..] else {
+        return Err("expected `word | classes | score [| themes]`".into());
     };
     let score = parse_score(score)?;
     check_word(word)?;
@@ -1965,6 +2169,7 @@ fn parse_adjective(line: &'static str) -> Result<ListedAdjective, String> {
         classes,
         score,
         syllables: count_syllables(word),
+        themes,
     })
 }
 
@@ -1982,10 +2187,11 @@ fn parse_word(line: &'static str) -> Result<Word, String> {
     })
 }
 
-/// `singular [plural] | kinds | score`.
+/// `singular [plural] | kinds | score [| themes]`.
 fn parse_noun(line: &'static str) -> Result<Noun, String> {
-    let [forms, kinds, score] = fields(line)[..] else {
-        return Err("expected `forms | kinds | score`".into());
+    let (fields, themes) = split_themes(fields(line))?;
+    let [forms, kinds, score] = fields[..] else {
+        return Err("expected `forms | kinds | score [| themes]`".into());
     };
     let score = parse_score(score)?;
     let (singular, plural) = match forms.split(' ').collect::<Vec<_>>()[..] {
@@ -2011,6 +2217,7 @@ fn parse_noun(line: &'static str) -> Result<Noun, String> {
         score,
         syllables: count_syllables(singular),
         plural_syllables: plural.map_or(0, count_syllables),
+        themes,
     })
 }
 
@@ -2118,13 +2325,13 @@ mod tests {
         assert_eq!(names, PINNED);
     }
 
-    // Repinned by M8.3, which keeps the best of six candidates.
+    // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41).
     const PINNED: [&str; 5] = [
-        "Humming with Bears",
-        "Decals of the Ford",
-        "While We Freak",
-        "Goats Burst the Barren",
-        "A Moment to Coo",
+        "Lash the Caverns",
+        "Courier's Orbits",
+        "Vultures of Rust",
+        "Hero's Ponds",
+        "Taxiing with Owls",
     ];
 
     #[test]
@@ -3663,6 +3870,7 @@ mod tests {
             parts: vec![],
             custom: None,
             included: None,
+            theme: None,
         };
         assert!(!generated.has_contained_words(), "an empty name");
         let lexicon = lexicon();
@@ -3672,6 +3880,7 @@ mod tests {
             parts,
             custom: Some("Starlit".into()),
             included: None,
+            theme: None,
         };
         let and_the = |first: &str, second: &str| {
             name(vec![
@@ -4455,7 +4664,7 @@ mod tests {
     #[test]
     fn without_a_pattern_the_names_are_those_of_before() {
         // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
-        // Repinned by M8.2, which draws words by their score. With one candidate (`options`), as
+        // Repinned by M8.2, which draws words by their score, and by M8.4 (themes, ADR-41). With one candidate (`options`), as
         // since M8.3 (best of N) the default picks among several.
         let names = |word: Option<&str>| -> Vec<String> {
             (0..6)
@@ -4470,45 +4679,45 @@ mod tests {
         assert_eq!(
             names(None),
             [
-                "Humming with Bears",
-                "Shady as Peacetime",
-                "Ten Deserts",
-                "The Rose Bogs",
-                "Gravel and the Guests",
-                "The Charcoal Goslings",
+                "Briskly Floating",
+                "Island and the Woodpeckers",
+                "While We Freak",
+                "Defunct Gale",
+                "Gnarl the Bedside",
+                "The Eerie Owls",
             ]
         );
         assert_eq!(
             names(Some("wolf")),
             [
-                "Wolves Bandaged the Waterway",
-                "Hug the Wolf",
-                "Skim the Wolf",
-                "The Orange Wolves",
-                "Pigment Wolves",
-                "Wolves of the Boundary",
+                "The Wolf Is Creepy",
+                "Concrete Wolves",
+                "Wolves in Alloy",
+                "Dank Wolf",
+                "The Voltage Wolves",
+                "Unsung Wolf",
             ]
         );
         assert_eq!(
             names(Some("zephyrine")),
             [
-                "The Zephyrine Beetles",
-                "Zephyrine Tangles",
-                "Zephyrine Trombones",
-                "Zephyrine Venue",
-                "The Zephyrine Flowers",
-                "The Zephyrine Toucans",
+                "Furry, Zephyrine Harps",
+                "The Zephyrine Seas",
+                "Zephyrine Mollusks",
+                "Zephyrine Gale",
+                "Zephyrine Spaceships",
+                "Zephyrine Pig",
             ]
         );
         assert_eq!(
             names(Some("slept")),
             [
-                "Anxiously Sleeping",
-                "Sleeping with Strangers",
-                "Sleeping with Queens",
-                "While He Sleeps",
+                "Fiercely Sleeping",
                 "As I Lay Sleeping",
-                "As I Slept beyond the Dune",
+                "A Midnight to Sleep",
+                "While You Sleep",
+                "Sleeping with Puppies",
+                "While We Sleep",
             ]
         );
     }
@@ -4771,9 +4980,11 @@ mod tests {
 
     #[test]
     fn six_candidates_score_clearly_higher_than_one() {
-        // Measured over 10,000 seeds: 69.2 with one candidate, 75.5 with six (ADR-38).
+        // Measured over 10,000 seeds: 69.2 with one candidate and 75.5 with six (ADR-38); since the
+        // themes (ADR-41) 67.5 and 75.4: a theme that did not take costs a name 20 points, and
+        // the pick among six removes most of those.
         let (one, six) = (mean_score(2_500, Some(1)), mean_score(2_500, None));
-        assert!((one - 69.2).abs() < 1.5, "one candidate: {one}");
+        assert!((one - 67.5).abs() < 1.5, "one candidate: {one}");
         assert!(six > one + 4.0, "one candidate {one}, six {six}");
     }
 
@@ -4882,6 +5093,7 @@ mod tests {
             ],
             custom: None,
             included: None,
+            theme: None,
         };
         assert_eq!(name.score(), 105);
     }
@@ -5029,9 +5241,13 @@ mod tests {
         fn reachable<T: Scored>(items: &[T]) {
             let mut start = 0;
             for (index, item) in items.iter().enumerate() {
-                let found = pick_at(items.iter(), start);
+                let found = pick_at(items.iter(), start, Preference::Any);
                 assert!(std::ptr::eq(found, item), "item {index}");
-                let found = pick_at(items.iter(), start + draw_weight(item.score()) - 1);
+                let found = pick_at(
+                    items.iter(),
+                    start + draw_weight(item.score()) - 1,
+                    Preference::Any,
+                );
                 assert!(std::ptr::eq(found, item), "item {index}, last value");
                 start += draw_weight(item.score());
             }
@@ -5113,7 +5329,7 @@ mod tests {
             let items: Vec<Scoreful> = scores.iter().copied().map(Scoreful).collect();
             let total: usize = scores.iter().map(|&s| draw_weight(s)).sum();
             let pick = ((at * total as f64) as usize).min(total - 1);
-            let found = pick_at(items.iter(), pick);
+            let found = pick_at(items.iter(), pick, Preference::Any);
             let index = items.iter().position(|i| std::ptr::eq(i, found)).unwrap();
             let before: usize = scores[..index].iter().map(|&s| draw_weight(s)).sum();
             prop_assert!(before <= pick && pick < before + draw_weight(scores[index]));
