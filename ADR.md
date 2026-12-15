@@ -1620,11 +1620,16 @@ from outside now and then.
   `winter`, `decay`, `sacred`, `machine`, `space`, `desert`. The issue's eleventh, `city`, was
   tried and dropped: WordNet has no hypernym, field or keyword for it that gives anything but
   roads ("beltway", "carriageway", "cement"), so it would have been all hand work. A theme needs at least 25 nouns and adjectives
-  (a test); the smallest, `space`, has 27, then `desert` 31, `fire` 32, `winter` 33, `night`
-  35, `decay` 41, `machine` 47, `sacred` 72, `sea` and `forest` 77.
+  (a test); the sizes of the first version were `space` 27, `desert` 31, `fire` 32, `winter` 33, `night` 35,
+  `decay` 41, `machine` 47, `sacred` 72, `sea` and `forest` 77, and the smallest ones drew the same
+  few words again and again. After the review: `space` 49, `fire` 59, `winter` 61, `desert` 65,
+  `night` 70, `sacred` 72, `forest` 76, `sea` 77, `machine` 78, `decay` 87. The words added are
+  hand-picked, each one that clearly belongs to its theme and reads well in a band name
+  (`comet`, `photon`, `scorpion`, `adobe`, `sleigh`, `mammoth`, `firefly`, `fury`, `sleek`, `dismal`;
+  never `city` words, or words that need a dictionary to be read).
 - **Themes are tags on words**, in the generated lists (ADR-28): an optional last field of a noun
   or adjective line, `wolf wolves | creature | 100 | forest night`, and no field for most words
-  (449 of the 2,522 nouns and adjectives have one; 337 of 1,678 nouns and 112 of 844
+  (670 of the 2,522 nouns and adjectives have one; 467 of 1,678 nouns and 203 of 844
   adjectives). Core parses the field with the line, as scores and syllables, and an unknown
   theme, a theme twice or an empty field is an error. **Verbs and adverbs have none**: the verbs
   the keywords gave were mostly wrong ("anger", "faze" and "unnerve" for `fire`), and a verb does
@@ -1648,12 +1653,9 @@ from outside now and then.
   repeat its few words). Three numbers from the random stream are used whether or not there is a
   theme, so the rest of the stream does not depend on it.
 - **The preference is a weight**: in a themed name, an adjective, noun or compound slot draws a
-  word of the theme with a weight of **`(120 - score) * 8,000`**, against the square of the score
-  of ADR-37 for any other word. The words of one theme are about 3% of the nouns and adjectives,
-  so a weight near the others would change nothing. The weight falls as the score rises, on
-  purpose: of the six candidates the best are kept by score to the fourth power (ADR-38), so a
-  theme that also drew by score sent the draws to the few words of a theme that score 100 and
-  the same words came back (see the repeats below). A slot with no fitting word of the theme draws as before, so a small pool does not
+  word of the theme with a weight of **55 times** its ADR-37 weight (the square of its score),
+  so a theme still follows the score like every other draw. The words of one theme are 2 to 3%
+  of the nouns and adjectives, so a factor near 1 would change nothing. A slot with no fitting word of the theme draws as before, so a small pool does not
   repeat. Verb, adverb, pronoun and fixed slots are not themed, and a pattern with no adjective
   or noun slot (`adverb-verbing`) has no theme.
 - **One word off the theme**: in **25%** of themed names that have two or more themable slots,
@@ -1669,51 +1671,72 @@ from outside now and then.
   and the examples (`generator_samples --theme sea` lists names of one theme; `generator_stats`
   prints the share of themed names and of on-theme words).
 
-**The numbers** (10,000 seeds, six candidates, the stats of the PR; "before" is ADR-38):
+**The numbers** (10,000 seeds, six candidates, `generator_stats -- 10000`; "before" is ADR-38):
 
 | | before | after |
 |---|---|---|
-| names with a theme | none | 37.1% (the draw has 50%; patterns with no adjective or noun slot cannot, and the pick of six prefers a theme that took) |
-| adjectives and nouns of a themed name that are of its theme | not measured | 61.7% |
-| themed names with every adjective and noun on the theme | not measured | 40.7% |
-| themed names with no adjective or noun on the theme | not measured | 12.6% (24.4% with one candidate) |
-| distinct names | 9,923 | 9,900 |
-| score per name | 75.46 | 73.07 (one candidate: 69.2 before, 64.7 after) |
-| names with a word of 10 or more letters | 5.2% | 8.1% |
-| letters, syllables per content word | 5.94, 1.72 | 6.12, 1.77 |
-| most repeated word | raven 80 | fox 87, owl 84, ghost 76, wolf 75 |
-| share of the adverb list used | 24.0% | 26.3% |
+| names with a theme | none | 44.1% (the draw has 50%; patterns with no adjective or noun slot cannot, and the pick of six prefers a theme that took) |
+| adjectives and nouns of a themed name that are of its theme | not measured | 62.9% |
+| themed names with every adjective and noun on the theme | not measured | 42.0% |
+| themed names with no adjective or noun on the theme | not measured | 12.3% (29.1% with one candidate) |
+| distinct names | 9,923 | 9,831 |
+| score per name | 75.46 | 75.16 (one candidate: 69.2 before, 67.2 after) |
+| names with a word of 10 or more letters | 5.2% | 5.7% |
+| letters, syllables per content word | 5.94, 1.72 | 5.95, 1.72 |
+| most repeated words | raven 80, eagle 79, hawk 75, midnight 75, fox 72 | fox 118, moth 117, moon 114, phantom 102, wolf 97, bear 94, ash 92, owl 91 |
+| share of the adverb list used | 24.0% | 22.4% |
 
-The weight, as measured (10,000 seeds, six candidates; on-theme is the share of the adjectives and
-nouns of a themed name that are of its theme). A first version drew the words of a theme by the
-square of their score times a factor; the factor 100 gave the first row, and the next ones go
-to the repeats. The target was a top word of about 90 or fewer, on-theme about 60% or more,
-9,700 or more distinct names:
+**The repeats are the open point.** The review asked for a most repeated word of about 90 or fewer
+(10,000 names, six candidates), 60% or more of the words of a themed name on the theme, 9,700 or
+more distinct names, a score per name of 75.0 or more and 6.0% or fewer names with a word of 10 or
+more letters. The first three versions, in the order they were tried:
 
-| weight of a word of the theme | on-theme | distinct | most repeated | score per name |
-|---|---|---|---|---|
-| score squared, times 40 | 53.4% | 9,861 | owl 136 | not kept |
-| score squared, times 100 (first version) | 65.4% | 9,754 | wolf 136 | 75.4 |
-| score squared, times 400 | 77.3% | 9,499 | moon 180 | not kept |
-| score, times 5,000 | 61.1% | 9,837 | fox 122 | not kept |
-| score plus 100, times 2,000 | 60.8% | 9,859 | fox 115 | not kept |
-| score plus 1,000, times 300 | 59.5% | 9,865 | fox 103 | 73.6 |
-| the same for every word of the theme (times 2) | 52.7% | 9,898 | fox 115 | not kept |
-| 130 minus score, times 3,500 | 53.1% | 9,908 | fox 82 | 72.9 |
-| 150 minus score, times 5,000 | 62.2% | 9,861 | owl 99 | 73.4 |
-| 130 minus score, times 8,000 | 62.8% | 9,861 | fox 94 | 73.3 |
-| **120 minus score, times 8,000 (chosen)** | **61.7%** | **9,900** | **fox 87** | **73.1** |
-| 110 minus score, times 10,000 | 60.9% | 9,896 | twilight 83 | 72.8 |
+1. The weight of a word of the theme was the square of its score times 100, over small themes
+   (27 to 77 words): on-theme 65.4%, distinct 9,754, score 75.4, but `wolf` 136.
+2. A weight that falls as the score rises, `(120 - score) * 8,000`, over the same themes: `fox` 87
+   and on-theme 61.7%, but a score of 73.1 and 8.1% names with a long word, because a theme then
+   prefers its lower-scored words, against ADR-37. Withdrawn.
+3. **The weight follows the score again** (the square of the score times a factor), and the small
+   themes are widened (sizes above), so the draws spread over more words.
 
-Even a weight that is the same for every word of a theme leaves the high-scoring words on top
-(fox 115): the best of six candidates picks by score to the fourth power, so a word of 100 is
-16 times as likely to be kept as one of 50 on top of its draw. Only a weight that falls with
-the score brings the top down. It costs something: a word of a lower score is drawn more in a
-themed name, so the score per name falls by 2.4 points (the pick of six still holds most of
-it), and names with a long word (10 or more letters) rise from 5.2% to 8.1% because the long
-words of a theme score low. The ceiling 120 against 130 and 150 trades a little of that for the
-flatter top; a later change should look at the score of the words of the small themes first.
-The rate of 50% leaves half the names as free as before, and 37.1% of the names have a theme (the
+The factor and the cap, over the widened themes (all on the final lists; on-theme is the share of the
+adjectives and nouns of a themed name that are of its theme):
+
+| weight of a word of the theme | on-theme | distinct | most repeated | score | 10+ letters |
+|---|---|---|---|---|---|
+| score squared, times 40 | 59.2% | 9,845 | fox 103 | 74.84 | 5.7% |
+| score squared, times 45 | 61.3% | 9,831 | fox 120 | 74.96 | 5.5% |
+| **score squared, times 55 (chosen)** | **62.9%** | **9,831** | **fox 118** | **75.16** | **5.7%** |
+| score squared, times 100 | 70.1% | 9,752 | moth 122 | 75.57 | 5.8% |
+| score squared, times 200 | 76.4% | 9,668 | fox 131 | 76.04 | 6.1% |
+| times 40, score counted up to 90 only | 59.6% | 9,853 | moth 105 | 74.88 | 5.5% |
+| times 50, score counted up to 80 only | 60.2% | 9,859 | fox 100 | 74.59 | 5.7% |
+| times 60, score counted up to 80 only | 63.9% | 9,871 | fox 110 | 74.63 | 5.7% |
+| times 70, score counted up to 70 only | 64.8% | 9,860 | fox 102 | 74.42 | 5.8% |
+| times 50, score counted up to 70 only | 60.1% | 9,875 | fox 97 | 74.25 | 5.7% |
+| times 60, score counted up to 60 only | 59.7% | 9,879 | fox 95 | 74.15 | 6.3% |
+
+"Score counted up to N" is the cap the review allowed: a word of the theme draws with
+`min(score, N)` in the place of its score, so no word takes more of a themed slot than a word of
+N. It lowers the top word by 10 to 20 draws and costs 0.3 to 1.0 points of score per name,
+because it gives the words of a lower score a larger share, which is what the first rejected
+version did. It is not in the code: the cap does not bring the top to 90 in any variant that
+keeps the score per name at 75.0, and the plain weight is the simpler rule. Widening the small
+themes did what it could: the score per name is up from 73.1 to 75.2, the long names are down to
+5.7%, and the most repeated word is 118 against 136; a hand edit also helped (`moon` and `owl`
+were in two themes each and are in `night` only now, `raven` and `crow` were not added).
+
+Two numbers of the five are met only in part, and the review should know which:
+
+- **Most repeated word: 118 against about 90.** `fox` is the top of a run of high-scoring words
+  (`fox`, `moth`, `moon`, `phantom`, `wolf`, `bear`: 94 to 118, against 72 to 80 before themes). The count of one word in 10,000 names moves by 10 or more from one set of
+  names to the next (`fox` was 103 to 120 in runs that differ only by 5 in the factor), so the rule
+  that the top is at most 90 is not met by any variant tried that keeps the on-theme share.
+  The rest of the top 8 is 91 to 117.
+- **Everything else is met**: on-theme 62.9% (60% or more), distinct 9,831 (9,700 or more), score
+  75.16 (75.0 or more), names with a long word 5.7% (6.0% or fewer).
+
+The rate of 50% leaves half the names as free as before, and 44.1% of the names have a theme (the
 patterns with no slot for a theme cannot, and the pick of six prefers a theme that took); the off
 rate of 25% gives the one word from outside at the pace of one themed name in four. The
 constants were set by reading the samples and the stats, and not fitted to anything; they are in
@@ -1725,10 +1748,10 @@ stream per candidate, and other weights). The pinned names in the tests were rep
 ADR-38's remark that with one candidate nothing is drawn for the pick, so that `candidates:
 Some(1)` is exactly the old behaviour, no longer holds: the theme draw is one more step of every
 candidate. The names are no longer evenly spread over the words: the words of a theme come up
-more often, the ones that score 100 most (`fox` 87 in 10,000 names, `owl` 84, against raven 80
-before; the first version had `wolf` at 136), because a theme concentrates the draws on 30 to
-80 words. A later change should put more words in the small themes (`space`, `desert`, `fire`,
-`winter`). The adverbs used rise from 24.0% to 26.3% of the list, since a themed name has an
-adjective and a noun more often than a verb. A theme the dictionary does not know (a `city`, a `garden`,
-a `desert` of more than 31 words) is hand work, or an ADR for a better source. The word to
-include is not tied to a theme: "wolf" in a `sea` name is allowed, and happens.
+more often, the ones that score 100 most (the top 8 above), because a theme concentrates the draws
+on 50 to 90 words. The way to bring them down further is more words in the themes the draws go
+to most (`night`, `forest`, `machine`), not another weight. The tool now needs a hand file of 541
+lines (83 of them `none`), a cost of every later change of the lists: a word on a line that
+leaves the list stops the tool with the line number, on purpose. A theme the dictionary does not
+know (a `city`, a `garden`) is hand work, or an ADR for a better source. The word to include is
+not tied to a theme: "wolf" in a `sea` name is allowed, and happens.

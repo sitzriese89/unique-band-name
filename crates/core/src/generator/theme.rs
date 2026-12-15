@@ -17,24 +17,14 @@ pub(super) const THEME_NAMES: [&str; 10] = [
 /// reader of a few names sees a world come back, and half the names stay as free as before.
 pub(super) const THEME_RATE: usize = 50;
 
-/// The weight of a word of the theme is `(THEME_CEILING - score) * THEME_WEIGHT`: unlike the weight
-/// of any other word (the square of its score, ADR-37) it is larger for a word of a lower score.
-/// Of the six candidates a seed makes the best are kept by score to the fourth power (ADR-38), so
-/// a theme that also drew its words by score would send the draws to the few words of a theme
-/// that score 100 (`fox`, `owl`, `wolf`, `moon`), as often as 136 times in 10,000 names against
-/// 80 for the most repeated word before themes. The weight flattens that, and the pick of six
-/// still prefers the better words. The ceiling is above 100, so every word has a weight.
-///
-/// What was tried over 10,000 seeds, six candidates (on-theme share of the words of a themed
-/// name, distinct names, the most repeated word, score per name; the table is in ADR-41):
-/// score squared times 100: 65.4%, 9,754, 136, 75.4; the score times 5,000: 61.1%, 9,837, 122;
-/// the score plus 1,000 times 300: 59.5%, 9,865, 103; the same weight for every word of a
-/// theme: 52.7%, 9,898, 115; the ceiling 120 with 8,000 (chosen): 61.6%, 9,893, 87, 73.0.
-pub(super) const THEME_CEILING: usize = 120;
-
-/// The factor of the weight of a word of the theme, which sets how many of the words of a themed
-/// name are of the theme: about 6 in 10 (ADR-41).
-pub(super) const THEME_WEIGHT: usize = 8000;
+/// The factor on the weight of a word of the theme: its weight is the square of its score
+/// (ADR-37) times this, like any other word, only more (ADR-41). It sets how many of the words
+/// of a themed name are of the theme. Over 10,000 seeds with six candidates the share of the
+/// adjectives and nouns of a themed name that are on its theme is 59.2% at 40, 62.9% at 55, 70.1%
+/// at 100 and 76.4% at 200, and the score per name 74.8, 75.2, 75.6 and 76.0: 55 is the least
+/// that puts about 60% on the theme, and the names stay the most different of the factors that
+/// get there. The table, with the variants that were rejected, is in ADR-41.
+pub(super) const THEME_WEIGHT: usize = 55;
 
 /// The share of themed names, in percent, that have one word off the theme: a slot drawn
 /// without a word of the theme, for the surprise a good name has. Only in a name that has two
@@ -45,7 +35,7 @@ pub(super) const OFF_THEME_RATE: usize = 25;
 const _: () = {
     assert!(THEME_RATE > 0 && THEME_RATE < 100);
     assert!(OFF_THEME_RATE > 0 && OFF_THEME_RATE < 100);
-    assert!(THEME_WEIGHT > 1 && THEME_CEILING > 100);
+    assert!(THEME_WEIGHT > 1);
 };
 
 /// What one slot does with the theme of its name.
@@ -53,15 +43,10 @@ const _: () = {
 pub(super) enum Preference {
     /// No theme, or a slot that holds no themed words (a verb, an adverb, a fixed word).
     Any,
-    /// Words of the theme weigh [`theme_weight`].
+    /// Words of the theme weigh [`THEME_WEIGHT`] times more.
     Prefer(Tags),
     /// The off-theme slot: words of the theme weigh nothing, unless nothing else fits.
     Avoid(Tags),
-}
-
-/// The weight of a word of the theme (see [`THEME_CEILING`]).
-pub(super) fn theme_weight(score: u8) -> usize {
-    (THEME_CEILING - usize::from(score)) * THEME_WEIGHT
 }
 
 /// The weight a word of `score` with `themes` is drawn with, under `preference`.
@@ -69,7 +54,7 @@ pub(super) fn weight(score: u8, themes: Tags, preference: Preference) -> usize {
     let base = draw_weight(score);
     match preference {
         Preference::Any => base,
-        Preference::Prefer(theme) if themes.intersects(theme) => theme_weight(score),
+        Preference::Prefer(theme) if themes.intersects(theme) => base * THEME_WEIGHT,
         Preference::Prefer(_) => base,
         Preference::Avoid(theme) if themes.intersects(theme) => 0,
         Preference::Avoid(_) => base,
@@ -129,16 +114,16 @@ mod tests {
     fn a_word_of_the_theme_weighs_more_and_others_the_same() {
         let base = draw_weight(50);
         assert_eq!(weight(50, SEA, Preference::Any), base);
-        assert_eq!(weight(50, SEA, Preference::Prefer(SEA)), theme_weight(50));
-        assert!(theme_weight(50) > 100 * base);
-        // Among the words of the theme the lower score weighs more, but none weighs nothing.
-        assert!(theme_weight(30) > theme_weight(100) && theme_weight(100) > 0);
+        assert_eq!(
+            weight(50, SEA, Preference::Prefer(SEA)),
+            base * THEME_WEIGHT
+        );
         assert_eq!(weight(50, NIGHT, Preference::Prefer(SEA)), base);
         assert_eq!(weight(50, Tags::default(), Preference::Prefer(SEA)), base);
         // A word with two themes counts once.
         assert_eq!(
             weight(50, SEA.or(NIGHT), Preference::Prefer(SEA)),
-            theme_weight(50)
+            base * THEME_WEIGHT
         );
     }
 
@@ -295,9 +280,9 @@ mod generation_tests {
             .iter()
             .filter(|a| tagged(a.themes))
             .count();
-        assert!(nouns * 4 < lexicon.nouns.len(), "{nouns} tagged nouns");
+        assert!(nouns * 3 < lexicon.nouns.len(), "{nouns} tagged nouns");
         assert!(
-            adjectives * 4 < lexicon.adjectives.len(),
+            adjectives * 3 < lexicon.adjectives.len(),
             "{adjectives} tagged adjectives"
         );
         assert!(nouns > 100 && adjectives > 30);
@@ -354,7 +339,7 @@ mod generation_tests {
         let (one, _) = themed_share_of_adjectives_and_nouns(4_000, Some(1));
         assert!((0.42..0.52).contains(&one), "one candidate: {one}");
         let (six, _) = themed_share_of_adjectives_and_nouns(4_000, None);
-        assert!((0.32..0.44).contains(&six), "six candidates: {six}");
+        assert!((0.38..0.50).contains(&six), "six candidates: {six}");
     }
 
     #[test]

@@ -2327,11 +2327,11 @@ mod tests {
 
     // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41).
     const PINNED: [&str; 5] = [
-        "Lash the Caverns",
+        "Kiddies of Lunchtime",
         "Vipers of Sandpaper",
-        "While We Freak",
-        "Hero's Ponds",
-        "Nomads of Midday",
+        "An Hour to Crinkle",
+        "Spirits Burst the Cathedral",
+        "Soak the Spits",
     ];
 
     #[test]
@@ -4682,9 +4682,9 @@ mod tests {
                 "Briskly Floating",
                 "Island and the Woodpeckers",
                 "While We Freak",
-                "Derelict Landfill",
-                "Gnarl the Wristwatch",
-                "The Drowsy Phantoms",
+                "Dingy Headwind",
+                "Gnarl the Neutron",
+                "The Divine Snowplows",
             ]
         );
         assert_eq!(
@@ -4693,9 +4693,9 @@ mod tests {
                 "The Wolf Is Creepy",
                 "Concrete Wolves",
                 "Wolves in Alloy",
-                "Decrepit Wolf",
-                "The Propulsion Wolves",
-                "Twilight Wolf",
+                "Bygone Wolf",
+                "The Root Wolves",
+                "Wily Wolf",
             ]
         );
         assert_eq!(
@@ -4704,9 +4704,9 @@ mod tests {
                 "Furry, Zephyrine Harps",
                 "The Zephyrine Seas",
                 "Zephyrine Mollusks",
-                "Zephyrine Landfill",
-                "Zephyrine Spacecrafts",
-                "Zephyrine Barroom",
+                "Zephyrine Wasteland",
+                "Zephyrine Seas",
+                "Zephyrine Acorn",
             ]
         );
         assert_eq!(
@@ -4716,7 +4716,7 @@ mod tests {
                 "As I Lay Sleeping",
                 "A Midnight to Sleep",
                 "While You Sleep",
-                "Sleeping with Puppies",
+                "Sleeping with Retrievers",
                 "While We Sleep",
             ]
         );
@@ -4981,11 +4981,10 @@ mod tests {
     #[test]
     fn six_candidates_score_clearly_higher_than_one() {
         // Measured over 10,000 seeds: 69.2 with one candidate and 75.5 with six (ADR-38); since the
-        // themes (ADR-41) 64.7 and 73.0: a theme that did not take costs a name 20 points, and the
-        // words of a theme are drawn without favouring the high scores, and
+        // themes (ADR-41) 67.2 and 75.2: a theme that did not take costs a name 20 points, and
         // the pick among six removes most of those.
         let (one, six) = (mean_score(2_500, Some(1)), mean_score(2_500, None));
-        assert!((one - 64.7).abs() < 1.5, "one candidate: {one}");
+        assert!((one - 67.2).abs() < 1.5, "one candidate: {one}");
         assert!(six > one + 4.0, "one candidate {one}, six {six}");
     }
 
