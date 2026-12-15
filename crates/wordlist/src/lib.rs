@@ -13,4 +13,5 @@ pub mod lists;
 pub mod output;
 pub mod rules;
 pub mod scowl;
+pub mod themes;
 pub mod wordnet;

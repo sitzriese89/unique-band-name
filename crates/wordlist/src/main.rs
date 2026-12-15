@@ -18,6 +18,7 @@ use wordlist::keep;
 use wordlist::lists::Context;
 use wordlist::output;
 use wordlist::scowl::Levels;
+use wordlist::themes;
 use wordlist::wordnet;
 
 const USAGE: &str = "usage: wordlist --wordnet <english-wordnet-2026.xml.gz> --scowl <scowl-2020.12.07 directory> [--out <directory>] [--explain <word>]";
@@ -84,6 +85,7 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let pins = keep::parse(keep::COMMITTED)?;
     let hand_classes = classes::parse(classes::COMMITTED)?;
     let boost = Boost::parse(boost::COMMITTED)?;
+    let hand_themes = themes::parse(themes::COMMITTED)?;
     let context = Context {
         wordnet: &wordnet,
         levels: &levels,
@@ -91,6 +93,7 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         pins: &pins,
         classes: &hand_classes,
         boost: &boost,
+        themes: &hand_themes,
     };
 
     if let Some(word) = explain {

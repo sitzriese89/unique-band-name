@@ -16,7 +16,10 @@ The rules are in `src/rules.rs`, the hand-written blocklist in `blocklist.txt`, 
 pinned by hand in `keep.txt` and the adjective classes set by hand, each with a reason, in
 `adjective-classes.txt` (ADR-30; `none` leaves a word out). Every word gets a score from 1 to 100 (ADR-37): the formula is in `rules.rs` (one function per factor), and `boost.txt` lists the words that get 100 over it. The giving verbs (`GIVING_VERBS`) and the
 nouns with no plural (`NO_PLURAL`, besides the SCOWL level of `PLURAL_MAX_LEVEL`) are short lists in
-`src/rules.rs` (ADR-31). Tests run on an excerpt of WordNet
+`src/rules.rs` (ADR-31). Nouns and adjectives also get themes (sea, night, forest, …; ADR-41): the rules
+are in `src/themes.rs` (hypernyms, fields and definition keywords of the first senses) and
+`themes.txt` is the hand-written file that wins over them (`n:wolf | forest`; `none` takes a
+word out, with a reason). Tests run on an excerpt of WordNet
 in `tests/fixtures`.
 
 ## Licenses of the data

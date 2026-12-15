@@ -44,6 +44,20 @@ const SCORE_DOC: &str = "\
 #
 ";
 
+/// The theme field, explained in the lists that have it (ADR-41).
+fn themes_doc() -> String {
+    format!(
+        "\
+#   themes  optional, after the score: one or more of: {}.
+#           The world a word belongs to, so that core can draw most of a name from one world
+#           (SPEC §6.5). Most words have none. From WordNet (hypernyms, fields, keywords in the
+#           definition) and crates/wordlist/themes.txt, set by hand (ADR-41).
+#
+",
+        crate::themes::THEME_ORDER.join(" ")
+    )
+}
+
 const COMMON_RULES: &str = "\
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
@@ -54,7 +68,7 @@ pub fn adjectives(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One adjective per line:   word | classes | score
+# One adjective per line:   word | classes | score [| themes]
 #
 #   classes  one or more of: light temperature texture sound age size mood character sacred.
 #            What the word describes; core says which nouns each class goes with (SPEC §6.5,
@@ -72,6 +86,7 @@ pub fn adjectives(lists: &Lists) -> String {
 ",
     );
     text.push_str(SCORE_DOC);
+    text.push_str(&themes_doc());
     text.push_str(COMMON_RULES);
     text.push('\n');
     push_lines(&mut text, &lists.adjective_lines());
@@ -99,7 +114,7 @@ pub fn nouns(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One noun per line:   forms | kinds | score
+# One noun per line:   forms | kinds | score [| themes]
 #
 #   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular is a
 #          mass noun (`rust`, `midnight`): never used in the plural, and the only nouns
@@ -113,6 +128,7 @@ pub fn nouns(lists: &Lists) -> String {
 ",
     );
     text.push_str(SCORE_DOC);
+    text.push_str(&themes_doc());
     text.push_str(COMMON_RULES);
     text.push('\n');
     push_lines(&mut text, &lists.noun_lines());

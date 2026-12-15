@@ -36,16 +36,20 @@ pub struct Adjective {
     pub source: Source,
     /// 1 to 100 (ADR-37); 0 until the lists are scored.
     pub score: u8,
+    /// The themes (ADR-41), in the order of `THEME_ORDER`; none for most words.
+    pub themes: Vec<&'static str>,
 }
 
 impl Adjective {
-    /// The line in the adjective list: `word | classes | score`.
+    /// The line in the adjective list: `word | classes | score`, and `| themes` after it when
+    /// there are any.
     pub fn line(&self) -> String {
         format!(
-            "{} | {} | {}",
+            "{} | {} | {}{}",
             self.word,
             self.classes.join(" "),
-            self.score
+            self.score,
+            crate::themes::field(&self.themes)
         )
     }
 }
@@ -139,6 +143,29 @@ const MAX_DEFINITION_CLASSES: usize = 2;
 /// the start of a word). When more than [`MAX_DEFINITION_CLASSES`] match, the ones whose
 /// keyword comes first in the clause stay.
 pub fn definition_classes(definition: &str) -> Vec<(&'static str, &'static str)> {
+    let words = clause_words(definition);
+    // For each class, the keyword of its earliest word in the clause.
+    let mut found: Vec<(usize, &'static str, &'static str)> = Vec::new();
+    for (class, keywords) in DEFINITION_KEYWORDS {
+        let hit = words.iter().enumerate().find_map(|(at, word)| {
+            keywords
+                .iter()
+                .find(|keyword| keyword_matches(keyword, word))
+                .map(|keyword| (at, *class, *keyword))
+        });
+        found.extend(hit);
+    }
+    found.sort_by_key(|(at, ..)| *at);
+    found.truncate(MAX_DEFINITION_CLASSES);
+    found
+        .into_iter()
+        .map(|(_, class, keyword)| (class, keyword))
+        .collect()
+}
+
+/// The words of the first clause of a definition, lowercase, without brackets: the text before
+/// the first `;`, split at anything that is not a letter.
+pub fn clause_words(definition: &str) -> Vec<String> {
     let mut clause = String::new();
     let mut depth = 0usize;
     for c in definition.chars() {
@@ -150,30 +177,20 @@ pub fn definition_classes(definition: &str) -> Vec<(&'static str, &'static str)>
             _ => {}
         }
     }
-    let words: Vec<&str> = clause
+    clause
         .split(|c: char| !c.is_ascii_alphabetic())
         .filter(|w| !w.is_empty())
-        .collect();
-    // For each class, the keyword of its earliest word in the clause.
-    let mut found: Vec<(usize, &'static str, &'static str)> = Vec::new();
-    for (class, keywords) in DEFINITION_KEYWORDS {
-        let hit = words.iter().enumerate().find_map(|(at, word)| {
-            keywords
-                .iter()
-                .find(|keyword| match keyword.strip_suffix('*') {
-                    Some(stem) => word.starts_with(stem),
-                    None => word == *keyword,
-                })
-                .map(|keyword| (at, *class, *keyword))
-        });
-        found.extend(hit);
-    }
-    found.sort_by_key(|(at, ..)| *at);
-    found.truncate(MAX_DEFINITION_CLASSES);
-    found
-        .into_iter()
-        .map(|(_, class, keyword)| (class, keyword))
+        .map(str::to_owned)
         .collect()
+}
+
+/// Whether a lowercase `word` is the `keyword`; a keyword ending in `*` matches the start of a
+/// word.
+pub fn keyword_matches(keyword: &str, word: &str) -> bool {
+    match keyword.strip_suffix('*') {
+        Some(stem) => word.starts_with(stem),
+        None => word == keyword,
+    }
 }
 
 /// Orders classes as [`CLASS_ORDER`].

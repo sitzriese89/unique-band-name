@@ -8,7 +8,7 @@
 #
 # Nouns for the name generator (SPEC §6.5).
 #
-# One noun per line:   forms | kinds | score
+# One noun per line:   forms | kinds | score [| themes]
 #
 #   forms  the singular, then the plural (`wolf wolves`). A noun with only a singular is a
 #          mass noun (`rust`, `midnight`): never used in the plural, and the only nouns
@@ -24,21 +24,26 @@
 #          syllables, length, Latinate endings and how concrete the word is; 100 is a word of
 #          crates/wordlist/boost.txt, set by hand (ADR-37).
 #
+#   themes  optional, after the score: one or more of: sea night forest fire winter decay sacred machine space desert.
+#           The world a word belongs to, so that core can draw most of a name from one world
+#           (SPEC §6.5). Most words have none. From WordNet (hypernyms, fields, keywords in the
+#           definition) and crates/wordlist/themes.txt, set by hand (ADR-41).
+#
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
 
 # creature
-aardvark | creature | 70
+aardvark | creature | 70 | night
 ant ants | creature | 60
 anteater anteaters | creature | 50
 antelope antelopes | creature | 50
-armadillo armadillos | creature | 35
+armadillo armadillos | creature | 35 | night
 baboon baboons | creature | 65
 badger badgers | creature | 65
-barnacle barnacles | creature | 50
-bat bats | creature | 85
+barnacle barnacles | creature | 50 | sea
+bat bats | creature | 85 | night
 beagle beagles | creature | 65
-bear bears | creature | 100
+bear bears | creature | 100 | forest
 bedbug bedbugs | creature | 65
 bee bees | creature | 75
 beetle beetles | creature | 65
@@ -47,8 +52,8 @@ bird birds | creature | 85
 blackbird blackbirds | creature | 60
 bloodhound bloodhounds | creature | 50
 bluebird bluebirds | creature | 60
-boar boars | creature | 75
-bobcat bobcats | creature | 65
+boar boars | creature | 75 | forest
+bobcat bobcats | creature | 65 | forest
 bovine bovines | creature | 65
 bronco broncos | creature | 65
 buffalo buffaloes | creature | 55
@@ -61,28 +66,28 @@ burro burros | creature | 70
 butterfly butterflies | creature | 50
 buzzard buzzards | creature | 65
 calf calves | creature | 75
-caribou caribous | creature | 55
+caribou caribous | creature | 55 | winter
 carnivore carnivores | creature | 50
 cat cats | creature | 80
 caterpillar caterpillars | creature | 20
-centipede centipedes | creature | 50
+centipede centipedes | creature | 50 | night
 charger | creature | 65
 cheetah cheetahs | creature | 65
 chickadee chickadees | creature | 50
 chimp chimps | creature | 75
 chimpanzee chimpanzees | creature | 50
-chipmunk chipmunks | creature | 60
-clam clams | creature | 75
+chipmunk chipmunks | creature | 60 | forest
+clam clams | creature | 75 | sea
 cobra cobras | creature | 70
 collie collies | creature | 70
 colt colts | creature | 75
 condor condors | creature | 65
 copperhead copperheads | creature | 40
 cottontail cottontails | creature | 40
-cougar cougars | creature | 65
+cougar cougars | creature | 65 | forest
 cow cows | creature | 85
-coyote coyotes | creature | 70
-crab crabs | creature | 75
+coyote coyotes | creature | 70 | desert
+crab crabs | creature | 75 | sea
 cricket crickets | creature | 75
 critter critters | creature | 55
 crocodile crocodiles | creature | 35
@@ -91,15 +96,15 @@ crustacean crustaceans | creature | 40
 dachshund dachshunds | creature | 60
 dinosaur dinosaurs | creature | 50
 dog dogs | creature | 80
-dolphin dolphins | creature | 65
+dolphin dolphins | creature | 65 | sea
 dove doves | creature | 75
-dragon dragons | creature | 75
+dragon dragons | creature | 75 | fire
 dragonfly dragonflies | creature | 50
 duck ducks | creature | 85
 eagle eagles | creature | 100
 earthworm earthworms | creature | 60
 elephant elephants | creature | 45
-elk elks | creature | 75
+elk elks | creature | 75 | forest
 equine equines | creature | 65
 ewe ewes | creature | 75
 falcon falcons | creature | 65
@@ -115,13 +120,13 @@ flea fleas | creature | 75
 fly flies | creature | 80
 foal foals | creature | 75
 fowl fowls | creature | 75
-fox foxes | creature | 100
+fox foxes | creature | 100 | forest
 frog frogs | creature | 85
 gander ganders | creature | 65
 gazelle gazelles | creature | 55
 gelding geldings | creature | 65
 gerbil gerbils | creature | 65
-ghost ghosts | creature | 100
+ghost ghosts | creature | 100 | night
 giant giants | creature | 70
 giraffe giraffes | creature | 65
 glowworm glowworms | creature | 50
@@ -139,9 +144,9 @@ groundhog groundhogs | creature | 50
 guppy guppies | creature | 70
 hamster hamsters | creature | 65
 hare hares | creature | 75
-hart harts | creature | 75
+hart harts | creature | 75 | forest
 hawk hawks | creature | 100
-hedgehog hedgehogs | creature | 50
+hedgehog hedgehogs | creature | 50 | forest
 heifer heifers | creature | 65
 hen hens | creature | 75
 herbivore herbivores | creature | 40
@@ -153,15 +158,15 @@ hornet hornets | creature | 65
 horse horses | creature | 80
 hound hounds | creature | 75
 hummingbird hummingbirds | creature | 35
-husky huskies | creature | 70
-hyena hyenas | creature | 70
-iguana iguanas | creature | 55
+husky huskies | creature | 70 | winter
+hyena hyenas | creature | 70 | night
+iguana iguanas | creature | 55 | desert
 insect insects | creature | 75
 invertebrate invertebrates | creature | 20
-jackal jackals | creature | 65
+jackal jackals | creature | 65 | night
 jackdaw | creature | 65
 jay jays | creature | 75
-jellyfish jellyfishes | creature | 50
+jellyfish jellyfishes | creature | 50 | sea
 kangaroo kangaroos | creature | 50
 kingfisher kingfishers | creature | 40
 kitten kittens | creature | 65
@@ -174,11 +179,11 @@ leech leeches | creature | 75
 lion lions | creature | 100
 lioness lionesses | creature | 65
 livestock | creature | 50
-lizard lizards | creature | 65
+lizard lizards | creature | 65 | desert
 llama llamas | creature | 70
 locust locusts | creature | 65
 louse lice | creature | 75
-maggot maggots | creature | 65
+maggot maggots | creature | 65 | decay
 magpie magpies | creature | 70
 mallard mallards | creature | 65
 mammal mammals | creature | 65
@@ -191,28 +196,28 @@ mockingbird mockingbirds | creature | 35
 mollusk mollusks | creature | 65
 mongoose | creature | 60
 mosquito mosquitoes | creature | 50
-moth moths | creature | 100
+moth moths | creature | 100 | night
 mouse mice | creature | 85
 mule mules | creature | 70
 mustang mustangs | creature | 65
 mutt mutts | creature | 75
 nestling | creature | 60
 newt newts | creature | 75
-nightingale nightingales | creature | 20
+nightingale nightingales | creature | 20 | night
 opossum opossums | creature | 55
 orangutan orangutans | creature | 35
 oriole orioles | creature | 45
-owl owls | creature | 100
-oyster oysters | creature | 65
+owl owls | creature | 100 | night forest
+oyster oysters | creature | 65 | sea
 palomino palominos | creature | 35
 panda pandas | creature | 70
-panther panthers | creature | 65
+panther panthers | creature | 65 | forest
 parakeet parakeets | creature | 50
 parrot parrots | creature | 75
 peacock peacocks | creature | 65
-pelican pelicans | creature | 55
-penguin penguins | creature | 75
-phantom phantoms | creature | 100
+pelican pelicans | creature | 55 | sea
+penguin penguins | creature | 75 | sea
+phantom phantoms | creature | 100 | night
 pheasant pheasants | creature | 45
 pig pigs | creature | 85
 pigeon pigeons | creature | 75
@@ -221,9 +226,9 @@ piglet piglets | creature | 55
 pony ponies | creature | 70
 pooch pooches | creature | 65
 poodle poodles | creature | 65
-porcupine porcupines | creature | 50
-porpoise porpoises | creature | 60
-possum possums | creature | 65
+porcupine porcupines | creature | 50 | forest
+porpoise porpoises | creature | 60 | sea
+possum possums | creature | 65 | night
 poultry | creature | 65
 pup pups | creature | 75
 puppy puppies | creature | 70
@@ -232,22 +237,22 @@ quadruped quadrupeds | creature | 50
 queen queens | creature | 85
 rabbit rabbits | creature | 75
 rat rats | creature | 85
-rattler rattlers | creature | 65
-rattlesnake rattlesnakes | creature | 35
+rattler rattlers | creature | 65 | desert
+rattlesnake rattlesnakes | creature | 35 | desert
 raven ravens | creature | 100
 reptile reptiles | creature | 55
 reptilian reptilians | creature | 40
 retriever retrievers | creature | 50
 rhino rhinos | creature | 70
 rhinoceros rhinoceroses | creature | 25
-roadrunner roadrunners | creature | 30
+roadrunner roadrunners | creature | 30 | desert
 robin robins | creature | 70
 rodent rodents | creature | 50
 rooster roosters | creature | 65
 scad scads | creature | 65
 scorpion scorpions | creature | 45
 serpent serpents | creature | 100
-shark sharks | creature | 75
+shark sharks | creature | 75 | sea
 snail snails | creature | 85
 snake snakes | creature | 75
 snipe snipes | creature | 75
@@ -255,18 +260,18 @@ sow sows | creature | 75
 spaniel spaniels | creature | 65
 sparrow sparrows | creature | 65
 spider spiders | creature | 65
-spirit spirits | creature | 70
-squirrel squirrels | creature | 60
-stag stags | creature | 75
+spirit spirits | creature | 70 | sacred
+squirrel squirrels | creature | 60 | forest
+stag stags | creature | 75 | forest
 stallion stallions | creature | 45
-starfish starfishes | creature | 60
+starfish starfishes | creature | 60 | sea
 stork storks | creature | 75
 swan swans | creature | 75
 swift swifts | creature | 75
 tabby tabbies | creature | 70
 tadpole tadpoles | creature | 55
 tapeworm tapeworms | creature | 40
-tarantula tarantulas | creature | 35
+tarantula tarantulas | creature | 35 | desert
 termite termites | creature | 65
 terrier terriers | creature | 65
 toad toads | creature | 85
@@ -276,32 +281,32 @@ toucan toucans | creature | 65
 turkey turkeys | creature | 65
 vertebrate vertebrates | creature | 40
 viper vipers | creature | 100
-vulture vultures | creature | 65
-walrus walruses | creature | 65
+vulture vultures | creature | 65 | decay desert
+walrus walruses | creature | 65 | sea
 wasp wasps | creature | 75
-wolf wolves | creature | 100
+wolf wolves | creature | 100 | forest
 wombat wombats | creature | 75
 woodchuck woodchucks | creature | 60
-woodpecker woodpeckers | creature | 40
+woodpecker woodpeckers | creature | 40 | forest
 worm worms | creature | 85
-wraith wraiths | creature | 60
+wraith wraiths | creature | 60 | night
 wren wrens | creature | 85
 zebra zebras | creature | 70
 
 # person
-abbot abbots | person | 60
+abbot abbots | person | 60 | sacred
 actor actors | person | 70
 actress actresses | person | 55
 alumna alumnae | person | 35
-apostle apostles | person | 45
+apostle apostles | person | 45 | sacred
 aristocrat aristocrats | person | 15
-astronaut astronauts | person | 40
+astronaut astronauts | person | 40 | space
 backpacker backpackers | person | 20
 ballerina ballerinas | person | 25
 bard bards | person | 65
 baron barons | person | 60
 bassist bassists | person | 45
-believer believers | person | 50
+believer believers | person | 50 | sacred
 bombshell bombshells | person | 40
 bride brides | person | 65
 busboy busboys | person | 45
@@ -318,7 +323,7 @@ crooner crooners | person | 45
 czar czars | person | 65
 dancer dancers | person | 55
 darling darlings | person | 65
-deaconess deaconesses | person | 30
+deaconess deaconesses | person | 30 | sacred
 diviner | person | 45
 dreamer dreamers | person | 55
 drifter drifters | person | 45
@@ -334,7 +339,7 @@ escapist escapists | person | 30
 evacuee evacuees | person | 45
 exile exiles | person | 50
 fiddler fiddlers | person | 55
-friar friars | person | 65
+friar friars | person | 65 | sacred
 fugitive fugitives | person | 40
 gallant gallants | person | 40
 governess governesses | person | 40
@@ -344,8 +349,8 @@ headmistress headmistresses | person | 15
 heartthrob heartthrobs | person | 30
 heiress heiresses | person | 45
 herald heralds | person | 55
-heretic heretics | person | 30
-hermit hermits | person | 55
+heretic heretics | person | 30 | sacred
+hermit hermits | person | 55 | sacred
 hero heroes | person | 70
 heroine | person | 55
 homemaker homemakers | person | 15
@@ -361,41 +366,41 @@ lord lords | person | 75
 lover lovers | person | 70
 magician magicians | person | 40
 maid maids | person | 65
-mariner mariners | person | 45
+mariner mariners | person | 45 | sea
 masseur masseurs | person | 45
 masseuse masseuses | person | 40
 midwife midwives | person | 55
 mime mimes | person | 65
 minstrel minstrels | person | 50
-monastic monastics | person | 25
-monk monks | person | 65
+monastic monastics | person | 25 | sacred
+monk monks | person | 65 | sacred
 motorcyclist motorcyclists | person | 1
 mourner mourners | person | 55
 musician musicians | person | 50
 nanny nannies | person | 50
 noble nobles | person | 70
 nomad nomads | person | 60
-nun nuns | person | 75
+nun nuns | person | 75 | sacred
 orphan orphans | person | 55
 outcast outcasts | person | 55
 painter painters | person | 55
 pallbearer pallbearers | person | 30
 performer performers | person | 40
-pilgrim pilgrims | person | 55
+pilgrim pilgrims | person | 55 | sacred
 playboy playboys | person | 45
 preschooler preschoolers | person | 15
-priestess priestesses | person | 50
+priestess priestesses | person | 50 | sacred
 princess princesses | person | 50
-prophet prophets | person | 65
+prophet prophets | person | 65 | sacred
 puppeteer puppeteers | person | 30
-purser pursers | person | 45
+purser pursers | person | 45 | sea
 rebel rebels | person | 60
 recluse recluses | person | 55
 rubberneck rubbernecks | person | 20
 ruler rulers | person | 70
-sailor sailors | person | 55
+sailor sailors | person | 55 | sea
 sculptor sculptors | person | 50
-seer | person | 65
+seer | person | 65 | sacred
 shepherd shepherds | person | 50
 sightseer sightseers | person | 40
 singer singers | person | 65
@@ -425,17 +430,17 @@ wanderer wanderers | person | 40
 widow widows | person | 60
 witch witches | person | 75
 wizard wizards | person | 65
-worshiper worshipers | person | 40
+worshiper worshipers | person | 40 | sacred
 
 # object
-abbey abbeys | object place | 70
+abbey abbeys | object place | 70 | sacred
 accordion accordions | object | 35
 adornment adornments | object | 35
-altar altars | object plain | 70
+altar altars | object plain | 70 | sacred
 apparel apparels | object plain | 55
 aqueduct aqueducts | object place plain | 50
 archway archways | object place plain | 65
-arctic arctics | object plain | 40
+arctic arctics | object plain | 40 | winter
 attire attires | object plain | 65
 awning awnings | object plain | 65
 bagpipe bagpipes | object | 55
@@ -443,17 +448,17 @@ balloon balloons | object plain | 65
 bangle bangles | object | 55
 banjo banjos | object | 70
 banner banners | object | 75
-barge barges | object plain | 75
+barge barges | object plain | 75 | sea
 barroom barrooms | object place plain | 55
 bassoon bassoons | object | 65
 bathrobe bathrobes | object plain | 50
-battleship battleships | object | 40
+battleship battleships | object | 40 | sea
 bazaar bazaars | object place plain | 65
 bead beads | object | 75
 beading | object | 65
 beaker beakers | object plain | 65
 bedpan bedpans | object plain | 55
-belfry belfries | object place | 65
+belfry belfries | object place | 65 | sacred
 bell bells | object | 85
 beltway beltways | object place plain | 55
 beret berets | object plain | 70
@@ -472,26 +477,26 @@ brooch brooches | object | 70
 bugle bugles | object | 70
 buzzer buzzers | object | 65
 cameo cameos | object | 70
-candle candles | object | 65
+candle candles | object | 65 | fire
 cannery canneries | object place | 55
-canoe canoes | object plain | 75
+canoe canoes | object plain | 75 | sea
 canopy canopies | object plain | 55
 capitol capitols | object place plain | 45
 carriageway | object place plain | 20
 carving carvings | object | 65
 castle castles | object place | 100
-catamaran catamarans | object plain | 25
-cathedral cathedrals | object place | 60
+catamaran catamarans | object plain | 25 | sea
+cathedral cathedrals | object place | 60 | sacred
 cello cellos | object | 70
 cellophane | object plain | 40
-cesspool cesspools | object plain | 50
-chalice chalices | object plain | 65
-chapel chapels | object place plain | 75
+cesspool cesspools | object plain | 50 | decay
+chalice chalices | object plain | 65 | sacred
+chapel chapels | object place plain | 75 | sacred
 chariot chariots | object plain | 65
 chime chimes | object | 75
 clarinet clarinets | object | 50
 cloakroom cloakrooms | object place plain | 50
-cloister cloisters | object place plain | 60
+cloister cloisters | object place plain | 60 | sacred
 clubhouse clubhouses | object place plain | 60
 cockpit cockpits | object place plain | 65
 coffeehouse coffeehouses | object place plain | 25
@@ -504,10 +509,10 @@ courthouse courthouses | object place plain | 50
 coverall coveralls | object plain | 40
 cradle cradles | object plain | 65
 cravat cravats | object plain | 55
-crematorium crematoria | object place plain | 10
-crucifix crucifixes | object | 50
-cruiser cruisers | object plain | 65
-crypt crypts | object place | 75
+crematorium crematoria | object place plain | 10 | decay
+crucifix crucifixes | object | 50 | sacred
+cruiser cruisers | object plain | 65 | sea machine
+crypt crypts | object place | 75 | decay
 curtain curtains | object plain | 75
 cymbal cymbals | object | 65
 darkroom darkrooms | object place plain | 50
@@ -515,13 +520,13 @@ decal decals | object | 60
 decor | object | 60
 decoration decorations | object | 10
 derby derbies | object plain | 60
-destroyer destroyers | object | 60
+destroyer destroyers | object | 60 | sea
 dollhouse dollhouses | object place plain | 50
 doorbell doorbells | object | 50
 dorm dorms | object place plain | 65
 drape drapes | object plain | 75
 drapery draperies | object plain | 55
-drawbridge drawbridges | object place | 50
+drawbridge drawbridges | object place | 50 | sea
 drum drums | object | 85
 dwelling dwellings | object place plain | 60
 earmuff earmuffs | object plain | 55
@@ -534,12 +539,12 @@ envelope envelopes | object plain | 60
 epaulet epaulets | object | 55
 farmhouse farmhouses | object place plain | 50
 feedbag feedbags | object plain | 55
-ferry ferries | object plain | 70
+ferry ferries | object plain | 70 | sea
 festoon festoons | object plain | 65
 fez fezzes | object plain | 75
 fiddle fiddles | object | 75
 filigree | object | 50
-flashlight flashlights | object | 50
+flashlight flashlights | object | 50 | machine
 flask flasks | object plain | 75
 floodlight floodlights | object | 50
 flophouse flophouses | object place plain | 50
@@ -548,16 +553,16 @@ flowerpot flowerpots | object plain | 40
 flute flutes | object | 85
 footbridge footbridges | object place | 40
 footlocker footlockers | object plain | 30
-forklift forklifts | object plain | 50
+forklift forklifts | object plain | 50 | machine
 fortress fortresses | object place | 60
 fountain fountains | object place | 70
-freighter freighters | object | 60
+freighter freighters | object | 60 | sea
 frieze friezes | object | 70
-frigate frigates | object | 65
+frigate frigates | object | 65 | sea
 frock frocks | object plain | 75
 furniture | object plain | 60
-galley galleys | object plain | 65
-galosh galoshes | object plain | 55
+galley galleys | object plain | 65 | sea
+galosh galoshes | object plain | 55 | winter
 garb garbs | object plain | 75
 gate gates | object place | 85
 gateway gateways | object place plain | 65
@@ -565,12 +570,12 @@ gazebo gazebos | object place plain | 45
 getup | object plain | 60
 glider gliders | object plain | 65
 goblet goblets | object plain | 65
-gondola gondolas | object plain | 55
+gondola gondolas | object plain | 55 | sea
 gong gongs | object | 75
 gown gowns | object plain | 85
-gravestone gravestones | object place | 40
+gravestone gravestones | object place | 40 | decay
 guitar guitars | object | 75
-gunboat gunboats | object plain | 55
+gunboat gunboats | object plain | 55 | sea
 gunnysack gunnysacks | object plain | 40
 haberdashery haberdasheries | object place plain | 1
 hairpiece hairpieces | object plain | 50
@@ -578,27 +583,27 @@ hall halls | object place | 80
 harmonica harmonicas | object | 35
 harp harps | object | 75
 harpsichord harpsichords | object | 35
-hatchback hatchbacks | object plain | 50
+hatchback hatchbacks | object plain | 50 | machine
 headgear | object plain | 50
 headlight headlights | object | 60
-helicopter helicopters | object plain | 35
+helicopter helicopters | object plain | 35 | machine
 helmet helmets | object plain | 75
 homeroom homerooms | object place plain | 40
 hospice hospices | object place plain | 55
 hourglass hourglasses | object | 60
-houseboat houseboats | object plain | 50
-hubcap hubcaps | object plain | 55
-hydroplane hydroplanes | object plain | 40
-icebreaker icebreakers | object | 25
+houseboat houseboats | object plain | 50 | sea
+hubcap hubcaps | object plain | 55 | machine
+hydroplane hydroplanes | object plain | 40 | sea
+icebreaker icebreakers | object | 25 | sea winter
 jacket jackets | object plain | 75
-jackhammer jackhammers | object plain | 30
-jet jets | object plain | 85
+jackhammer jackhammers | object plain | 30 | machine
+jet jets | object plain | 85 | machine
 jewel jewels | object | 70
 jigger jiggers | object plain | 55
 jockstrap jockstraps | object plain | 50
 john johns | object place plain | 65
 jumpsuit jumpsuits | object plain | 50
-kayak kayaks | object plain | 75
+kayak kayaks | object plain | 75 | sea
 kerchief kerchiefs | object plain | 60
 kilt kilts | object plain | 75
 kimono kimonos | object plain | 55
@@ -606,54 +611,54 @@ knife knives | object plain | 85
 ladder ladders | object place plain | 75
 lamp lamps | object | 85
 lampshade lampshades | object plain | 50
-lander | object plain | 65
-lantern lanterns | object | 100
+lander | object plain | 65 | space
+lantern lanterns | object | 100 | fire
 lapel lapels | object plain | 70
 launch launches | object plain | 80
-lectern lecterns | object plain | 65
-lifeboat lifeboats | object plain | 50
-lighthouse lighthouses | object place | 50
-limo limos | object plain | 60
+lectern lecterns | object plain | 65 | sacred
+lifeboat lifeboats | object plain | 50 | sea
+lighthouse lighthouses | object place | 50 | sea
+limo limos | object plain | 60 | machine
 locket lockets | object plain | 65
-locomotive locomotives | object plain | 25
+locomotive locomotives | object plain | 25 | machine
 lounge lounges | object plain | 70
 lyre lyres | object | 75
 mandolin mandolins | object | 50
-manger mangers | object plain | 65
+manger mangers | object plain | 65 | sacred
 manor manors | object place plain | 70
 mask masks | object plain | 85
 matchbox matchboxes | object plain | 50
 maul mauls | object plain | 75
-mausoleum mausoleums | object place | 50
-meetinghouse meetinghouses | object place plain | 25
+mausoleum mausoleums | object place | 50 | decay
+meetinghouse meetinghouses | object place plain | 25 | sacred
 mews | object place plain | 75
-microscope microscopes | object | 40
-mill mills | object place | 85
+microscope microscopes | object | 40 | machine
+mill mills | object place | 85 | machine
 mini minis | object plain | 60
 miniskirt miniskirts | object plain | 40
-minivan minivans | object plain | 45
+minivan minivans | object plain | 45 | machine
 mirror mirrors | object | 100
 mitten mittens | object plain | 65
 mobile mobiles | object | 65
 moccasin moccasins | object plain | 50
-monastery monasteries | object place plain | 35
+monastery monasteries | object place plain | 35 | sacred
 monument monuments | object place | 35
-moped mopeds | object plain | 70
-mosque mosques | object place plain | 70
+moped mopeds | object plain | 70 | machine
+mosque mosques | object place plain | 70 | sacred
 motif motifs | object | 70
-motorbike motorbikes | object plain | 50
-motorboat motorboats | object plain | 40
-motorcycle motorcycles | object plain | 25
+motorbike motorbikes | object plain | 50 | machine
+motorboat motorboats | object plain | 40 | sea machine
+motorcycle motorcycles | object plain | 25 | machine
 necklace necklaces | object | 60
 nightie nighties | object plain | 60
 oboe oboes | object | 75
 orchard orchards | object | 65
 ornament ornaments | object | 35
-pagoda pagodas | object place | 55
+pagoda pagodas | object place | 55 | sacred
 palace palaces | object place | 75
 parasol parasols | object plain | 55
 pendant pendants | object | 50
-pew pews | object plain | 75
+pew pews | object plain | 75 | sacred
 piano pianos | object | 80
 piccolo piccolos | object | 55
 pike pikes | object place plain | 75
@@ -666,11 +671,11 @@ playhouse playhouses | object plain | 60
 playroom playrooms | object place plain | 50
 pocketknife pocketknives | object plain | 25
 poncho ponchos | object plain | 65
-pontoon pontoons | object plain | 65
+pontoon pontoons | object plain | 65 | sea
 portal portals | object place plain | 65
 portfolio portfolios | object plain | 50
 posy posies | object | 70
-powerboat powerboats | object plain | 40
+powerboat powerboats | object plain | 40 | sea machine
 pullover pullovers | object plain | 50
 pylon pylons | object place | 60
 quilt quilts | object plain | 75
@@ -681,33 +686,33 @@ ringside | object place plain | 50
 roadhouse roadhouses | object place plain | 50
 roadway roadways | object place plain | 55
 robe robes | object plain | 75
-rocket rockets | object plain | 75
+rocket rockets | object plain | 75 | machine space
 roof roofs | object plain | 85
 rook rooks | object | 75
 roost roosts | object plain | 75
 rotunda rotundas | object place plain | 55
-router | object plain | 65
-rowboat rowboats | object plain | 65
+router | object plain | 65 | machine
+rowboat rowboats | object plain | 65 | sea
 ruffle ruffles | object | 65
-sailboat sailboats | object | 60
+sailboat sailboats | object | 60 | sea
 sandal sandals | object plain | 65
 sari saris | object plain | 70
 sax saxes | object | 65
 saxophone saxophones | object | 50
 scarf scarves | object plain | 85
-schooner schooners | object plain | 60
+schooner schooners | object plain | 60 | sea
 scooter scooters | object plain | 65
 sculpture sculptures | object | 60
 scythe scythes | object plain | 70
 searchlight searchlights | object | 45
-sepulcher sepulchers | object place | 50
+sepulcher sepulchers | object place | 50 | decay
 sequin sequins | object | 65
 shawl shawls | object plain | 75
 shield shields | object plain | 70
-shipwreck shipwrecks | object | 60
+shipwreck shipwrecks | object | 60 | sea decay
 shirtsleeve shirtsleeves | object plain | 35
 shortcut shortcuts | object place plain | 50
-shrine shrines | object place plain | 70
+shrine shrines | object place plain | 70 | sacred
 sickle sickles | object plain | 65
 silencer silencers | object place plain | 40
 silo silos | object place | 70
@@ -719,28 +724,28 @@ sleeve sleeves | object plain | 70
 sleigh sleighs | object plain | 70
 slipper slippers | object plain | 65
 sluice sluices | object place plain | 70
-smokestack smokestacks | object place plain | 40
-snowmobile snowmobiles | object plain | 15
-snowplow snowplows | object plain | 60
+smokestack smokestacks | object place plain | 40 | machine
+snowmobile snowmobiles | object plain | 15 | winter
+snowplow snowplows | object plain | 60 | winter machine
 solitaire solitaires | object | 50
-spacecraft spacecrafts | object plain | 40
-spaceship spaceships | object plain | 50
+spacecraft spacecrafts | object plain | 40 | machine space
+spaceship spaceships | object plain | 50 | machine space
 spangle spangles | object | 65
-speedboat speedboats | object plain | 60
+speedboat speedboats | object plain | 60 | sea machine
 speedway speedways | object place plain | 50
-spire spires | object place | 75
+spire spires | object place | 75 | sacred
 stabling | object place plain | 60
 stagecoach stagecoaches | object plain | 40
 staircase staircases | object place plain | 70
 stairway stairways | object place plain | 60
 statue statues | object | 70
-steamboat steamboats | object plain | 50
-steeple steeples | object place | 65
+steamboat steamboats | object plain | 50 | sea machine
+steeple steeples | object place | 65 | sacred
 stole stoles | object plain | 80
-stopwatch stopwatches | object | 60
+stopwatch stopwatches | object | 60 | machine
 streetlight streetlights | object | 35
 stripe stripes | object | 70
-submarine submarines | object | 50
+submarine submarines | object | 50 | sea machine
 suitcase suitcases | object plain | 60
 sulky sulkies | object plain | 70
 sundial sundials | object | 50
@@ -748,29 +753,29 @@ superhighway superhighways | object place plain | 10
 swathe swathes | object plain | 70
 sweatshirt sweatshirts | object plain | 40
 swimsuit swimsuits | object plain | 50
-synagogue synagogues | object place | 50
-tabernacle tabernacles | object place | 25
-taillight taillights | object | 60
-tailpipe tailpipes | object place plain | 50
+synagogue synagogues | object place | 50 | sacred
+tabernacle tabernacles | object place | 25 | sacred
+taillight taillights | object | 60 | machine
+tailpipe tailpipes | object place plain | 50 | machine
 tambourine tambourines | object | 40
 tankard tankards | object plain | 65
-tanker tankers | object | 65
+tanker tankers | object | 65 | sea
 tassel tassels | object | 65
 teakettle teakettles | object plain | 40
-telescope telescopes | object | 60
-temple temples | object place | 75
+telescope telescopes | object | 60 | machine space
+temple temples | object place | 75 | sacred
 throne thrones | object plain | 100
 tiara tiaras | object plain | 70
-timer timers | object | 80
+timer timers | object | 80 | machine
 tinsel | object | 65
 toga togas | object plain | 70
 tollbooth tollbooths | object place plain | 50
 tool tools | object plain | 85
 toothpick toothpicks | object plain | 60
-torch torches | object | 75
+torch torches | object | 75 | fire
 tower towers | object place | 100
 toy toys | object plain | 85
-tractor tractors | object plain | 65
+tractor tractors | object plain | 65 | machine
 trapeze trapezes | object plain | 65
 trestle trestles | object place | 65
 trike trikes | object plain | 65
@@ -781,7 +786,7 @@ trundle trundles | object plain | 55
 tuba tubas | object | 70
 tube tubes | object place plain | 85
 tubing | object place plain | 65
-tugboat tugboats | object | 55
+tugboat tugboats | object | 55 | sea
 tunnel tunnels | object place plain | 75
 turban turbans | object plain | 65
 turret turrets | object place | 65
@@ -790,43 +795,43 @@ tux tuxes | object plain | 65
 umbrella umbrellas | object plain | 60
 urn urns | object plain | 75
 vase vases | object plain | 75
-vault vaults | object place | 75
+vault vaults | object place | 75 | decay
 vehicle vehicles | object plain | 65
 veil veils | object plain | 75
-vestment vestments | object plain | 45
+vestment vestments | object plain | 45 | sacred
 viaduct viaducts | object place | 65
 villa villas | object place plain | 70
 violin violins | object | 75
 visor visors | object plain | 70
-wagon wagons | object plain | 70
+wagon wagons | object plain | 70 | machine
 wallet wallets | object plain | 75
 weave weaves | object | 75
 wig wigs | object plain | 75
 windbreaker windbreakers | object plain | 25
-windmill windmills | object | 60
+windmill windmills | object | 60 | machine
 windscreen windscreens | object plain | 50
 windshield windshields | object plain | 50
 wineglass wineglasses | object plain | 40
 woodwind woodwinds | object | 60
 wreath wreaths | object | 70
-wristwatch wristwatches | object | 50
+wristwatch wristwatches | object | 50 | machine
 xylophone xylophones | object | 50
-yacht yachts | object plain | 75
-yarmulke yarmulkes | object plain | 50
+yacht yachts | object plain | 75 | sea
+yarmulke yarmulkes | object plain | 50 | sacred
 
 # place
 abode abodes | place | 70
-archipelago archipelagos | place nature | 10
+archipelago archipelagos | place nature | 10 | sea
 barren barrens | place | 65
 battlefield battlefields | place | 35
 battleground battlegrounds | place | 25
-bay bays | place nature | 85
+bay bays | place nature | 85 | sea
 bayou bayous | place nature | 75
-beach beaches | place nature | 85
+beach beaches | place nature | 85 | sea
 bedside bedsides | place | 65
 beeline beelines | place | 55
 bluff bluffs | place nature | 75
-bog bogs | place nature | 85
+bog bogs | place nature | 85 | decay
 bonanza bonanzas | place nature | 45
 border borders | place | 75
 borderline borderlines | place | 50
@@ -834,65 +839,65 @@ borough boroughs | place | 65
 boundary boundaries | place | 60
 breadbasket breadbaskets | place | 25
 brook brooks | place nature | 75
-butte buttes | place nature | 75
+butte buttes | place nature | 75 | desert
 campground campgrounds | place | 40
 campsite campsites | place | 50
 campus campuses | place | 75
 canal canals | place nature | 70
-canyon canyons | place nature | 65
+canyon canyons | place nature | 65 | desert
 cape capes | place nature | 75
 cascade cascades | place nature | 65
 cave caves | place nature | 85
 checkpoint checkpoints | place | 50
 cliff cliffs | place nature | 85
-coast coasts | place nature | 85
+coast coasts | place nature | 85 | sea
 coastline coastlines | place | 60
 commonwealth commonwealths | place | 35
 commune communes | place | 65
 continent continents | place nature | 45
 countryside | place | 45
-cove coves | place nature | 75
+cove coves | place nature | 75 | sea
 crag crags | place nature | 75
-crater craters | place nature | 65
+crater craters | place nature | 65 | fire
 creek creeks | place nature | 75
 crest crests | place | 75
 delta deltas | place nature | 80
 den dens | place | 75
-desert deserts | place | 75
+desert deserts | place | 75 | desert
 destination destinations | place | 15
 diocese dioceses | place | 65
-dune dunes | place nature | 75
+dune dunes | place nature | 75 | desert
 emirate emirates | place | 45
 enclave enclaves | place | 55
 epicenter epicenters | place | 25
-estuary estuaries | place nature | 45
+estuary estuaries | place nature | 45 | sea
 fairground fairgrounds | place | 40
 farmland | place | 60
 fireside firesides | place | 50
-fjord fjords | place nature | 65
+fjord fjords | place nature | 65 | sea
 foothill foothills | place nature | 60
 ford fords | place nature | 75
 frontier frontiers | place | 60
 geyser geysers | place nature | 65
-glacier glaciers | place nature | 65
-glade glades | place | 75
-glen glens | place nature | 75
+glacier glaciers | place nature | 65 | winter
+glade glades | place | 75 | forest
+glen glens | place nature | 75 | forest
 gorge gorges | place nature | 75
 grassland | place | 50
 grave graves | place | 80
 grotto grottoes | place nature | 65
 gulch gulches | place nature | 75
-gulf gulfs | place nature | 85
+gulf gulfs | place nature | 85 | sea
 gully gullies | place nature | 70
 habitat habitats | place | 55
 habitation habitations | place | 10
 hammock hammocks | place nature | 65
 hangout hangouts | place | 65
-harbor harbors | place | 100
+harbor harbors | place | 100 | sea
 haunt haunts | place | 75
 headland headlands | place nature | 60
 heartland heartlands | place | 50
-heaven heavens | place | 75
+heaven heavens | place | 75 | sacred
 hemisphere hemispheres | place | 40
 hemline hemlines | place | 55
 hideaway hideaways | place | 50
@@ -902,19 +907,19 @@ hillside hillsides | place nature | 60
 hilltop hilltops | place | 55
 hinterland hinterlands | place | 40
 hometown hometowns | place | 40
-horizon horizons | place | 65
-iceberg icebergs | place nature | 55
+horizon horizons | place | 65 | space
+iceberg icebergs | place nature | 55 | sea winter
 inlet inlets | place nature | 70
-island islands | place nature | 75
-isle isles | place nature | 70
+island islands | place nature | 75 | sea
+isle isles | place nature | 70 | sea
 isthmus isthmuses | place nature | 65
-jungle jungles | place | 75
-junkyard junkyards | place | 50
+jungle jungles | place | 75 | forest
+junkyard junkyards | place | 50 | decay
 knoll knolls | place nature | 75
-lagoon lagoons | place nature | 65
+lagoon lagoons | place nature | 65 | sea
 lair lairs | place | 75
 lake lakes | place nature | 85
-landfill landfills | place nature | 50
+landfill landfills | place nature | 50 | decay
 landmark landmarks | place | 60
 landscape landscapes | place | 70
 lawn lawns | place | 85
@@ -935,12 +940,12 @@ mountainside mountainsides | place nature | 25
 municipality municipalities | place | 1
 neighborhood neighborhoods | place | 45
 nook nooks | place | 75
-oasis oases | place | 70
-ocean oceans | place nature | 100
+oasis oases | place | 70 | desert
+ocean oceans | place nature | 100 | sea
 oilfield oilfields | place | 50
-orbit orbits | place | 80
+orbit orbits | place | 80 | space
 orient orients | place | 60
-outback outbacks | place | 55
+outback outbacks | place | 55 | desert
 outpost outposts | place | 65
 outpouring outpourings | place nature | 30
 outskirt outskirts | place | 60
@@ -964,7 +969,7 @@ pueblo pueblos | place | 65
 quadrant quadrants | place | 45
 quagmire quagmires | place nature | 60
 ravine ravines | place nature | 65
-reef reefs | place nature | 75
+reef reefs | place nature | 75 | sea
 refuge refuges | place | 65
 reservation reservations | place | 15
 residence residences | place | 45
@@ -972,20 +977,20 @@ ridge ridges | place nature | 75
 riverbed riverbeds | place nature | 40
 riverside riversides | place nature | 40
 rooftop rooftops | place | 55
-sea seas | place nature | 100
-seaport seaports | place | 65
-seashore seashores | place nature | 60
-seaside seasides | place nature | 65
+sea seas | place nature | 100 | sea
+seaport seaports | place | 65 | sea
+seashore seashores | place nature | 60 | sea
+seaside seasides | place nature | 65 | sea
 shire | place | 75
-shoal shoals | place nature | 75
-shore shores | place nature | 75
+shoal shoals | place nature | 75 | sea
+shore shores | place nature | 75 | sea
 silhouette silhouettes | place | 50
 skyline skylines | place | 65
 slope slopes | place nature | 85
-spit spits | place nature | 85
-star stars | place nature | 100
+spit spits | place nature | 85 | sea
+star stars | place nature | 100 | space
 stopover stopovers | place | 50
-strait straits | place nature | 70
+strait straits | place nature | 70 | sea
 suburb suburbs | place | 65
 swamp swamps | place nature | 85
 tee tees | place | 75
@@ -996,43 +1001,43 @@ township townships | place | 50
 tract tracts | place | 75
 tributary tributaries | place nature | 35
 tropic tropics | place | 40
-tundra tundras | place nature | 65
+tundra tundras | place nature | 65 | winter
 valley valleys | place nature | 75
 venue venues | place | 85
-wasteland wastelands | place | 50
+wasteland wastelands | place | 50 | decay desert
 waterfall waterfalls | place nature | 50
 waterfront waterfronts | place | 40
 watershed watersheds | place | 50
 waterway waterways | place nature | 50
-woodland woodlands | place nature | 60
-zenith zeniths | place | 65
+woodland woodlands | place nature | 60 | forest
+zenith zeniths | place | 65 | space
 zone zones | place | 85
 
 # nature
 abyss abysses | nature | 70
-acorn acorns | nature | 80
+acorn acorns | nature | 80 | forest
 aerosol | nature | 55
 affinity | nature | 20
 alfalfa | nature | 45
-arbor arbors | nature | 70
+arbor arbors | nature | 70 | forest
 arc | nature | 85
-aspen aspens | nature | 70
+aspen aspens | nature | 70 | forest
 attraction | nature | 35
 azalea azaleas | nature | 55
 ballistics | nature | 40
 bamboo bamboos | nature | 65
-bark barks | nature | 85
+bark barks | nature | 85 | forest
 bedrock | nature | 65
-beech beeches | nature | 75
-birch birches | nature | 75
+beech beeches | nature | 75 | forest
+birch birches | nature | 75 | forest
 blade blades | nature | 85
-blizzard blizzards | nature | 60
+blizzard blizzards | nature | 60 | winter
 blossom blossoms | nature | 65
 bluebell bluebells | nature | 60
 bluegrass | nature | 60
-blusher blushers | nature | 55
+blusher blushers | nature | 55 | forest
 bond | nature | 85
-bough boughs | nature | 75
+bough boughs | nature | 75 | forest
 boulder boulders | nature | 65
 breeze breezes | nature | 80
 bubble bubbles | nature | 75
@@ -1041,38 +1046,38 @@ bulb bulbs | nature | 85
 burr burrs | nature | 75
 buttercup buttercups | nature | 50
 cacao cacaos | nature | 70
-cactus cacti | nature | 65
+cactus cacti | nature | 65 | desert
 camellia camellias | nature | 40
-candlelight | nature | 25
+candlelight | nature | 25 | fire
 capacitance | nature | 5
 caper capers | nature | 70
 carnation carnations | nature | 35
 cataclysm | nature | 50
 catnip | nature | 65
 cavern caverns | nature | 65
-cedar cedars | nature | 70
+cedar cedars | nature | 70 | forest
 chasm chasms | nature | 75
-chestnut chestnuts | nature | 70
+chestnut chestnuts | nature | 70 | forest
 chive chives | nature | 65
 chop | nature | 85
-cinder cinders | nature | 65
+cinder cinders | nature | 65 | fire
 cloud | nature | 85
 cloudburst | nature | 50
 clover clovers | nature | 65
 comet comets | nature | 100
-conifer conifers | nature | 55
-cosmos | nature | 65
-cottonwood cottonwoods | nature | 40
+conifer conifers | nature | 55 | forest
+cosmos | nature | 65 | space
+cottonwood cottonwoods | nature | 40 | forest
 crevasse crevasses | nature | 60
 crocus crocuses | nature | 65
 current | nature | 55
-cypress cypresses | nature | 65
+cypress cypresses | nature | 65 | forest
 daffodil daffodils | nature | 50
 daisy daisies | nature | 70
 dandelion dandelions | nature | 35
 defile defiles | nature | 55
 deposit | nature | 65
-dogwood dogwoods | nature | 65
+dogwood dogwoods | nature | 65 | forest
 downpour | nature | 60
 drag | nature | 85
 drift | nature | 85
@@ -1081,28 +1086,28 @@ easterly easterlies | nature | 50
 eggshell eggshells | nature | 50
 electricity | nature | 5
 electron electrons | nature | 60
-elm elms | nature | 75
+elm elms | nature | 75 | forest
 elves | nature | 70
-ember embers | nature | 100
+ember embers | nature | 100 | fire
 endive endives | nature | 65
-evergreen evergreens | nature | 50
+evergreen evergreens | nature | 50 | forest
 exchange | nature | 65
-fern ferns | nature | 75
-fir firs | nature | 75
-fire fires | nature | 100
-flame flames | nature | 100
+fern ferns | nature | 75 | forest
+fir firs | nature | 75 | forest
+fire fires | nature | 100 | fire
+flame flames | nature | 100 | fire
 fleck flecks | nature | 75
 flood floods | nature | 85
 flower flowers | nature | 75
 foam foams | nature | 85
 fog | nature | 85
-foliage | nature | 65
+foliage | nature | 65 | forest
 fragment fragments | nature | 55
-frond fronds | nature | 75
+frond fronds | nature | 75 | forest
 froth froths | nature | 75
 fruit fruits | nature | 85
 fume | nature | 85
-fungus fungi | nature | 65
+fungus fungi | nature | 65 | forest
 gale gales | nature | 70
 gardenia gardenias | nature | 50
 geranium geraniums | nature | 50
@@ -1111,21 +1116,21 @@ glowing | nature | 75
 grain grains | nature | 85
 granule granules | nature | 55
 grass grasses | nature | 85
-greenery | nature | 50
+greenery | nature | 50 | forest
 greening | nature | 60
 gust gusts | nature | 75
-hail | nature | 85
+hail | nature | 85 | winter
 harvest harvests | nature | 65
 haze | nature | 75
-hazel hazels | nature | 70
+hazel hazels | nature | 70 | forest
 hazelnut hazelnuts | nature | 40
 headwind headwinds | nature | 50
-heat | nature | 80
+heat | nature | 80 | fire desert
 heath | nature | 75
 heather | nature | 65
 herb herbs | nature | 75
-hickory hickories | nature | 55
-holly hollies | nature | 70
+hickory hickories | nature | 55 | forest
+holly hollies | nature | 70 | forest
 honeycomb honeycombs | nature | 50
 honeysuckle honeysuckles | nature | 20
 hurricane hurricanes | nature | 50
@@ -1138,9 +1143,9 @@ iris irises | nature | 70
 ivy ivies | nature | 70
 juniper junipers | nature | 55
 kernel kernels | nature | 75
-laurel laurels | nature | 65
+laurel laurels | nature | 65 | forest
 lavender lavenders | nature | 50
-leaf leaves | nature | 80
+leaf leaves | nature | 80 | forest
 leverage | nature | 50
 lightning | nature | 70
 lilac lilacs | nature | 70
@@ -1149,29 +1154,29 @@ lotus lotuses | nature | 70
 lupine lupines | nature | 65
 magnetism | nature | 35
 magnolia magnolias | nature | 50
-mahogany mahoganies | nature | 35
+mahogany mahoganies | nature | 35 | forest
 mandarin mandarins | nature | 40
-mangrove mangroves | nature | 60
-maple maples | nature | 70
+mangrove mangroves | nature | 60 | forest
+maple maples | nature | 70 | forest
 marigold marigolds | nature | 50
-meteor meteors | nature | 65
+meteor meteors | nature | 65 | space
 meteorite meteorites | nature | 50
-microwave | nature | 60
-mirage | nature | 65
+microwave | nature | 60 | machine
+mirage | nature | 65 | desert
 mist | nature | 85
 mistletoe | nature | 60
 monsoon monsoons | nature | 65
-moon moons | nature place | 100
-moonbeam | nature | 60
-moonlight | nature | 60
-moss mosses | nature | 75
+moon moons | nature place | 100 | night space
+moonbeam | nature | 60 | night
+moonlight | nature | 60 | space
+moss mosses | nature | 75 | forest
 nest nests | nature | 85
 nettle nettles | nature | 65
 neutron neutrons | nature | 65
 northerly northerlies | nature | 50
 nut nuts | nature | 85
 nutshell nutshells | nature | 60
-oak oaks | nature | 75
+oak oaks | nature | 75 | forest
 olive olives | nature | 70
 orchid orchids | nature | 65
 outcrop outcrops | nature | 55
@@ -1183,21 +1188,21 @@ peony peonies | nature | 70
 petal petals | nature | 70
 petunia petunias | nature | 55
 photon photons | nature | 65
-pine pines | nature | 75
+pine pines | nature | 75 | forest
 plantain plantains | nature | 60
 pod pods | nature | 75
 poinsettia poinsettias | nature | 40
 polarization | nature | 1
 pollen | nature | 65
 pomegranate pomegranates | nature | 20
-poplar poplars | nature | 65
+poplar poplars | nature | 65 | forest
 pressure | nature | 65
 prickle prickles | nature | 65
 primrose primroses | nature | 60
-propulsion | nature | 25
+propulsion | nature | 25 | machine
 proton protons | nature | 65
 radiance | nature | 45
-radiation | nature | 45
+radiation | nature | 45 | space
 rain | nature | 100
 rainbow rainbows | nature | 75
 rainfall | nature | 60
@@ -1213,31 +1218,31 @@ rhododendron rhododendrons | nature | 20
 ribbon ribbons | nature | 75
 rift rifts | nature | 75
 rock rocks | nature | 85
-root roots | nature | 80
+root roots | nature | 80 | forest
 rose roses | nature | 85
 rosemary | nature | 35
 rubbing | nature | 65
-sagebrush | nature | 50
+sagebrush | nature | 50 | desert
 sandblast sandblasts | nature | 50
-sandstorm sandstorms | nature | 60
-sapling saplings | nature | 65
+sandstorm sandstorms | nature | 60 | desert
+sapling saplings | nature | 65 | forest
 savory savories | nature | 55
 sediment sediments | nature | 35
 seed seeds | nature | 85
 seedling seedlings | nature | 60
-sequoia sequoias | nature | 55
-shadow shadows | nature | 100
+sequoia sequoias | nature | 55 | forest
+shadow shadows | nature | 100 | night
 shamrock shamrocks | nature | 60
-shrub shrubs | nature | 75
-sky skies | nature | 85
-sleet | nature | 75
+shrub shrubs | nature | 75 | forest
+sky skies | nature | 85 | space
+sleet | nature | 75 | winter
 sliver slivers | nature | 65
-smoke | nature | 85
-snow | nature | 100
+smoke | nature | 85 | fire
+snow | nature | 100 | winter
 snowball snowballs | nature | 60
-snowdrift snowdrifts | nature | 60
-snowfall | nature | 60
-snowstorm snowstorms | nature | 60
+snowdrift snowdrifts | nature | 60 | winter
+snowfall | nature | 60 | winter
+snowstorm snowstorms | nature | 60 | winter
 southerly southerlies | nature | 50
 soybean soybeans | nature | 55
 splint splints | nature | 70
@@ -1245,62 +1250,62 @@ splinter splinters | nature | 60
 spore spores | nature | 75
 sprig sprigs | nature | 75
 sprout sprouts | nature | 70
-spruce spruces | nature | 70
+spruce spruces | nature | 70 | forest
 squall squalls | nature | 70
-starlight | nature | 60
+starlight | nature | 60 | space
 stigma stigmas | nature | 65
 stone stones | nature | 100
 storm storms | nature | 100
-stratosphere | nature | 35
+stratosphere | nature | 35 | space
 streamer | nature | 60
 streaming | nature | 60
-stump stumps | nature | 75
-succulent succulents | nature | 35
+stump stumps | nature | 75 | forest
+succulent succulents | nature | 35 | desert
 suction | nature | 50
-sun | nature | 100
+sun | nature | 100 | space
 sunflower sunflowers | nature | 50
 sunlight | nature | 70
 sunshine | nature | 70
-sycamore sycamores | nature | 40
+sycamore sycamores | nature | 40 | forest
 tangle tangles | nature | 65
-teak teaks | nature | 75
+teak teaks | nature | 75 | forest
 tendril tendrils | nature | 65
 thistle thistles | nature | 65
-thorn thorns | nature | 100
+thorn thorns | nature | 100 | forest
 thrust | nature | 80
 thunder | nature | 100
 thunderbolt thunderbolts | nature | 35
 thunderstorm thunderstorms | nature | 35
-tide tides | nature | 100
-toadstool toadstools | nature | 60
+tide tides | nature | 100 | sea
+toadstool toadstools | nature | 60 | forest decay
 tornado tornadoes | nature | 55
-torque | nature | 70
+torque | nature | 70 | machine
 torrent | nature | 50
 traction | nature | 45
 trail trails | nature | 85
 trajectory | nature | 15
 transparency | nature | 20
-tree trees | nature | 80
-treetop treetops | nature | 55
-trunk trunks | nature | 80
+tree trees | nature | 80 | forest
+treetop treetops | nature | 55 | forest
+trunk trunks | nature | 80 | forest
 tulip tulips | nature | 70
 turbulence | nature | 25
-twig twigs | nature | 75
+twig twigs | nature | 75 | forest
 twister twisters | nature | 65
-typhoon typhoons | nature | 65
+typhoon typhoons | nature | 65 | sea
 ultrasound | nature | 30
 ultraviolet | nature | 20
-universe universes | nature | 60
-vine vines | nature | 75
+universe universes | nature | 60 | space
+vine vines | nature | 75 | forest
 viola violas | nature | 70
 violet violets | nature | 65
-volcano volcanoes | nature | 55
-voltage | nature | 75
+volcano volcanoes | nature | 55 | fire
+voltage | nature | 75 | machine
 westerly westerlies | nature | 50
 whirlwind whirlwinds | nature | 60
 willow willows | nature | 65
 wind winds | nature | 80
-yew yews | nature | 75
+yew yews | nature | 75 | forest
 
 # material
 adamant | material | 40
@@ -1309,11 +1314,11 @@ alloy | material | 70
 amethyst | material | 50
 antacid | material | 45
 aquamarine | material | 25
-ash | material | 100
+ash | material | 100 | fire decay
 asphalt | material | 65
 bran | material | 75
 brass | material | 85
-brimstone | material | 60
+brimstone | material | 60 | fire sacred
 bronze | material | 70
 brownstone | material | 40
 carbon | material | 75
@@ -1321,13 +1326,13 @@ celluloid | material | 40
 cement | material | 50
 chaff | material | 75
 chalk | material | 85
-charcoal | material | 60
-chrome | material | 70
+charcoal | material | 60 | fire
+chrome | material | 70 | machine
 clapboard | material | 50
 clay | material | 75
-coal | material | 85
-coke | material | 85
-compost | material | 65
+coal | material | 85 | fire
+coke | material | 85 | fire
+compost | material | 65 | decay
 concrete | material | 65
 copper | material | 100
 cork | material | 75
@@ -1336,15 +1341,15 @@ crud | material | 65
 crystal | material | 75
 dew | material | 75
 driftwood | material | 60
-dust | material | 85
+dust | material | 85 | desert
 dye | material | 75
 earth | material | 80
 emerald | material | 55
 ether | material | 70
-firebrand | material | 40
+firebrand | material | 40 | fire
 fleece | material | 70
 fluff | material | 75
-frost | material | 100
+frost | material | 100 | winter
 fuel | material | 85
 garnet | material | 65
 gel | material | 75
@@ -1357,19 +1362,19 @@ gravel | material | 65
 grit | material | 75
 gumbo | material | 60
 gunk | material | 65
-hailstone | material | 60
+hailstone | material | 60 | winter
 husk | material | 75
 hyacinth | material | 60
-ice | material | 100
-icicle | material | 55
+ice | material | 100 | winter
+icicle | material | 55 | winter
 indigo | material | 55
 ink | material | 85
-iron | material | 100
+iron | material | 100 | machine
 ivory | material | 60
 jade | material | 75
 lacquer | material | 65
 latex | material | 70
-lava | material | 70
+lava | material | 70 | fire
 lead | material | 80
 limestone | material | 50
 lint | material | 75
@@ -1398,12 +1403,12 @@ pumice | material | 65
 quartz | material | 70
 rhinestone | material | 30
 rubber | material | 70
-rubble | material | 65
-rust | material | 100
+rubble | material | 65 | decay
+rust | material | 100 | decay
 salt | material | 85
-sand | material | 85
+sand | material | 85 | desert
 sandpaper | material | 50
-sandstone | material | 60
+sandstone | material | 60 | desert
 sap | material | 75
 sapphire | material | 60
 sawdust | material | 65
@@ -1411,21 +1416,21 @@ shingle | material | 65
 silt | material | 75
 silver | material | 100
 solder | material | 65
-soot | material | 75
+soot | material | 75 | fire
 sourdough | material | 50
 spar | material | 75
 spill | material | 85
 sponge | material | 70
 stalk | material | 75
 steam | material | 85
-steel | material | 100
+steel | material | 100 | machine
 straw | material | 85
 stubble | material | 65
 talc | material | 75
 tarmac | material | 55
 timber | material | 65
 tin | material | 80
-tinder | material | 65
+tinder | material | 65 | fire
 topaz | material | 70
 turquoise | material | 60
 tusk | material | 75
@@ -1500,7 +1505,7 @@ disquiet | abstract | 30
 distaste | abstract | 30
 distress | abstract | 40
 dread | abstract | 55
-dream dreams | abstract | 50
+dream dreams | abstract | 50 | night
 eagerness | abstract | 20
 earnestness | abstract | 5
 echo echoes | abstract | 100
@@ -1575,7 +1580,7 @@ misogyny | abstract | 1
 moodiness | abstract | 10
 mystery mysteries | abstract | 35
 nervousness | abstract | 5
-nightmare nightmares | abstract | 40
+nightmare nightmares | abstract | 40 | night
 nostalgia | abstract | 30
 nymphomania | abstract | 1
 optimism | abstract | 5
@@ -1583,7 +1588,7 @@ outrage | abstract | 45
 pang | abstract | 45
 panic | abstract | 35
 passion | abstract | 30
-penance | abstract | 20
+penance | abstract | 20 | sacred
 penitence | abstract | 5
 pessimism | abstract | 5
 phlegm | abstract | 40
@@ -1665,7 +1670,7 @@ daylight | time | 60
 daytime | time | 65
 decade decades | time | 60
 doomsday | time | 40
-dusk | time | 65
+dusk | time | 65 | night
 eon | time | 65
 equinox | time | 45
 era eras | time | 70
@@ -1684,18 +1689,18 @@ lifetime lifetimes | time | 45
 lunchtime | time | 60
 mealtime | time | 40
 midday | time | 65
-midnight | time | 100
+midnight | time | 100 | night
 midsummer | time | 40
 midterm midterms | time | 45
 midweek midweeks | time | 45
-midwinter | time | 30
+midwinter | time | 30 | winter
 millennium millennia | time | 20
 moment moments | time | 45
 morn morns | time | 65
 morning mornings | time | 60
 night nights | time | 70
-nightfall | time | 50
-nighttime | time | 50
+nightfall | time | 50 | night
+nighttime | time | 50 | night
 noon | time | 75
 outset outsets | time | 65
 payday paydays | time | 45
@@ -1712,11 +1717,11 @@ sunset | time | 55
 sunup | time | 60
 tiebreaker tiebreakers | time | 20
 tomorrow tomorrows | time | 45
-twilight | time | 100
-vigil vigils | time | 60
+twilight | time | 100 | night
+vigil vigils | time | 60 | sacred
 wartime | time | 65
 weeknight weeknights | time | 40
 winter winters | time | 100
-wintertime | time | 30
+wintertime | time | 30 | winter
 year years | time | 70
 yesterday yesterdays | time | 45
