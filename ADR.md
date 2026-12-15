@@ -45,9 +45,10 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 35 | [Social handles: YouTube over its official API, Instagram and TikTok as links only](#adr-35-social-handles-youtube-over-its-official-api-instagram-and-tiktok-as-links-only) | Accepted |
 | 36 | [Patterns are a data file, weighted by pool size, and the tries of a request avoid each other's patterns](#adr-36-patterns-are-a-data-file-weighted-by-pool-size-and-the-tries-of-a-request-avoid-each-others-patterns) | Accepted |
 | 37 | [Words have a score that sets how often they are drawn, a boost list lifts proven band-name words, and slots limit syllables](#adr-37-words-have-a-score-that-sets-how-often-they-are-drawn-a-boost-list-lifts-proven-band-name-words-and-slots-limit-syllables) | Accepted |
-| 38 | [A seed makes six candidate names and keeps one by the weight of its score](#adr-38-a-seed-makes-six-candidate-names-and-keeps-one-by-the-weight-of-its-score) | Accepted |
+| 38 | [A seed makes six candidate names and keeps one by the weight of its score](#adr-38-a-seed-makes-six-candidate-names-and-keeps-one-by-the-weight-of-its-score) | Superseded in part by ADR-41 |
 | 39 | [Releases run locally in Docker until the site has a new host](#adr-39-releases-run-locally-in-docker-until-the-site-has-a-new-host) | Superseded by ADR-40 |
 | 40 | [Fly.io is removed; the rate limit keys clients by the TCP peer](#adr-40-flyio-is-removed-the-rate-limit-keys-clients-by-the-tcp-peer) | Accepted |
+| 41 | [Names draw most of their words from one theme, by weight and not by filter](#adr-41-names-draw-most-of-their-words-from-one-theme-by-weight-and-not-by-filter) | Accepted |
 
 ---
 
@@ -1603,3 +1604,102 @@ on a volume, a single writer.
 address. Behind any reverse proxy every client would now share the proxy's budget, so M9.1
 adds trust for its host's client-IP header, limited to that proxy, together with the host, in
 a new ADR. `TRUST_FLY_CLIENT_IP` and `FLY_APP_NAME` are ignored if set.
+
+## ADR-41: Names draw most of their words from one theme, by weight and not by filter
+
+**Context.** The words of a name were drawn independently, so they rarely shared a world
+("Tapeworms of Yearning", "Pomegranate Decorations"). ADR-38 saw it coming ("Themes (M8.4) can
+add a term to the score or a weight to the candidates") and warned to look at the most repeated
+words first. A hard filter (only words of the theme) would make small pools repeat their few
+words, and a name entirely of one world has no surprise. Band names hang together, with one word
+from outside now and then.
+
+**Decision.**
+
+- **Ten themes, a fixed list chosen by reading samples**: `sea`, `night`, `forest`, `fire`,
+  `winter`, `decay`, `sacred`, `machine`, `space`, `desert`. The issue's eleventh, `city`, was
+  tried and dropped: WordNet has no hypernym, field or keyword for it that gives anything but
+  roads ("beltway", "carriageway", "cement"), so it would have been all hand work. A theme needs at least 25 nouns and adjectives
+  (a test); the smallest, `space`, has 27, then `desert` 31, `fire` and `winter` 33, `night`
+  35, `decay` 41, `machine` 47, `sacred` 72, `sea` and `forest` 77.
+- **Themes are tags on words**, in the generated lists (ADR-28): an optional last field of a noun
+  or adjective line, `wolf wolves | creature | 100 | forest night`, and no field for most words
+  (449 of the 2,522 nouns and adjectives have one; 337 of 1,678 nouns and 112 of 844
+  adjectives). Core parses the field with the line, as scores and syllables, and an unknown
+  theme, a theme twice or an empty field is an error. **Verbs and adverbs have none**: the verbs
+  the keywords gave were mostly wrong ("anger", "faze" and "unnerve" for `fire`), and a verb does
+  not make a world the way a noun does.
+- **Four sources in the tool** (`crates/wordlist/src/themes.rs`, a rule table per theme), strongest
+  first: (1) `crates/wordlist/themes.txt`, hand-written like `boost.txt` and `keep.txt`
+  (`n:owl | night forest`; `none` with a reason takes a word out), which replaces what the
+  others give for the word and must name a word of the lists; (2) the **hypernyms** of the first
+  two senses (`oak` is first the wood, then the tree: it is a `tree`, so `forest`); (3) the
+  **fields** (domain topics) of those senses (`religion`, `astronomy`); (4) **keywords** in the
+  first clause of the definition of the first sense, whole words or stems (`nocturnal`,
+  `frozen`, `arid`). A word gets at most 2 themes from the dictionary, the strongest source
+  first. The dictionary gave the bulk and many wrong tags (a first pass tagged "chimp" and
+  "fowl" for `forest`, "scooter" and "sponge" for `sea`, "crud" and "comet" for `winter`), so the
+  keyword lists were tightened and the hand file has 318 lines: 236 give a word its themes
+  (adding to what the rules miss: `fox`, `wolf` and `bear` are not below any hypernym of the
+  rules, nor `dream`, `shadow` or `ghost`) and 82 take a wrong tag away.
+- **Core draws a theme per candidate** (ADR-38), before anything else: with a chance of **50%**
+  none, else one theme by the number of nouns and adjectives it has, so that every tagged word
+  comes up about as often whatever its theme (a small theme drawn as often as a big one would
+  repeat its few words). Three numbers from the random stream are used whether or not there is a
+  theme, so the rest of the stream does not depend on it.
+- **The preference is a weight**: in a themed name, an adjective, noun or compound slot draws a
+  word of the theme with a weight of **100 times** its ADR-37 weight (the square of its score).
+  The words of one theme are about 3% of the nouns and adjectives, so a factor of 1 changes
+  nothing; a slot with no fitting word of the theme draws as before, so a small pool does not
+  repeat. Verb, adverb, pronoun and fixed slots are not themed, and a pattern with no adjective
+  or noun slot (`adverb-verbing`) has no theme.
+- **One word off the theme**: in **25%** of themed names that have two or more themable slots,
+  one slot, chosen by chance, draws with the words of the theme at weight 0 (unless nothing else
+  fits, so a draw never fails). With one themable slot the off-theme word would be the whole name.
+- **A theme that did not take costs 20 points of score**: a candidate that drew a theme and has
+  no adjective or noun of it ("Meteorite Flashlights" for `night`) is a plain name among themed
+  ones, and the pick among six (ADR-38) now prefers one that took. 20 is the penalty of a
+  long pair (ADR-38); at the fourth power a missed candidate is kept about a third as often.
+- **The word to include** is placed as before and counts neither for nor against the theme. The
+  fallback (`<Word> <Nouns>`) has no theme. **The theme is not an option of the API** and not in
+  the response; core exposes `GeneratedName::theme()` and `ContentWord::on_theme` for the stats
+  and the examples (`generator_samples --theme sea` lists names of one theme; `generator_stats`
+  prints the share of themed names and of on-theme words).
+
+**The numbers** (10,000 seeds, six candidates, the stats of the PR; "before" is ADR-38):
+
+| | before | after |
+|---|---|---|
+| names with a theme | none | 44.5% (the draw has 50%; patterns with no adjective or noun slot cannot) |
+| adjectives and nouns of a themed name that are of its theme | not measured | 65.4% |
+| themed names with every adjective and noun on the theme | not measured | 45.3% |
+| themed names with no adjective or noun on the theme | not measured | 9.5% (24.3% with one candidate) |
+| distinct names | 9,923 | 9,754 |
+| score per name | 75.46 | 75.38 (one candidate: 69.2 before, 67.5 after) |
+| names with a word of 10 or more letters | 5.2% | 5.8% |
+| most repeated word | raven 80 | wolf 136, moon 135, fox 132, owl 129 |
+| share of the adverb list used | 24.0% | 22.9% |
+
+The factor of 100 is the middle of four: 40 gives 53.4% of the words on the theme and 9,861
+distinct names, 100 gives 65.4% and 9,754, 200 gives 71.4% and 9,612 and 400 gives 77.3% and
+9,499. 100 is where the words of a themed name are about two thirds of its theme's ("most of
+its words"), and the names stay the most different of the factors that get there. The rate of
+50% leaves half the names as free as before, and 44.5% of the names have one (the patterns with
+no slot for a theme cannot); the off rate of 25% gives the one word from outside at the pace of
+one themed name in four. All three constants were
+set by reading the samples and the stats, and not fitted to anything; they are in
+`crates/core/src/generator/theme.rs`.
+
+**Consequences.** Every name for a seed changes: the draws read the themes (three numbers from the
+stream per candidate, and heavier weights). The pinned names in the tests were repinned.
+ADR-38's remark that with one candidate nothing is drawn for the pick, so that `candidates:
+Some(1)` is exactly the old behaviour, no longer holds: the theme draw is one more step of every
+candidate. The names are no longer evenly spread over the words: the words of a theme come up
+more often (the most repeated word: 136 in 10,000 names against 80), the ones with a score of
+100 most (`wolf`, `owl`, `fox`, and `moon`, which has two themes, `night` and `space`), because a
+theme concentrates the draws on 30 to 80 words. A later change to the lists should look at those first, or put
+more words in the small themes (`space`, `desert`, `fire`, `winter`). Over 10,000 seeds the
+adverbs used fall from 24.0% to 22.9% of the list because a themed name tends to choose a
+pattern with an adjective and a noun. A theme the dictionary does not know (a `city`, a `garden`,
+a `desert` of more than 31 words) is hand work, or an ADR for a better source. The word to
+include is not tied to a theme: "wolf" in a `sea` name is allowed, and happens.
