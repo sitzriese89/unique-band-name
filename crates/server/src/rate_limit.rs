@@ -5,9 +5,9 @@
 //! entirely from the cache takes none. The check handler decides which kind a check is
 //! (`check::run`); this module only counts.
 //!
-//! Clients are keyed by IP address ([`client_key`]): `Fly-Client-IP` when the server trusts
-//! it, else the TCP peer. IPv6 addresses count per `/64`, the block one subscriber usually
-//! gets, so rotating through it doesn't buy a new budget.
+//! Clients are keyed by IP address ([`client_key`]): the TCP peer. No header is trusted, as
+//! any client could send one (ADR-40). IPv6 addresses count per `/64`, the block one
+//! subscriber usually gets, so rotating through it doesn't buy a new budget.
 //!
 //! The counts live in memory, which is fine for the one machine (ADR-6): a restart forgets
 //! them. Clients idle for a whole window are dropped, so the map can't grow without bound.
@@ -17,16 +17,11 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use axum::http::HeaderMap;
-
 /// Uncached checks per client per [`WINDOW`] when `RATE_LIMIT_PER_MINUTE` is unset.
 pub const DEFAULT_PER_MINUTE: u32 = 20;
 
 /// The sliding window the limit applies to.
 pub const WINDOW: Duration = Duration::from_secs(60);
-
-/// The header Fly's proxy sets to the client's address (ADR-6).
-pub const FLY_CLIENT_IP: &str = "fly-client-ip";
 
 /// Counts each client's uncached checks over the last [`WINDOW`].
 #[derive(Debug)]
@@ -110,17 +105,12 @@ fn expired(at: SystemTime, now: SystemTime) -> bool {
     now.duration_since(at).is_ok_and(|age| age >= WINDOW)
 }
 
-/// The key a request's checks are counted under: the `Fly-Client-IP` header if `trust_fly`
-/// and it holds an IP address, else the TCP `peer`. IPv6 addresses are cut to their `/64`.
-/// Without either, every such request shares the unspecified address's budget.
-pub fn client_key(headers: &HeaderMap, peer: Option<SocketAddr>, trust_fly: bool) -> IpAddr {
-    let from_header = headers
-        .get(FLY_CLIENT_IP)
-        .filter(|_| trust_fly)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.trim().parse::<IpAddr>().ok());
-    let ip = from_header
-        .or(peer.map(|peer| peer.ip()))
+/// The key a request's checks are counted under: the address of the TCP `peer`. IPv6
+/// addresses are cut to their `/64`. Without a peer, every such request shares the
+/// unspecified address's budget.
+pub fn client_key(peer: Option<SocketAddr>) -> IpAddr {
+    let ip = peer
+        .map(|peer| peer.ip())
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
     match ip.to_canonical() {
         IpAddr::V6(v6) => {
@@ -134,7 +124,6 @@ pub fn client_key(headers: &HeaderMap, peer: Option<SocketAddr>, trust_fly: bool
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::http::HeaderValue;
     use std::time::UNIX_EPOCH;
 
     fn t(secs: u64) -> SystemTime {
@@ -201,40 +190,23 @@ mod tests {
         assert_eq!(RateLimiter::new(0).per_minute(), 1);
     }
 
-    fn fly(value: &str) -> HeaderMap {
-        let mut headers = HeaderMap::new();
-        headers.insert(FLY_CLIENT_IP, HeaderValue::from_str(value).unwrap());
-        headers
+    fn peer(text: &str) -> Option<SocketAddr> {
+        Some(SocketAddr::new(ip(text), 4000))
     }
 
     #[test]
-    fn the_client_is_the_fly_header_when_trusted_else_the_peer() {
-        let peer = Some(SocketAddr::from(([10, 0, 0, 1], 4000)));
-        assert_eq!(
-            client_key(&fly("203.0.113.9"), peer, true),
-            ip("203.0.113.9")
-        );
-        assert_eq!(
-            client_key(&fly(" 203.0.113.9 "), peer, true),
-            ip("203.0.113.9")
-        );
-        assert_eq!(client_key(&fly("203.0.113.9"), peer, false), ip("10.0.0.1"));
-        // An unreadable header falls back to the peer.
-        assert_eq!(client_key(&fly("nonsense"), peer, true), ip("10.0.0.1"));
-        assert_eq!(client_key(&HeaderMap::new(), peer, true), ip("10.0.0.1"));
-        assert_eq!(client_key(&HeaderMap::new(), None, true), ip("0.0.0.0"));
+    fn the_client_is_the_peer_address() {
+        assert_eq!(client_key(peer("10.0.0.1")), ip("10.0.0.1"));
+        assert_eq!(client_key(None), ip("0.0.0.0"));
     }
 
     #[test]
     fn ipv6_clients_count_per_64() {
         assert_eq!(
-            client_key(&fly("2001:db8:1:2:aaaa:bbbb:cccc:dddd"), None, true),
+            client_key(peer("2001:db8:1:2:aaaa:bbbb:cccc:dddd")),
             ip("2001:db8:1:2::")
         );
         // An IPv4-mapped address is the IPv4 address.
-        assert_eq!(
-            client_key(&fly("::ffff:203.0.113.9"), None, true),
-            ip("203.0.113.9")
-        );
+        assert_eq!(client_key(peer("::ffff:203.0.113.9")), ip("203.0.113.9"));
     }
 }

@@ -16,7 +16,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 3 | [Sources roll out in phases; MusicBrainz and Discogs first](#adr-3-sources-roll-out-in-phases-musicbrainz-and-discogs-first) | Accepted |
 | 4 | [Cache raw source results, not verdicts](#adr-4-cache-raw-source-results-not-verdicts) | Accepted |
 | 5 | [A traffic-light verdict from release counts until popularity data exists](#adr-5-a-traffic-light-verdict-from-release-counts-until-popularity-data-exists) | Superseded in part by ADR-18 |
-| 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Superseded in part by ADR-39 |
+| 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Superseded in part by ADR-39 and ADR-40 |
 | 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Superseded in part by ADR-19 |
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
 | 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
@@ -46,7 +46,8 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 36 | [Patterns are a data file, weighted by pool size, and the tries of a request avoid each other's patterns](#adr-36-patterns-are-a-data-file-weighted-by-pool-size-and-the-tries-of-a-request-avoid-each-others-patterns) | Accepted |
 | 37 | [Words have a score that sets how often they are drawn, a boost list lifts proven band-name words, and slots limit syllables](#adr-37-words-have-a-score-that-sets-how-often-they-are-drawn-a-boost-list-lifts-proven-band-name-words-and-slots-limit-syllables) | Accepted |
 | 38 | [A seed makes six candidate names and keeps one by the weight of its score](#adr-38-a-seed-makes-six-candidate-names-and-keeps-one-by-the-weight-of-its-score) | Accepted |
-| 39 | [Releases run locally in Docker until the site has a new host](#adr-39-releases-run-locally-in-docker-until-the-site-has-a-new-host) | Accepted |
+| 39 | [Releases run locally in Docker until the site has a new host](#adr-39-releases-run-locally-in-docker-until-the-site-has-a-new-host) | Superseded by ADR-40 |
+| 40 | [Fly.io is removed; the rate limit keys clients by the TCP peer](#adr-40-flyio-is-removed-the-rate-limit-keys-clients-by-the-tcp-peer) | Accepted |
 
 ---
 
@@ -1584,3 +1585,21 @@ Nothing in the server changes: without `FLY_APP_NAME` the rate limit takes the T
 client IP (SPEC §8.2), which is right for a local run. A host behind another proxy (Cloudflare
 Tunnel, a load balancer) needs that proxy's client-IP header trusted first, or every client
 shares one limit; M9.1 decides that with the host, in a new ADR.
+
+## ADR-40: Fly.io is removed; the rate limit keys clients by the TCP peer
+
+**Context.** ADR-39 kept `fly.toml` and a switched-off deploy job in case Fly.io came back.
+It won't: the next host is chosen afresh (M9.1). Fly-specific pieces left in the repository
+would only mislead, among them the server's trust of the `Fly-Client-IP` header
+(`TRUST_FLY_CLIENT_IP`), which is safe only behind Fly's proxy.
+
+**Decision.** Supersedes ADR-39, and ADR-6 in what it says about Fly.io. `fly.toml`, the deploy
+job and the Fly setup are deleted; a version tag runs only the release check, and a release is
+run locally with `docker compose up --build`. The rate limit keys clients by the TCP peer
+address, always, and reads no client-IP header. The rest of ADR-6 stands: one container, SQLite
+on a volume, a single writer.
+
+**Consequences.** Nothing Fly-specific is left to maintain, and no header can fake a client's
+address. Behind any reverse proxy every client would now share the proxy's budget, so M9.1
+adds trust for its host's client-IP header, limited to that proxy, together with the host, in
+a new ADR. `TRUST_FLY_CLIENT_IP` and `FLY_APP_NAME` are ignored if set.

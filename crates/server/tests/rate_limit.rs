@@ -83,11 +83,11 @@ struct Harness {
 }
 
 impl Harness {
-    async fn new(trust_fly: bool) -> Self {
-        Self::with_discogs(trust_fly, true).await
+    async fn new() -> Self {
+        Self::with_discogs(true).await
     }
 
-    async fn with_discogs(trust_fly: bool, discogs_configured: bool) -> Self {
+    async fn with_discogs(discogs_configured: bool) -> Self {
         let mb = Fake::new(SourceId::MusicBrainz, true);
         let discogs = Fake::new(SourceId::Discogs, discogs_configured);
         // 2026-01-01T00:00:00Z
@@ -97,9 +97,7 @@ impl Harness {
             Arc::new(move || *now.lock().unwrap())
         };
         let sources: Vec<Arc<dyn Source>> = vec![mb.clone(), discogs.clone()];
-        let state = AppState::new(Cache::in_memory().await.unwrap(), sources)
-            .with_clock(clock)
-            .with_trust_fly_client_ip(trust_fly);
+        let state = AppState::new(Cache::in_memory().await.unwrap(), sources).with_clock(clock);
         Self {
             router: app(&Config::default(), state),
             mb,
@@ -116,17 +114,24 @@ impl Harness {
         (self.mb.calls(), self.discogs.calls())
     }
 
-    /// `GET uri` from the TCP peer `peer`, with `Fly-Client-IP: fly` if given. Returns the
-    /// status, the `Retry-After` header and the body.
+    /// `GET uri` from the TCP peer `peer`, claiming to be `claimed` in the client-IP headers
+    /// of common proxies if given. Returns the status, the `Retry-After` header and the body.
     async fn get_from(
         &self,
         uri: &str,
         peer: &str,
-        fly: Option<&str>,
+        claimed: Option<&str>,
     ) -> (StatusCode, Option<String>, Value) {
         let mut request = Request::get(uri);
-        if let Some(fly) = fly {
-            request = request.header("Fly-Client-IP", fly);
+        if let Some(claimed) = claimed {
+            for name in [
+                "Fly-Client-IP",
+                "X-Forwarded-For",
+                "X-Real-IP",
+                "CF-Connecting-IP",
+            ] {
+                request = request.header(name, claimed);
+            }
         }
         let mut request = request.body(Body::empty()).unwrap();
         let peer: SocketAddr = peer.parse().unwrap();
@@ -142,9 +147,9 @@ impl Harness {
         (status, retry_after, body)
     }
 
-    async fn check_from(&self, name: &str, peer: &str, fly: Option<&str>) -> StatusCode {
+    async fn check_from(&self, name: &str, peer: &str, claimed: Option<&str>) -> StatusCode {
         let (status, _, _) = self
-            .get_from(&format!("/api/check?name={name}"), peer, fly)
+            .get_from(&format!("/api/check?name={name}"), peer, claimed)
             .await;
         status
     }
@@ -163,7 +168,7 @@ impl Harness {
 
 #[tokio::test]
 async fn the_21st_uncached_check_in_a_minute_is_refused_before_any_search() {
-    let h = Harness::new(false).await;
+    let h = Harness::new().await;
     h.spend_budget().await;
     assert_eq!(h.calls(), (LIMIT, LIMIT));
 
@@ -181,7 +186,7 @@ async fn the_21st_uncached_check_in_a_minute_is_refused_before_any_search() {
 
 #[tokio::test]
 async fn cached_checks_are_free_and_work_with_the_budget_spent() {
-    let h = Harness::new(false).await;
+    let h = Harness::new().await;
     // The same name over and over takes one slot: every later check is cached.
     for _ in 0..3 * LIMIT {
         assert_eq!(h.check("Blackbird").await, StatusCode::OK);
@@ -205,7 +210,7 @@ async fn cached_checks_are_free_and_work_with_the_budget_spent() {
 
 #[tokio::test]
 async fn a_source_that_is_not_configured_costs_nothing() {
-    let h = Harness::with_discogs(false, false).await;
+    let h = Harness::with_discogs(false).await;
     // Discogs is asked again every time, but sends nothing upstream: only MusicBrainz' first
     // search counts.
     for _ in 0..3 * LIMIT {
@@ -216,7 +221,7 @@ async fn a_source_that_is_not_configured_costs_nothing() {
 
 #[tokio::test]
 async fn a_partly_cached_check_counts() {
-    let h = Harness::new(false).await;
+    let h = Harness::new().await;
     h.discogs.down.store(true, Ordering::SeqCst);
     // MusicBrainz' answer is cached; Discogs, configured but down, is asked upstream each time.
     for _ in 0..LIMIT {
@@ -228,7 +233,7 @@ async fn a_partly_cached_check_counts() {
 
 #[tokio::test]
 async fn separate_ips_have_separate_budgets() {
-    let h = Harness::new(false).await;
+    let h = Harness::new().await;
     h.spend_budget().await;
     assert_eq!(h.check("one%20more").await, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(
@@ -243,34 +248,14 @@ async fn separate_ips_have_separate_budgets() {
 }
 
 #[tokio::test]
-async fn fly_client_ip_is_the_client_when_trusted() {
-    let h = Harness::new(true).await;
-    // Every request comes through the same proxy peer; the header tells the clients apart.
+async fn client_ip_headers_are_ignored() {
+    let h = Harness::new().await;
+    // A client making up a new address each time doesn't get a new budget.
     for n in 0..LIMIT {
+        let claimed = format!("203.0.113.{n}");
         let status = h
-            .check_from(&format!("band{n}"), PEER, Some("203.0.113.1"))
+            .check_from(&format!("band{n}"), PEER, Some(&claimed))
             .await;
-        assert_eq!(status, StatusCode::OK);
-    }
-    assert_eq!(
-        h.check_from("one%20more", PEER, Some("203.0.113.1")).await,
-        StatusCode::TOO_MANY_REQUESTS
-    );
-    assert_eq!(
-        h.check_from("one%20more", PEER, Some("203.0.113.2")).await,
-        StatusCode::OK
-    );
-    // Without the header, the peer has its own budget.
-    assert_eq!(h.check_from("one%20more", PEER, None).await, StatusCode::OK);
-}
-
-#[tokio::test]
-async fn fly_client_ip_is_ignored_when_not_trusted() {
-    let h = Harness::new(false).await;
-    // A client making up a new header each time doesn't get a new budget.
-    for n in 0..LIMIT {
-        let fly = format!("203.0.113.{n}");
-        let status = h.check_from(&format!("band{n}"), PEER, Some(&fly)).await;
         assert_eq!(status, StatusCode::OK);
     }
     assert_eq!(
@@ -282,7 +267,7 @@ async fn fly_client_ip_is_ignored_when_not_trusted() {
 
 #[tokio::test]
 async fn the_budget_refills_as_the_minute_slides() {
-    let h = Harness::new(false).await;
+    let h = Harness::new().await;
     h.spend_budget().await;
     h.advance(Duration::from_secs(59));
     let (status, retry_after, _) = h.get_from("/api/check?name=one%20more", PEER, None).await;
@@ -294,7 +279,7 @@ async fn the_budget_refills_as_the_minute_slides() {
 
 #[tokio::test]
 async fn health_and_static_files_are_never_limited() {
-    let h = Harness::new(false).await;
+    let h = Harness::new().await;
     h.spend_budget().await;
     assert_eq!(h.check("one%20more").await, StatusCode::TOO_MANY_REQUESTS);
     for _ in 0..3 * LIMIT {

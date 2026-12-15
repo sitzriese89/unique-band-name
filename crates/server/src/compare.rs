@@ -18,7 +18,6 @@
 
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Query, State};
-use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use futures_util::stream::{self, FuturesUnordered, StreamExt};
@@ -100,7 +99,6 @@ pub struct Done {
 /// `400` with an `ApiError` before any stream when the request is invalid.
 pub(crate) async fn compare(
     State(state): State<AppState>,
-    headers: HeaderMap,
     Peer(peer): Peer,
     params: Result<Query<CompareParams>, QueryRejection>,
 ) -> Response {
@@ -115,7 +113,7 @@ pub(crate) async fn compare(
         Ok(names) => names,
         Err(response) => return response,
     };
-    let client = client_key(&headers, peer, state.trust_fly_client_ip);
+    let client = client_key(peer);
     let count = names.len();
 
     let checks: FuturesUnordered<_> = names

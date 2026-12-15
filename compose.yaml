@@ -1,5 +1,5 @@
 # Runs the release image locally, the way a release is checked while the site has no host
-# (ADR-39): the image from the Dockerfile, with a named volume at /data for the SQLite cache.
+# (ADR-40): the image from the Dockerfile, with a named volume at /data for the SQLite cache.
 #
 #   docker compose up --build        # then open http://localhost:8080
 #   docker compose down              # stop; add -v to drop the cache volume too

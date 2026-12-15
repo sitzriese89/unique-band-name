@@ -7,6 +7,12 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Removed
+
+- Fly.io: the configuration, the deploy on a version tag and `TRUST_FLY_CLIENT_IP`. The rate
+  limit counts clients by their TCP peer address. Releases run locally with
+  `docker compose up --build` until the site has a new host.
+
 ## [0.6.0] - 2026-12-12
 
 Is the name still free online? A check now shows the domains, Bandcamp and social handles.

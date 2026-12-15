@@ -48,7 +48,6 @@ is git-ignored; variables already set in the environment win over it.
 | `BANDCAMP_ENABLED` | `true` | `false` (or `0`, `no`) turns off the check of `<name>.bandcamp.com` in the `availability` section (SPEC §3.9, ADR-34). No key needed. |
 | `DOMAIN_TLDS` | `com,band,music` | Comma-separated TLDs whose `<name>.<tld>` is checked over RDAP for the `availability` section (SPEC §3.9). Each needs a row in the RDAP table in `crates/sources/src/rdap.rs` (`audio`, `band`, `com`, `fm`, `live`, `music`, `net`, `org`, `rocks`, `studio`); any other stops the server at startup. No key needed. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Uncached checks a client IP may make per minute, a positive integer; more get `429` (SPEC §8.2). Cached checks are free. |
-| `TRUST_FLY_CLIENT_IP` | `true` on Fly (`FLY_APP_NAME` set), else `false` | Take the client IP for the rate limit from the `Fly-Client-IP` header instead of the TCP peer. Only turn it on behind Fly's proxy: elsewhere clients could fake the header. |
 
 On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short path.
 
@@ -88,8 +87,7 @@ web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
 scripts/          release check (run by the release workflow)
 Dockerfile        the one image: built frontend + server (ADR-1)
-compose.yaml      runs the production image locally, volume at /data (ADR-39)
-fly.toml          Fly.io app: one machine, volume at /data (ADR-6; not deploying, ADR-39)
+compose.yaml      runs the production image locally, volume at /data (ADR-40)
 ```
 
 To run the production image locally (needs Docker, e.g. Docker Desktop):
@@ -278,11 +276,9 @@ recorded: Bandcamp's `robots.txt` disallows it (ADR-34). The error cases are bui
 ## Releasing
 
 A release is a version tag. Pushing `vX.Y.Z` runs `.github/workflows/release.yml`: it checks
-the tag against the repository (`scripts/check-release.mjs`). The site has no public host for
-now (ADR-39, M9.1), so the release is run locally in Docker. The Fly.io deploy job runs only
-when the repository variable `FLY_DEPLOY` is `true` (Settings → Secrets and variables →
-Actions → Variables); it then deploys that commit with `flyctl deploy --remote-only`. A tag
-whose version or changelog doesn't match is refused before anything is deployed.
+the tag against the repository (`scripts/check-release.mjs`) and deploys nothing: the site
+has no public host for now (ADR-40, M9.1), so the release is run locally in Docker. A tag
+whose version or changelog doesn't match fails the check.
 
 1. On a branch, set the version in both places, without the `-dev` suffix:
    - `version` in `[workspace.package]` of the root `Cargo.toml` (then run `cargo check` so
@@ -306,24 +302,6 @@ whose version or changelog doesn't match is refused before anything is deployed.
 
 If a release fails the check, delete the tag (`git push --delete origin vX.Y.Z`,
 `git tag -d vX.Y.Z`), fix the versions or changelog, and tag again.
-
-### One-time Fly.io setup
-
-Only for deploying to Fly.io again (`FLY_DEPLOY`, above); not needed while releases run
-locally. The maintainer does this once by hand, with [flyctl](https://fly.io/docs/flyctl/install/)
-logged in. The app name and region in `fly.toml` are placeholders: use your own and update
-`fly.toml` to match.
-
-```bash
-fly apps create unique-band-name                      # or: fly launch --no-deploy
-fly volumes create ubn_data --size 1 --region fra     # the SQLite cache (ADR-6)
-fly secrets set DISCOGS_TOKEN=… CONTACT_URL=…         # never committed
-fly tokens create deploy --app unique-band-name       # a deploy token for CI
-```
-
-Store the deploy token as the repository secret `FLY_API_TOKEN` (Settings → Secrets and
-variables → Actions). Create only one volume: Fly starts one machine per volume, and the
-SQLite cache needs a single writer. `fly.toml` keeps that machine running (no auto-stop).
 
 ## Working with AI coding agents
 

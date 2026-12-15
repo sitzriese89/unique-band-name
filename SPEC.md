@@ -55,7 +55,7 @@ web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
 - One deployable: a multi-stage Dockerfile builds the frontend and the server into one image.
   The server serves the SPA and falls back to `index.html` for client-side routes (ADR-1).
 - Hosting: one container with a volume for the SQLite file (ADR-6). For now releases run
-  locally with Docker Compose, and the site has no public host (ADR-39).
+  locally with Docker Compose, and the site has no public host (ADR-40).
 
 ### 2.4 CI
 
@@ -1152,12 +1152,11 @@ The weights are not part of the API. The ids, in order: `adjective-noun`, `the-a
   searches nothing.
 - The window slides: a client may make at most 20 uncached checks in any 60 seconds, and
   `Retry-After` is the time until its oldest one leaves the window. The counts are kept in
-  memory on the one machine (ADR-6) and lost on restart; clients idle for a minute are
+  memory in the one server process (ADR-6) and lost on restart; clients idle for a minute are
   dropped. `/api/health` and static files are never limited.
-- The client IP is the `Fly-Client-IP` header when the server trusts it
-  (`TRUST_FLY_CLIENT_IP`, on by default when `FLY_APP_NAME` is set, i.e. on Fly), else the
-  TCP peer address. Anywhere but behind Fly's proxy a client could send any header value, so
-  the header is ignored unless trusted. IPv6 addresses count per `/64`.
+- The client IP is the TCP peer address. No client-IP header is read (`X-Forwarded-For` and
+  the like): without a proxy that sets it, a client could send any value (ADR-40). IPv6
+  addresses count per `/64`.
 - Outgoing: the MusicBrainz throttle (1/s, global), Discogs (60/min, global), Last.fm
   (1/s, global) and Spotify (4/s, global, and its `Retry-After` after a `429`; §3.6).
   Deezer: 4/s, global (§3.8).
@@ -1174,12 +1173,10 @@ Environment variables: `DISCOGS_TOKEN`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_
 `DOMAIN_TLDS` (comma-separated TLDs whose domain is checked over RDAP, default
 `com,band,music`; each needs a row in the RDAP table, §3.9),
 `DATABASE_PATH` (default `./data/cache.sqlite`),
-`PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20), `TRUST_FLY_CLIENT_IP`
-(`true` or `false`: take the client IP from `Fly-Client-IP`; default `true` when
-`FLY_APP_NAME` is set, else `false`; §8.2). For local runs the server also reads a `.env`
+`PORT` (default 8080), `STATIC_DIR` (the built frontend, default `web/build`), `CONTACT_URL` (for the MusicBrainz and Discogs User-Agent), `RATE_LIMIT_PER_MINUTE` (uncached checks per client IP per minute, default 20; §8.2). For local runs the server also reads a `.env`
 file from the working directory or a parent, if there is one: variables already set in the
 environment win, and an unreadable `.env` stops the server at startup. Secrets are never
-committed (`.env` is git-ignored); Fly secrets hold them in production.
+committed (`.env` is git-ignored); `compose.yaml` passes `.env` to the container.
 
 `CONTACT_URL` defaults to the project's repository URL, with a warning at startup: set it to a
 URL where MusicBrainz and Discogs can reach the operator. Without `DISCOGS_TOKEN` Discogs

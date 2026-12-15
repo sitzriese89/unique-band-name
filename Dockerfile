@@ -1,5 +1,5 @@
 # One image with the server and the built frontend (ADR-1). Run it locally with compose.yaml
-# (ADR-39); fly.toml deploys it to Fly.io (ADR-6).
+# (ADR-40).
 #
 #   docker build -t unique-band-name .
 #   docker run --rm -p 8080:8080 unique-band-name     # then open http://localhost:8080
@@ -70,7 +70,7 @@ ENV PORT=8080 \
     STATIC_DIR=/app/web \
     DATABASE_PATH=/data/cache.sqlite
 EXPOSE 8080
-# The server shuts down gracefully on SIGINT (Ctrl+C); Fly also sends SIGINT (fly.toml).
+# The server shuts down gracefully on SIGINT (Ctrl+C).
 STOPSIGNAL SIGINT
 # The entrypoint starts as root only to hand a freshly mounted /data volume to the `app` user,
 # then runs the server as `app`.
