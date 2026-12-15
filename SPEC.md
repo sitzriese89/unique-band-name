@@ -54,7 +54,8 @@ web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
 - Frontend: SvelteKit (Svelte 5, TypeScript) with `adapter-static` in SPA mode, Tailwind CSS.
 - One deployable: a multi-stage Dockerfile builds the frontend and the server into one image.
   The server serves the SPA and falls back to `index.html` for client-side routes (ADR-1).
-- Hosting: Fly.io, with a volume for the SQLite file (ADR-6).
+- Hosting: one container with a volume for the SQLite file (ADR-6). For now releases run
+  locally with Docker Compose, and the site has no public host (ADR-39).
 
 ### 2.4 CI
 

@@ -16,7 +16,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 3 | [Sources roll out in phases; MusicBrainz and Discogs first](#adr-3-sources-roll-out-in-phases-musicbrainz-and-discogs-first) | Accepted |
 | 4 | [Cache raw source results, not verdicts](#adr-4-cache-raw-source-results-not-verdicts) | Accepted |
 | 5 | [A traffic-light verdict from release counts until popularity data exists](#adr-5-a-traffic-light-verdict-from-release-counts-until-popularity-data-exists) | Superseded in part by ADR-18 |
-| 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Accepted |
+| 6 | [Fly.io with SQLite on a volume](#adr-6-flyio-with-sqlite-on-a-volume) | Superseded in part by ADR-39 |
 | 7 | [Spare the upstream APIs: variants on click, compare capped, per-IP limits](#adr-7-spare-the-upstream-apis-variants-on-click-compare-capped-per-ip-limits) | Superseded in part by ADR-19 |
 | 8 | [Tests never call real APIs](#adr-8-tests-never-call-real-apis) | Accepted |
 | 9 | [Near matches are typos, not look-alikes](#adr-9-near-matches-are-typos-not-look-alikes) | Accepted |
@@ -43,6 +43,10 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 33 | [Availability is its own section, never a verdict input, and every platform plugs into one check trait](#adr-33-availability-is-its-own-section-never-a-verdict-input-and-every-platform-plugs-into-one-check-trait) | Accepted |
 | 34 | [Bandcamp is checked by probing the address, not by scraping the search page](#adr-34-bandcamp-is-checked-by-probing-the-address-not-by-scraping-the-search-page) | Accepted |
 | 35 | [Social handles: YouTube over its official API, Instagram and TikTok as links only](#adr-35-social-handles-youtube-over-its-official-api-instagram-and-tiktok-as-links-only) | Accepted |
+| 36 | [Patterns are a data file, weighted by pool size, and the tries of a request avoid each other's patterns](#adr-36-patterns-are-a-data-file-weighted-by-pool-size-and-the-tries-of-a-request-avoid-each-others-patterns) | Accepted |
+| 37 | [Words have a score that sets how often they are drawn, a boost list lifts proven band-name words, and slots limit syllables](#adr-37-words-have-a-score-that-sets-how-often-they-are-drawn-a-boost-list-lifts-proven-band-name-words-and-slots-limit-syllables) | Accepted |
+| 38 | [A seed makes six candidate names and keeps one by the weight of its score](#adr-38-a-seed-makes-six-candidate-names-and-keeps-one-by-the-weight-of-its-score) | Accepted |
+| 39 | [Releases run locally in Docker until the site has a new host](#adr-39-releases-run-locally-in-docker-until-the-site-has-a-new-host) | Accepted |
 
 ---
 
@@ -1560,3 +1564,23 @@ again (raven, eagle, hawk: 75 to 80 in 10,000), so a later item that adds words 
 look at the repeats first. The pool estimate of ADR-36 does not see the selection, as it does
 not see the limits. The alliteration and assonance rules read spelling, not sound ("Knight
 Kite" does not count). Themes (M8.4) can add a term to the score or a weight to the candidates.
+
+## ADR-39: Releases run locally in Docker until the site has a new host
+
+**Context.** ADR-6 deploys every release to Fly.io. The Fly.io free allowance has run out, and
+going on needs a payment card. Development never needed Fly: it runs locally, and CI on GitHub
+Actions builds and smoke-tests the Docker image on every PR. Where the site lives next, and
+under which domain, is open (M9.1).
+
+**Decision.** Supersedes ADR-6 in part: a release no longer deploys. Pushing a version tag still
+runs the release check; the deploy job runs only when the repository variable `FLY_DEPLOY` is
+`"true"`, so `fly.toml` and the job stay ready if Fly comes back. A release is checked by
+running its image locally with `docker compose up --build` (`compose.yaml`: the same image, a
+named volume at `/data`, keys from `.env`). The rest of ADR-6 stands: one container, SQLite on a
+volume, a single writer.
+
+**Consequences.** No public site until M9.1; the version tags and the changelog go on as before.
+Nothing in the server changes: without `FLY_APP_NAME` the rate limit takes the TCP peer as the
+client IP (SPEC §8.2), which is right for a local run. A host behind another proxy (Cloudflare
+Tunnel, a load balancer) needs that proxy's client-IP header trusted first, or every client
+shares one limit; M9.1 decides that with the host, in a new ADR.

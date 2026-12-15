@@ -5,7 +5,8 @@ them. What the site does is in [SPEC.md](../SPEC.md), design decisions are in
 [ADR.md](../ADR.md), and ideas not yet planned are in [ideas.md](ideas.md).
 
 **Audience:** a public, open-source website for bands choosing a name. Each milestone from M1
-on ends in a release, which is a deploy to Fly.io.
+on ends in a release: a version tag. Up to v0.6.0 a release deployed to Fly.io; for now it is
+run locally in Docker, until M9 puts the site on a new host (ADR-39).
 
 ## Status
 
@@ -28,8 +29,9 @@ each PR names its issue with `Fixes #n`.
 5. **M5** and M6.1 to M6.3, then release **v0.4.0**. Released.
 6. The rest of **M6**, then release **v0.5.0**. Released.
 7. **M7**, then release **v0.6.0**. Released.
-8. **M8**, then release **v0.7.0**. **Now**
-9. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-39). **Now**
+9. **M9**: the site back online, on a host and a domain to be chosen.
+10. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -182,6 +184,14 @@ Suggested waves: one at a time, M8.1 → M8.2 → M8.3 → M8.4 → M8.5 → M8.
 last change the word lists or the generator. M8.5's dump tool can start earlier, on its own.
 Each PR shows the M6.8 stats before and after, next to its samples.
 
+## M9 · Hosting
+
+The site back online after the Fly.io free allowance ran out (ADR-39).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M9.1 Hosting and a domain | [#127][127] | | Open |
+
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
 [3]: https://github.com/sitzriese89/unique-band-name/issues/3
@@ -235,3 +245,4 @@ Each PR shows the M6.8 stats before and after, next to its samples.
 [106]: https://github.com/sitzriese89/unique-band-name/issues/106
 [107]: https://github.com/sitzriese89/unique-band-name/issues/107
 [108]: https://github.com/sitzriese89/unique-band-name/issues/108
+[127]: https://github.com/sitzriese89/unique-band-name/issues/127

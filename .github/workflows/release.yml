@@ -1,8 +1,9 @@
 name: Release
 
-# Pushing a tag v<version> deploys that commit to Fly.io, after checking that the tag matches
-# the workspace version and that CHANGELOG.md has a section for it. CONTRIBUTING.md#releasing
-# has the procedure and the one-time Fly setup.
+# Pushing a tag v<version> checks that the tag matches the workspace version and that
+# CHANGELOG.md has a section for it. The site has no host for now (ADR-39): the release is run
+# locally with `docker compose up --build`. The Fly.io deploy below runs only when the
+# repository variable FLY_DEPLOY is "true". CONTRIBUTING.md#releasing has the procedure.
 
 on:
   push:
@@ -36,6 +37,7 @@ jobs:
   deploy:
     name: Deploy to Fly.io
     needs: check
+    if: vars.FLY_DEPLOY == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
