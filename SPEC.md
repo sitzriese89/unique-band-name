@@ -543,12 +543,13 @@ Generation (`crates/core`):
   SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 850),
   `adverbs.txt` (about 440), `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
   (`crates/wordlist/blocklist.txt`), a short list of pinned nouns (`keep.txt`) and the hand-set
-  adjective classes (`adjective-classes.txt`, a reason on every line), the giving verbs and the
+  adjective classes (`adjective-classes.txt`, a reason on every line), the hand-set themes
+  (`themes.txt`, M8.4), the boost list (`boost.txt`, M8.2), the giving verbs and the
   nouns with no plural (both short lists in `crates/wordlist/src/rules.rs`, ADR-31) are the only
   hand-made word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
   ignored, and each file explains its format at the top:
-  - adjectives: `word | classes | score` (`hollow | size | 100`). **Classes**, at least one, say what the
+  - adjectives: `word | classes | score [| themes]` (`hollow | size | 100`; `briny | texture | 60 | sea`). **Classes**, at least one, say what the
     adjective describes (ADR-30): `light` (colour and brightness: pale, golden, dim),
     `temperature` (cold, frozen), `texture` (surface and substance: rocky, foamy, brittle),
     `sound` (quiet, silent), `age` (time and decay: ancient, young), `size` (size and shape:
@@ -568,7 +569,7 @@ Generation (`crates/core`):
     verb stays transitive or intransitive by its frames. A giving verb fills only the giving
     and intransitive slots, never a plain transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
     there is no `die`;
-  - nouns: `forms | kinds | score` (`wolf wolves | creature | 100`). The forms are the
+  - nouns: `forms | kinds | score [| themes]` (`wolf wolves | creature | 100 | forest`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
     only such nouns follow "of". The tool also leaves a noun without a plural when SCOWL rates
@@ -591,6 +592,18 @@ Generation (`crates/core`):
     classes; abstract words score lower), at most 90. The words of the hand-written boost list
     (`crates/wordlist/boost.txt`: wolf, ash, lantern, velvet, …) get 100 instead, whatever the
     formula says. A score of 0 or over 100, or a line without one, is an error.
+  - **Themes** (adjectives and nouns, an optional last field; M8.4, ADR-41): one or more of `sea`,
+    `night`, `forest`, `fire`, `winter`, `decay`, `sacred`, `machine`, `space`, `desert`, the
+    worlds a name draws most of its words from. A word without the field has no theme and is
+    used as before. A word has at most 2 from the dictionary and may have more by hand. The tool
+    sets them from, strongest first: `crates/wordlist/themes.txt`, written by hand (`n:wolf |
+    forest`, `none` to take a word out; it wins over the rest); the hypernyms and the fields
+    (domain topics) of the first two senses of the word in WordNet (`oak` is a `tree`); and
+    keywords in the definition of the first sense (`nocturnal`, `frozen`). Each word of the hand
+    file must be in a list, or the tool stops. Verbs and adverbs have none (samples gave verbs
+    "anger" for `fire`). An unknown theme, a theme twice, an empty field, or a field on a verb or
+    adverb line is an error. Core reads the field with the rest of the line, when the lists are
+    parsed.
   - Words are lowercase ASCII letters, every form once per list, and filtered by the tool and its blocklist: no slurs,
     profanity, drugs, real people, brands, Holocaust or lynching references, or hate-group code
     words and slogans (none of dawn, cross, front, order, camp, noose, …). A test keeps a list of
@@ -773,6 +786,7 @@ Generation (`crates/core`):
       two have the same first group of vowel letters ("Cold Stone");
     - minus 20 for each pair of content words next to each other that both have 3 or more
       syllables ("Inveterate Chandeliers"; a frame word between them breaks the pair).
+    - minus 20 if the name drew a theme and none of its adjectives and nouns is of it (below).
 
     One candidate is kept by the weight of its score to the fourth power: a candidate of 100 is
     sixteen times as likely as one of 50, and one of 50 still has a chance, so names do not
@@ -780,6 +794,22 @@ Generation (`crates/core`):
     constants explained there. `GenerateOptions::candidates` sets the number, for measuring only
     (1 gives the single draw of before); nothing in the API sets it. `generator_stats` prints the
     average score of the names, and both examples take `--candidates N`.
+  - **Themes** (M8.4, ADR-41): a candidate draws a theme first, with a chance of **50%** (else none),
+    among the themes by the number of adjectives and nouns each has, so every tagged word comes
+    up about as often. Its adjective, noun and compound slots then **prefer** words of the theme:
+    their draw weight (the square of the score, ADR-37) is **55 times** as large. This is not a
+    filter: a slot with no word of the theme fitting still draws any word, so the pool of a small
+    theme does not start repeating names. In **25%** of themed names, when the name has two or
+    more such slots, one slot chosen at random draws a word that is off the theme, for the
+    surprise good names have. Verb, adverb and frame slots are not themed. A word to include is
+    placed as always and does not count for or against the theme. A candidate that drew a theme
+    and has no word of it loses 20 points of score, so the pick among the six prefers a theme
+    that took. Over 10,000 seeds 44% of the names have a theme, 63% of their adjectives and
+    nouns are of it, and 12% of them have none of it, and the most repeated word comes up 118 times
+    (ADR-41). The theme is not an option of the API, and
+    the names do not show it; `GeneratedName::theme()` and `ContentWord::on_theme` expose it for
+    the stats and the examples, which print it (`generator_samples --theme sea` lists names of
+    one theme). The constants are in `crates/core/src/generator/theme.rs`.
   - The result is the name and its **words** in order, each with its text, whether the page
     may offer to keep it (words of the lists and the included word; not frame words or
     pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.

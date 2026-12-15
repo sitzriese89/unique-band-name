@@ -89,6 +89,8 @@ const LEVELS: &str = "\
 95 hearts
 20 sea
 20 seas
+20 star
+20 stars
 20 ghost
 20 ghosts
 20 wake
@@ -173,6 +175,7 @@ fn build_with_hand(blocklist: &str, pins: &[Noun], hand: &[HandClass]) -> Result
         pins,
         classes: hand,
         boost: &Boost::default(),
+        themes: &[],
     }
     .build()
 }
@@ -183,8 +186,11 @@ fn build() -> Lists {
 
 /// A list line without its score: the tests of the mapping are about words, kinds and uses.
 fn without_score(line: String) -> String {
-    let (rest, _) = line.rsplit_once('|').expect("a score field");
-    rest.trim_end().to_owned()
+    let fields: Vec<&str> = line.split('|').map(str::trim).collect();
+    assert!(fields.len() >= 2, "{line:?} has no score field");
+    fields
+        [..fields.len() - 1 - usize::from(fields.last().is_some_and(|f| f.parse::<u8>().is_err()))]
+        .join(" | ")
 }
 
 fn adjective_line(lists: &Lists, word: &str) -> Option<String> {
@@ -317,6 +323,7 @@ fn the_frequency_band_cuts_the_common_and_the_rare() {
             pins: &[],
             classes: &[],
             boost: &Boost::default(),
+            themes: &[],
         };
         let lists = context.build().expect("the lists");
         assert_eq!(has_adjective(&lists, "loud"), kept, "level {level}");
@@ -339,6 +346,7 @@ fn everyday_creatures_and_times_may_be_common_but_things_may_not() {
         pins: &[],
         classes: &[],
         boost: &Boost::default(),
+        themes: &[],
     }
     .build()
     .expect("the lists");
@@ -417,6 +425,7 @@ fn pins_come_in_by_hand_and_are_checked_against_the_dictionary() {
             pins: &pins,
             classes: &[],
             boost: &Boost::default(),
+            themes: &[],
         }
         .build()
     };
@@ -456,6 +465,7 @@ fn build_with_levels(levels: &Levels) -> Lists {
         pins: &[],
         classes: &hand(),
         boost: &Boost::default(),
+        themes: &[],
     }
     .build()
     .expect("the lists")
@@ -680,6 +690,7 @@ fn an_adjective_without_a_class_is_left_out() {
         pins: &[],
         classes: &[],
         boost: &Boost::default(),
+        themes: &[],
     };
     let entry = wordnet
         .entries
@@ -781,6 +792,7 @@ fn explain_shows_the_classes_and_where_they_came_from() {
         pins: &[],
         classes: &hand,
         boost: &Boost::default(),
+        themes: &[],
     };
     let text = context.explain("tiny").join("\n");
     assert!(text.contains("attribute (through its head)"), "{text}");
@@ -802,9 +814,9 @@ fn explain_shows_the_classes_and_where_they_came_from() {
 
 /// The score field of a list line.
 fn score_of(line: &str) -> u8 {
-    line.rsplit('|')
-        .next()
-        .and_then(|field| field.trim().parse().ok())
+    line.split('|')
+        .skip(1)
+        .find_map(|field| field.trim().parse().ok())
         .unwrap_or_else(|| panic!("{line:?} has no score"))
 }
 
@@ -820,6 +832,7 @@ fn build_with_boost(boost: &str) -> Result<Lists, String> {
         pins: &[],
         classes: &hand(),
         boost: &boost,
+        themes: &[],
     }
     .build()
 }
@@ -912,7 +925,7 @@ fn a_boost_entry_that_is_in_no_list_stops_the_tool() {
 }
 
 #[test]
-fn the_score_is_written_as_the_last_field_of_every_list() {
+fn the_score_is_a_field_of_every_list() {
     let lists = build();
     for (text, header) in [
         (output::adjectives(&lists), "word | classes | score"),
@@ -927,14 +940,331 @@ fn the_score_is_written_as_the_last_field_of_every_list() {
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
         {
             assert!(
-                line.rsplit('|')
-                    .next()
-                    .unwrap()
-                    .trim()
-                    .parse::<u8>()
-                    .is_ok(),
+                line.split('|')
+                    .skip(1)
+                    .any(|f| f.trim().parse::<u8>().is_ok()),
                 "{line}"
             );
         }
+    }
+}
+
+// Themes (M8.4, ADR-41).
+
+use wordlist::themes::{self, HandTheme, Rule};
+
+/// The themes of a noun or adjective of the lists, from its line: the field after the score.
+fn themes_of(line: &str) -> Vec<String> {
+    let fields: Vec<&str> = line.split('|').map(str::trim).collect();
+    match fields.get(3) {
+        Some(field) => field.split(' ').map(str::to_owned).collect(),
+        None => Vec::new(),
+    }
+}
+
+fn noun_themes(lists: &Lists, word: &str) -> Vec<String> {
+    themes_of(&find(lists.noun_lines(), word))
+}
+
+fn build_with_themes(hand: &[HandTheme]) -> Result<Lists, String> {
+    let wordnet = wordnet();
+    let levels = levels();
+    let blocklist = Blocklist::parse(blocklist::COMMITTED).expect("a valid blocklist");
+    Context {
+        wordnet: &wordnet,
+        levels: &levels,
+        blocklist: &blocklist,
+        pins: &[],
+        classes: &self::hand(),
+        boost: &Boost::default(),
+        themes: hand,
+    }
+    .build()
+}
+
+/// The theme names `themes_by` finds for the first entry of `word` with `pos`.
+fn found(word: &str, pos: &str, rules: &[Rule]) -> Vec<(&'static str, themes::Source)> {
+    let wordnet = wordnet();
+    let entry = wordnet
+        .entries
+        .iter()
+        .find(|e| e.lemma == word && e.pos == pos)
+        .expect("a word of the fixture");
+    wordnet
+        .themes_by(entry, rules)
+        .into_iter()
+        .map(|f| (f.theme, f.source))
+        .collect()
+}
+
+#[test]
+fn a_hypernym_gives_a_theme() {
+    // `wolf` and `fox` are below `canid`; `canid` itself is not below `canid`.
+    const RULES: &[Rule] = &[Rule {
+        theme: "forest",
+        hypernyms: &["canid"],
+        domains: &[],
+        keywords: &[],
+    }];
+    assert_eq!(
+        found("wolf", "n", RULES),
+        [("forest", themes::Source::Hypernym)]
+    );
+    assert_eq!(
+        found("fox", "n", RULES),
+        [("forest", themes::Source::Hypernym)]
+    );
+    assert!(found("canid", "n", RULES).is_empty());
+    assert!(found("lantern", "n", RULES).is_empty());
+}
+
+#[test]
+fn a_field_gives_a_theme() {
+    // A toy dictionary: `rudder` has a sense of the field `navigation`; `table` has none.
+    const XML: &str = r#"<LexicalResource><Lexicon>
+        <LexicalEntry id="e-rudder"><Lemma writtenForm="rudder" partOfSpeech="n"/>
+          <Sense id="s1" synset="y-rudder"/></LexicalEntry>
+        <LexicalEntry id="e-table"><Lemma writtenForm="table" partOfSpeech="n"/>
+          <Sense id="s2" synset="y-table"/></LexicalEntry>
+        <LexicalEntry id="e-navigation"><Lemma writtenForm="navigation" partOfSpeech="n"/></LexicalEntry>
+        <Synset id="y-rudder" members="e-rudder" partOfSpeech="n" lexfile="noun.artifact">
+          <Definition>a steering device</Definition>
+          <SynsetRelation relType="domain_topic" target="y-navigation"/>
+        </Synset>
+        <Synset id="y-table" members="e-table" partOfSpeech="n" lexfile="noun.artifact">
+          <Definition>a piece of furniture</Definition>
+        </Synset>
+        <Synset id="y-navigation" members="e-navigation" partOfSpeech="n" lexfile="noun.cognition">
+          <Definition>the science of finding a way</Definition>
+        </Synset>
+      </Lexicon></LexicalResource>"#;
+    const RULES: &[Rule] = &[Rule {
+        theme: "sea",
+        hypernyms: &[],
+        domains: &["navigation"],
+        keywords: &[],
+    }];
+    let wordnet = wordnet::read(BufReader::new(XML.as_bytes())).expect("a valid toy file");
+    let themes_of = |word: &str| -> Vec<(&'static str, themes::Source)> {
+        let entry = wordnet
+            .entries
+            .iter()
+            .find(|e| e.lemma == word)
+            .expect("an entry");
+        wordnet
+            .themes_by(entry, RULES)
+            .into_iter()
+            .map(|f| (f.theme, f.source))
+            .collect()
+    };
+    assert_eq!(themes_of("rudder"), [("sea", themes::Source::Domain)]);
+    assert!(themes_of("table").is_empty());
+}
+
+#[test]
+fn a_keyword_of_the_first_definition_gives_a_theme() {
+    // `snow`: "precipitation falling from clouds in the form of ice crystals".
+    const RULES: &[Rule] = &[Rule {
+        theme: "winter",
+        hypernyms: &[],
+        domains: &[],
+        keywords: &["ice"],
+    }];
+    assert_eq!(
+        found("snow", "n", RULES),
+        [("winter", themes::Source::Keyword)]
+    );
+    let lists = build();
+    assert_eq!(noun_themes(&lists, "snow"), ["winter"]);
+}
+
+#[test]
+fn keywords_are_whole_words_unless_they_end_in_a_star() {
+    let rule = |keywords: &'static [&'static str]| {
+        vec![Rule {
+            theme: "winter",
+            hypernyms: &[],
+            domains: &[],
+            keywords,
+        }]
+    };
+    // "clouds" is in the definition of `snow`.
+    assert!(found("snow", "n", &rule(&["cloud"])).is_empty());
+    assert_eq!(found("snow", "n", &rule(&["cloud*"])).len(), 1);
+    assert!(found("snow", "n", &rule(&["crystal"])).is_empty());
+    assert!(found("snow", "n", &rule(&["rystals"])).is_empty());
+    // Only the first clause counts, and not what is in brackets.
+    assert_eq!(
+        wordlist::classes::clause_words("a (cold) thing; of ice"),
+        ["a", "thing"]
+    );
+}
+
+#[test]
+fn a_word_gets_at_most_two_themes_and_the_strongest_sources_win() {
+    // `snow` matches three rules: a hypernym (weather), a keyword (ice) and a keyword
+    // (clouds). The hypernym stays, then the first keyword rule in the rule order; they are
+    // written in the order of the theme list.
+    const RULES: &[Rule] = &[
+        Rule {
+            theme: "night",
+            hypernyms: &[],
+            domains: &[],
+            keywords: &["cloud*"],
+        },
+        Rule {
+            theme: "winter",
+            hypernyms: &[],
+            domains: &[],
+            keywords: &["ice"],
+        },
+        Rule {
+            theme: "sea",
+            hypernyms: &["weather"],
+            domains: &[],
+            keywords: &[],
+        },
+    ];
+    assert_eq!(
+        found("snow", "n", RULES),
+        [
+            ("sea", themes::Source::Hypernym),
+            ("night", themes::Source::Keyword)
+        ]
+    );
+}
+
+#[test]
+fn the_hand_file_wins_over_the_dictionary() {
+    let hand = themes::parse("n:snow | sea night | not a winter here\nn:moon | none | too plain\n")
+        .expect("a hand file");
+    let lists = build_with_themes(&hand).expect("the lists");
+    assert_eq!(noun_themes(&lists, "snow"), ["sea", "night"]);
+    assert!(noun_themes(&lists, "moon").is_empty());
+    // The word stays in its list.
+    assert!(noun_line(&lists, "moon").is_some());
+    // Themes are written in the order of the list of themes, not of the line.
+    let hand = themes::parse("n:wolf | night sea\n").expect("a hand file");
+    let lists = build_with_themes(&hand).expect("the lists");
+    assert_eq!(noun_themes(&lists, "wolf"), ["sea", "night"]);
+}
+
+#[test]
+fn the_hand_file_gives_an_adjective_a_theme() {
+    let hand = themes::parse("a:velvet | night\n").expect("a hand file");
+    let lists = build_with_themes(&hand).expect("the lists");
+    assert_eq!(
+        themes_of(&find(lists.adjective_lines(), "velvet")),
+        ["night"]
+    );
+    // An adjective the hand file does not name has none here.
+    assert!(themes_of(&find(lists.adjective_lines(), "tiny")).is_empty());
+}
+
+#[test]
+fn a_line_of_the_hand_file_must_name_a_word_of_the_list() {
+    let hand = themes::parse("n:zzyzx | sea\na:wolf | sea\n").expect("a hand file");
+    let error = build_with_themes(&hand).expect_err("stale lines");
+    assert!(
+        error.contains("n:zzyzx") && error.contains("a:wolf"),
+        "{error}"
+    );
+}
+
+#[test]
+fn the_themes_hand_file_format_is_checked() {
+    assert!(themes::parse("n:wolf | sea\n").is_ok());
+    assert!(themes::parse("# c\n\nn:wolf | sea night | why\nn:fox | none | because\n").is_ok());
+    for (bad, why) in [
+        ("wolf | sea", "no part of speech"),
+        ("v:wolf | sea", "verbs have no themes"),
+        ("n:Wolf | sea", "uppercase"),
+        ("n:wolf | harbor", "not a theme"),
+        ("n:wolf | sea sea", "twice"),
+        ("n:wolf | ", "no theme"),
+        ("n:wolf | none", "none needs a reason"),
+        ("n:wolf | sea\nn:wolf | night", "a word twice"),
+        ("n:wolf", "no themes field"),
+    ] {
+        assert!(themes::parse(bad).is_err(), "{why}: {bad:?}");
+    }
+    // The same word as a noun and as an adjective is two entries.
+    assert!(themes::parse("n:rust | decay\na:rust | decay\n").is_ok());
+    assert!(
+        themes::parse(themes::COMMITTED).is_ok(),
+        "the committed file"
+    );
+}
+
+#[test]
+fn themes_follow_the_score_on_a_line_and_a_word_without_themes_has_no_field() {
+    let hand = themes::parse("n:wolf | forest\n").expect("a hand file");
+    let lists = build_with_themes(&hand).expect("the lists");
+    let wolf = find(lists.noun_lines(), "wolf");
+    assert!(
+        wolf.starts_with("wolf wolves | creature | ") && wolf.ends_with(" | forest"),
+        "{wolf}"
+    );
+    let sorrow = find(lists.noun_lines(), "sorrow");
+    assert_eq!(sorrow.split('|').count(), 3, "{sorrow}");
+    // Adverbs and verbs have no themes.
+    for line in lists.adverb_lines() {
+        assert_eq!(line.split('|').count(), 2, "{line}");
+    }
+    for line in lists.verb_lines() {
+        assert_eq!(line.split('|').count(), 3, "{line}");
+    }
+}
+
+#[test]
+fn the_lists_explain_the_themes() {
+    let lists = build();
+    for text in [output::nouns(&lists), output::adjectives(&lists)] {
+        assert!(text.contains("[| themes]"));
+        assert!(text.contains(&themes::THEME_ORDER.join(" ")));
+    }
+    for text in [output::adverbs(&lists), output::verbs(&lists)] {
+        assert!(!text.contains("themes"));
+    }
+}
+
+#[test]
+fn explain_shows_the_themes_and_where_they_came_from() {
+    let wordnet = wordnet();
+    let levels = levels();
+    let blocklist = Blocklist::default();
+    let hand = themes::parse("n:moon | space | the moon is a star\n").expect("a hand file");
+    let context = Context {
+        wordnet: &wordnet,
+        levels: &levels,
+        blocklist: &blocklist,
+        pins: &[],
+        classes: &[],
+        boost: &Boost::default(),
+        themes: &hand,
+    };
+    let text = context.explain("snow").join("\n");
+    assert!(
+        text.contains("theme winter by definition keyword: ice"),
+        "{text}"
+    );
+    let text = context.explain("moon").join("\n");
+    assert!(
+        text.contains("themes by hand: space (the moon is a star)"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_committed_rules_name_only_known_themes() {
+    let names: Vec<&str> = themes::RULES.iter().map(|r| r.theme).collect();
+    assert_eq!(names, themes::THEME_ORDER);
+    // Every rule has a source.
+    for rule in themes::RULES {
+        assert!(
+            !(rule.hypernyms.is_empty() && rule.domains.is_empty() && rule.keywords.is_empty()),
+            "{}",
+            rule.theme
+        );
     }
 }

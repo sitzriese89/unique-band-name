@@ -8,7 +8,7 @@
 #
 # Adjectives for the name generator (SPEC §6.5).
 #
-# One adjective per line:   word | classes | score
+# One adjective per line:   word | classes | score [| themes]
 #
 #   classes  one or more of: light temperature texture sound age size mood character sacred.
 #            What the word describes; core says which nouns each class goes with (SPEC §6.5,
@@ -28,35 +28,40 @@
 #          syllables, length, Latinate endings and how concrete the word is; 100 is a word of
 #          crates/wordlist/boost.txt, set by hand (ADR-37).
 #
+#   themes  optional, after the score: one or more of: sea night forest fire winter decay sacred machine space desert.
+#           The world a word belongs to, so that core can draw most of a name from one world
+#           (SPEC §6.5). Most words have none. From WordNet (hypernyms, fields, keywords in the
+#           definition) and crates/wordlist/themes.txt, set by hand (ADR-41).
+#
 # Lowercase ASCII letters only, every form once per list. Lines starting with `#` and blank
 # lines are ignored. Sorted for review; the order does not matter.
 
 abject | character | 45
-ablaze | mood | 45
+ablaze | mood | 45 | fire
 aboveboard | character | 5
-adrift | mood | 45
+adrift | mood | 45 | sea
 affectionate | character | 1
-aflame | mood | 45
+aflame | mood | 45 | fire
 aghast | mood | 45
-aglow | light | 70
+aglow | light | 70 | space
 alert | character | 60
-almighty | sacred | 30
+almighty | sacred | 30 | sacred
 aloof | character | 50
-amber | light | 80
+amber | light | 80 | fire
 ambitious | character | 25
 amethyst | light | 50
 amorphous | size | 35
-angelic | sacred | 20
-antique | age | 65
+angelic | sacred | 20 | sacred
+antique | age | 65 | decay
 antisocial | character | 1
 anxious | mood | 40
 apathetic | mood | 10
-arcane | mood | 55
-archaic | age | 50
-ardent | mood | 30
-arid | texture | 70
+arcane | mood | 55 | night
+archaic | age | 50 | decay
+ardent | mood | 30 | fire
+arid | texture | 70 | desert
 arrogant | character | 25
-ashen | light | 70
+ashen | light | 70 | decay
 astute | character | 45
 atrocious | character | 15
 auburn | light | 65
@@ -66,14 +71,14 @@ avaricious | character | 1
 avocado | light | 40
 azure | light | 70
 balmy | temperature | 70
-bare | texture | 85
-barren | texture mood | 65
+bare | texture | 85 | winter
+barren | texture mood | 65 | desert
 bashful | character | 45
-beige | light | 75
+beige | light | 75 | desert
 belligerent | character | 1
 bittersweet | mood | 15
-blasphemous | sacred | 1
-bleak | mood | 55
+blasphemous | sacred | 1 | sacred
+bleak | mood | 55 | winter
 blissful | mood | 40
 blithe | mood | 50
 blunt | size | 75
@@ -82,8 +87,8 @@ boisterous | sound | 25
 bold | character | 65
 boorish | character | 45
 bossy | character | 50
-bottomless | size | 40
-boundless | size | 60
+bottomless | size | 40 | space
+boundless | size | 60 | space
 bountiful | character | 30
 boyish | character | 50
 braggart | character | 40
@@ -93,9 +98,9 @@ brazen | character | 45
 breathless | mood | 30
 breezy | mood | 45
 brilliant | light | 55
-briny | texture | 70
-brisk | temperature | 75
-brittle | texture | 65
+briny | texture | 70 | sea
+brisk | temperature | 75 | winter
+brittle | texture | 65 | winter
 bronze | light | 70
 brusque | character | 50
 brutal | character | 55
@@ -107,9 +112,9 @@ bulbous | size | 50
 bulky | size | 70
 bumpy | texture | 70
 buoyant | texture | 55
-bushy | texture | 70
+bushy | texture | 70 | forest
 buttery | texture | 55
-bygone | age | 55
+bygone | age | 55 | decay
 callous | character | 30
 callow | character | 45
 calm | mood | 65
@@ -132,10 +137,10 @@ cherry | light | 65
 chestnut | light | 70
 chewy | texture | 70
 childlike | character | 40
-chilly | temperature | 65
+chilly | temperature | 65 | winter
 chipper | mood | 45
 chivalrous | character | 5
-choppy | texture | 65
+choppy | texture | 65 | sea
 chummy | character | 45
 chunky | texture | 65
 civil | character | 60
@@ -148,11 +153,11 @@ coarse | texture | 80
 cocky | character | 50
 colorful | light | 50
 colorless | light | 50
-colossal | size | 50
+colossal | size | 50 | space
 compliant | character | 25
 concave | size | 65
 concentric | size | 25
-consecrate | sacred | 20
+consecrate | sacred | 20 | sacred
 considerate | character | 10
 contemptuous | character | 1
 contrite | mood sacred | 40
@@ -167,44 +172,44 @@ cowardly | character | 30
 coy | character | 55
 crabby | character | 45
 crafty | character | 45
-craggy | texture size | 65
+craggy | texture size | 65 | desert
 cranky | character | 45
 creaky | age | 55
 creamy | light | 65
 creepy | mood | 45
-crescent | size | 45
+crescent | size | 45 | space
 crestfallen | mood | 15
-crimson | light | 100
+crimson | light | 100 | fire
 crispy | texture mood | 65
 cruel | character | 65
 crumbly | texture | 65
-cryptic | mood | 40
+cryptic | mood | 40 | night
 curly | texture | 80
 curt | character | 55
 daft | character | 65
 dainty | character | 45
 damp | texture | 85
-dank | texture mood | 75
+dank | texture mood | 75 | decay
 daredevil | character | 15
 dastardly | character | 30
 dauntless | character | 40
 decadent | age | 25
 deceitful | character | 30
-decrepit | age | 40
+decrepit | age | 40 | decay
 defiant | character | 30
-defunct | age | 55
+defunct | age | 55 | decay
 delicate | texture | 60
 delirious | mood | 15
 demure | character | 45
 dense | texture | 85
-derelict | age | 40
-desolate | mood | 30
+derelict | age | 40 | decay
+desolate | mood | 30 | decay desert
 despondent | mood | 5
 devious | character | 40
-devout | sacred | 45
+devout | sacred | 45 | sacred
 diligent | character | 15
-dim | light | 85
-dingy | texture | 70
+dim | light | 85 | night
+dingy | texture | 70 | decay
 dire | mood | 65
 disconsolate | mood | 1
 discontent | mood | 5
@@ -214,50 +219,50 @@ discreet | character | 40
 disgraceful | character | 1
 dishonest | character | 40
 disloyal | character | 40
-dismal | mood | 55
+dismal | mood | 55 | decay
 disobedient | character | 1
 dissident | character | 15
 dissolute | character | 30
 distraught | mood | 30
-divine | sacred | 55
+divine | sacred | 55 | sacred
 dizzy | mood | 50
 docile | character | 35
 dogmatic | character | 15
-doleful | mood | 35
-dormant | age | 40
+doleful | mood | 35 | decay
+dormant | age | 40 | winter
 dour | character | 55
 downy | texture | 70
-drab | light | 75
-drafty | temperature | 65
+drab | light | 75 | decay
+drafty | temperature | 65 | winter
 dread | mood | 65
 dreadful | mood | 50
-dreamy | mood | 45
+dreamy | mood | 45 | night
 droll | character | 55
-drowsy | mood | 45
+drowsy | mood | 45 | night
 dull | light | 85
-dusty | texture | 80
+dusty | texture | 80 | desert
 dutiful | character | 35
 eager | mood | 60
 earnest | character | 45
 earthly | sacred | 45
 earthy | texture | 65
 ecstatic | mood | 15
-eerie | mood | 55
+eerie | mood | 55 | night
 elegant | character | 30
 elongate | size | 50
 embryonic | age | 25
 emotional | mood | 25
-endless | size | 75
+endless | size | 75 | space desert
 enigmatic | mood | 1
 enthusiastic | mood | 1
 envious | character | 30
 ephemeral | age | 25
 epic | size | 65
-eternal | age | 55
-ethereal | mood | 30
-evergreen | age | 40
+eternal | age | 55 | space
+ethereal | mood | 30 | space
+evergreen | age | 40 | forest
 evil | character | 60
-extinct | age | 55
+extinct | age | 55 | decay
 extravagant | character | 1
 exuberant | mood | 1
 exultant | mood character | 15
@@ -271,17 +276,17 @@ fearless | character | 40
 fearsome | mood | 40
 feathery | texture | 50
 feeble | character | 55
-ferocious | character | 15
+ferocious | character | 15 | fire
 fertile | texture | 55
-fervent | mood | 30
-feverish | mood | 30
+fervent | mood | 30 | fire
+feverish | mood | 30 | fire
 fickle | character | 45
 fidgety | mood | 35
 fiendish | character | 40
-fierce | character | 60
-fiery | temperature mood | 70
+fierce | character | 60 | fire
+fiery | temperature mood | 70 | fire
 filmy | texture | 70
-filthy | texture | 75
+filthy | texture | 75 | decay
 fizzy | texture | 80
 fleecy | texture | 65
 flighty | character | 45
@@ -289,15 +294,15 @@ flimsy | texture | 65
 flippant | character | 25
 floppy | texture | 75
 fluffy | texture | 75
-fluorescent | light | 20
+fluorescent | light | 20 | machine
 foamy | texture | 70
-foggy | light mood | 70
+foggy | light mood | 70 | night
 fond | character | 65
 foolhardy | character | 30
 foolish | character | 55
 forbidden | sacred | 40
 forgetful | character | 30
-forlorn | mood | 45
+forlorn | mood | 45 | decay
 formless | size | 60
 foxy | character | 50
 fragile | texture | 65
@@ -307,16 +312,16 @@ frantic | mood | 40
 fraudulent | character | 5
 fretful | mood | 45
 frightful | mood | 40
-frigid | temperature | 65
+frigid | temperature | 65 | winter
 frilly | texture | 65
 frisky | mood | 45
 frivolous | character | 25
 frizzy | texture | 65
-frostbitten | temperature | 35
-frosty | temperature | 65
+frostbitten | temperature | 35 | winter
+frosty | temperature | 65 | winter
 frothy | texture | 65
-frozen | temperature | 75
-furious | mood | 30
+frozen | temperature | 75 | winter
+furious | mood | 30 | fire
 furry | texture | 80
 fuzzy | texture | 80
 gallant | character | 30
@@ -326,21 +331,21 @@ gaudy | light | 70
 generous | character | 25
 genial | character | 30
 gentle | mood character | 55
-ghastly | mood | 55
-ghostly | mood sacred | 45
+ghastly | mood | 55 | decay
+ghostly | mood sacred | 45 | night
 giant | size | 70
 giddy | mood | 50
-gigantic | size | 35
+gigantic | size | 35 | space
 ginger | light | 65
 girlish | character | 45
 glamorous | mood | 15
-glassy | texture | 65
-gloomy | light | 65
-glossy | light | 75
+glassy | texture | 65 | winter
+gloomy | light | 65 | night
+glossy | light | 75 | machine
 glum | mood | 55
-godless | sacred | 45
-godlike | sacred | 45
-godly | sacred | 50
+godless | sacred | 45 | sacred
+godlike | sacred | 45 | sacred
+godly | sacred | 50 | sacred
 gold | light | 85
 golden | light | 100
 gooey | texture | 75
@@ -352,23 +357,23 @@ greasy | texture | 75
 greedy | character | 55
 gregarious | character | 5
 grim | mood | 65
-grimy | texture | 70
-grisly | mood | 45
-gritty | texture | 65
+grimy | texture | 70 | decay
+grisly | mood | 45 | decay
+gritty | texture | 65 | desert
 grizzly | light | 65
 grouchy | character | 45
-gruesome | mood | 40
+gruesome | mood | 40 | decay
 gruff | sound character | 75
 grumpy | character | 45
 guiltless | character | 40
 gummy | texture | 70
-gusty | mood | 50
+gusty | mood | 50 | winter
 hairy | texture | 80
 harmonious | sound | 25
 harsh | sound | 85
 haughty | character | 45
 hazel | light | 70
-hazy | light mood | 80
+hazy | light mood | 80 | night
 headstrong | character | 30
 heartbroken | mood | 15
 heartfelt | mood | 40
@@ -382,7 +387,7 @@ hilly | size | 70
 historic | age | 35
 hoarse | sound size | 70
 hollow | size | 100
-holy | sacred | 60
+holy | sacred | 60 | sacred
 homey | mood | 50
 honey | light | 80
 hopeful | mood | 45
@@ -397,12 +402,12 @@ hungry | mood | 55
 hurtful | character | 45
 husky | sound | 70
 hysteric | mood | 15
-icy | temperature | 70
+icy | temperature | 70 | winter
 idyllic | mood | 20
 illusory | mood | 15
 immaculate | texture | 25
 immature | age | 50
-immense | size | 75
+immense | size | 75 | space
 immoral | character | 45
 immortal | age sacred | 50
 impatient | mood | 15
@@ -411,7 +416,7 @@ impetuous | character | 15
 impish | character | 45
 impolite | character | 30
 impudent | character | 15
-incandescent | light | 5
+incandescent | light | 5 | fire
 incarnate | sacred | 30
 indecent | character | 15
 indifferent | character | 1
@@ -420,15 +425,15 @@ indolent | character | 15
 infantile | age | 35
 inhuman | character | 35
 inhumane | character | 30
-inky | light | 70
+inky | light | 70 | night
 insincere | character | 30
 insolent | character | 15
 insurgent | character | 15
 intolerant | character | 1
 intrepid | character | 30
 irate | mood | 60
-iridescent | light | 10
-iron | texture | 80
+iridescent | light | 10 | space
+iron | texture | 80 | machine
 irreverent | sacred | 1
 jade | light | 75
 jaunty | character | 45
@@ -439,42 +444,42 @@ jovial | mood | 30
 joyful | mood | 45
 joyous | mood | 35
 jubilant | mood character | 15
-khaki | light | 70
+khaki | light | 70 | desert
 knotty | texture | 65
 lacy | texture | 70
 languid | mood | 45
 lavender | light | 50
 lavish | character | 45
-leaden | light | 65
-leafy | texture | 70
+leaden | light | 65 | machine
+leafy | texture | 70 | forest
 leathery | texture | 50
 lengthy | size | 75
 lethargic | mood | 15
-lifeless | mood | 30
+lifeless | mood | 30 | decay
 lilac | light | 70
-limitless | size | 50
+limitless | size | 50 | space
 limp | texture | 75
 liquid | texture | 75
 listless | mood | 40
 lively | mood | 45
-livid | light | 70
+livid | light | 70 | fire
 lofty | size | 70
 lonely | mood | 100
-lonesome | mood | 30
+lonesome | mood | 30 | desert
 longish | size | 65
 loud | sound | 85
 lovely | mood | 45
 loyal | character | 65
 lucid | light | 70
 lukewarm | temperature | 50
-luminous | light | 35
+luminous | light | 35 | space
 lumpy | texture size | 70
 lurid | light | 70
-lush | texture | 75
+lush | texture | 75 | forest
 lustrous | light texture | 45
 luxuriant | texture | 35
 lyric | sound | 65
-macabre | mood | 45
+macabre | mood | 45 | night
 magenta | light | 55
 magnanimous | character | 1
 majestic | size character | 35
@@ -498,75 +503,75 @@ melodramatic | mood | 1
 merciful | character | 30
 merciless | character | 30
 merry | mood | 60
-metallic | texture | 35
+metallic | texture | 35 | machine
 mighty | size character | 75
 mild | temperature | 85
 milky | light | 70
 miniature | size | 50
 minuscule | size | 35
-miraculous | sacred | 1
+miraculous | sacred | 1 | sacred
 mischievous | character | 1
 miserly | character | 35
-misty | light mood | 70
+misty | light mood | 70 | night
 moist | texture | 75
-moldy | age | 60
-molten | texture | 65
-monastic | sacred | 15
+moldy | age | 60 | decay
+molten | texture | 65 | fire
+monastic | sacred | 15 | sacred
 monochrome | light | 50
 monolithic | size | 10
 monstrous | size | 45
 moody | mood | 50
 morose | mood | 45
-mossy | texture | 70
+mossy | texture | 70 | forest
 mountainous | size | 20
-mournful | mood | 40
+mournful | mood | 40 | decay
 mousy | character | 50
 muddy | texture | 70
 muggy | texture | 70
-murky | light | 70
-mushy | texture | 70
-musty | age | 60
+murky | light | 70 | night
+mushy | texture | 70 | decay
+musty | age | 60 | decay
 mute | sound | 75
 mutinous | character | 15
-mystic | sacred | 40
-nebulous | light mood | 35
+mystic | sacred | 40 | sacred
+nebulous | light mood | 35 | space
 neighborly | character | 20
 newborn | age | 55
-nightmarish | mood | 15
-nippy | temperature | 70
+nightmarish | mood | 15 | night
+nippy | temperature | 70 | winter
 noble | character | 60
-nocturnal | light mood | 50
-noiseless | sound | 50
+nocturnal | light mood | 50 | night
+noiseless | sound | 50 | night
 nomadic | character | 20
 nostalgic | mood | 15
 nosy | character | 50
 obedient | character | 15
 oblique | size | 65
 oblong | size | 65
-obsolete | age | 50
+obsolete | age | 50 | decay
 obstinate | character | 30
 officious | character | 15
-oily | texture | 70
+oily | texture | 70 | machine
 olden | age | 60
-ominous | mood | 20
-omnipotent | sacred | 1
-omnipresent | sacred | 1
-omniscient | character | 5
+ominous | mood | 20 | night
+omnipotent | sacred | 1 | sacred
+omnipresent | sacred | 1 | sacred
+omniscient | character | 5 | sacred
 opaque | light | 65
 orange | light | 75
 oval | size | 70
-overcast | light mood | 50
+overcast | light mood | 50 | winter
 overwrought | mood | 15
-pacific | mood | 20
-pale | light | 100
-pallid | light | 65
+pacific | mood | 20 | sea
+pale | light | 100 | winter
+pallid | light | 65 | winter
 panicky | mood | 35
 panoramic | size | 20
-passionate | mood | 30
+passionate | mood | 30 | fire
 pastel | light | 65
 patchy | texture | 65
 peevish | character | 45
-penitent | mood | 15
+penitent | mood | 15 | sacred
 perennial | age | 25
 perky | mood | 50
 perpetual | age | 50
@@ -574,18 +579,18 @@ pert | mood | 55
 perverse | character | 50
 petite | size | 65
 petulant | character | 15
-phantom | mood | 45
+phantom | mood | 45 | night
 phlegmatic | character | 5
 picturesque | light | 35
 piggish | character | 45
-pious | sacred | 40
+pious | sacred | 40 | sacred
 placid | mood | 45
 planar | size | 65
 playful | mood | 45
 plucky | character | 45
 plush | texture | 75
 poignant | mood | 25
-polar | temperature | 80
+polar | temperature | 80 | winter
 polite | character | 55
 pompous | character | 40
 porous | texture | 50
@@ -597,9 +602,9 @@ prickly | texture | 65
 primal | age | 55
 primeval | age | 40
 prodigious | size | 25
-profane | sacred | 45
+profane | sacred | 45 | sacred
 profound | mood | 50
-prophetic | sacred | 15
+prophetic | sacred | 15 | sacred
 proud | character | 65
 prudent | character | 30
 psychedelic | light | 5
@@ -608,17 +613,17 @@ puny | size | 70
 purple | light | 75
 pushy | character | 50
 quarrelsome | character | 15
-radiant | light | 50
+radiant | light | 50 | space
 rainy | texture | 70
-ramshackle | age | 30
-rancid | age | 55
+ramshackle | age | 30 | decay
+rancid | age | 55 | decay
 rancorous | character | 15
 rapt | mood | 55
 rapturous | mood | 15
 raucous | sound | 50
 rebel | character | 50
 rebellious | character | 5
-reborn | sacred | 45
+reborn | sacred | 45 | sacred
 recalcitrant | character | 1
 reckless | character | 50
 regal | character | 50
@@ -627,7 +632,7 @@ reincarnate | sacred | 15
 relentless | character | 20
 remorseful | mood sacred | 5
 renegade | character | 30
-repentant | mood | 15
+repentant | mood | 15 | sacred
 resilient | mood | 15
 resolute | character | 30
 resonant | sound | 35
@@ -636,33 +641,33 @@ resplendent | light | 20
 restful | mood | 45
 restless | mood | 40
 reticent | character | 15
-reverent | mood | 15
+reverent | mood | 15 | sacred
 rhythmic | sound | 45
-rickety | age | 45
-righteous | character sacred | 25
-rigid | texture | 80
+rickety | age | 45 | decay
+righteous | character sacred | 25 | sacred
+rigid | texture | 80 | machine
 ripe | age | 65
-rocky | texture | 70
+rocky | texture | 70 | desert
 roguish | character | 45
 roomy | size | 70
 rose | light | 85
 rosy | light | 70
-rotten | age | 65
+rotten | age | 65 | decay
 rowdy | character | 50
-ruby | light | 70
+ruby | light | 70 | fire
 rude | character | 50
 rueful | mood sacred | 45
 runny | texture | 70
-rust | light | 75
+rust | light | 75 | decay
 rustic | texture | 50
-rusty | texture age | 80
+rusty | texture age | 80 | decay
 ruthless | character | 40
-sacrilegious | sacred | 1
+sacrilegious | sacred | 1 | sacred
 sage | character | 55
-saintly | sacred | 45
+saintly | sacred | 45 | sacred
 salmon | light | 65
-salty | texture | 70
-sandy | light | 70
+salty | texture | 70 | sea
+sandy | light | 70 | desert
 sapphire | light | 60
 sarcastic | character | 25
 sassy | character | 50
@@ -670,7 +675,7 @@ saucy | character | 50
 savage | character | 100
 scaly | texture | 70
 scandalous | character | 5
-scarlet | light | 100
+scarlet | light | 100 | fire
 scratchy | texture | 60
 seedy | age | 60
 selfish | character | 55
@@ -678,8 +683,8 @@ sensational | mood | 1
 sentimental | mood | 10
 serene | mood | 45
 servile | character | 35
-shabby | age | 55
-shadowy | light | 55
+shabby | age | 55 | decay
+shadowy | light | 55 | night
 shady | light mood | 70
 shaggy | texture | 65
 shameful | character | 30
@@ -687,64 +692,64 @@ shameless | character | 30
 sheepish | character | 40
 shiftless | character | 40
 shifty | character | 45
-shiny | light | 80
+shiny | light | 80 | machine
 shrewd | character | 50
 shrill | sound | 70
 shy | character | 65
-silent | sound | 100
+silent | sound | 100 | night
 silken | light | 65
 silver | light | 75
-silvery | light | 55
+silvery | light | 55 | winter
 sincere | character | 55
 sinewy | texture | 55
-sinful | sacred | 55
-sinister | mood | 40
+sinful | sacred | 55 | sacred
+sinister | mood | 40 | night
 skew | size | 75
-sleek | texture | 75
-sleepy | mood | 45
+sleek | texture | 75 | machine
+sleepy | mood | 45 | night
 slender | size | 65
 slick | temperature texture | 75
 slim | size | 85
-slimy | texture | 70
+slimy | texture | 70 | decay
 slippery | texture | 60
 slothful | character | 40
 sly | character | 55
 smallish | size | 70
-smoky | texture | 70
+smoky | texture | 70 | fire
 sneaky | character | 55
 snooty | character | 45
-snowy | temperature | 70
+snowy | temperature | 70 | winter
 sober | mood | 60
-sodden | texture | 65
-soggy | texture | 70
+sodden | texture | 65 | decay
+soggy | texture | 70 | decay
 solemn | character | 45
 solicitous | mood | 1
 somber | light | 65
 sonorous | sound size | 35
-sooty | light | 70
-sorrowful | mood | 30
+sooty | light | 70 | fire
+sorrowful | mood | 30 | decay
 spacious | size | 45
 speechless | sound | 50
 spiral | size | 75
-spiritual | sacred | 40
+spiritual | sacred | 40 | sacred
 spiteful | character | 30
 splendid | light | 70
 spongy | texture | 65
-spooky | mood | 45
+spooky | mood | 45 | night
 spotless | texture | 60
 squeaky | sound | 65
-stagnant | texture mood | 45
-stale | age | 70
+stagnant | texture mood | 45 | decay
+stale | age | 70 | decay
 stalwart | character | 40
 starchy | texture | 65
-stark | light mood | 85
-starry | light | 65
+stark | light mood | 85 | winter
+starry | light | 65 | space
 stately | character | 35
 staunch | character | 50
 steadfast | character | 40
-stealthy | character | 40
-steamy | texture | 65
-stellar | light | 65
+stealthy | character | 40 | night
+steamy | texture | 65 | fire
+stellar | light | 65 | space
 stern | character | 55
 sticky | texture | 75
 stiff | texture | 85
@@ -761,11 +766,11 @@ sublime | mood | 45
 subservient | character | 1
 sulky | mood | 50
 sullen | mood | 45
-sultry | temperature | 65
+sultry | temperature | 65 | fire desert
 sunken | size | 65
-sunlit | light | 65
-sunny | mood | 60
-supernatural | sacred | 1
+sunlit | light | 65 | space
+sunny | mood | 60 | desert
+supernatural | sacred | 1 | night
 surly | mood | 50
 surreal | mood | 45
 suspicious | character | 15
@@ -779,28 +784,28 @@ tactless | character | 50
 tall | size | 85
 tame | character | 65
 tangerine | light | 50
-tatty | age | 60
+tatty | age | 60 | decay
 taut | texture | 75
-tawny | light | 70
+tawny | light | 70 | desert
 tearful | mood | 45
-tempestuous | mood character | 1
+tempestuous | mood character | 1 | fire
 tenacious | character | 15
 tense | mood | 65
 tepid | temperature | 70
 thankful | mood | 50
 thankless | mood | 40
-thirsty | mood | 45
-thorny | texture | 65
+thirsty | mood | 45 | desert
+thorny | texture | 65 | forest
 thorough | character | 50
 thoughtful | character | 30
 thoughtless | character | 25
-threadbare | age | 40
+threadbare | age | 40 | decay
 thrifty | character | 45
-thunderous | sound | 25
-timeless | age | 40
+thunderous | sound | 25 | machine
+timeless | age | 40 | space
 timid | character | 50
 tiny | size | 80
-torrid | mood | 45
+torrid | mood | 45 | fire desert
 tough | texture | 85
 tragic | mood | 40
 traitorous | character | 5
@@ -815,16 +820,16 @@ truthful | character | 40
 tumultuous | mood | 5
 tuneful | sound | 55
 turbulent | mood | 15
-twilight | light | 60
-ultraviolet | light | 20
+twilight | light | 60 | night
+ultraviolet | light | 20 | space
 unborn | age | 55
-uncanny | sacred | 35
+uncanny | sacred | 35 | night
 unclean | texture | 65
-unearthly | sacred | 30
+unearthly | sacred | 30 | night
 uneasy | mood | 45
 uneven | texture size | 55
 unfaithful | character | 20
-ungodly | sacred | 35
+ungodly | sacred | 35 | sacred
 ungrateful | mood | 5
 unheard | sound | 65
 unkind | character | 45
@@ -845,15 +850,15 @@ vicious | character | 40
 vigilant | character | 15
 vile | character | 60
 villainous | character | 5
-violent | character | 40
+violent | character | 40 | fire
 violet | light | 65
 virtuous | character sacred | 25
 vivacious | mood | 15
-vivid | light | 70
+vivid | light | 70 | fire
 vociferous | sound | 10
 voluminous | size | 10
 voracious | character | 15
-wan | light | 75
+wan | light | 75 | winter
 wasteful | character | 40
 watery | texture | 55
 wavy | texture | 70
@@ -864,12 +869,12 @@ willful | character | 45
 wily | character | 50
 windy | mood | 50
 winsome | character | 45
-wintry | temperature | 65
+wintry | temperature | 65 | winter
 wiry | texture | 70
 wistful | mood | 45
 witty | character | 60
 wondrous | mood | 35
-woody | texture | 70
+woody | texture | 70 | forest
 woolly | texture | 65
 woven | texture | 70
 youthful | age | 50

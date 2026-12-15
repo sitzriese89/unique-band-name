@@ -42,6 +42,13 @@ const LONG_WORD: u8 = 3;
 /// them ("Chandeliers of Eventide") are not next to each other.
 const LONG_PAIR: i32 = 20;
 
+/// Points lost by a name that drew a theme and has no word of it ("Meteorite Flashlights" with
+/// the theme night): the theme did not take, so the name is a plain one among themed ones, and a
+/// candidate that did take is preferred (ADR-41). The size of a long pair, and by the fourth power
+/// of the selection a candidate of 75 that missed is kept about a third as often as one of 75 that
+/// did not.
+const THEME_MISS: i32 = 20;
+
 /// The lowest score: a name always has a selection weight above 0, so every candidate can be
 /// kept.
 const MIN_SCORE: i32 = 1;
@@ -98,6 +105,15 @@ pub(super) fn score(units: &[Unit]) -> u32 {
     total -= LONG_PAIR * i32::try_from(long_pairs).expect("a name has few words");
 
     u32::try_from(total.max(MIN_SCORE)).expect("at least 1")
+}
+
+/// The score of a name that drew a theme and has no word on it: [`THEME_MISS`] less than `score`,
+/// never below 1.
+pub(super) fn theme_missed(score: u32) -> u32 {
+    let penalty = u32::try_from(THEME_MISS).expect("a positive penalty");
+    score
+        .saturating_sub(penalty)
+        .max(u32::try_from(MIN_SCORE).expect("a positive minimum"))
 }
 
 /// How likely a candidate of this score is to be the one kept, against the others: its fourth
@@ -251,6 +267,17 @@ mod tests {
     fn the_score_is_at_least_one() {
         let long = [word("a", 5, 1), word("b", 5, 1), word("c", 5, 1)];
         assert_eq!(score(&long), 1);
+    }
+
+    #[test]
+    fn a_theme_that_did_not_take_costs_twenty_points_and_never_all_of_them() {
+        assert_eq!(theme_missed(75), 55);
+        assert_eq!(theme_missed(21), 1);
+        assert_eq!(theme_missed(20), 1);
+        assert_eq!(theme_missed(1), 1);
+        // At the fourth power a candidate that missed is kept about a third as often.
+        let ratio = selection_weight(theme_missed(75)) as f64 / selection_weight(75) as f64;
+        assert!((0.25..0.35).contains(&ratio), "{ratio}");
     }
 
     #[test]

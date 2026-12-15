@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use crate::generator::{ContentWord, GeneratedName, Lemma, PatternId, WordList, syllables};
+use crate::generator::{ContentWord, GeneratedName, Lemma, PatternId, Theme, WordList, syllables};
 
 /// What a content word is, as the stats print it.
 pub const CONTENT_WORD_DEFINITION: &str = "A content word is a word drawn from the word lists, or the word to include; not a fixed word of a pattern (The, of, As), a pronoun or a number. Punctuation after a word ('s, a comma) is not part of it, and a compound (Sunbear) is one word.";
@@ -28,6 +28,8 @@ pub struct Sample {
     pub content: Vec<ContentWord>,
     /// The score the generator gave the name (ADR-38).
     pub score: u32,
+    /// The theme the name was drawn with (ADR-41), if any.
+    pub theme: Option<Theme>,
 }
 
 impl From<&GeneratedName> for Sample {
@@ -38,6 +40,7 @@ impl From<&GeneratedName> for Sample {
             words: generated.words().len(),
             content: generated.content_words().to_vec(),
             score: generated.score(),
+            theme: generated.theme(),
         }
     }
 }
@@ -58,6 +61,17 @@ pub struct GeneratorStats {
     long_letters: usize,
     long_syllables: usize,
     long_either: usize,
+    /// Names per theme, in the order of [`Theme::all`].
+    themes: Vec<usize>,
+    /// The adjectives and nouns (the words a theme can tag) of the names with a theme, and how
+    /// many of them are on it.
+    themed_words: usize,
+    on_theme_words: usize,
+    /// Names with a theme whose adjectives and nouns are all on it, and those with one off it.
+    all_on_theme: usize,
+    some_off_theme: usize,
+    /// Names with a theme and no adjective or noun on it.
+    none_on_theme: usize,
     /// How often each lemma came.
     lemmas: BTreeMap<Lemma, usize>,
 }
@@ -80,6 +94,12 @@ impl GeneratorStats {
             long_letters: 0,
             long_syllables: 0,
             long_either: 0,
+            themes: vec![0; Theme::all().count()],
+            themed_words: 0,
+            on_theme_words: 0,
+            all_on_theme: 0,
+            some_off_theme: 0,
+            none_on_theme: 0,
             lemmas: BTreeMap::new(),
         };
         for sample in samples {
@@ -102,6 +122,18 @@ impl GeneratorStats {
             stats.long_letters += usize::from(letters_long);
             stats.long_syllables += usize::from(syllables_long);
             stats.long_either += usize::from(letters_long || syllables_long);
+            if let Some(theme) = sample.theme {
+                let themable = sample.content.iter().filter(|word| word.can_have_theme());
+                let (count, on) = themable.fold((0, 0), |(count, on), word| {
+                    (count + 1, on + usize::from(word.on_theme))
+                });
+                stats.themes[Theme::all().position(|t| t == theme).expect("a theme")] += 1;
+                stats.themed_words += count;
+                stats.on_theme_words += on;
+                stats.all_on_theme += usize::from(on == count);
+                stats.some_off_theme += usize::from(on < count);
+                stats.none_on_theme += usize::from(on == 0);
+            }
         }
         stats
     }
@@ -130,6 +162,40 @@ impl GeneratorStats {
                 compact(pool),
             );
         }
+
+        out.push_str(
+            "\nthemes (names with the theme, share of names; the theme is a preference, ADR-41):\n",
+        );
+        for (theme, &count) in Theme::all().zip(&self.themes) {
+            let _ = writeln!(
+                out,
+                "  {:<8} {count:>6}  {:>5.1}%",
+                theme.as_str(),
+                self.share(count)
+            );
+        }
+        let themed: usize = self.themes.iter().sum();
+        let _ = writeln!(out, "names with a theme: {:.1}%", self.share(themed));
+        let _ = writeln!(
+            out,
+            "on-theme share of adjectives and nouns in names with a theme: {:.1}%",
+            percent(self.on_theme_words, self.themed_words)
+        );
+        let _ = writeln!(
+            out,
+            "themed names with every adjective and noun on the theme: {:.1}%",
+            percent(self.all_on_theme, themed)
+        );
+        let _ = writeln!(
+            out,
+            "themed names with an adjective or noun off the theme: {:.1}%",
+            percent(self.some_off_theme, themed)
+        );
+        let _ = writeln!(
+            out,
+            "themed names with no adjective or noun on the theme: {:.1}%",
+            percent(self.none_on_theme, themed)
+        );
 
         out.push('\n');
         let _ = writeln!(
@@ -245,6 +311,7 @@ mod tests {
                     word: word.to_owned(),
                 })
                 .collect(),
+            on_theme: false,
         }
     }
 
@@ -255,6 +322,7 @@ mod tests {
             words,
             content,
             score: 50,
+            theme: None,
         }
     }
 
@@ -456,6 +524,7 @@ mod tests {
                 list: None,
                 word: "zorp".to_owned(),
             }],
+            on_theme: false,
         };
         let samples = vec![sample("Zorp Wolves", "adjective-nouns", 2, vec![custom])];
         let text = GeneratorStats::new(&samples).render("t");

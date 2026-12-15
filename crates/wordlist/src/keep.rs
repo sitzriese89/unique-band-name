@@ -40,6 +40,7 @@ pub fn parse(text: &str) -> Result<Vec<Noun>, String> {
             kinds: tags,
             plain: false,
             score: 0,
+            themes: Vec::new(),
         });
     }
     Ok(nouns)

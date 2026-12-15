@@ -9,6 +9,7 @@ use crate::classes::{self, Adjective, HandClass, Source};
 use crate::forms;
 use crate::rules::*;
 use crate::scowl::Levels;
+use crate::themes::{self, HandTheme};
 use crate::wordnet::{Entry, Synset, WordNet};
 
 /// The order kinds are written in, as core's `KIND_NAMES`.
@@ -26,6 +27,8 @@ pub struct Noun {
     pub plain: bool,
     /// 1 to 100 (ADR-37); 0 until the lists are scored.
     pub score: u8,
+    /// The themes (ADR-41), in the order of `THEME_ORDER`.
+    pub themes: Vec<&'static str>,
 }
 
 impl Noun {
@@ -39,7 +42,11 @@ impl Noun {
         if self.plain {
             kinds.push_str(" plain");
         }
-        format!("{forms} | {kinds} | {}", self.score)
+        format!(
+            "{forms} | {kinds} | {}{}",
+            self.score,
+            crate::themes::field(&self.themes)
+        )
     }
 }
 
@@ -102,6 +109,8 @@ pub struct Context<'a> {
     pub classes: &'a [HandClass],
     /// The words proven as band names, which get the top score (`boost.txt`).
     pub boost: &'a Boost,
+    /// The themes set by hand (`themes.txt`), which win over the dictionary.
+    pub themes: &'a [HandTheme],
 }
 
 impl Context<'_> {
@@ -277,6 +286,7 @@ impl Context<'_> {
             kinds,
             plain,
             score: 0,
+            themes: Vec::new(),
         })
     }
 
@@ -388,6 +398,7 @@ impl Context<'_> {
                 classes: classes::in_order(classes),
                 source,
                 score: 0,
+                themes: Vec::new(),
             })
         };
         if let Some(hand) = self.classes.iter().find(|h| h.word == entry.lemma) {
@@ -511,14 +522,24 @@ impl Context<'_> {
             self.check_pin(pin)?;
             seen_nouns.insert(pin.singular.clone());
             seen_nouns.extend(pin.plural.clone());
-            lists.nouns.push(pin.clone());
+            let mut pin = pin.clone();
+            if let Some(entry) = self
+                .wordnet
+                .entries
+                .iter()
+                .find(|e| e.pos == "n" && e.lemma == pin.singular)
+            {
+                pin.themes = self.themes(entry, 'n').0;
+            }
+            lists.nouns.push(pin);
         }
         for entry in &self.wordnet.entries {
             match entry.pos.as_str() {
                 "a" | "s" => {
-                    if let Ok(adjective) = self.adjective(entry)
+                    if let Ok(mut adjective) = self.adjective(entry)
                         && seen_adjectives.insert(entry.lemma.clone())
                     {
+                        adjective.themes = self.themes(entry, 'a').0;
                         lists.adjectives.push(adjective);
                     }
                 }
@@ -531,7 +552,9 @@ impl Context<'_> {
                     }
                 }
                 "n" => {
-                    let Ok(noun) = self.noun(entry) else { continue };
+                    let Ok(mut noun) = self.noun(entry) else {
+                        continue;
+                    };
                     // Every form of every noun appears once in the file.
                     let forms: Vec<&String> = std::iter::once(&noun.singular)
                         .chain(noun.plural.as_ref())
@@ -540,6 +563,7 @@ impl Context<'_> {
                         continue;
                     }
                     seen_nouns.extend(forms.into_iter().cloned());
+                    noun.themes = self.themes(entry, 'n').0;
                     lists.nouns.push(noun);
                 }
                 "v" => {
@@ -555,6 +579,7 @@ impl Context<'_> {
         lists.adverbs.sort_by(|a, b| a.word.cmp(&b.word));
         lists.nouns.sort_by(|a, b| a.singular.cmp(&b.singular));
         lists.verbs.sort_by(|a, b| a.forms[0].cmp(&b.forms[0]));
+        self.check_hand_themes(&lists)?;
         self.score(&mut lists)?;
         Ok(lists)
     }
@@ -706,6 +731,15 @@ impl Context<'_> {
                     ));
                 }
             }
+            if let Some(pos) = match entry.pos.as_str() {
+                "n" => Some('n'),
+                "a" | "s" => Some('a'),
+                _ => None,
+            } {
+                for note in self.themes(entry, pos).1 {
+                    lines.push(format!("    {note}"));
+                }
+            }
             let result = match entry.pos.as_str() {
                 "n" => format!("{:?}", self.noun(entry).map(|n| n.line())),
                 "v" => format!("{:?}", self.verb(entry).map(|v| v.line())),
@@ -724,5 +758,57 @@ impl Context<'_> {
             lines.push(format!("{word:?} is not in WordNet"));
         }
         lines
+    }
+}
+
+impl Context<'_> {
+    /// The themes of an entry (ADR-41) and the facts behind them (`--explain`): the line of the
+    /// hand file for the word as this part of speech when there is one, else what the
+    /// dictionary gives through [`RULES`].
+    pub fn themes(&self, entry: &Entry, pos: char) -> (Vec<&'static str>, Vec<String>) {
+        if let Some(hand) = self
+            .themes
+            .iter()
+            .find(|h| h.pos == pos && h.word == entry.lemma)
+        {
+            let note = format!(
+                "themes by hand: {} ({})",
+                if hand.themes.is_empty() {
+                    "none".to_owned()
+                } else {
+                    hand.themes.join(" ")
+                },
+                hand.reason
+            );
+            return (hand.themes.clone(), vec![note]);
+        }
+        let found = self.wordnet.themes_by(entry, themes::RULES);
+        let notes = found
+            .iter()
+            .map(|f| format!("theme {} by {}: {}", f.theme, f.source.name(), f.because))
+            .collect();
+        (found.iter().map(|f| f.theme).collect(), notes)
+    }
+
+    /// Checks the hand file against the lists: every line is a word of the list of its part of
+    /// speech, so a line never goes stale.
+    fn check_hand_themes(&self, lists: &Lists) -> Result<(), String> {
+        let missing: Vec<String> = self
+            .themes
+            .iter()
+            .filter(|hand| match hand.pos {
+                'n' => !lists.nouns.iter().any(|n| n.singular == hand.word),
+                _ => !lists.adjectives.iter().any(|a| a.word == hand.word),
+            })
+            .map(|hand| format!("{}:{}", hand.pos, hand.word))
+            .collect();
+        if missing.is_empty() {
+            Ok(())
+        } else {
+            Err(format!(
+                "themes.txt: {} are in no list (a typo, or words the rules drop)",
+                missing.join(", ")
+            ))
+        }
     }
 }

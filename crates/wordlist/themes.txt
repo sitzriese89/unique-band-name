@@ -1,0 +1,577 @@
+# Themes set by hand (M8.4, ADR-41): `pos:word | themes`, and `| reason` as a third field
+# where it helps.
+#
+# A line here wins over what the dictionary gives (the hypernyms and the field of the first two
+# senses, and keywords in the definition of the first, see src/themes.rs). It gives a theme
+# to a word the dictionary leaves without one, takes a wrong one away, or sets the whole list
+# of a word that has several. The themes of the line are all the word gets. `none` gives the
+# word no theme (the word stays in its list) and needs a reason. The pos is `n` for a noun
+# and `a` for an adjective, and the word must be one of the generated list, or the tool
+# stops with an error, so a line never goes stale.
+#
+# Themes: sea night forest fire winter decay sacred machine space desert.
+# Verbs and adverbs have no themes (ADR-41).
+
+# --- sea
+n:archipelago | sea
+n:bay | sea
+n:cove | sea
+n:island | sea
+n:isle | sea
+n:jellyfish | sea
+n:lagoon | sea
+n:ocean | sea
+n:reef | sea
+n:shoal | sea
+n:shore | sea
+n:starfish | sea
+n:submarine | sea machine
+n:shipwreck | sea decay
+n:iceberg | sea winter
+n:tide | sea
+n:mariner | sea
+a:briny | sea
+a:salty | sea
+a:pacific | sea
+a:choppy | sea
+a:adrift | sea
+n:cave | none | a place in a hill, not in the sea
+n:headwind | none | a wind, not the sea
+n:limestone | none | a rock
+n:scooter | none | a small bike
+n:snail | none | lives on land too
+n:sponge | none | a thing in the bath
+a:cranky | none | "cranky" came from a keyword that is not about ships
+
+# --- night
+n:dream | night
+n:dusk | night
+n:ghost | night
+n:midnight | night
+n:moon | night
+n:nightfall | night
+n:nighttime | night
+n:nightmare | night
+n:phantom | night
+n:shadow | night
+n:twilight | night
+n:wraith | night
+n:aardvark | night
+n:equinox | none | a date, not a night
+n:weeknight | none | a plain evening
+a:eerie | night
+a:ghostly | night
+a:gloomy | night
+a:murky | night
+a:nightmarish | night
+a:shadowy | night
+a:spooky | night
+a:drowsy | night
+a:sleepy | night
+a:dreamy | night
+
+# --- forest
+n:acorn | forest
+n:bark | forest
+n:bear | forest
+n:boar | forest
+n:bobcat | forest
+n:bough | forest
+n:chipmunk | forest
+n:cougar | forest
+n:elk | forest
+n:fern | forest
+n:foliage | forest
+n:fox | forest
+n:fungus | forest
+n:glade | forest
+n:glen | forest
+n:hedgehog | forest
+n:hart | forest
+n:jungle | forest
+n:leaf | forest
+n:moss | forest
+n:owl | night
+n:panther | forest
+n:porcupine | forest
+n:root | forest
+n:squirrel | forest
+n:stag | forest
+n:stump | forest
+n:thorn | forest
+n:toadstool | forest decay
+n:treetop | forest
+n:trunk | forest
+n:twig | forest
+n:vine | forest
+n:wolf | forest
+n:woodland | forest
+n:woodpecker | forest
+n:ash | fire decay
+a:leafy | forest
+a:lush | forest
+a:thorny | forest
+a:woody | forest
+a:bushy | forest
+a:mossy | forest
+a:evergreen | forest
+n:azalea | none | a garden flower
+n:cacao | none | a crop
+n:camellia | none | a garden flower
+n:caper | none | a food
+n:chimp | none | a zoo animal here
+n:chimpanzee | none | a zoo animal here
+n:fowl | none | a farm bird
+n:coke | none | reads as the drug or the drink, not the fuel
+n:gardenia | none | a garden flower
+n:hazelnut | none | a food
+n:heath | none | a moor
+n:heather | none | a moor
+n:honeysuckle | none | a garden flower
+n:indigo | none | a dye
+n:lavender | none | a garden flower
+n:lilac | none | a garden flower
+n:lupine | none | a garden flower
+n:magnolia | none | a garden flower
+n:mandarin | none | a fruit
+n:moor | none | open land, not a forest
+n:olive | none | a fruit
+n:panda | none | a zoo animal here
+n:poinsettia | none | a garden flower
+n:pomegranate | none | a fruit
+n:poultry | none | a farm bird
+n:rhododendron | none | a garden flower
+n:rose | none | a garden flower
+n:sagebrush | desert
+n:wreath | none | a decoration
+n:yeast | none | a baking ingredient
+
+# --- fire
+n:candle | fire
+n:dragon | fire
+n:heat | fire desert
+n:lantern | fire
+n:smoke | fire
+n:soot | fire
+n:torch | fire
+n:brimstone | fire sacred
+n:ether | none | not a fire
+n:zeal | none | a feeling, not a fire
+a:ablaze | fire
+a:aflame | fire
+a:ardent | fire
+a:fervent | fire
+a:feverish | fire
+a:fiery | fire
+a:incandescent | fire
+a:molten | fire
+a:smoky | fire
+a:sooty | fire
+a:torrid | fire desert
+
+# --- winter
+n:frost | winter
+n:ice | winter
+n:snow | winter
+n:wintertime | winter
+n:comet | none | a star, not a snow
+n:crud | none | dirt
+a:chilly | winter
+a:frigid | winter
+a:frosty | winter
+a:icy | winter
+a:nippy | winter
+a:polar | winter
+a:cool | none | too mild, and everyday
+a:slick | none | a road, not winter
+
+# --- decay
+n:cesspool | decay
+n:junkyard | decay
+n:landfill | decay
+n:rubble | decay
+n:rust | decay
+n:vulture | decay desert
+n:wasteland | decay desert
+n:asphalt | none | a road
+n:concrete | none | a building material
+n:deposit | none | a pile, not a ruin
+n:loam | none | a soil
+n:minnow | none | a fish
+n:vertebrate | none | any animal
+a:ashen | decay
+a:bygone | decay
+a:dank | decay
+a:decrepit | decay
+a:defunct | decay
+a:derelict | decay
+a:desolate | decay desert
+a:extinct | decay
+a:grimy | decay
+a:lifeless | decay
+a:moldy | decay
+a:musty | decay
+a:rancid | decay
+a:ramshackle | decay
+a:rickety | decay
+a:rotten | decay
+a:rusty | decay
+a:rust | decay
+a:shabby | decay
+a:stale | decay
+a:tatty | decay
+a:threadbare | decay
+a:squeaky | none | a noise, not a ruin
+
+# --- sacred
+n:apostle | sacred
+n:belfry | sacred
+n:chalice | sacred
+n:crucifix | sacred
+n:deaconess | sacred
+n:heaven | sacred
+n:lectern | sacred
+n:manger | sacred
+n:pew | sacred
+n:seer | sacred
+n:spire | sacred
+n:spirit | sacred
+n:steeple | sacred
+n:vestment | sacred
+n:phlegm | none | not a holy thing
+n:doomsday | none | a day, not a rite
+a:almighty | sacred
+a:angelic | sacred
+a:miraculous | sacred
+a:mystic | sacred
+a:omnipotent | sacred
+a:omnipresent | sacred
+a:omniscient | sacred
+a:penitent | sacred
+a:pious | sacred
+a:profane | sacred
+a:prophetic | sacred
+a:repentant | sacred
+a:reverent | sacred
+a:righteous | sacred
+a:saintly | sacred
+a:sinful | sacred
+a:ungodly | sacred
+a:unclean | none | a dirty thing here
+a:earthly | none | the opposite of holy
+
+# --- machine
+n:forklift | machine
+n:helicopter | machine
+n:hubcap | machine
+n:microscope | machine
+n:microwave | machine
+n:propulsion | machine
+n:rocket | machine space
+n:smokestack | machine
+n:spacecraft | machine space
+n:spaceship | machine space
+n:stopwatch | machine
+n:tailpipe | machine
+n:telescope | machine space
+n:timer | machine
+n:torque | machine
+n:voltage | machine
+n:wristwatch | machine
+n:chrome | machine
+n:iron | machine
+n:steel | machine
+a:fluorescent | machine
+a:iron | machine
+a:leaden | machine
+a:metallic | machine
+n:alloy | none | a material
+n:arc | none | a curve
+n:bond | none | a link
+n:capacitance | none | a measure
+n:carriageway | none | a road
+n:copper | none | a metal, not a machine
+n:current | none | a flow
+n:emulation | none | a copy
+n:impedance | none | a measure
+n:ion | none | a particle
+n:launch | none | a boat
+n:lead | none | a metal
+n:leverage | none | an idea
+n:lightning | none | a storm
+n:metal | none | a material
+n:meteorite | none | a rock from space
+n:motorcyclist | none | a rider
+n:portal | none | a gate
+n:silver | none | a metal
+n:tambourine | none | an instrument
+n:tin | none | a metal
+n:trundle | none | a bed
+n:willow | none | a tree
+
+# --- space
+n:astronaut | space
+n:cosmos | space
+n:radiation | space
+n:sky | space
+n:stratosphere | space
+n:sun | space
+n:universe | space
+n:horizon | space
+n:canal | none | a waterway
+a:boundless | space
+a:limitless | space
+a:luminous | space
+a:ultraviolet | space
+
+# --- desert
+n:butte | desert
+n:canyon | desert
+n:coyote | desert
+n:dune | desert
+n:dust | desert
+n:iguana | desert
+n:lizard | desert
+n:mirage | desert
+n:outback | desert
+n:rattler | desert
+n:rattlesnake | desert
+n:roadrunner | desert
+n:sand | desert
+n:sandstone | desert
+n:sandstorm | desert
+n:tarantula | desert
+n:gerbil | none | a pet
+n:juniper | none | a shrub of the forest
+n:llama | none | an animal of the mountains
+a:arid | desert
+a:barren | desert
+a:dusty | desert
+a:sandy | desert
+a:thirsty | desert
+a:renegade | none | "desert" as a verb
+
+# --- widened (review of the PR): more words for the small themes, so the draws spread
+# over more of them. Each is a word that clearly belongs and reads well in a name.
+a:aglow | space
+a:amber | fire
+a:antique | decay
+a:arcane | night
+a:archaic | decay
+a:bare | winter
+a:beige | desert
+a:bleak | winter
+a:bottomless | space
+a:brisk | winter
+a:brittle | winter
+a:colossal | space
+a:craggy | desert
+a:crimson | fire
+a:cryptic | night
+a:dim | night
+a:dingy | decay
+a:dismal | decay
+a:doleful | decay
+a:dormant | winter
+a:drab | decay
+a:drafty | winter
+a:endless | space desert
+a:eternal | space
+a:ethereal | space
+a:ferocious | fire
+a:fierce | fire
+a:filthy | decay
+a:foggy | night
+a:forlorn | decay
+a:furious | fire
+a:ghastly | decay
+a:gigantic | space
+a:glassy | winter
+a:glossy | machine
+a:grisly | decay
+a:gritty | desert
+a:gruesome | decay
+a:gusty | winter
+a:hazy | night
+a:immense | space
+a:inky | night
+a:iridescent | space
+a:khaki | desert
+a:livid | fire
+a:lonesome | desert
+a:macabre | night
+a:misty | night
+a:mournful | decay
+a:mushy | decay
+a:noiseless | night
+a:obsolete | decay
+a:oily | machine
+a:ominous | night
+a:overcast | winter
+a:pale | winter
+a:pallid | winter
+a:passionate | fire
+a:phantom | night
+a:radiant | space
+a:rigid | machine
+a:rocky | desert
+a:ruby | fire
+a:scarlet | fire
+a:shiny | machine
+a:silent | night
+a:silvery | winter
+a:sinister | night
+a:sleek | machine
+a:slimy | decay
+a:sodden | decay
+a:soggy | decay
+a:sorrowful | decay
+a:stagnant | decay
+a:stark | winter
+a:stealthy | night
+a:steamy | fire
+a:stellar | space
+a:sultry | fire desert
+a:sunlit | space
+a:sunny | desert
+a:supernatural | night
+a:tawny | desert
+a:tempestuous | fire
+a:thunderous | machine
+a:timeless | space
+a:uncanny | night
+a:unearthly | night
+a:violent | fire
+a:vivid | fire
+a:wan | winter
+n:abyss | decay
+n:adobe | desert
+n:anguish | decay
+n:ardor | fire
+n:bedbug | decay
+n:bedtime | night
+n:blanket | winter
+n:bluff | desert
+n:boulder | desert
+n:brass | machine
+n:bronco | desert
+n:burro | desert
+n:buzzard | desert
+n:buzzer | machine
+n:chariot | machine
+n:cliff | desert
+n:cobra | desert
+n:cockpit | machine
+n:condor | desert
+n:crag | desert
+n:darkness | night
+n:doorbell | machine
+n:dread | decay
+n:earmuff | winter
+n:earthworm | decay
+n:electricity | machine
+n:electron | space
+n:evening | night
+n:fervor | fire
+n:firefly | night
+n:floodlight | fire
+n:fog | night
+n:frontier | desert
+n:fuel | fire
+n:fury | fire
+n:gale | winter
+n:glider | machine
+n:gorge | desert
+n:grave | decay
+n:gravel | desert
+n:grief | decay
+n:grit | desert
+n:gulch | desert
+n:gunk | decay
+n:haunt | night
+n:haze | night
+n:headlight | machine
+n:hourglass | machine
+n:lamp | fire
+n:leech | decay
+n:louse | decay
+n:mammoth | winter
+n:marsh | decay
+n:matchbox | fire
+n:melancholy | decay
+n:mire | decay
+n:mist | night
+n:mistletoe | winter
+n:mitten | winter
+n:morass | decay
+n:mourner | decay
+n:mustang | desert
+n:neutron | space
+n:night | night
+n:nomad | desert
+n:outcrop | desert
+n:pallbearer | decay
+n:passion | fire
+n:peat | decay
+n:photon | space
+n:plateau | desert
+n:plating | machine
+n:proton | space
+n:puddle | decay
+n:pueblo | desert
+n:pylon | machine
+n:quagmire | decay
+n:quilt | winter
+n:radiance | space
+n:rage | fire
+n:rickshaw | machine
+n:ridge | desert
+n:scarf | winter
+n:scorpion | desert
+n:scythe | decay
+n:searchlight | fire
+n:shawl | winter
+n:sickle | decay
+n:silence | night
+n:silhouette | night
+n:silo | machine
+n:silt | decay
+n:siphon | machine
+n:skateboard | machine
+n:sledgehammer | machine
+n:sleigh | winter
+n:snowball | winter
+n:solder | machine
+n:sorcerer | night
+n:sorceress | night
+n:sorrow | decay
+n:speedway | machine
+n:spider | night
+n:squall | winter
+n:stagecoach | desert
+n:steam | fire
+n:streetlight | night
+n:suction | machine
+n:sundial | space
+n:sundown | night
+n:sunlight | space
+n:sunrise | space
+n:sunset | space
+n:sunshine | space
+n:superhighway | machine
+n:swamp | decay
+n:tapeworm | decay
+n:termite | decay
+n:thrust | machine
+n:thunderbolt | fire
+n:tinsel | winter
+n:traction | machine
+n:trike | machine
+n:viper | desert
+n:whisper | night
+n:windscreen | machine
+n:windshield | machine
+n:winter | winter
+n:witch | night
+n:worm | decay
+n:wrath | fire
