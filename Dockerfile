@@ -1,4 +1,5 @@
-# One image with the server and the built frontend (ADR-1), deployed to Fly.io (ADR-6).
+# One image with the server and the built frontend (ADR-1). Run it locally with compose.yaml
+# (ADR-39); fly.toml deploys it to Fly.io (ADR-6).
 #
 #   docker build -t unique-band-name .
 #   docker run --rm -p 8080:8080 unique-band-name     # then open http://localhost:8080

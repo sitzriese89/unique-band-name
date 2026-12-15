@@ -1,0 +1,29 @@
+# Runs the release image locally, the way a release is checked while the site has no host
+# (ADR-39): the image from the Dockerfile, with a named volume at /data for the SQLite cache.
+#
+#   docker compose up --build        # then open http://localhost:8080
+#   docker compose down              # stop; add -v to drop the cache volume too
+#
+# Keys come from `.env` if there is one (see .env.example); without a DISCOGS_TOKEN, Discogs
+# reports itself unavailable and results are partial. The paths below win over any in `.env`,
+# which are meant for `cargo run`.
+
+services:
+  app:
+    build: .
+    image: unique-band-name:local
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8080"
+      STATIC_DIR: /app/web
+      DATABASE_PATH: /data/cache.sqlite
+    volumes:
+      - ubn-data:/data
+    stop_signal: SIGINT
+
+volumes:
+  ubn-data:

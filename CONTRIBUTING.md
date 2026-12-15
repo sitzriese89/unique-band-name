@@ -88,14 +88,15 @@ web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
 scripts/          release check (run by the release workflow)
 Dockerfile        the one image: built frontend + server (ADR-1)
-fly.toml          Fly.io app: one machine, volume at /data (ADR-6)
+compose.yaml      runs the production image locally, volume at /data (ADR-39)
+fly.toml          Fly.io app: one machine, volume at /data (ADR-6; not deploying, ADR-39)
 ```
 
-To run the production image locally (needs Docker):
+To run the production image locally (needs Docker, e.g. Docker Desktop):
 
 ```bash
-docker build -t unique-band-name .
-docker run --rm -p 8080:8080 unique-band-name    # http://localhost:8080
+docker compose up --build    # http://localhost:8080; keys from .env, cache in a volume
+docker compose down          # add -v to drop the cache volume too
 ```
 
 CI builds the image on every PR and smoke-tests `/api/health` and the SPA.
@@ -277,9 +278,11 @@ recorded: Bandcamp's `robots.txt` disallows it (ADR-34). The error cases are bui
 ## Releasing
 
 A release is a version tag. Pushing `vX.Y.Z` runs `.github/workflows/release.yml`: it checks
-the tag against the repository (`scripts/check-release.mjs`) and then deploys that commit to
-Fly.io with `flyctl deploy --remote-only`. A tag whose version or changelog doesn't match is
-refused before anything is deployed.
+the tag against the repository (`scripts/check-release.mjs`). The site has no public host for
+now (ADR-39, M9.1), so the release is run locally in Docker. The Fly.io deploy job runs only
+when the repository variable `FLY_DEPLOY` is `true` (Settings → Secrets and variables →
+Actions → Variables); it then deploys that commit with `flyctl deploy --remote-only`. A tag
+whose version or changelog doesn't match is refused before anything is deployed.
 
 1. On a branch, set the version in both places, without the `-dev` suffix:
    - `version` in `[workspace.package]` of the root `Cargo.toml` (then run `cargo check` so
@@ -296,7 +299,9 @@ refused before anything is deployed.
    git push origin vX.Y.Z
    ```
 
-5. Watch the Release workflow, then open the site and `/api/health`, which reports the version.
+5. Watch the Release workflow. Then run the tag locally: `git switch --detach vX.Y.Z`,
+   `docker compose up --build`, and open http://localhost:8080 and `/api/health`, which reports
+   the version. (Once the site has a host again: open the site instead.)
 6. Afterwards, bump to the next `-dev` version (e.g. `0.2.0-dev`) in both files.
 
 If a release fails the check, delete the tag (`git push --delete origin vX.Y.Z`,
@@ -304,7 +309,8 @@ If a release fails the check, delete the tag (`git push --delete origin vX.Y.Z`,
 
 ### One-time Fly.io setup
 
-The maintainer does this once by hand, with [flyctl](https://fly.io/docs/flyctl/install/)
+Only for deploying to Fly.io again (`FLY_DEPLOY`, above); not needed while releases run
+locally. The maintainer does this once by hand, with [flyctl](https://fly.io/docs/flyctl/install/)
 logged in. The app name and region in `fly.toml` are placeholders: use your own and update
 `fly.toml` to match.
 
