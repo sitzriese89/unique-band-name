@@ -81,11 +81,6 @@ pub struct Config {
     /// Uncached checks a client IP may make per minute (`RATE_LIMIT_PER_MINUTE`, default
     /// [`rate_limit::DEFAULT_PER_MINUTE`]; a positive integer). SPEC §8.2.
     pub rate_limit_per_minute: u32,
-    /// Whether the client IP is read from the `Fly-Client-IP` header (`TRUST_FLY_CLIENT_IP`,
-    /// `true` or `false`). Only Fly's proxy sets it reliably: anywhere else a client could send
-    /// any address and dodge its limit. Defaults to `true` when `FLY_APP_NAME` is set (Fly sets
-    /// it on every machine), else `false`: then the TCP peer address is used.
-    pub trust_fly_client_ip: bool,
 }
 
 impl Config {
@@ -144,8 +139,6 @@ impl Config {
                 _ => Err(format!("{key} must be true or false, got {value:?}")),
             }
         };
-        let trust_fly_client_ip =
-            switch("TRUST_FLY_CLIENT_IP")?.unwrap_or_else(|| text("FLY_APP_NAME").is_some());
         let deezer_enabled = switch("DEEZER_ENABLED")?.unwrap_or(false);
         let bandcamp_enabled = switch("BANDCAMP_ENABLED")?.unwrap_or(true);
         let domain_tlds = match text("DOMAIN_TLDS") {
@@ -166,7 +159,6 @@ impl Config {
             bandcamp_enabled,
             domain_tlds,
             rate_limit_per_minute,
-            trust_fly_client_ip,
         })
     }
 
@@ -194,7 +186,6 @@ impl Default for Config {
             bandcamp_enabled: true,
             domain_tlds: Self::DEFAULT_DOMAIN_TLDS.map(str::to_owned).to_vec(),
             rate_limit_per_minute: rate_limit::DEFAULT_PER_MINUTE,
-            trust_fly_client_ip: false,
         }
     }
 }
@@ -218,7 +209,6 @@ impl fmt::Debug for Config {
             .field("bandcamp_enabled", &self.bandcamp_enabled)
             .field("domain_tlds", &self.domain_tlds)
             .field("rate_limit_per_minute", &self.rate_limit_per_minute)
-            .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish()
     }
 }
@@ -287,8 +277,6 @@ pub struct AppState {
     pub clock: Clock,
     /// Each client's uncached checks in the last minute (SPEC §8.2).
     pub rate_limiter: Arc<RateLimiter>,
-    /// Whether the client IP comes from `Fly-Client-IP` ([`Config::trust_fly_client_ip`]).
-    pub trust_fly_client_ip: bool,
     /// The seed of each generated name (`/api/generate`).
     pub seeds: Seeds,
     /// The searches running right now, so one name isn't searched twice at once.
@@ -296,8 +284,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// A state with the given cache and sources, the system clock, the default rate limit, and
-    /// client IPs from the TCP peer only.
+    /// A state with the given cache and sources, the system clock and the default rate limit.
     pub fn new(cache: Cache, sources: Vec<Arc<dyn Source>>) -> Self {
         Self {
             cache,
@@ -307,7 +294,6 @@ impl AppState {
             availability_timeout: availability::DEFAULT_TIMEOUT,
             clock: Arc::new(SystemTime::now),
             rate_limiter: Arc::default(),
-            trust_fly_client_ip: false,
             seeds: Arc::new(os_seed),
             in_flight: Arc::default(),
         }
@@ -346,14 +332,6 @@ impl AppState {
     pub fn with_rate_limit(self, per_minute: u32) -> Self {
         Self {
             rate_limiter: Arc::new(RateLimiter::new(per_minute)),
-            ..self
-        }
-    }
-
-    /// The same state, reading the client IP from `Fly-Client-IP` if `trust` is set.
-    pub fn with_trust_fly_client_ip(self, trust: bool) -> Self {
-        Self {
-            trust_fly_client_ip: trust,
             ..self
         }
     }
@@ -422,8 +400,7 @@ impl AppState {
                 Arc::new(bandcamp),
                 Arc::new(social),
             ])
-            .with_rate_limit(config.rate_limit_per_minute)
-            .with_trust_fly_client_ip(config.trust_fly_client_ip))
+            .with_rate_limit(config.rate_limit_per_minute))
     }
 
     /// The current time, from [`AppState::clock`].
@@ -446,7 +423,6 @@ impl fmt::Debug for AppState {
             .field("listenbrainz", &self.listenbrainz.is_some())
             .field("availability_checks", &self.availability.len())
             .field("rate_limit_per_minute", &self.rate_limiter.per_minute())
-            .field("trust_fly_client_ip", &self.trust_fly_client_ip)
             .finish_non_exhaustive()
     }
 }
@@ -709,25 +685,6 @@ mod tests {
         );
         let error = tlds(" , ").unwrap_err();
         assert!(error.contains("DOMAIN_TLDS"), "{error}");
-    }
-
-    #[test]
-    fn fly_client_ip_is_trusted_on_fly_or_when_told() {
-        let trust = |pairs: &[(&str, &str)]| {
-            Config::from_vars(vars(pairs))
-                .map(|config| config.trust_fly_client_ip)
-                .unwrap()
-        };
-        assert!(!trust(&[]));
-        assert!(trust(&[("FLY_APP_NAME", "unique-band-name")]));
-        assert!(!trust(&[("FLY_APP_NAME", "")]));
-        assert!(!trust(&[
-            ("FLY_APP_NAME", "unique-band-name"),
-            ("TRUST_FLY_CLIENT_IP", "false")
-        ]));
-        assert!(trust(&[("TRUST_FLY_CLIENT_IP", "TRUE")]));
-        assert!(trust(&[("TRUST_FLY_CLIENT_IP", "1")]));
-        assert!(Config::from_vars(vars(&[("TRUST_FLY_CLIENT_IP", "maybe")])).is_err());
     }
 
     #[test]

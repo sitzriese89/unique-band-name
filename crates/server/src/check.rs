@@ -40,7 +40,7 @@ use axum::Json;
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{ConnectInfo, FromRequestParts, Query, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
@@ -107,7 +107,6 @@ impl<S: Send + Sync> FromRequestParts<S> for Peer {
 /// is spent.
 pub(crate) async fn check(
     State(state): State<AppState>,
-    headers: HeaderMap,
     Peer(peer): Peer,
     params: Result<Query<CheckParams>, QueryRejection>,
 ) -> Response {
@@ -122,7 +121,7 @@ pub(crate) async fn check(
         Ok(name) => name,
         Err(error) => return bad_request(name_error_code(error), error.to_string()),
     };
-    let client = client_key(&headers, peer, state.trust_fly_client_ip);
+    let client = client_key(peer);
     match run(&state, &name, client).await {
         Ok(result) => Json(result).into_response(),
         Err(limited) => limited.into_response(),

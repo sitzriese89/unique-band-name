@@ -83,7 +83,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Runs the image as Fly does: a root-owned directory mounted at /data. The server must
+      # Runs the image as a host would: a root-owned directory mounted at /data. The server must
       # come up as the non-root `app` user, own /data, and serve both the API and the SPA.
       - name: Smoke test
         run: |

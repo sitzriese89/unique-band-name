@@ -6,7 +6,7 @@ them. What the site does is in [SPEC.md](../SPEC.md), design decisions are in
 
 **Audience:** a public, open-source website for bands choosing a name. Each milestone from M1
 on ends in a release: a version tag. Up to v0.6.0 a release deployed to Fly.io; for now it is
-run locally in Docker, until M9 puts the site on a new host (ADR-39).
+run locally in Docker, until M9 puts the site on a new host (ADR-40).
 
 ## Status
 
@@ -29,7 +29,7 @@ each PR names its issue with `Fixes #n`.
 5. **M5** and M6.1 to M6.3, then release **v0.4.0**. Released.
 6. The rest of **M6**, then release **v0.5.0**. Released.
 7. **M7**, then release **v0.6.0**. Released.
-8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-39). **Now**
+8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). **Now**
 9. **M9**: the site back online, on a host and a domain to be chosen.
 10. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
@@ -186,7 +186,7 @@ Each PR shows the M6.8 stats before and after, next to its samples.
 
 ## M9 · Hosting
 
-The site back online after the Fly.io free allowance ran out (ADR-39).
+The site back online after the Fly.io free allowance ran out and Fly.io was removed (ADR-40).
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|

@@ -30,7 +30,6 @@ use std::net::IpAddr;
 use axum::Json;
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Query, State};
-use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use futures_util::stream;
@@ -132,7 +131,6 @@ enum Step {
 /// invalid or the word does not fit the pattern. Both are optional.
 pub(crate) async fn generate(
     State(state): State<AppState>,
-    headers: HeaderMap,
     Peer(peer): Peer,
     params: Result<Query<GenerateParams>, QueryRejection>,
 ) -> Response {
@@ -152,7 +150,7 @@ pub(crate) async fn generate(
     if let Err(response) = check_fit(&word, pattern) {
         return response;
     }
-    let client = client_key(&headers, peer, state.trust_fly_client_ip);
+    let client = client_key(peer);
     let events = stream::unfold(
         Step::Try {
             index: 0,
