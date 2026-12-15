@@ -797,15 +797,18 @@ Generation (`crates/core`):
   - **Themes** (M8.4, ADR-41): a candidate draws a theme first, with a chance of **50%** (else none),
     among the themes by the number of adjectives and nouns each has, so every tagged word comes
     up about as often. Its adjective, noun and compound slots then **prefer** words of the theme:
-    their draw weight (the square of the score, ADR-37) is **100 times** as large. This is not a
+    they draw a word of the theme with the weight **(120 - score) * 8,000**, against the square
+    of the score (ADR-37) for the other words: far larger, and larger for a lower score, because
+    the pick of six by score would otherwise bring the same few words back. This is not a
     filter: a slot with no word of the theme fitting still draws any word, so the pool of a small
     theme does not start repeating names. In **25%** of themed names, when the name has two or
     more such slots, one slot chosen at random draws a word that is off the theme, for the
     surprise good names have. Verb, adverb and frame slots are not themed. A word to include is
     placed as always and does not count for or against the theme. A candidate that drew a theme
     and has no word of it loses 20 points of score, so the pick among the six prefers a theme
-    that took. Over 10,000 seeds 44.5% of the names have a theme, 65% of their adjectives and
-    nouns are of it, and 9.5% of them have none of it (ADR-41). The theme is not an option of the API, and
+    that took. Over 10,000 seeds 37% of the names have a theme, 62% of their adjectives and
+    nouns are of it, and 13% of them have none of it, and the most repeated word comes up 87 times
+    (ADR-41). The theme is not an option of the API, and
     the names do not show it; `GeneratedName::theme()` and `ContentWord::on_theme` expose it for
     the stats and the examples, which print it (`generator_samples --theme sea` lists names of
     one theme). The constants are in `crates/core/src/generator/theme.rs`.

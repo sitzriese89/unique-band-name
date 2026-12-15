@@ -122,6 +122,7 @@ n:caper | none | a food
 n:chimp | none | a zoo animal here
 n:chimpanzee | none | a zoo animal here
 n:fowl | none | a farm bird
+n:coke | none | reads as the drug or the drink, not the fuel
 n:gardenia | none | a garden flower
 n:hazelnut | none | a food
 n:heath | none | a moor

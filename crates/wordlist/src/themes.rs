@@ -1,7 +1,8 @@
 //! The themes of a word (M8.4, ADR-41): a small fixed list of worlds (sea, night, forest, ...)
 //! that nouns and adjectives belong to, so core can draw most of a name from one world.
-//! Four sources, strongest first: the hand-written `themes.txt`, the hypernyms of the first
-//! sense, the field (domain topic) of the first sense, and keywords in its definition. A word
+//! Four sources, strongest first: the hand-written `themes.txt`, the hypernyms and the
+//! field (domain topic) of the first two senses ([`THEME_SENSES`]), and keywords in the definition
+//! of the first sense. A word
 //! may have none, and it stays usable.
 
 use std::collections::HashSet;
@@ -27,9 +28,9 @@ pub const MAX_THEMES: usize = 2;
 /// What puts a word in a theme.
 pub struct Rule {
     pub theme: &'static str,
-    /// Lemmas of ancestors through hypernyms: a first sense below one of them is in the theme.
+    /// Lemmas of ancestors through hypernyms: a sense below one of them is in the theme.
     pub hypernyms: &'static [&'static str],
-    /// Lemmas of the fields (domain topics) a first sense belongs to.
+    /// Lemmas of the fields (domain topics) a sense belongs to.
     pub domains: &'static [&'static str],
     /// Words of the first clause of the definition; a `*` at the end matches the start of a word.
     pub keywords: &'static [&'static str],
@@ -343,9 +344,9 @@ pub const RULES: &[Rule] = &[
 pub enum Source {
     /// `themes.txt`.
     Hand,
-    /// An ancestor of the first sense.
+    /// An ancestor of one of the first [`THEME_SENSES`] senses.
     Hypernym,
-    /// The field of the first sense.
+    /// The field of one of the first [`THEME_SENSES`] senses.
     Domain,
     /// A keyword of the definition of the first sense.
     Keyword,

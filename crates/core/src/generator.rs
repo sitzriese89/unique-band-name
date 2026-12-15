@@ -2328,10 +2328,10 @@ mod tests {
     // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41).
     const PINNED: [&str; 5] = [
         "Lash the Caverns",
-        "Courier's Orbits",
-        "Vultures of Rust",
+        "Vipers of Sandpaper",
+        "While We Freak",
         "Hero's Ponds",
-        "Taxiing with Owls",
+        "Nomads of Midday",
     ];
 
     #[test]
@@ -4682,9 +4682,9 @@ mod tests {
                 "Briskly Floating",
                 "Island and the Woodpeckers",
                 "While We Freak",
-                "Defunct Gale",
-                "Gnarl the Bedside",
-                "The Eerie Owls",
+                "Derelict Landfill",
+                "Gnarl the Wristwatch",
+                "The Drowsy Phantoms",
             ]
         );
         assert_eq!(
@@ -4693,9 +4693,9 @@ mod tests {
                 "The Wolf Is Creepy",
                 "Concrete Wolves",
                 "Wolves in Alloy",
-                "Dank Wolf",
-                "The Voltage Wolves",
-                "Unsung Wolf",
+                "Decrepit Wolf",
+                "The Propulsion Wolves",
+                "Twilight Wolf",
             ]
         );
         assert_eq!(
@@ -4704,9 +4704,9 @@ mod tests {
                 "Furry, Zephyrine Harps",
                 "The Zephyrine Seas",
                 "Zephyrine Mollusks",
-                "Zephyrine Gale",
-                "Zephyrine Spaceships",
-                "Zephyrine Pig",
+                "Zephyrine Landfill",
+                "Zephyrine Spacecrafts",
+                "Zephyrine Barroom",
             ]
         );
         assert_eq!(
@@ -4981,10 +4981,11 @@ mod tests {
     #[test]
     fn six_candidates_score_clearly_higher_than_one() {
         // Measured over 10,000 seeds: 69.2 with one candidate and 75.5 with six (ADR-38); since the
-        // themes (ADR-41) 67.5 and 75.4: a theme that did not take costs a name 20 points, and
+        // themes (ADR-41) 64.7 and 73.0: a theme that did not take costs a name 20 points, and the
+        // words of a theme are drawn without favouring the high scores, and
         // the pick among six removes most of those.
         let (one, six) = (mean_score(2_500, Some(1)), mean_score(2_500, None));
-        assert!((one - 67.5).abs() < 1.5, "one candidate: {one}");
+        assert!((one - 64.7).abs() < 1.5, "one candidate: {one}");
         assert!(six > one + 4.0, "one candidate {one}, six {six}");
     }
 

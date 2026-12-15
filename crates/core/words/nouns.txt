@@ -1331,7 +1331,7 @@ chrome | material | 70 | machine
 clapboard | material | 50
 clay | material | 75
 coal | material | 85 | fire
-coke | material | 85 | fire
+coke | material | 85
 compost | material | 65 | decay
 concrete | material | 65
 copper | material | 100
