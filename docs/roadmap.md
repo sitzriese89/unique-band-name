@@ -179,7 +179,7 @@ frames that wear out quickly.
 | M8.5 Idiom lists and new shapes from real band names | [#106][106] | M8.1 | Open |
 | M8.6 Grammar and a complexity setting | [#107][107] | M8.1 | Open |
 | M8.7 Generator page: complexity control | [#108][108] | M8.6, M6.5 | Open |
-| M8.8 Theme tuning | [#131][131] | M8.4 | Open |
+| M8.8 Theme tuning | [#131][131] | M8.4 | Done (#133) |
 
 Suggested waves: one at a time, M8.1 → M8.2 → M8.3 → M8.4 → M8.8 → M8.5 → M8.6 → M8.7 (M8.8 follows from the review of M8.4): all but the
 last change the word lists or the generator. M8.5's dump tool can start earlier, on its own.
