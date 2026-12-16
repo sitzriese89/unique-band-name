@@ -5,6 +5,10 @@
 //!   starts: an invalid word is a `400` with an `ApiError`. Every try uses the same one
 //!   (ADR-21, ADR-25). Other parameters are ignored, so an old `mood` in a shared link does
 //!   nothing (ADR-27).
+//! - The optional `level` (`one`, `short`, `phrase`, `sentence`) is parsed by core ([`Level`]):
+//!   an empty or unknown one is a `400`, and so is one that conflicts with the chosen pattern or
+//!   that no name can hold the word of (`level_does_not_fit`, ADR-44). `GET /api/levels` lists
+//!   the levels.
 //! - The optional `pattern` parameter is parsed the same way ([`PatternId`]): an empty or
 //!   unknown id is a `400`, and so is a word that does not fit the pattern
 //!   (`word_does_not_fit`), judged by core ([`GenerateOptions::check`]) before any try
@@ -35,8 +39,9 @@ use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 use serde::{Deserialize, Serialize};
 use ubn_core::{
-    Confidence, GenerateOptions, IncludedWord, NameWord, PatternError, PatternId, PatternInfo,
-    VerdictLevel, WordError, generate_with, patterns,
+    Confidence, GenerateError, GenerateOptions, IncludedWord, Level, LevelError, LevelInfo,
+    NameWord, PatternError, PatternId, PatternInfo, VerdictLevel, WordError, generate_with, levels,
+    patterns,
 };
 
 use crate::AppState;
@@ -52,6 +57,7 @@ pub const MAX_TRIES: usize = 3;
 pub(crate) struct GenerateParams {
     word: Option<String>,
     pattern: Option<String>,
+    level: Option<String>,
 }
 
 /// One pattern of `GET /api/patterns`.
@@ -82,6 +88,40 @@ pub(crate) struct Patterns {
 pub(crate) async fn list_patterns() -> Json<Patterns> {
     Json(Patterns {
         patterns: patterns().into_iter().map(PatternJson::from).collect(),
+    })
+}
+
+/// One level of `GET /api/levels`.
+#[derive(Debug, Serialize)]
+pub(crate) struct LevelJson {
+    id: &'static str,
+    label: &'static str,
+    example: &'static str,
+    words: &'static str,
+}
+
+impl From<LevelInfo> for LevelJson {
+    fn from(info: LevelInfo) -> Self {
+        Self {
+            id: info.id,
+            label: info.label,
+            example: info.example,
+            words: info.words,
+        }
+    }
+}
+
+/// The body of `GET /api/levels`.
+#[derive(Debug, Serialize)]
+pub(crate) struct Levels {
+    levels: Vec<LevelJson>,
+}
+
+/// `GET /api/levels`: the levels `level` of `GET /api/generate` takes (ADR-44), shortest first.
+/// A list of its own, so `/api/patterns` keeps its shape.
+pub(crate) async fn list_levels() -> Json<Levels> {
+    Json(Levels {
+        levels: levels().into_iter().map(LevelJson::from).collect(),
     })
 }
 
@@ -126,9 +166,9 @@ enum Step {
     End,
 }
 
-/// `GET /api/generate?word=<word>&pattern=<id>`: an SSE stream of `attempt` events, one per
+/// `GET /api/generate?word=<word>&pattern=<id>&level=<level>`: an SSE stream of `attempt` events, one per
 /// try, then `done`; or `400` with an `ApiError` before any stream when `word` or `pattern` is
-/// invalid or the word does not fit the pattern. Both are optional.
+/// invalid or the word or level does not fit the pattern. All three are optional.
 pub(crate) async fn generate(
     State(state): State<AppState>,
     Peer(peer): Peer,
@@ -146,8 +186,13 @@ pub(crate) async fn generate(
         Ok(pattern) => pattern,
         Err(response) => return response,
     };
-    // The word has to fit the pattern, for every seed: judged once, before the stream.
-    if let Err(response) = check_fit(&word, pattern) {
+    let level = match parse_level(&params) {
+        Ok(level) => level,
+        Err(response) => return response,
+    };
+    // The word and the level have to fit the pattern, for every seed: judged once, before the
+    // stream.
+    if let Err(response) = check_fit(&word, pattern, level) {
         return response;
     }
     let client = client_key(peer);
@@ -163,7 +208,7 @@ pub(crate) async fn generate(
                 match step {
                     Step::Try { index, tried } => {
                         let (attempt, next) =
-                            attempt(&state, client, index, tried, word, pattern).await;
+                            attempt(&state, client, index, tried, word, pattern, level).await;
                         Some((Event::default().event("attempt").json_data(attempt), next))
                     }
                     Step::Done(name) => Some((
@@ -212,27 +257,70 @@ fn parse_pattern(params: &GenerateParams) -> Result<Option<PatternId>, Response>
     })
 }
 
-/// `400` `word_does_not_fit` when core says the chosen pattern cannot take the word (ADR-32).
-fn check_fit(word: &Option<IncludedWord>, pattern: Option<PatternId>) -> Result<(), Response> {
+/// The level of the query, validated by core; a `400` response if it is empty or unknown. A
+/// missing parameter means no level, a present but empty one is an error, as for `word`.
+fn parse_level(params: &GenerateParams) -> Result<Option<Level>, Response> {
+    Ok(match &params.level {
+        Some(input) => Some(Level::parse(input).map_err(|error| {
+            let code = match error {
+                LevelError::Empty => "empty_level",
+                LevelError::Unknown => "unknown_level",
+            };
+            bad_request(code, format!("{error}"))
+        })?),
+        None => None,
+    })
+}
+
+/// `400` when core says the options cannot give a name, for any seed: `word_does_not_fit` when
+/// the chosen pattern cannot take the word (ADR-32), `level_does_not_fit` when the level asks for
+/// what the chosen pattern cannot make or no name of the level can hold the word (ADR-44).
+fn check_fit(
+    word: &Option<IncludedWord>,
+    pattern: Option<PatternId>,
+    level: Option<Level>,
+) -> Result<(), Response> {
     let options = GenerateOptions {
         seed: 0,
         word: word.clone(),
         pattern,
+        level,
         avoid: Vec::new(),
         candidates: None,
     };
-    options.check().map_err(|_| {
-        let (Some(word), Some(pattern)) = (word, pattern) else {
-            unreachable!("only a chosen pattern and a word can fail to fit")
-        };
-        bad_request(
-            "word_does_not_fit",
-            format!(
-                "\"{}\" does not fit the pattern \"{}\"",
-                word.as_str(),
-                pattern.label()
-            ),
-        )
+    options.check().map_err(|error| match error {
+        GenerateError::WordDoesNotFit => {
+            let (Some(word), Some(pattern)) = (word, pattern) else {
+                unreachable!("only a chosen pattern and a word can fail to fit")
+            };
+            bad_request(
+                "word_does_not_fit",
+                format!(
+                    "\"{}\" does not fit the pattern \"{}\"",
+                    word.as_str(),
+                    pattern.label()
+                ),
+            )
+        }
+        GenerateError::LevelDoesNotFit => {
+            let Some(level) = level else {
+                unreachable!("only a level can fail to fit")
+            };
+            let message = match (pattern, word) {
+                (Some(pattern), _) => format!(
+                    "the pattern \"{}\" makes no name of the level \"{}\"",
+                    pattern.label(),
+                    level.as_str()
+                ),
+                (None, Some(word)) => format!(
+                    "no name of the level \"{}\" can hold \"{}\"",
+                    level.as_str(),
+                    word.as_str()
+                ),
+                (None, None) => format!("no name of the level \"{}\"", level.as_str()),
+            };
+            bad_request("level_does_not_fit", message)
+        }
     })
 }
 
@@ -244,19 +332,22 @@ async fn attempt(
     mut tried: Vec<PatternId>,
     word: Option<IncludedWord>,
     pattern: Option<PatternId>,
+    level: Option<Level>,
 ) -> (Attempt, Step) {
-    // The options were checked before the stream: the same word and pattern fit for any seed.
+    // The options were checked before the stream: the same word, pattern and level fit for any
+    // seed.
     let generated = generate_with(&GenerateOptions {
         seed: state.seed(),
         word,
         pattern,
+        level,
         // With no chosen pattern, the tries differ in shape: core leaves out the patterns of
         // the earlier ones. With a chosen one, every try has it.
         // Each try is the best of the default number of candidates (ADR-38), the same rules.
         avoid: tried.clone(),
         candidates: None,
     })
-    .expect("the word was checked against the pattern");
+    .expect("the word and the level were checked against the pattern");
     tried.push(generated.pattern());
     let words: Vec<WordJson> = generated.words().iter().map(WordJson::from).collect();
     let name = generated.into_name();

@@ -54,9 +54,23 @@
 #
 # Lines starting with `#` and blank lines are ignored.
 #
+# Rules (M8.6, ADR-44). A small grammar at the end of the file makes many shapes from a few
+# lines. `$Name = alternative | alternative` defines a rule: an alternative is slots, as above, and
+# other rules (`$Name`). A pattern whose slots hold a rule is a grammar pattern: the parser expands
+# it, once at startup, into every slot list it can make (its shapes), so a shape is an ordinary list
+# of slots and nothing else in the generator knows about the grammar. `@depth N` is how deep rules
+# nest (a rule used deeper has no shapes), `@words N` the most words a shape has (a slot is one
+# word: a compound, `Wolf's` and `Cold,` are one each). A grammar pattern has an id and a weight
+# like any other, but it is drawn only when a level is asked for (SPEC §6.5); its weight is its
+# share among the patterns that have a shape of that level.
+#
+# The level of a shape is its word count: 1 word is `one`, 2 words `short`; 3 to 5 words of the
+# group `phrase` are `phrase`, 3 words or more of the group `sentence` are `sentence`. A phrase of
+# 6 words or more has no level, and a grammar shape like that is dropped.
+#
 # Order matters in two places: the phrases come before the sentences, and the third pattern,
 # `adjective-nouns`, is the fallback when a word to include leaves too few choices (the code
-# uses `<Adjective> <Nouns>` for it; tests check both).
+# uses `<Adjective> <Nouns>` for it; tests check both). The grammar patterns come last.
 #
 # Every adjective, adverb, verb and noun slot is limited to 3 syllables (`max3`) but that one: the
 # samples of M8.2 read better without 4-syllable words (ADR-37).
@@ -122,3 +136,19 @@ a-time-to-verb | A Time to Verb | A Lifetime to Vanish | 2 | sentence | <Article
 # The subject is never a person, so no colour describes one ("The Sailor Is Black").
 the-noun-is-adjective | The Noun Is Adjective | The Harbor Is Quiet | 2 | sentence | The <One:creature,object,place,nature,max3> Is <Adjective:max3>
 adverb-verbing | Adverb Verbing | Gently Burning | 3 | sentence | <Adverb:max3> <Verb:ing,intransitive,max3>
+# Grammar (M8.6, ADR-44). The grammar patterns come after the sentences.
+@depth 4
+@words 8
+# One or two adjectives in front of a noun: "Cold Quiet Wolves".
+$Mods = <Adjective:max3> | <Adjective:max3> $Mods
+$Head = <Nouns:head,max3> | $Mods <Nouns:head,max3>
+$Core = $Mods <Nouns:head,max3> | $Mods <Nouns:described,max3> | <Noun:modifier,max3> <Nouns:head,max3> | <Adjective:max3>, <Adjective:max3> <Nouns:described,max3>
+$PP = of <Mass:material,abstract,time> | in <Mass:material,nature,max3> | of the <One:place,max3>
+$NP = $Core | The $Core | $Head $PP | The $Head $PP | $Core and the <Nouns:band,max3>
+# A clause: who did what. A pronoun takes the present and a noun the past, so no verb has to agree.
+$Intr = <Pronoun> <Verb:present,intransitive,max3> | <Nouns:band,max3> <Verb:past,intransitive,max3> | We <Verb:past,intransitive,max3>
+$Trans = <Nouns:band,max3> <Verb:past,transitive,max3> the <One:place,max3>
+$Tail = as <Nouns:band,max3> | {beyond/across} the <One:place,max3> | with <Nouns:band,max3> | in <Mass:material,nature,max3>
+$Sentence = $Intr | $Intr $Tail | $Trans | {While/As} $Intr | {While/As} $Trans
+phrase-grammar | Built Phrase | Iron Wolves of the Harbor | 10 | phrase | $NP
+sentence-grammar | Built Sentence | While Monks Drifted | 10 | sentence | $Sentence

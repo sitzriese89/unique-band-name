@@ -17,9 +17,9 @@ pub use availability::{
     UnknownReason, handle,
 };
 pub use generator::{
-    ContentWord, GenerateError, GenerateOptions, GeneratedName, IncludedWord, Lemma,
-    MAX_WORD_CHARS, NameWord, PatternError, PatternId, PatternInfo, Theme, WordError, WordList,
-    generate_name, generate_with, patterns,
+    ContentWord, GenerateError, GenerateOptions, GeneratedName, IncludedWord, Lemma, Level,
+    LevelError, LevelInfo, MAX_WORD_CHARS, NameWord, PatternError, PatternId, PatternInfo, Theme,
+    WordError, WordList, generate_name, generate_with, levels, patterns,
 };
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,

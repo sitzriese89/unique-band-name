@@ -7,6 +7,7 @@
 //! cargo run -q -p ubn-core --example generator_samples -- 50
 //! cargo run -q -p ubn-core --example generator_samples -- 20 --word wolf
 //! cargo run -q -p ubn-core --example generator_samples -- 20 --pattern nouns-of-mass
+//! cargo run -q -p ubn-core --example generator_samples -- 20 --level phrase
 //! cargo run -q -p ubn-core --example generator_samples -- 20 --candidates 1
 //! cargo run -q -p ubn-core --example generator_samples -- 8 --theme sea
 //! cargo run -q -p ubn-core --example generator_samples -- 8 --theme all
@@ -18,9 +19,11 @@
 
 use std::process::ExitCode;
 
-use ubn_core::{GenerateOptions, GeneratedName, IncludedWord, PatternId, Theme, generate_with};
+use ubn_core::{
+    GenerateOptions, GeneratedName, IncludedWord, Level, PatternId, Theme, generate_with,
+};
 
-const USAGE: &str = "usage: generator_samples [COUNT] [--word WORD] [--pattern ID] [--candidates N] [--theme NAME|all]";
+const USAGE: &str = "usage: generator_samples [COUNT] [--word WORD] [--pattern ID] [--level LEVEL] [--candidates N] [--theme NAME|all]";
 
 /// How many seeds `--theme` looks at, per theme, before it gives up.
 const THEME_SEED_LIMIT: u64 = 200_000;
@@ -56,6 +59,10 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             "--pattern" => {
                 let id = args.next().ok_or("--pattern needs a value")?;
                 options.pattern = Some(PatternId::parse(&id).map_err(|e| e.to_string())?);
+            }
+            "--level" => {
+                let level = args.next().ok_or("--level needs a value")?;
+                options.level = Some(Level::parse(&level).map_err(|e| e.to_string())?);
             }
             "--theme" => theme = Some(args.next().ok_or("--theme needs a value")?),
             _ => count = arg.parse().map_err(|_| format!("not a count: {arg:?}"))?,

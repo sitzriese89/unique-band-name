@@ -298,3 +298,27 @@ export async function getPatterns(fetchFn: typeof fetch = fetch): Promise<Patter
   }
   return ((await response.json()) as { patterns: Pattern[] }).patterns;
 }
+
+// ---- GET /api/levels (SPEC §7.4, ADR-44) ------------------------------------------------
+// How long a generated name is, for the complexity setting of the generator page. The list lives
+// in core; the page keeps no copy.
+
+/** One level: the `id` is the value of `level` in `GET /api/generate` (`one`, `short`, `phrase`, `sentence`). */
+export interface Level {
+  id: string;
+  /** Short English UI text. */
+  label: string;
+  /** A name of this level. */
+  example: string;
+  /** The words of a name of this level, as text: `1`, `2`, `3 to 5`, `3 or more`. */
+  words: string;
+}
+
+/** The levels, shortest first. Throws an {@link ApiError} for an error status. */
+export async function getLevels(fetchFn: typeof fetch = fetch): Promise<Level[]> {
+  const response = await fetchFn('/api/levels');
+  if (!response.ok) {
+    throw await apiError(response, 'GET /api/levels');
+  }
+  return ((await response.json()) as { levels: Level[] }).levels;
+}

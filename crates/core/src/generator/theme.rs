@@ -567,6 +567,7 @@ mod generation_tests {
                 draws(
                     index,
                     None,
+                    None,
                     &None,
                     lexicon,
                     &mut SplitMix64(seed),
@@ -633,6 +634,7 @@ mod generation_tests {
                         draws(
                             pattern,
                             None,
+                            None,
                             &None,
                             lexicon,
                             &mut SplitMix64(seed),
@@ -661,6 +663,7 @@ mod generation_tests {
                 for seed in 0..40 {
                     let Some(made) = draws(
                         pattern,
+                        None,
                         None,
                         &None,
                         lexicon,
@@ -713,6 +716,7 @@ mod generation_tests {
             .filter_map(|seed| {
                 draws(
                     pattern,
+                    None,
                     None,
                     &None,
                     lexicon,
@@ -807,6 +811,7 @@ mod generation_tests {
             for seed in 0..40 {
                 let name = draws(
                     pattern.0,
+                    None,
                     None,
                     &None,
                     lexicon,
