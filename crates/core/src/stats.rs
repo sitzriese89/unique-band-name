@@ -72,6 +72,8 @@ pub struct GeneratorStats {
     some_off_theme: usize,
     /// Names with a theme and no adjective or noun on it.
     none_on_theme: usize,
+    /// The same per theme, in the order of [`Theme::all`].
+    none_by_theme: Vec<usize>,
     /// How often each lemma came.
     lemmas: BTreeMap<Lemma, usize>,
 }
@@ -100,6 +102,7 @@ impl GeneratorStats {
             all_on_theme: 0,
             some_off_theme: 0,
             none_on_theme: 0,
+            none_by_theme: vec![0; Theme::all().count()],
             lemmas: BTreeMap::new(),
         };
         for sample in samples {
@@ -127,7 +130,9 @@ impl GeneratorStats {
                 let (count, on) = themable.fold((0, 0), |(count, on), word| {
                     (count + 1, on + usize::from(word.on_theme))
                 });
-                stats.themes[Theme::all().position(|t| t == theme).expect("a theme")] += 1;
+                let at = Theme::all().position(|t| t == theme).expect("a theme");
+                stats.themes[at] += 1;
+                stats.none_by_theme[at] += usize::from(on == 0);
                 stats.themed_words += count;
                 stats.on_theme_words += on;
                 stats.all_on_theme += usize::from(on == count);
@@ -166,12 +171,13 @@ impl GeneratorStats {
         out.push_str(
             "\nthemes (names with the theme, share of names; the theme is a preference, ADR-41):\n",
         );
-        for (theme, &count) in Theme::all().zip(&self.themes) {
+        for ((theme, &count), &none) in Theme::all().zip(&self.themes).zip(&self.none_by_theme) {
             let _ = writeln!(
                 out,
-                "  {:<8} {count:>6}  {:>5.1}%",
+                "  {:<8} {count:>6}  {:>5.1}%  no theme word {:>5.1}%",
                 theme.as_str(),
-                self.share(count)
+                self.share(count),
+                percent(none, count)
             );
         }
         let themed: usize = self.themes.iter().sum();
@@ -530,6 +536,32 @@ mod tests {
         let text = GeneratorStats::new(&samples).render("t");
         assert!(text.contains("zorp (not listed) 1"), "{text}");
         assert!(line_with(&text, "nouns ").contains(" 0 of "));
+    }
+
+    #[test]
+    fn each_theme_shows_the_share_of_its_names_with_no_word_of_it() {
+        let sea = Theme::all().find(|t| t.as_str() == "sea").unwrap();
+        let wolves = || word("wolves", &[(WordList::Nouns, "wolf")]);
+        let on = || ContentWord {
+            on_theme: true,
+            ..word("harbors", &[(WordList::Nouns, "harbor")])
+        };
+        let themed = |name: &str, content: Vec<ContentWord>| Sample {
+            theme: Some(sea),
+            ..sample(name, "adjective-nouns", 2, content)
+        };
+        let samples = vec![
+            themed("Wolves", vec![wolves()]),
+            themed("Harbors", vec![on()]),
+            themed("Wolves and Harbors", vec![wolves(), on()]),
+            themed("Harbors Again", vec![on()]),
+        ];
+        let text = GeneratorStats::new(&samples).render("t");
+        assert!(
+            line_with(&text, "sea ").ends_with("no theme word  25.0%"),
+            "{text}"
+        );
+        assert!(line_with(&text, "night ").ends_with("no theme word   0.0%"));
     }
 
     #[test]

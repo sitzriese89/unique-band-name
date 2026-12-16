@@ -44,10 +44,11 @@ const LONG_PAIR: i32 = 20;
 
 /// Points lost by a name that drew a theme and has no word of it ("Meteorite Flashlights" with
 /// the theme night): the theme did not take, so the name is a plain one among themed ones, and a
-/// candidate that did take is preferred (ADR-41). The size of a long pair, and by the fourth power
-/// of the selection a candidate of 75 that missed is kept about a third as often as one of 75 that
-/// did not.
-const THEME_MISS: i32 = 20;
+/// candidate that did take is preferred (ADR-41). 100 is more than a name can lose (the score
+/// never goes below 1), so a candidate that missed has the weight of the lowest score at the pick
+/// among six, and is kept only when all six missed. ADR-41 had 20, the size of a long pair, which
+/// left one in nine themed names with no word of the theme (ADR-42).
+const THEME_MISS: i32 = 100;
 
 /// The lowest score: a name always has a selection weight above 0, so every candidate can be
 /// kept.
@@ -270,14 +271,14 @@ mod tests {
     }
 
     #[test]
-    fn a_theme_that_did_not_take_costs_twenty_points_and_never_all_of_them() {
-        assert_eq!(theme_missed(75), 55);
-        assert_eq!(theme_missed(21), 1);
-        assert_eq!(theme_missed(20), 1);
+    fn a_theme_that_did_not_take_costs_the_whole_score_and_never_more() {
+        assert_eq!(theme_missed(100), 1);
+        assert_eq!(theme_missed(75), 1);
         assert_eq!(theme_missed(1), 1);
-        // At the fourth power a candidate that missed is kept about a third as often.
+        // A candidate that missed is kept about as often as the poorest name there is: one in
+        // 100 million of a candidate of 100.
         let ratio = selection_weight(theme_missed(75)) as f64 / selection_weight(75) as f64;
-        assert!((0.25..0.35).contains(&ratio), "{ratio}");
+        assert!(ratio < 1e-6, "{ratio}");
     }
 
     #[test]

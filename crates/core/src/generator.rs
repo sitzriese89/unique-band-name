@@ -18,7 +18,7 @@ mod patterns;
 mod score;
 mod theme;
 use patterns::table;
-use theme::{Preference, THEME_NAMES};
+use theme::{Preference, THEME_NAMES, Weights};
 
 /// Adjectives, one per line: `word | classes | score`, then `| themes` if it has any.
 const ADJECTIVES_TXT: &str = include_str!("../words/adjectives.txt");
@@ -416,6 +416,28 @@ impl Slot {
     /// compound, not a verb or an adverb.
     fn takes_theme(self) -> bool {
         self.is_adjective() || self.is_noun() || matches!(self, Compound)
+    }
+
+    /// Whether this slot has a word of `theme` it could draw: a slot of creatures and people takes
+    /// no lantern or gear, and "A Time to" takes only times (ADR-42). A theme that no
+    /// slot of a pattern can hold is not drawn for it, rather than drawn and missed.
+    fn can_hold(self, theme: Tags, lexicon: &Lexicon) -> bool {
+        let on = |themes: Tags| themes.intersects(theme);
+        match self {
+            Adjective | AdjectiveComma => lexicon.adjectives.iter().any(|a| on(a.themes)),
+            Sensory => lexicon
+                .adjectives
+                .iter()
+                .any(|a| on(a.themes) && a.classes.intersects(SENSORY)),
+            Compound => lexicon
+                .nouns
+                .iter()
+                .any(|n| on(n.themes) && (compound_first(n) || compound_second(n))),
+            N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) | Ns(_) => {
+                lexicon.nouns.iter().any(|n| on(n.themes) && self.takes(n))
+            }
+            Fixed(_) | Choice(_) | Adverb | V(..) | Subject | Article => false,
+        }
     }
 
     /// What is written right after the word of this slot, without a space: `'s`, `,`.
@@ -1544,10 +1566,15 @@ fn attempt(
     if let Some((at, part)) = forced {
         known[at] = Some(part);
     }
-    // The slots a theme can fill: drawn, not the word to include. A pattern with none has no
-    // theme (ADR-41): "Slowly Dying" cannot take one, and is not scored as if it had missed.
+    // The slots a theme can fill: drawn, not the word to include, and with a word of the theme
+    // that fits. A pattern with none has no theme (ADR-41, ADR-42): "Slowly Dying" cannot take
+    // one, nor can "Nouns and the Nouns" take a machine, and the name is not scored as if it had
+    // missed.
     let themable: Vec<usize> = (0..slots.len())
-        .filter(|&index| known[index].is_none() && slots[index].takes_theme())
+        .filter(|&index| {
+            known[index].is_none()
+                && theme.is_some_and(|drawn| slots[index].can_hold(drawn.tag(), lexicon))
+        })
         .collect();
     let theme = theme.filter(|_| !themable.is_empty());
     // The one slot without the theme, when the name has two or more such slots.
@@ -1971,28 +1998,34 @@ fn try_pick_scored<'a, T: Scored + 'a>(
     try_pick_themed(rng, items, Preference::Any)
 }
 
-/// Like [`try_pick_scored`], with the weights changed by the theme of the name (ADR-41). A slot
-/// that avoids the theme and has nothing but words of it picks among them as if it had no
+/// Like [`try_pick_scored`], with the weights changed by the theme of the name (ADR-41, ADR-42). A
+/// slot that avoids the theme and has nothing but words of it picks among them as if it had no
 /// preference: a theme is never a reason for a draw to fail.
 fn try_pick_themed<'a, T: Scored + 'a>(
     rng: &mut SplitMix64,
     items: impl Iterator<Item = &'a T> + Clone,
     preference: Preference,
 ) -> Option<&'a T> {
-    let total = |preference| -> usize {
+    let weights = |preference| {
+        Weights::new(
+            items.clone().map(|item| (item.score(), item.themes())),
+            preference,
+        )
+    };
+    let total = |weights: Weights| -> usize {
         items
             .clone()
-            .map(|item| theme::weight(item.score(), item.themes(), preference))
+            .map(|item| weights.of(item.score(), item.themes()))
             .sum()
     };
-    let (total, preference) = match total(preference) {
-        0 => (total(Preference::Any), Preference::Any),
-        total => (total, preference),
+    let (total, weights) = match total(weights(preference)) {
+        0 => (total(Weights::ANY), Weights::ANY),
+        total => (total, weights(preference)),
     };
     if total == 0 {
         return None;
     }
-    Some(pick_at(items, rng.below(total), preference))
+    Some(pick_at(items, rng.below(total), weights))
 }
 
 /// The item at position `pick` of the weights laid end to end: an item of weight `w` owns `w`
@@ -2000,10 +2033,10 @@ fn try_pick_themed<'a, T: Scored + 'a>(
 fn pick_at<'a, T: Scored + 'a>(
     items: impl Iterator<Item = &'a T>,
     mut pick: usize,
-    preference: Preference,
+    weights: Weights,
 ) -> &'a T {
     for item in items {
-        let weight = theme::weight(item.score(), item.themes(), preference);
+        let weight = weights.of(item.score(), item.themes());
         if pick < weight {
             return item;
         }
@@ -2325,13 +2358,14 @@ mod tests {
         assert_eq!(names, PINNED);
     }
 
-    // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41).
+    // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41), and by M8.8
+    // (ADR-42): the share of a theme in a slot, the cap, and the lists of the themes.
     const PINNED: [&str; 5] = [
-        "Kiddies of Lunchtime",
-        "Vipers of Sandpaper",
-        "An Hour to Crinkle",
-        "Spirits Burst the Cathedral",
-        "Soak the Spits",
+        "The Glen Is Smoky",
+        "Woven Spire",
+        "While We Freak",
+        "Faint Quagmire",
+        "Gnarl the Silo",
     ];
 
     #[test]
@@ -4664,7 +4698,7 @@ mod tests {
     #[test]
     fn without_a_pattern_the_names_are_those_of_before() {
         // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
-        // Repinned by M8.2, which draws words by their score, and by M8.4 (themes, ADR-41). With one candidate (`options`), as
+        // Repinned by M8.2, which draws words by their score, and by M8.4 (themes, ADR-41) and by M8.8 (ADR-42). With one candidate (`options`), as
         // since M8.3 (best of N) the default picks among several.
         let names = |word: Option<&str>| -> Vec<String> {
             (0..6)
@@ -4680,33 +4714,33 @@ mod tests {
             names(None),
             [
                 "Briskly Floating",
-                "Island and the Woodpeckers",
+                "Gulch and the Wraiths",
                 "While We Freak",
-                "Dingy Headwind",
-                "Gnarl the Neutron",
-                "The Divine Snowplows",
+                "Faint Quagmire",
+                "Gnarl the Silo",
+                "The Droll Goldfishes",
             ]
         );
         assert_eq!(
             names(Some("wolf")),
             [
                 "The Wolf Is Creepy",
-                "Concrete Wolves",
-                "Wolves in Alloy",
-                "Bygone Wolf",
-                "The Root Wolves",
-                "Wily Wolf",
+                "Clay Wolves",
+                "Wolves in Adobe",
+                "Dank Wolf",
+                "The Alloy Wolves",
+                "Willful Wolf",
             ]
         );
         assert_eq!(
             names(Some("zephyrine")),
             [
-                "Furry, Zephyrine Harps",
-                "The Zephyrine Seas",
-                "Zephyrine Mollusks",
-                "Zephyrine Wasteland",
-                "Zephyrine Seas",
-                "Zephyrine Acorn",
+                "Furry, Zephyrine Halls",
+                "The Zephyrine Ridges",
+                "Zephyrine Owls",
+                "Zephyrine Quagmire",
+                "Zephyrine Rockets",
+                "Zephyrine Grove",
             ]
         );
         assert_eq!(
@@ -4716,7 +4750,7 @@ mod tests {
                 "As I Lay Sleeping",
                 "A Midnight to Sleep",
                 "While You Sleep",
-                "Sleeping with Retrievers",
+                "Sleeping with Piglets",
                 "While We Sleep",
             ]
         );
@@ -4982,9 +5016,10 @@ mod tests {
     fn six_candidates_score_clearly_higher_than_one() {
         // Measured over 10,000 seeds: 69.2 with one candidate and 75.5 with six (ADR-38); since the
         // themes (ADR-41) 67.2 and 75.2: a theme that did not take costs a name 20 points, and
-        // the pick among six removes most of those.
+        // the pick among six removes most of those. A name that did not take costs all its points
+        // since ADR-42, so the figure for one candidate is 60.1 (and for six, 75.5).
         let (one, six) = (mean_score(2_500, Some(1)), mean_score(2_500, None));
-        assert!((one - 67.2).abs() < 1.5, "one candidate: {one}");
+        assert!((one - 60.1).abs() < 1.5, "one candidate: {one}");
         assert!(six > one + 4.0, "one candidate {one}, six {six}");
     }
 
@@ -5241,12 +5276,12 @@ mod tests {
         fn reachable<T: Scored>(items: &[T]) {
             let mut start = 0;
             for (index, item) in items.iter().enumerate() {
-                let found = pick_at(items.iter(), start, Preference::Any);
+                let found = pick_at(items.iter(), start, Weights::ANY);
                 assert!(std::ptr::eq(found, item), "item {index}");
                 let found = pick_at(
                     items.iter(),
                     start + draw_weight(item.score()) - 1,
-                    Preference::Any,
+                    Weights::ANY,
                 );
                 assert!(std::ptr::eq(found, item), "item {index}, last value");
                 start += draw_weight(item.score());
@@ -5329,7 +5364,7 @@ mod tests {
             let items: Vec<Scoreful> = scores.iter().copied().map(Scoreful).collect();
             let total: usize = scores.iter().map(|&s| draw_weight(s)).sum();
             let pick = ((at * total as f64) as usize).min(total - 1);
-            let found = pick_at(items.iter(), pick, Preference::Any);
+            let found = pick_at(items.iter(), pick, Weights::ANY);
             let index = items.iter().position(|i| std::ptr::eq(i, found)).unwrap();
             let before: usize = scores[..index].iter().map(|&s| draw_weight(s)).sum();
             prop_assert!(before <= pick && pick < before + draw_weight(scores[index]));
