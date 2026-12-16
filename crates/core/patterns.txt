@@ -139,10 +139,9 @@ adverb-verbing | Adverb Verbing | Gently Burning | 3 | sentence | <Adverb:max3> 
 # Grammar (M8.6, ADR-44). The grammar patterns come after the sentences.
 @depth 4
 @words 8
-# One or two adjectives in front of a noun: "Cold Quiet Wolves".
-$Mods = <Adjective:max3> | <Adjective:max3> $Mods
-$Head = <Nouns:head,max3> | $Mods <Nouns:head,max3>
-$Core = $Mods <Nouns:head,max3> | $Mods <Nouns:described,max3> | <Noun:modifier,max3> <Nouns:head,max3> | <Adjective:max3>, <Adjective:max3> <Nouns:described,max3>
+# Two adjectives only in the comma form of `$Core`: "Cold, Dark Wolves", never "Cold Dark Wolves".
+$Head = <Nouns:head,max3> | <Adjective:max3> <Nouns:head,max3>
+$Core = <Adjective:max3> <Nouns:head,max3> | <Adjective:max3> <Nouns:described,max3> | <Noun:modifier,max3> <Nouns:head,max3> | <Adjective:max3>, <Adjective:max3> <Nouns:described,max3>
 $PP = of <Mass:material,abstract,time> | in <Mass:material,nature,max3> | of the <One:place,max3>
 $NP = $Core | The $Core | $Head $PP | The $Head $PP | $Core and the <Nouns:band,max3>
 # A clause: who did what. A pronoun takes the present and a noun the past, so no verb has to agree.

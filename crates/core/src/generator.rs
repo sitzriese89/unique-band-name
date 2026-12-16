@@ -6511,3 +6511,25 @@ mod level_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod grammar_adjective_tests {
+    use super::*;
+
+    #[test]
+    fn no_grammar_shape_has_two_adjectives_in_a_row_without_the_comma() {
+        for pattern in all().iter().filter(|p| p.grammar) {
+            for shape in pattern.shapes {
+                for pair in shape.slots.windows(2) {
+                    if pair[0].is_adjective() && pair[1].is_adjective() {
+                        assert!(
+                            matches!(pair[0], AdjectiveComma),
+                            "{}: two adjectives with no comma",
+                            pattern.id
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

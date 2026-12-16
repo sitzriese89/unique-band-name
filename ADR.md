@@ -2003,12 +2003,12 @@ best of six, avoided names, pool weighting) still applying.
   scoring and themes read it as they read a fixed pattern's slots, so a grammar name is themed
   only where a slot can hold the theme, never misses its theme, and has adjectives that fit their
   nouns without any new code. A fixed pattern has one shape. The cost is that the shapes are
-  listed in advance: with `@depth 4` and `@words 8`, `phrase-grammar` has 28 shapes (3 of 2 words, 25 of 3 to 5) and
+  listed in advance: with `@depth 4` and `@words 8`, `phrase-grammar` has 22 shapes (3 of 2 words, 19 of 3 to 5) and
   `sentence-grammar` 20 (3 of 2 words, 17 of 3 or more; a test keeps both over 10), small enough to hold in memory and to read in a
   test.
 - **Two grammar patterns, `phrase-grammar` and `sentence-grammar`,** a *noun phrase* and a *clause*
-  (the group of the file's existing patterns). A noun phrase is one or two adjectives or a noun
-  modifier in front of a plural head, or the comma pair of `Cold, Dark Wolves`, optionally with
+  (the group of the file's existing patterns). A noun phrase is one adjective or a noun
+  modifier in front of a plural head, or the comma pair of `Cold, Dark Wolves`, never two adjectives without the comma (a test), optionally with
   `The` in front and a prepositional phrase (`of` a mass noun, `in` a mass noun, `of the` a place)
   or `and the` another band noun after it. A clause is a subject and a verb (a pronoun with a
   present verb, or a band noun or `We` with a past one), an object (`the` a place) for a transitive
@@ -2033,7 +2033,7 @@ best of six, avoided names, pool weighting) still applying.
   and a grammar pattern then draws one of its shapes of that level, by chance and evenly (the
   random number is drawn only when there is a choice, so a fixed pattern spends none). The weight
   of a grammar pattern is its share among those patterns: 10 each. In `short` the two grammar
-  patterns make 40% of the names, in `phrase` 19%, in `sentence` 35%; `one` has none (below). The
+  patterns make 40% of the names, in `phrase` 20%, in `sentence` 35%; `one` has none (below). The
   weights of the 36 still add up to 100 (a test); the grammar ones are outside it. Pool weighting
   (ADR-36) applies to the pool of a grammar pattern, which is the sum over its shapes.
 - **A level with a chosen pattern is a `400`, not ignored.** ADR-32 says a chosen pattern is always
@@ -2071,7 +2071,7 @@ the second the levels):
 |---|---|---|---|---|---|
 | `one` | 3,551 | 79.62 | 36.4% | 24.2% | 0.0% |
 | `short` | 9,516 | 73.45 | 36.1% | 4.3% | 0.0% |
-| `phrase` | 9,850 | 77.03 | 43.0% | 4.6% | 0.0% |
+| `phrase` | 9,852 | 76.99 | 41.9% | 4.8% | 0.0% |
 | `sentence` | 9,674 | 73.49 | 26.9% | 4.7% | 0.0% |
 
 **Consequences.** The table grows to 38 patterns in the API (a chosen grammar pattern is accepted
