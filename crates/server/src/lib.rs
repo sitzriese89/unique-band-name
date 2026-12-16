@@ -467,6 +467,7 @@ pub fn app(config: &Config, state: AppState) -> Router {
         .route("/compare", get(compare::compare))
         .route("/generate", get(generate::generate))
         .route("/patterns", get(generate::list_patterns))
+        .route("/levels", get(generate::list_levels))
         .fallback(api_not_found)
         .with_state(state);
 

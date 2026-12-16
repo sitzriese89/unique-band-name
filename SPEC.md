@@ -653,7 +653,8 @@ Generation (`crates/core`):
 
   **Pattern ids** (M6.4, ADR-32): the patterns in the order of the file, `adjective-noun`,
   `the-adjective-nouns`, `adjective-nouns`, `nouns-of-mass`, … `adverb-verbing` (§7.4 lists all
-  36 with their labels). The visitor may choose one; the generator then uses it for every name,
+  38 with their labels: the 36 fixed ones, then the 2 grammar patterns `phrase-grammar` and
+  `sentence-grammar`). The visitor may choose one; the generator then uses it for every name,
   never another one, and never falls back to `<Word> <Nouns>`. With a word, the word must fit
   (see **Word to include**); one that cannot go into the pattern is refused before any try.
 
@@ -745,6 +746,54 @@ Generation (`crates/core`):
   for word ("Year of the Cat", "The Drifters", "Golden Earring", "Dark Horse", …) are in the
   avoided names. Comparatives ("Colder than the Harbor"), "Nobody Verbs" and "Who Verbs the
   Nouns" were tried and left out (ADR-43).
+- **Levels and a grammar** (M8.6, ADR-44). A visitor may ask how long the name is: the **level**.
+  A level is the name's word count, and a **word** is a part of the name between spaces: a
+  compound (`Sunbear`), `Wolf's` and `Cold,` are one word each, and so is every small word (`of`,
+  `the`). Each slot of a pattern writes exactly one word, so a shape has as many words as slots.
+
+  | Level | Words | Shapes | Example |
+  |---|---|---|---|
+  | `one` | 1 | a compound or a single noun | Sunbear, Ember |
+  | `short` | 2 | any shape of 2 words, phrase or clause | Scarlet Town, Gently Burning, She Vanishes |
+  | `phrase` | 3 to 5 | a noun phrase or idiom | Wolves of the Moon, The Last Lanterns, Slim, Rose Stopwatches |
+  | `sentence` | 3 or more (8 at most) | a clause | While They Melt, The Harbor Is Quiet, Monks Buried the Planet |
+
+  A name has the level of its shape, so every shape has exactly one level, and a 2-word clause
+  (`Gently Burning`) is `short`, not `sentence`. A phrase of 6 words or more has no level and is
+  not made.
+
+  The pattern file has a small **grammar** for shapes that are too many to write one by one. A
+  rule, `$NP = $Core | The $Core | $Head $PP | …`, is a list of alternatives, each made of slots
+  and other rules; `@depth` (4) is how deep rules may nest and `@words` (8) the most words a shape
+  has. A pattern whose slots hold a rule (`phrase-grammar`: `$NP`; `sentence-grammar`:
+  `$Sentence`) is a **grammar pattern**: when the file is parsed, its rules are expanded into
+  every list of slots they can make, its *shapes* (a shape deeper or longer than the limits is
+  dropped; the same shape from two alternatives is one). A shape is an ordinary list of slots, so
+  everything of this section applies to it unchanged: adjectives fit their nouns (ADR-30), a
+  slot takes themes, words have scores and the syllable limits (`max3`) of the file, the word
+  to include goes into a slot of the shape, the best of six candidates is kept (ADR-38), and the
+  avoided names are never produced. The two grammar patterns make, for example:
+
+  | Level | Examples |
+  |---|---|
+  | `short` | Mighty Arc, Caramel Wigs, She Vanishes, We Cursed |
+  | `phrase` | The Jaunty Crows in Concrete, Vaults of the Bayou, Sunlit, Frilly Oceans, The Ink Seekers |
+  | `sentence` | While Rattlers Vanished, He Crowds beyond the Marsh, Pirates Crocked with Eels |
+
+  `one` has no grammar shape: its names are the two fixed patterns, `compound` and `single-noun`.
+
+  **Without a level nothing changes**: only the 36 fixed patterns are drawn, by weight as before,
+  and the grammar patterns are never drawn, so a seed gives the name it gave before the
+  grammar. **With a level**, the pattern is drawn by weight among every pattern, fixed or
+  grammar, that has a shape of the level (a grammar pattern draws one of its shapes of that level
+  by chance); the weight of a grammar pattern (10 each) is its share among them, and the usual pool
+  weighting applies. A level and a **word to include**: the word goes into a shape of the level;
+  if no name of the level can hold it (an unknown word with `one`, which has no noun after the
+  word's slot), the request is refused. A level and a **chosen pattern** (ADR-32): the pattern is
+  used as always, and the level must be one of its shapes (a fixed pattern has one; a grammar
+  pattern has several, and the level picks among them); a level the pattern has no shape of is
+  refused, not ignored, so the visitor sees the conflict and not a name of another length. That
+  is judged by core for the pattern and not for a seed, like a word that does not fit (§7.3).
 - **Word to include and classes** (M6.6, ADR-30). A listed adjective keeps its classes and the
   nouns of the name fit it; a listed noun gets adjectives that fit it. An unknown word has no
   class, so it fits any noun and puts no limit on the other adjective of a comma pair. The
@@ -887,7 +936,8 @@ a check of that name (§8.2).
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`, and the `availability` of the name online (§3.9). |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, availability included, or an error), then `done`. Max 5 names (§7.2). |
 | `GET /api/patterns` | The patterns the generator can be told to use: `id`, `label` and `example` of each, in table order (§7.3). |
-| `GET /api/generate?word=&pattern=` | SSE stream (both parameters are optional, `400` if invalid or if the word does not fit the pattern): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
+| `GET /api/levels` | The levels of a generated name: `id`, `label`, `example` and `words` of each, shortest first (§7.5). |
+| `GET /api/generate?word=&pattern=&level=` | SSE stream (all three parameters are optional, `400` if invalid or if the word or the level does not fit the pattern): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -1080,9 +1130,12 @@ would (§7.1), until one is green, and streams the tries as Server-Sent Events l
 
 | `word` | Optional: one word of 1 to 20 letters to put in every name, trimmed (§6.5). |
 | `pattern` | Optional: the id of the pattern every name has (§6.5, `GET /api/patterns`), trimmed. Without it the pattern is drawn by weight. |
+| `level` | Optional: `one`, `short`, `phrase` or `sentence`, the length of every name (§6.5, `GET /api/levels`), trimmed. Without it the names are those of the fixed patterns, as before the levels. |
 
-The word and the pattern go to every try unchanged: `GET /api/generate?word=wolf`,
-`GET /api/generate?pattern=nouns-of-mass&word=wolf` ("Wolves of Eventide"). Other parameters are
+The word, the pattern and the level go to every try unchanged: `GET /api/generate?word=wolf`,
+`GET /api/generate?pattern=nouns-of-mass&word=wolf` ("Wolves of Eventide"),
+`GET /api/generate?level=short` ("Mighty Arc"), `GET /api/generate?level=sentence&word=wolf`
+("Wolves Drifted beyond the Marsh"). Other parameters are
 ignored, so a `mood` from an older link does nothing (ADR-27). Both are validated before
 the stream starts; an invalid one is a `400` with the API error shape (`error` and `message`,
 as §7.1), and no try runs (ADR-32):
@@ -1095,7 +1148,10 @@ as §7.1), and no try runs (ADR-32):
 | `word_not_letters` | A space, digit, punctuation or anything else but letters. |
 | `empty_pattern` | `pattern` is present but blank. |
 | `unknown_pattern` | Not the id of a pattern in `GET /api/patterns`. |
+| `empty_level` | `level` is present but blank. |
+| `unknown_level` | Not one of `one`, `short`, `phrase`, `sentence` (case matters). |
 | `word_does_not_fit` | With `pattern` and `word`: no slot of the pattern can take the word, so no name could have it. |
+| `level_does_not_fit` | With `level`: the chosen `pattern` has no shape of that level (`adjective-noun` is 2 words, so `short` only), or, without a pattern, no name of the level can hold the `word`. |
 | `bad_query` | A query string that can't be read (e.g. `word` or `pattern` twice). |
 
 The page omits `word` and `pattern` when they are empty. A chosen pattern is always used: there
@@ -1108,6 +1164,9 @@ patterns of the tries before it in the same request, so the up to three tries di
 ```text
 GET /api/generate?pattern=compound&word=wolf
 400 {"error":"word_does_not_fit","message":"\"wolf\" does not fit the pattern \"Compound\""}
+
+GET /api/generate?pattern=adjective-noun&level=sentence
+400 {"error":"level_does_not_fit","message":"the pattern \"Adjective Noun\" makes no name of the level \"sentence\""}
 ```
 
 The response is `200` with `Content-Type: text/event-stream`. The tries run **one at a time**,
@@ -1175,6 +1234,23 @@ The weights are not part of the API. The ids, in order: `adjective-noun`, `the-a
 `two-adjectives-nouns`, `while-pronoun-verb`, `nouns-verb-the-noun`, `we-verb-as-nouns`,
 `verb-me-the-noun`, `as-pronoun-verb-beyond-the-noun`, `as-i-lay-verbing`, `verbing-with-nouns`,
 `a-time-to-verb`, `the-noun-is-adjective`, `adverb-verbing`.
+
+### 7.5 `GET /api/levels`
+
+The levels of §6.5 (ADR-44), shortest first, for the complexity setting of the generator page. No
+parameters, always `200`; a list of its own so that `GET /api/patterns` keeps its shape:
+
+```json
+{"levels":[
+  {"id":"one","label":"One word","example":"Sunbear","words":"1"},
+  {"id":"short","label":"Short","example":"Scarlet Town","words":"2"},
+  {"id":"phrase","label":"Phrase","example":"Wolves of the Moon","words":"3 to 5"},
+  {"id":"sentence","label":"Sentence","example":"While They Melt","words":"3 or more"}
+]}
+```
+
+The `id` is the value of `level` in §7.3 and never changes. The `label` is short English UI text,
+the `example` a name of the level and `words` its word count as text.
 
 ---
 

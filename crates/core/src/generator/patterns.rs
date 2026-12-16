@@ -8,8 +8,8 @@
 use std::sync::OnceLock;
 
 use super::{
-    ANY_KIND, BAND, DESCRIBED, Form, HEAD, KIND_NAMES, Lexicon, MODIFIER, PRONOUNS, SEEN, SENSORY,
-    Slot, Tags, USE_NAMES, compound_first, compound_second, joins_well, lexicon,
+    ANY_KIND, BAND, DESCRIBED, Form, HEAD, KIND_NAMES, Level, Lexicon, MODIFIER, PRONOUNS, SEEN,
+    SENSORY, Slot, Tags, USE_NAMES, compound_first, compound_second, joins_well, lexicon,
 };
 
 /// The patterns, one per line: `id | label | example | weight | group | slots`.
@@ -24,6 +24,29 @@ pub(super) enum Group {
     Sentence,
 }
 
+/// The level of a shape of `words` words in a pattern of `group` (SPEC §6.5): one word, two words,
+/// 3 to 5 words of a phrase, 3 words or more of a sentence. `None` for a phrase of 6 words or more.
+pub(super) fn level_of(group: Group, words: usize) -> Option<Level> {
+    match (words, group) {
+        (0, _) => None,
+        (1, _) => Some(Level::One),
+        (2, _) => Some(Level::Short),
+        (3..=5, Group::Phrase) => Some(Level::Phrase),
+        (_, Group::Phrase) => None,
+        (_, Group::Sentence) => Some(Level::Sentence),
+    }
+}
+
+/// One list of slots a pattern can take. A fixed pattern has exactly one; a grammar pattern has
+/// every expansion of its rules (ADR-44).
+pub(super) struct Shape {
+    pub(super) slots: &'static [Slot],
+    /// The difficulty limit of each slot, parallel to `slots`: at most this many syllables for the
+    /// word drawn there (ADR-37). `None` for no limit.
+    pub(super) limits: &'static [Option<usize>],
+    pub(super) level: Level,
+}
+
 pub(super) struct Pattern {
     /// Stable, short and kebab-case: part of the API and of page URLs (ADR-32).
     pub(super) id: &'static str,
@@ -33,34 +56,60 @@ pub(super) struct Pattern {
     pub(super) example: &'static str,
     /// The share of the patterns, out of 100 over all: what the file says.
     pub(super) weight: usize,
-    /// Read by the tests; the complexity setting (M8.6) will choose by it.
+    /// Read by the tests; a shape's level comes from it when the file is parsed.
     #[cfg_attr(not(test), allow(dead_code))]
     pub(super) group: Group,
+    /// The slots of the first shape, which is the only one of a fixed pattern.
     pub(super) slots: &'static [Slot],
-    /// The difficulty limit of each slot, parallel to `slots`: at most this many syllables for the
-    /// word drawn there (ADR-37). `None` for no limit.
+    /// The limits of the first shape, parallel to `slots`.
     pub(super) limits: &'static [Option<usize>],
-    /// An estimate of how many names the pattern can make ([`pool_size`]); set once the word
-    /// lists are parsed.
+    /// Every shape of the pattern, at least one (ADR-44).
+    pub(super) shapes: &'static [Shape],
+    /// Whether the slots of the line hold rules: the pattern is drawn only when a level is asked
+    /// for.
+    pub(super) grammar: bool,
+    /// An estimate of how many names the pattern can make ([`pool_size`], summed over its
+    /// shapes); set once the word lists are parsed.
     pub(super) pool: f64,
     /// The weight the pattern is drawn with: `weight` scaled by the pool ([`drawn_weight`]).
     pub(super) drawn: usize,
 }
 
-/// The pattern table, parsed once. A bad line is a bug in the compiled-in file: the tests
-/// parse it too, so it is caught before it ships.
-pub(super) fn table() -> &'static [Pattern] {
-    static TABLE: OnceLock<Vec<Pattern>> = OnceLock::new();
+struct Parsed {
+    patterns: Vec<Pattern>,
+    /// How many patterns come first that are not grammar patterns.
+    fixed: usize,
+}
+
+fn parsed() -> &'static Parsed {
+    static TABLE: OnceLock<Parsed> = OnceLock::new();
     TABLE.get_or_init(|| {
         let mut patterns =
             parse_table(PATTERNS_TXT).unwrap_or_else(|e| panic!("patterns.txt: {e}"));
         let lexicon = lexicon();
         for pattern in &mut patterns {
-            pattern.pool = pool_size(pattern.slots, lexicon);
+            pattern.pool = pattern
+                .shapes
+                .iter()
+                .map(|shape| pool_size(shape.slots, lexicon))
+                .sum();
             pattern.drawn = drawn_weight(pattern.weight, pattern.pool);
         }
-        patterns
+        let fixed = patterns.iter().take_while(|p| !p.grammar).count();
+        Parsed { patterns, fixed }
     })
+}
+
+/// Every pattern, parsed once: the fixed ones in file order, then the grammar ones. A bad line is
+/// a bug in the compiled-in file: the tests parse it too, so it is caught before it ships.
+pub(super) fn all() -> &'static [Pattern] {
+    &parsed().patterns
+}
+
+/// The fixed patterns: those without rules, which are drawn when no level is asked for.
+pub(super) fn table() -> &'static [Pattern] {
+    let parsed = parsed();
+    &parsed.patterns[..parsed.fixed]
 }
 
 /// A pool of at least this many names counts in full. Below it, the weight a pattern is drawn
@@ -125,19 +174,153 @@ fn slot_pool(slot: Slot, lexicon: &Lexicon) -> usize {
     }
 }
 
-/// Parses the whole file: every line, every id once. The error names the line.
+/// How deep rules nest, and how many words a shape has, when the file says nothing.
+const DEFAULT_DEPTH: usize = 4;
+const DEFAULT_WORDS: usize = 8;
+
+/// The rules of the file and the limits of their expansion (ADR-44).
+pub(super) struct Grammar {
+    depth: usize,
+    words: usize,
+    /// `$Name = alternative | alternative`: the alternatives as lists of tokens.
+    rules: Vec<(&'static str, Vec<Vec<&'static str>>)>,
+}
+
+impl Default for Grammar {
+    fn default() -> Self {
+        Grammar {
+            depth: DEFAULT_DEPTH,
+            words: DEFAULT_WORDS,
+            rules: Vec::new(),
+        }
+    }
+}
+
+impl Grammar {
+    /// `$Name = alternative | alternative`, without the `$`.
+    fn add_rule(&mut self, line: &'static str) -> Result<(), String> {
+        let (name, body) = line
+            .strip_prefix('$')
+            .and_then(|rest| rest.split_once('='))
+            .ok_or_else(|| format!("{line:?}: expected `$Name = alternative | alternative`"))?;
+        let name = name.trim();
+        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return Err(format!("the rule name {name:?} is not letters"));
+        }
+        if self.rules.iter().any(|(known, _)| *known == name) {
+            return Err(format!("the rule ${name} twice"));
+        }
+        let alternatives: Vec<Vec<&'static str>> = body
+            .split('|')
+            .map(|alternative| alternative.split_whitespace().collect())
+            .collect();
+        if alternatives.iter().any(|tokens| tokens.is_empty()) {
+            return Err(format!("the rule ${name} has an empty alternative"));
+        }
+        self.rules.push((name, alternatives));
+        Ok(())
+    }
+
+    /// `@depth N` or `@words N`.
+    fn set(&mut self, line: &str) -> Result<(), String> {
+        let (key, value) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+        let value: usize = value
+            .trim()
+            .parse()
+            .ok()
+            .filter(|value| *value >= 1)
+            .ok_or_else(|| format!("{line:?}: expected a number of 1 or more"))?;
+        match key {
+            "@depth" => self.depth = value,
+            "@words" => self.words = value,
+            _ => return Err(format!("unknown setting {key:?} (@depth or @words)")),
+        }
+        Ok(())
+    }
+
+    /// Every list of tokens `tokens` can expand to, rules at `depth` (the first level is 1): a
+    /// rule deeper than the limit has no expansion, and a list of more words than the limit is
+    /// dropped. Each list once, in the order the alternatives are written.
+    fn expand(
+        &self,
+        tokens: &[&'static str],
+        depth: usize,
+    ) -> Result<Vec<Vec<&'static str>>, String> {
+        let mut lists: Vec<Vec<&'static str>> = vec![Vec::new()];
+        for token in tokens {
+            let options = match token.strip_prefix('$') {
+                Some(name) => self.expand_rule(name, depth)?,
+                None => vec![vec![*token]],
+            };
+            let mut next: Vec<Vec<&'static str>> = Vec::new();
+            for list in &lists {
+                for option in &options {
+                    if list.len() + option.len() <= self.words {
+                        let joined = [list.as_slice(), option.as_slice()].concat();
+                        if !next.contains(&joined) {
+                            next.push(joined);
+                        }
+                    }
+                }
+            }
+            lists = next;
+        }
+        Ok(lists)
+    }
+
+    fn expand_rule(&self, name: &str, depth: usize) -> Result<Vec<Vec<&'static str>>, String> {
+        let (_, alternatives) = self
+            .rules
+            .iter()
+            .find(|(known, _)| *known == name)
+            .ok_or_else(|| format!("unknown rule ${name}"))?;
+        let mut out: Vec<Vec<&'static str>> = Vec::new();
+        if depth > self.depth {
+            return Ok(out);
+        }
+        for alternative in alternatives {
+            for list in self.expand(alternative, depth + 1)? {
+                if !out.contains(&list) {
+                    out.push(list);
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// Parses the whole file: the rules, the limits and every pattern, every id once. The error
+/// names the line. Rules and limits can come anywhere before the patterns that use them.
 pub(super) fn parse_table(text: &'static str) -> Result<Vec<Pattern>, String> {
-    let mut patterns: Vec<Pattern> = Vec::new();
+    let mut grammar = Grammar::default();
+    let mut lines: Vec<(usize, &'static str)> = Vec::new();
     for (number, line) in text.lines().enumerate() {
-        let line = line.trim();
+        let (number, line) = (number + 1, line.trim());
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let pattern = parse_pattern(line).map_err(|e| format!("line {}: {e}", number + 1))?;
+        if line.starts_with('@') {
+            grammar
+                .set(line)
+                .map_err(|e| format!("line {number}: {e}"))?;
+        } else if line.starts_with('$') {
+            grammar
+                .add_rule(line)
+                .map_err(|e| format!("line {number}: {e}"))?;
+        } else {
+            lines.push((number, line));
+        }
+    }
+    let mut patterns: Vec<Pattern> = Vec::new();
+    for (number, line) in lines {
+        let pattern =
+            parse_pattern_with(line, &grammar).map_err(|e| format!("line {number}: {e}"))?;
         if patterns.iter().any(|p| p.id == pattern.id) {
+            return Err(format!("line {number}: the id {:?} twice", pattern.id));
+        }
+        if !pattern.grammar && patterns.last().is_some_and(|last| last.grammar) {
             return Err(format!(
-                "line {}: the id {:?} twice",
-                number + 1,
+                "line {number}: {:?} comes after a grammar pattern (they come last)",
                 pattern.id
             ));
         }
@@ -149,8 +332,15 @@ pub(super) fn parse_table(text: &'static str) -> Result<Vec<Pattern>, String> {
     Ok(patterns)
 }
 
-/// One line: `id | label | example | weight | group | slots`. Its pool is not known yet.
+/// One line without rules: `id | label | example | weight | group | slots`. Its pool is not known
+/// yet.
+#[cfg(test)]
 pub(super) fn parse_pattern(line: &'static str) -> Result<Pattern, String> {
+    parse_pattern_with(line, &Grammar::default())
+}
+
+/// One line, its rules expanded by `grammar`.
+fn parse_pattern_with(line: &'static str, grammar: &Grammar) -> Result<Pattern, String> {
     let [id, label, example, weight, group, slots] = super::fields(line)[..] else {
         return Err("expected `id | label | example | weight | group | slots`".into());
     };
@@ -169,24 +359,53 @@ pub(super) fn parse_pattern(line: &'static str) -> Result<Pattern, String> {
         "sentence" => Group::Sentence,
         other => return Err(format!("unknown group {other:?} (phrase or sentence)")),
     };
-    let (slots, limits): (Vec<Slot>, Vec<Option<usize>>) = slots
-        .split_whitespace()
-        .map(parse_slot)
-        .collect::<Result<Vec<_>, _>>()?
-        .into_iter()
-        .unzip();
-    if slots.is_empty() {
+    let tokens: Vec<&'static str> = slots.split_whitespace().collect();
+    if tokens.is_empty() {
         return Err("a pattern needs at least one slot".into());
     }
+    let is_grammar = tokens.iter().any(|token| token.starts_with('$'));
+    let lists = if is_grammar {
+        grammar.expand(&tokens, 1)?
+    } else {
+        vec![tokens]
+    };
+    let mut shapes: Vec<Shape> = Vec::new();
+    for list in lists {
+        let Some(level) = level_of(group, list.len()) else {
+            if is_grammar {
+                continue;
+            }
+            return Err(format!(
+                "{} words is too long for a phrase (5 at most)",
+                list.len()
+            ));
+        };
+        let (slots, limits): (Vec<Slot>, Vec<Option<usize>>) = list
+            .into_iter()
+            .map(parse_slot)
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .unzip();
+        // Slots live as long as the table, which lives as long as the program.
+        shapes.push(Shape {
+            slots: Box::leak(slots.into_boxed_slice()),
+            limits: Box::leak(limits.into_boxed_slice()),
+            level,
+        });
+    }
+    let first = shapes
+        .first()
+        .ok_or("the rules give no shape that has a level")?;
     Ok(Pattern {
         id,
         label,
         example,
         weight,
         group,
-        // Slots live as long as the table, which lives as long as the program.
-        slots: Box::leak(slots.into_boxed_slice()),
-        limits: Box::leak(limits.into_boxed_slice()),
+        slots: first.slots,
+        limits: first.limits,
+        shapes: Box::leak(shapes.into_boxed_slice()),
+        grammar: is_grammar,
         pool: 0.0,
         drawn: 0,
     })
@@ -393,7 +612,7 @@ mod tests {
 
     fn slots(text: &'static str) -> Vec<Slot> {
         parse_pattern(Box::leak(
-            format!("x | X | X | 1 | phrase | {text}").into_boxed_str(),
+            format!("x | X | X | 1 | sentence | {text}").into_boxed_str(),
         ))
         .unwrap_or_else(|e| panic!("{text}: {e}"))
         .slots
@@ -402,7 +621,7 @@ mod tests {
 
     fn error(text: &'static str) -> String {
         match parse_pattern(Box::leak(
-            format!("x | X | X | 1 | phrase | {text}").into_boxed_str(),
+            format!("x | X | X | 1 | sentence | {text}").into_boxed_str(),
         )) {
             Ok(_) => panic!("{text:?} parsed"),
             Err(e) => e,
@@ -412,8 +631,12 @@ mod tests {
     #[test]
     fn the_file_parses_with_unique_ids_and_weights_of_100() {
         let patterns = parse_table(PATTERNS_TXT).expect("the compiled-in file parses");
-        assert_eq!(patterns.len(), 36);
-        assert_eq!(patterns.iter().map(|p| p.weight).sum::<usize>(), 100);
+        assert_eq!(patterns.len(), 38);
+        // The 36 fixed patterns add up to 100; the two grammar ones come last (ADR-44).
+        let fixed: Vec<_> = patterns.iter().filter(|p| !p.grammar).collect();
+        assert_eq!(fixed.len(), 36);
+        assert_eq!(fixed.iter().map(|p| p.weight).sum::<usize>(), 100);
+        assert!(patterns[36..].iter().all(|p| p.grammar));
     }
 
     #[test]
@@ -576,7 +799,7 @@ mod tests {
 
     fn limits(text: &'static str) -> Vec<Option<usize>> {
         parse_pattern(Box::leak(
-            format!("x | X | X | 1 | phrase | {text}").into_boxed_str(),
+            format!("x | X | X | 1 | sentence | {text}").into_boxed_str(),
         ))
         .unwrap_or_else(|e| panic!("{text}: {e}"))
         .limits
@@ -657,5 +880,175 @@ mod tests {
             pool_size(unlimited.slots, lexicon),
             pool_size(limited.slots, lexicon)
         );
+    }
+
+    // The grammar (ADR-44).
+
+    /// The shapes of the pattern `x` of a small file, as the slots' text would be written.
+    fn shapes_of(text: &'static str) -> Vec<usize> {
+        let patterns = parse_table(text).unwrap_or_else(|e| panic!("{e}"));
+        patterns[0].shapes.iter().map(|s| s.slots.len()).collect()
+    }
+
+    #[test]
+    fn a_rule_expands_into_every_alternative_once() {
+        let counts = shapes_of(
+            "$Mods = <Adjective> | <Adjective> <Adverb>\n\
+             $NP = $Mods <Nouns:head> | <Nouns:head>\n\
+             x | X | X | 1 | phrase | $NP of <Mass:any>\n",
+        );
+        // 2-word shapes of the pattern are 3, 4 and 2 slots: two of the three are `short`.
+        assert_eq!(counts, [4, 5, 3]);
+        // The same shape from two alternatives is one shape.
+        let counts = shapes_of(
+            "$A = <Adjective> | <Adjective>\n\
+             x | X | X | 1 | phrase | $A <Nouns:head>\n",
+        );
+        assert_eq!(counts, [2]);
+    }
+
+    #[test]
+    fn the_depth_limit_stops_a_rule_that_uses_itself() {
+        let text = |depth: &'static str| -> &'static str {
+            Box::leak(
+                format!(
+                    "@depth {depth}\n$R = <Adjective> | <Adjective> $R\n\
+                     x | X | X | 1 | sentence | $R <Nouns:head>\n"
+                )
+                .into_boxed_str(),
+            )
+        };
+        // At depth 1, `$R` is used once: one adjective. Each level of depth adds one adjective.
+        assert_eq!(shapes_of(text("1")), [2]);
+        assert_eq!(shapes_of(text("2")), [2, 3]);
+        assert_eq!(shapes_of(text("4")), [2, 3, 4, 5]);
+    }
+
+    #[test]
+    fn the_word_limit_drops_a_shape_that_is_too_long() {
+        let text: &'static str = "@words 3\n$R = <Adjective> | <Adjective> $R\n\
+                                  x | X | X | 1 | sentence | $R <Nouns:head>\n";
+        assert_eq!(shapes_of(text), [2, 3]);
+    }
+
+    #[test]
+    fn a_grammar_phrase_of_six_words_has_no_level_and_is_dropped() {
+        let counts = shapes_of(
+            "$R = <Adjective> | <Adjective> <Adjective> <Adjective> <Adjective> <Adjective>\n\
+             x | X | X | 1 | phrase | $R <Nouns:head>\n",
+        );
+        assert_eq!(counts, [2]);
+        // A sentence of the same words has the level.
+        let counts = shapes_of(
+            "$R = <Adjective> | <Adjective> <Adjective> <Adjective> <Adjective> <Adjective>\n\
+             x | X | X | 1 | sentence | $R <Nouns:head>\n",
+        );
+        assert_eq!(counts, [2, 6]);
+    }
+
+    #[test]
+    fn levels_come_from_the_word_count_and_the_group() {
+        use Group::{Phrase, Sentence};
+        use Level::{One, Phrase as LPhrase, Sentence as LSentence, Short};
+        for (group, words, level) in [
+            (Phrase, 1, Some(One)),
+            (Sentence, 1, Some(One)),
+            (Phrase, 2, Some(Short)),
+            (Sentence, 2, Some(Short)),
+            (Phrase, 3, Some(LPhrase)),
+            (Phrase, 5, Some(LPhrase)),
+            (Phrase, 6, None),
+            (Sentence, 3, Some(LSentence)),
+            (Sentence, 8, Some(LSentence)),
+            (Phrase, 0, None),
+        ] {
+            assert_eq!(level_of(group, words), level, "{group:?} {words}");
+        }
+    }
+
+    #[test]
+    fn a_fixed_pattern_too_long_for_a_phrase_is_an_error() {
+        let message = parse_table(
+            "x | X | X | 1 | phrase | <Adjective> <Adjective> <Adjective> <Adjective> <Adjective> <Adjective>\n",
+        )
+        .err()
+        .expect("six words");
+        assert!(
+            message.contains("line 1") && message.contains("6 words"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn grammar_errors_name_the_line() {
+        let bad = |text: &'static str| parse_table(text).err().expect(text);
+        for (text, part) in [
+            (
+                "x | X | X | 1 | phrase | $Nope <Nouns:head>\n",
+                "unknown rule $Nope",
+            ),
+            ("$A = <Adjective>\n$A = <Adverb>\n", "the rule $A twice"),
+            ("$A = <Adjective> |\n", "empty alternative"),
+            ("$A <Adjective>\n", "expected `$Name = "),
+            ("$1 = <Adjective>\n", "not letters"),
+            ("@depth 0\n", "1 or more"),
+            ("@depth x\n", "1 or more"),
+            ("@size 3\n", "unknown setting"),
+            (
+                "$A = <Adjectiv>\nx | X | X | 1 | phrase | $A <Nouns:head>\n",
+                "unknown slot",
+            ),
+            (
+                "$A = <Adjective>\nx | X | X | 1 | phrase | $A\ny | Y | Y | 1 | phrase | <Adverb>\n",
+                "comes after a grammar pattern",
+            ),
+            (
+                "$A = <Adjective> <Adjective> <Adjective> <Adjective> <Adjective> <Adjective>\nx | X | X | 1 | phrase | $A\n",
+                "no shape that has a level",
+            ),
+        ] {
+            let message = bad(text);
+            assert!(message.starts_with("line "), "{message}");
+            assert!(message.contains(part), "{part:?} not in {message:?}");
+        }
+    }
+
+    #[test]
+    fn the_file_has_grammar_patterns_after_the_fixed_ones_within_its_limits() {
+        let patterns = parse_table(PATTERNS_TXT).expect("the compiled-in file parses");
+        let (fixed, grammar): (Vec<_>, Vec<_>) = patterns.iter().partition(|p| !p.grammar);
+        assert!(!grammar.is_empty());
+        assert!(patterns[fixed.len()..].iter().all(|p| p.grammar));
+        for pattern in &fixed {
+            assert_eq!(pattern.shapes.len(), 1, "{}", pattern.id);
+        }
+        for pattern in &grammar {
+            assert!(
+                pattern.shapes.len() > 10,
+                "{}: {} shapes",
+                pattern.id,
+                pattern.shapes.len()
+            );
+            for shape in pattern.shapes {
+                // The limits of the file (`@words 8`), and the level of the group.
+                assert!(shape.slots.len() <= DEFAULT_WORDS, "{}", pattern.id);
+                assert_eq!(
+                    level_of(pattern.group, shape.slots.len()),
+                    Some(shape.level)
+                );
+                assert_eq!(shape.slots.len(), shape.limits.len());
+            }
+            // The pattern's first shape is the one `slots` holds.
+            assert_eq!(pattern.slots.len(), pattern.shapes[0].slots.len());
+        }
+        // Every level has a shape in the compiled-in file, fixed or from a rule.
+        for level in Level::ALL {
+            assert!(
+                patterns
+                    .iter()
+                    .any(|p| p.shapes.iter().any(|s| s.level == level)),
+                "{level:?}"
+            );
+        }
     }
 }

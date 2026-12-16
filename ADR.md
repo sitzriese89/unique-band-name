@@ -1982,3 +1982,105 @@ makes (178 names, 7.0% of the fully tagged ones), and it was not in the issue; a
 settle the weights and the comparatives. The test of `every_pattern_occurs` now looks at the
 draw of patterns (200,000 seeds) and not at names, since a pattern of 24 names is drawn once in a
 few thousand.
+
+## ADR-44: A small grammar in the pattern file is expanded into shapes, and a level is the word count of a shape
+
+**Context.** Fixed patterns cap variety at the number of lines in the file (ADR-36, ADR-43), and a
+visitor could not ask for "short and punchy" or "a whole sentence". M8.6 asks for a recursive
+grammar in the pattern file and a complexity setting built on its size limit, without moving any
+name a seed gives today and with every rule that M8 added (themes, word scores, adjective fit,
+best of six, avoided names, pool weighting) still applying.
+
+**Decision.**
+
+- **Rules are expanded when the file is parsed, so the generator never sees the grammar.** The file
+  gets three more kinds of line: `@depth N` and `@words N`, and `$Name = alternative | alternative`,
+  where an alternative is slots (in the notation of ADR-36) and other rules. A pattern whose slots
+  hold a rule is a *grammar pattern*. The parser expands it once into every list of slots it can
+  make, its **shapes**, dropping a shape of more than `@words` words and any rule used deeper than
+  `@depth` (so a rule that uses itself ends), and keeping each list once. A shape is an ordinary
+  list of slots with its syllable limits: `described_slot`, `Slot::can_hold`, the word to include,
+  scoring and themes read it as they read a fixed pattern's slots, so a grammar name is themed
+  only where a slot can hold the theme, never misses its theme, and has adjectives that fit their
+  nouns without any new code. A fixed pattern has one shape. The cost is that the shapes are
+  listed in advance: with `@depth 4` and `@words 8`, `phrase-grammar` has 22 shapes (3 of 2 words, 19 of 3 to 5) and
+  `sentence-grammar` 20 (3 of 2 words, 17 of 3 or more; a test keeps both over 10), small enough to hold in memory and to read in a
+  test.
+- **Two grammar patterns, `phrase-grammar` and `sentence-grammar`,** a *noun phrase* and a *clause*
+  (the group of the file's existing patterns). A noun phrase is one adjective or a noun
+  modifier in front of a plural head, or the comma pair of `Cold, Dark Wolves`, never two adjectives without the comma (a test), optionally with
+  `The` in front and a prepositional phrase (`of` a mass noun, `in` a mass noun, `of the` a place)
+  or `and the` another band noun after it. A clause is a subject and a verb (a pronoun with a
+  present verb, or a band noun or `We` with a past one), an object (`the` a place) for a transitive
+  verb, a tail for an intransitive one (`as` nouns, `beyond`/`across` a place, `with` nouns, `in` a
+  mass noun) and `While` or `As` in front. A present verb follows its pronoun in every shape, so
+  no verb needs to agree with a noun. The ids are new, so no id changes.
+- **A level is the word count of a shape, and a word is a part between spaces.** Every slot writes one
+  word (a compound, `Wolf's`, `Cold,` and every small word count one), so a shape has as many words as
+  slots, and the rule needs no counting of the written text. `one` is 1 word, `short` 2, `phrase`
+  3 to 5 words of a phrase and `sentence` 3 words or more of a sentence (at most 8, `@words`). The
+  group of the pattern settles the overlap, so every shape has exactly one level: a 2-word clause
+  (`Gently Burning`, `She Vanishes`) is `short`, and a phrase of 6 or more words has no level (a
+  fixed pattern with one is an error when the file is parsed, a grammar shape is dropped).
+  `level_of(group, words)` is the one place for the rule.
+- **Without a level nothing moves.** The draw by weight skips grammar patterns when no level is asked
+  for (`drawable`), so the total of weights, the draw of the pattern and every random number after it
+  are the same, and the pinned names of the tests did not change. Only the 36 fixed patterns are
+  drawn, as before. The price is that grammar names are reached only by asking for a level (or a
+  grammar pattern by id); making them a small share of the default draw would move every name
+  for a seed again, which M8.6 did not ask for.
+- **With a level, the pattern is drawn by weight among every pattern that has a shape of the level,**
+  and a grammar pattern then draws one of its shapes of that level, by chance and evenly (the
+  random number is drawn only when there is a choice, so a fixed pattern spends none). The weight
+  of a grammar pattern is its share among those patterns: 10 each. In `short` the two grammar
+  patterns make 40% of the names, in `phrase` 20%, in `sentence` 35%; `one` has none (below). The
+  weights of the 36 still add up to 100 (a test); the grammar ones are outside it. Pool weighting
+  (ADR-36) applies to the pool of a grammar pattern, which is the sum over its shapes.
+- **A level with a chosen pattern is a `400`, not ignored.** ADR-32 says a chosen pattern is always
+  used and that what cannot be honoured is refused before any try. A level that the pattern has no
+  shape of (`adjective-noun` with `sentence`) is the same kind of conflict, and quietly dropping the
+  level would show the visitor a name of the wrong length with no hint why; so core answers
+  `GenerateError::LevelDoesNotFit` for every seed (judged first, by shapes, not by words), the server
+  `400 level_does_not_fit`, and the page can show it by the level control. A grammar pattern has
+  shapes of several levels, so with a level it draws only those (`phrase-grammar` with `short` makes
+  2 words, with `one` or `sentence` is refused); without a level, every shape. A level and a word is
+  the same: the word goes into a shape of the level, and when no pattern of the level has a slot for
+  it (an unknown word goes only before a noun, so never in a name of one word; `dreaming` fits no
+  sentence slot) the request is a `400 level_does_not_fit`. The fallback (`<Word> <Nouns>`) is
+  only for a request with no level: with one, a stage that finds no name uses a name of the level
+  found once for the request, like a chosen pattern's witness.
+- **`GET /api/levels`, not a field of `/api/patterns`.** Levels are not patterns, a pattern has
+  several of them, and `/api/patterns` is a list whose element shape (`id`, `label`, `example`) the
+  picker and its tests depend on. A route of its own, `{"levels":[{id,label,example,words}]}`,
+  changes nothing that exists, and the page reads the list from the server like the patterns
+  (ADR-27). The types and `getLevels` are in `web/src/lib/api.ts`; the control is M8.7.
+- **The tools take a level:** `generator_stats` and `generator_samples` have `--level`.
+
+**The numbers** (10,000 seeds, six candidates; the first block is origin/main and the same run now,
+the second the levels):
+
+| | main | now, no level |
+|---|---|---|
+| distinct names | 9,857 | 9,857 |
+| score per name | 75.77 | 75.77 |
+| top word | fox 86 | fox 86 |
+| themed names with no theme word | 0.0% | 0.0% |
+| 10+ letter names | 5.1% | 5.1% |
+
+| Level | distinct of 10,000 | score | themed names | 10+ letters | themed with no theme word |
+|---|---|---|---|---|---|
+| `one` | 3,551 | 79.62 | 36.4% | 24.2% | 0.0% |
+| `short` | 9,516 | 73.45 | 36.1% | 4.3% | 0.0% |
+| `phrase` | 9,852 | 76.99 | 41.9% | 4.8% | 0.0% |
+| `sentence` | 9,674 | 73.49 | 26.9% | 4.7% | 0.0% |
+
+**Consequences.** The table grows to 38 patterns in the API (a chosen grammar pattern is accepted
+too), and a seed gives the same name with no level. A level makes `one` names from `compound`
+(76%) and `single-noun` (24%) only: its 3,551 distinct names in 10,000 are the pool of those two
+(about 5,000), so a one-word name repeats; its 24% names of 10 letters or more are the compounds
+(`Thornsnail`), which count as one long word. The rule that a 2-word clause is `short` means a
+`sentence` is always at least 3 words. Open: the share of a grammar pattern is one weight for
+every level, which gives `short` more grammar than `phrase`; a weight per level, a `phrase`-only
+pattern or a third grammar pattern are each a line or two in the file if the samples ask for it.
+Silly shapes the grammar can make ("Pirates Crocked with Eels") come from the verb list, not the
+grammar, and are as likely in the fixed sentence patterns. M8.7 adds the control.

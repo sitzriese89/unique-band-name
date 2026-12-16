@@ -9,6 +9,8 @@
 //! writes it out as a [`BandName`]. Options steer it: a word to include takes a slot that fits
 //! it, and a chosen pattern replaces the draw by weight ([`generate_with`], ADR-32). The
 //! patterns are a data file, `patterns.txt` (ADR-36), parsed in `patterns.rs`.
+//! The file also has a small grammar, expanded into shapes when it is parsed, and a level asks for
+//! names of one word, two, a phrase or a sentence (ADR-44).
 
 use std::sync::OnceLock;
 
@@ -17,7 +19,7 @@ use crate::name::BandName;
 mod patterns;
 mod score;
 mod theme;
-use patterns::table;
+use patterns::{Shape, all, table};
 use theme::{Preference, THEME_NAMES, Weights};
 
 /// Adjectives, one per line: `word | classes | score`, then `| themes` if it has any.
@@ -656,8 +658,10 @@ impl Part {
 /// A generated name before it is written out: the pattern and the word for each slot.
 #[derive(Debug, Clone)]
 struct Generated {
-    /// Index into the pattern table (`table()`).
+    /// Index into the patterns (`all()`).
     pattern: usize,
+    /// Which shape of the pattern the parts fill; 0 for a fixed pattern (ADR-44).
+    variant: usize,
     parts: Vec<Part>,
     /// The text of the [`Part::Custom`] in `parts`, if any: an unknown word to include.
     custom: Option<String>,
@@ -668,6 +672,11 @@ struct Generated {
 }
 
 impl Generated {
+    /// The slots the parts fill.
+    fn slots(&self) -> &'static [Slot] {
+        all()[self.pattern].shapes[self.variant].slots
+    }
+
     /// The word of the part at `index`, without what its slot writes after it.
     fn word_text(&self, index: usize) -> String {
         match &self.parts[index] {
@@ -684,10 +693,7 @@ impl Generated {
 
     /// What the slot of the part at `index` writes right after it.
     fn suffix(&self, index: usize) -> &'static str {
-        table()[self.pattern]
-            .slots
-            .get(index)
-            .map_or("", |slot| slot.suffix())
+        self.slots().get(index).map_or("", |slot| slot.suffix())
     }
 
     fn text(&self) -> String {
@@ -888,7 +894,7 @@ impl PatternId {
         if id.is_empty() {
             return Err(PatternError::Empty);
         }
-        table()
+        all()
             .iter()
             .position(|pattern| pattern.id == id)
             .map(PatternId)
@@ -897,26 +903,26 @@ impl PatternId {
 
     /// The id, as the API and the page URL spell it.
     pub fn as_str(&self) -> &'static str {
-        table()[self.0].id
+        all()[self.0].id
     }
 
     /// The label for the page.
     pub fn label(&self) -> &'static str {
-        table()[self.0].label
+        all()[self.0].label
     }
 
     /// The weight of the pattern in `patterns.txt`, out of 100 over all patterns: the share it
     /// should have when the pattern is drawn rather than chosen. The share it has is lower for
     /// a small pool of names ([`PatternId::pool`], ADR-36).
     pub fn weight(&self) -> usize {
-        table()[self.0].weight
+        all()[self.0].weight
     }
 
     /// An estimate of how many names the pattern can make: the product of the number of words
     /// each slot takes, ignoring the rules between slots. It sets the weight the pattern is
     /// drawn with (ADR-36).
     pub fn pool(&self) -> u64 {
-        table()[self.0].pool as u64
+        all()[self.0].pool as u64
     }
 }
 
@@ -951,12 +957,126 @@ pub struct PatternInfo {
 
 /// Every pattern, in table order.
 pub fn patterns() -> Vec<PatternInfo> {
-    table()
+    all()
         .iter()
         .map(|pattern| PatternInfo {
             id: pattern.id,
             label: pattern.label,
             example: pattern.example,
+        })
+        .collect()
+}
+
+/// How long a name is (SPEC §6.5, ADR-44). The level of a name is its word count: a word is a part
+/// separated by spaces (a compound, `Wolf's` and `Cold,` are one each); 3 to 5 words of a phrase are
+/// `Phrase`, 3 words or more of a clause are `Sentence`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level {
+    /// One word: `Ember`, `Sunbear`.
+    One,
+    /// Two words: `Scarlet Town`.
+    Short,
+    /// A noun phrase or idiom of 3 to 5 words: `Wolves of the Moon`.
+    Phrase,
+    /// A clause of 3 words or more: `While They Melt`.
+    Sentence,
+}
+
+impl Level {
+    /// Every level, shortest first.
+    pub const ALL: [Level; 4] = [Level::One, Level::Short, Level::Phrase, Level::Sentence];
+
+    /// The level with this id, after trimming; ids are lowercase and exact.
+    pub fn parse(input: &str) -> Result<Level, LevelError> {
+        let id = input.trim();
+        if id.is_empty() {
+            return Err(LevelError::Empty);
+        }
+        Level::ALL
+            .into_iter()
+            .find(|level| level.as_str() == id)
+            .ok_or(LevelError::Unknown)
+    }
+
+    /// The id, as the API spells it.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Level::One => "one",
+            Level::Short => "short",
+            Level::Phrase => "phrase",
+            Level::Sentence => "sentence",
+        }
+    }
+
+    /// Short English UI text.
+    pub fn label(self) -> &'static str {
+        match self {
+            Level::One => "One word",
+            Level::Short => "Short",
+            Level::Phrase => "Phrase",
+            Level::Sentence => "Sentence",
+        }
+    }
+
+    /// A name of this level.
+    pub fn example(self) -> &'static str {
+        match self {
+            Level::One => "Sunbear",
+            Level::Short => "Scarlet Town",
+            Level::Phrase => "Wolves of the Moon",
+            Level::Sentence => "While They Melt",
+        }
+    }
+
+    /// The words of a name of this level, for the UI: `1`, `2`, `3 to 5`, `3 or more`.
+    pub fn words(self) -> &'static str {
+        match self {
+            Level::One => "1",
+            Level::Short => "2",
+            Level::Phrase => "3 to 5",
+            Level::Sentence => "3 or more",
+        }
+    }
+}
+
+/// Why a level id is refused. The API answers both with `400`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LevelError {
+    /// Nothing left after trimming.
+    Empty,
+    /// Not the id of any level.
+    Unknown,
+}
+
+impl std::fmt::Display for LevelError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            LevelError::Empty => "the level is empty",
+            LevelError::Unknown => "there is no level with that id (one, short, phrase, sentence)",
+        })
+    }
+}
+
+impl std::error::Error for LevelError {}
+
+/// A level as the page lists it: the id, a label, a name of that level and its word count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LevelInfo {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub example: &'static str,
+    pub words: &'static str,
+}
+
+/// Every level, shortest first.
+pub fn levels() -> Vec<LevelInfo> {
+    Level::ALL
+        .into_iter()
+        .map(|level| LevelInfo {
+            id: level.as_str(),
+            label: level.label(),
+            example: level.example(),
+            words: level.words(),
         })
         .collect()
 }
@@ -973,6 +1093,11 @@ pub struct GenerateOptions {
     /// pattern. When every pattern that can take the word is avoided, the avoiding is dropped.
     /// The fallback (`<Word> <Nouns>`, only when a word leaves too few choices) ignores it.
     pub avoid: Vec<PatternId>,
+    /// How long the name is (ADR-44). Without one, the pattern is drawn as always and the name has
+    /// the shape of a fixed pattern. With one, the name has that level, from the fixed patterns and
+    /// the grammar ones by weight. With a chosen pattern, the pattern is used as always and the
+    /// level must be one of its shapes: otherwise [`GenerateError::LevelDoesNotFit`].
+    pub level: Option<Level>,
     /// How many candidate names are built for the seed before one is kept (ADR-38); without
     /// a value, [`CANDIDATES`](score::CANDIDATES). 1 keeps the first, as before best of N.
     /// For measuring the step: no caller of the API sets it. 0 counts as 1.
@@ -981,7 +1106,8 @@ pub struct GenerateOptions {
 
 impl GenerateOptions {
     /// Whether these options can give a name, whatever the seed: `Err` only for a chosen
-    /// pattern that cannot hold the word (see [`GenerateError`]). [`generate_with`] gives an
+    /// pattern that cannot hold the word, or a level that no name can have with the pattern or the
+    /// word (see [`GenerateError`]). [`generate_with`] gives an
     /// error for exactly these options and for no others, so a caller can refuse a request
     /// before it starts.
     pub fn check(&self) -> Result<(), GenerateError> {
@@ -999,12 +1125,16 @@ pub enum GenerateError {
     /// The chosen pattern has no slot the word can go into, or none where a name can be made
     /// with it. Never given without both a pattern and a word.
     WordDoesNotFit,
+    /// The level asks for what the pattern cannot make (a chosen pattern with no shape of the
+    /// level), or no name of the level can hold the word. Never given without a level.
+    LevelDoesNotFit,
 }
 
 impl std::fmt::Display for GenerateError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             GenerateError::WordDoesNotFit => "the word does not fit the pattern",
+            GenerateError::LevelDoesNotFit => "no name of that level fits",
         })
     }
 }
@@ -1279,10 +1409,10 @@ impl Include {
         }
     }
 
-    /// Picks where the word goes in `pattern`. The form typed gets half the draws when the
-    /// pattern has a slot for it; otherwise any form that fits.
-    fn place(&self, pattern: usize, rng: &mut SplitMix64) -> (usize, Part) {
-        let placements = self.placements(pattern);
+    /// Picks where the word goes in `slots`. The form typed gets half the draws when the
+    /// slots have one for it; otherwise any form that fits.
+    fn place(&self, slots: &[Slot], rng: &mut SplitMix64) -> (usize, Part) {
+        let placements = self.placements_in(slots);
         if let Include::Listed { typed, .. } = self {
             let as_typed: Vec<(usize, Part)> = placements
                 .iter()
@@ -1296,9 +1426,14 @@ impl Include {
         pick(rng, placements.into_iter())
     }
 
-    /// Where the word can go in `pattern`: a slot index and the part to put there.
+    /// Where the word can go in the first shape of `pattern` (tests).
+    #[cfg(test)]
     fn placements(&self, pattern: usize) -> Vec<(usize, Part)> {
-        let slots = table()[pattern].slots;
+        self.placements_in(all()[pattern].slots)
+    }
+
+    /// Where the word can go in `slots`: a slot index and the part to put there.
+    fn placements_in(&self, slots: &[Slot]) -> Vec<(usize, Part)> {
         match self {
             Include::Listed { parts, .. } => slots
                 .iter()
@@ -1350,7 +1485,7 @@ fn build(options: &GenerateOptions) -> Generated {
 }
 
 /// How the word to include of `options` is placed: a listed word that fits no slot of any
-/// pattern in any form goes in as written, like an unknown word.
+/// fixed pattern in any form goes in as written, like an unknown word.
 fn include_for(options: &GenerateOptions, lexicon: &'static Lexicon) -> Option<Include> {
     let include = options
         .word
@@ -1358,13 +1493,39 @@ fn include_for(options: &GenerateOptions, lexicon: &'static Lexicon) -> Option<I
         .map(|word| Include::new(word, lexicon));
     match include {
         Some(Include::Listed { .. })
-            if (0..table().len()).all(|p| include.as_ref().unwrap().placements(p).is_empty()) =>
+            if (0..table().len()).all(|p| usable_shapes(p, None, include.as_ref()).is_empty()) =>
         {
             Some(Include::Unknown(word_case(
                 options.word.as_ref().expect("a word").as_str(),
             )))
         }
         include => include,
+    }
+}
+
+/// The shapes of `pattern` a name may have (ADR-44): those of `level` if one is asked for, all of
+/// them otherwise, and with a word to include those with a slot for it. A fixed pattern has one
+/// shape, so for it this is `[0]` or nothing.
+fn usable_shapes(pattern: usize, level: Option<Level>, include: Option<&Include>) -> Vec<usize> {
+    all()[pattern]
+        .shapes
+        .iter()
+        .enumerate()
+        .filter(|(_, shape)| level.is_none_or(|level| shape.level == level))
+        .filter(|(_, shape)| include.is_none_or(|i| !i.placements_in(shape.slots).is_empty()))
+        .map(|(index, _)| index)
+        .collect()
+}
+
+/// Whether the draw by weight may pick `pattern`: without a level only the fixed patterns, as
+/// before the grammar; with one, any pattern that has a shape of the level.
+fn drawable(pattern: usize, level: Option<Level>) -> bool {
+    match level {
+        None => !all()[pattern].grammar,
+        Some(level) => all()[pattern]
+            .shapes
+            .iter()
+            .any(|shape| shape.level == level),
     }
 }
 
@@ -1380,18 +1541,19 @@ fn try_build(options: &GenerateOptions) -> Result<Generated, GenerateError> {
 /// The candidates for `options`, at least one. Each is made the way a single name was before
 /// best of N: a drawn pattern (not one of `avoid`) or the chosen pattern, the word to include in
 /// it, and the fallback when a drawn pattern finds nothing, so every rule of the options holds
-/// for every candidate.
+/// for every candidate. With a level, a name of the level is a witness when nothing is drawn.
 fn candidates(
     options: &GenerateOptions,
     rng: &mut SplitMix64,
 ) -> Result<Vec<Generated>, GenerateError> {
     let lexicon = lexicon();
     let include = include_for(options, lexicon);
+    let level = options.level;
     let count = options.candidates.unwrap_or(score::CANDIDATES).max(1);
     let mut made = Vec::with_capacity(count);
     if let Some(PatternId(pattern)) = options.pattern {
         // The witness is the same for every candidate, and it decides the error: find it once.
-        let witness = witness(pattern, include.as_ref(), lexicon)?;
+        let witness = witness(pattern, level, include.as_ref(), lexicon)?;
         let custom = custom_of(include.as_ref());
         for _ in 0..count {
             made.push(
@@ -1399,6 +1561,7 @@ fn candidates(
                     let theme = draw_theme(lexicon, rng);
                     draws(
                         pattern,
+                        level,
                         include.as_ref(),
                         &custom,
                         lexicon,
@@ -1411,11 +1574,19 @@ fn candidates(
             );
         }
     } else {
+        // Like the chosen pattern's, it decides the error and does not depend on the seed.
+        let level_witness = level
+            .map(|level| level_witness(level, include.as_ref(), lexicon))
+            .transpose()?;
         for _ in 0..count {
             made.push({
                 let theme = draw_theme(lexicon, rng);
-                stage(include.as_ref(), &options.avoid, lexicon, rng, theme)
-                    .unwrap_or_else(|| fallback(options, lexicon, rng))
+                stage(include.as_ref(), level, &options.avoid, lexicon, rng, theme).unwrap_or_else(
+                    || match &level_witness {
+                        Some(witness) => witness.clone(),
+                        None => fallback(options, lexicon, rng),
+                    },
+                )
             });
         }
     }
@@ -1477,19 +1648,35 @@ fn in_pattern(
     rng: &mut SplitMix64,
     random_draws: usize,
 ) -> Result<Generated, GenerateError> {
-    let witness = witness(pattern, include, lexicon)?;
+    let witness = witness(pattern, None, include, lexicon)?;
     let custom = custom_of(include);
-    Ok(draws(pattern, include, &custom, lexicon, rng, random_draws, None).unwrap_or(witness))
+    Ok(draws(
+        pattern,
+        None,
+        include,
+        &custom,
+        lexicon,
+        rng,
+        random_draws,
+        None,
+    )
+    .unwrap_or(witness))
 }
 
-/// The first name over fixed seeds that has the chosen `pattern` and holds the word to include:
-/// it does not depend on the seed of the request, so it exists for every seed or for none.
+/// The first name over fixed seeds that has the chosen `pattern` (and a shape of `level`) and
+/// holds the word to include: it does not depend on the seed of the request, so it exists for
+/// every seed or for none. A level the pattern has no shape of is [`GenerateError::LevelDoesNotFit`],
+/// checked first.
 fn witness(
     pattern: usize,
+    level: Option<Level>,
     include: Option<&Include>,
     lexicon: &'static Lexicon,
 ) -> Result<Generated, GenerateError> {
-    if include.is_some_and(|include| include.placements(pattern).is_empty()) {
+    if usable_shapes(pattern, level, None).is_empty() {
+        return Err(GenerateError::LevelDoesNotFit);
+    }
+    if include.is_some() && usable_shapes(pattern, level, include).is_empty() {
         return Err(GenerateError::WordDoesNotFit);
     }
     let custom = custom_of(include);
@@ -1497,6 +1684,7 @@ fn witness(
         .find_map(|seed| {
             draws(
                 pattern,
+                level,
                 include,
                 &custom,
                 lexicon,
@@ -1508,19 +1696,36 @@ fn witness(
         .ok_or(GenerateError::WordDoesNotFit)
 }
 
+/// The first name of `level` over fixed seeds, from the first pattern that can make one with the
+/// word to include; the answer when a drawn pattern finds nothing. `LevelDoesNotFit` when no pattern
+/// of the level can hold the word.
+fn level_witness(
+    level: Level,
+    include: Option<&Include>,
+    lexicon: &'static Lexicon,
+) -> Result<Generated, GenerateError> {
+    (0..all().len())
+        .filter(|&pattern| drawable(pattern, Some(level)))
+        .find_map(|pattern| witness(pattern, Some(level), include, lexicon).ok())
+        .ok_or(GenerateError::LevelDoesNotFit)
+}
+
 /// One stage of generation: a bounded number of patterns, none of `avoid` (unless that leaves
 /// none), and draws for each.
 fn stage(
     include: Option<&Include>,
+    level: Option<Level>,
     avoid: &[PatternId],
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
     theme: Option<theme::Drawn>,
 ) -> Option<Generated> {
     let custom = custom_of(include);
-    let fits = |p: usize| include.is_none_or(|include| !include.placements(p).is_empty());
+    let fits = |p: usize| {
+        drawable(p, level) && (include.is_none() || !usable_shapes(p, level, include).is_empty())
+    };
     let avoided = |p: usize, avoid: &[PatternId]| avoid.iter().any(|a| a.0 == p);
-    let avoid = if (0..table().len()).any(|p| fits(p) && !avoided(p, avoid)) {
+    let avoid = if (0..all().len()).any(|p| fits(p) && !avoided(p, avoid)) {
         avoid
     } else {
         &[]
@@ -1529,6 +1734,7 @@ fn stage(
         let pattern = pick_pattern(rng, |p| fits(p) && !avoided(p, avoid));
         if let Some(generated) = draws(
             pattern,
+            level,
             include,
             &custom,
             lexicon,
@@ -1542,9 +1748,13 @@ fn stage(
     None
 }
 
-/// Up to `count` draws of words for `pattern`, the word to include placed each time.
+/// Up to `count` draws of words for `pattern`, the word to include placed each time. A pattern of
+/// several shapes (ADR-44) draws one by chance each time, among those of `level` that have a slot for
+/// the word; a pattern of one shape draws nothing for it.
+#[allow(clippy::too_many_arguments)]
 fn draws(
     pattern: usize,
+    level: Option<Level>,
     include: Option<&Include>,
     custom: &Option<String>,
     lexicon: &'static Lexicon,
@@ -1553,26 +1763,32 @@ fn draws(
     theme: Option<theme::Drawn>,
 ) -> Option<Generated> {
     for _ in 0..count {
-        let forced = include.map(|include| include.place(pattern, rng));
-        if let Some(generated) = attempt(pattern, forced, custom, lexicon, rng, theme) {
+        let usable = usable_shapes(pattern, level, include);
+        let shape = match usable.len() {
+            0 => return None,
+            1 => usable[0],
+            n => usable[rng.below(n)],
+        };
+        let forced = include.map(|include| include.place(all()[pattern].shapes[shape].slots, rng));
+        if let Some(generated) = attempt(pattern, shape, forced, custom, lexicon, rng, theme) {
             return Some(generated);
         }
     }
     None
 }
 
-/// One draw of words for `pattern`, with `forced` put in its slot. `None` when the draw
+/// One draw of words for `shape` of `pattern`, with `forced` put in its slot. `None` when the draw
 /// doesn't fit: a word repeats or the name is a well-known one.
 fn attempt(
     pattern: usize,
+    shape: usize,
     forced: Option<(usize, Part)>,
     custom: &Option<String>,
     lexicon: &'static Lexicon,
     rng: &mut SplitMix64,
     theme: Option<theme::Drawn>,
 ) -> Option<Generated> {
-    let slots = table()[pattern].slots;
-    let limits = table()[pattern].limits;
+    let Shape { slots, limits, .. } = &all()[pattern].shapes[shape];
     // The words chosen so far, and the word to include from the start: an adjective is drawn
     // for the noun it describes, and a noun for the adjectives that describe it, whichever
     // of the two comes first.
@@ -1636,6 +1852,7 @@ fn attempt(
     }
     let generated = Generated {
         pattern,
+        variant: shape,
         parts,
         custom: custom.clone(),
         included: forced.map(|(at, _)| at),
@@ -1688,6 +1905,7 @@ fn fallback(
     };
     // A noun that the first word is not in, and that is not in the first word.
     let candidate = |noun: &'static Noun| Generated {
+        variant: 0,
         pattern: FALLBACK_PATTERN,
         parts: vec![first, Part::Nouns(noun)],
         custom: custom.clone(),
@@ -1760,14 +1978,14 @@ const ARTICLE: &str = "A|An";
 fn pick_pattern(rng: &mut SplitMix64, allowed: impl Fn(usize) -> bool) -> usize {
     let weight = |index: usize| {
         if allowed(index) {
-            table()[index].drawn
+            all()[index].drawn
         } else {
             0
         }
     };
-    let total: usize = (0..table().len()).map(weight).sum();
+    let total: usize = (0..all().len()).map(weight).sum();
     let mut pick = rng.below(total);
-    for index in 0..table().len() {
+    for index in 0..all().len() {
         if pick < weight(index) {
             return index;
         }
@@ -2410,7 +2628,7 @@ mod tests {
         // names (ADR-36), so look at the draws of patterns, which are cheap, and not at names; the
         // tests of the patterns of M8.5 make names of each.
         let used: HashSet<usize> = (0..200_000)
-            .map(|seed| pick_pattern(&mut SplitMix64(seed), |_| true))
+            .map(|seed| pick_pattern(&mut SplitMix64(seed), |p| drawable(p, None)))
             .collect();
         assert_eq!(used.len(), table().len(), "patterns used: {used:?}");
     }
@@ -2420,7 +2638,7 @@ mod tests {
         let seeds = 100_000;
         let mut counts = vec![0usize; table().len()];
         for seed in 0..seeds {
-            counts[pick_pattern(&mut SplitMix64(seed), |_| true)] += 1;
+            counts[pick_pattern(&mut SplitMix64(seed), |p| drawable(p, None))] += 1;
         }
         let total: usize = table().iter().map(|p| p.drawn).sum();
         for (index, &count) in counts.iter().enumerate() {
@@ -3792,6 +4010,7 @@ mod tests {
             pattern: None,
             avoid: vec![],
             candidates: Some(1),
+            level: None,
         }
     }
 
@@ -3955,6 +4174,7 @@ mod tests {
     fn no_word_is_contained_in_another() {
         let generated = Generated {
             pattern: 0,
+            variant: 0,
             parts: vec![],
             custom: None,
             included: None,
@@ -3965,6 +4185,7 @@ mod tests {
         let noun = |word: &str| lexicon.nouns.iter().find(|n| n.singular == word).unwrap();
         let name = |parts: Vec<Part>| Generated {
             pattern: 0,
+            variant: 0,
             parts,
             custom: Some("Starlit".into()),
             included: None,
@@ -4607,7 +4828,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let generated = build(&GenerateOptions { seed, word, pattern: None, avoid: vec![], candidates: None });
+            let generated = build(&GenerateOptions { seed, word, pattern: None, avoid: vec![], candidates: None, level: None });
             for (adjective, noun) in described(&generated) {
                 prop_assert!(
                     fits_noun(adjective.classes, noun.kinds),
@@ -4642,7 +4863,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let options = GenerateOptions { seed, word: word.clone(), pattern: None, avoid: vec![], candidates: None };
+            let options = GenerateOptions { seed, word: word.clone(), pattern: None, avoid: vec![], candidates: None, level: None };
             let name = generate_with(&options);
             prop_assert!(BandName::parse(name.name().as_str()).is_ok());
             if let Some(word) = word {
@@ -4707,7 +4928,11 @@ mod tests {
     #[test]
     fn pattern_ids_are_stable_unique_and_kebab_case() {
         let ids: Vec<&str> = patterns().iter().map(|p| p.id).collect();
-        assert_eq!(ids, PATTERN_IDS);
+        assert_eq!(ids[..PATTERN_IDS.len()], PATTERN_IDS);
+        assert_eq!(
+            ids[PATTERN_IDS.len()..],
+            ["phrase-grammar", "sentence-grammar"]
+        );
         assert_eq!(ids.iter().collect::<HashSet<_>>().len(), ids.len());
         for id in ids {
             assert!(
@@ -5188,6 +5413,7 @@ mod tests {
             .unwrap();
         let name = Generated {
             pattern: 0,
+            variant: 0,
             parts: vec![
                 Part::Fixed("The"),
                 Part::Adjective(adjective),
@@ -5246,7 +5472,7 @@ mod tests {
             ],
         ) {
             let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-            let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)), avoid: vec![], candidates: None };
+            let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)), avoid: vec![], candidates: None, level: None };
             // The answer is the one of seed 0: the word fits the pattern or it does not.
             let expected = GenerateOptions { seed: 0, ..options.clone() }.check();
             prop_assert_eq!(options.check(), expected);
@@ -5857,6 +6083,453 @@ mod tests {
             prop_assert!(BandName::parse(&text).is_ok(), "{}", text);
             prop_assert!(!is_avoided(&text), "{}", text);
             prop_assert_eq!(text, try_build(&chosen(seed, None, PATTERN_IDS[index])).unwrap().text());
+        }
+    }
+}
+
+/// The levels and the grammar (SPEC §6.5, ADR-44).
+#[cfg(test)]
+mod level_tests {
+    use super::*;
+    use proptest::prelude::*;
+    use std::collections::HashSet;
+
+    /// One candidate, as most tests look at: the rules of the draws, not the pick of the best.
+    fn at(level: Level, seed: u64) -> GenerateOptions {
+        GenerateOptions {
+            seed,
+            level: Some(level),
+            candidates: Some(1),
+            ..GenerateOptions::default()
+        }
+    }
+
+    fn words(name: &str) -> usize {
+        name.split_whitespace().count()
+    }
+
+    /// The words a level allows in a name: the most is the limit of the file.
+    fn range(level: Level) -> std::ops::RangeInclusive<usize> {
+        match level {
+            Level::One => 1..=1,
+            Level::Short => 2..=2,
+            Level::Phrase => 3..=5,
+            Level::Sentence => 3..=8,
+        }
+    }
+
+    #[test]
+    fn a_level_has_an_id_a_label_an_example_and_a_word_count() {
+        let ids: Vec<&str> = levels().iter().map(|level| level.id).collect();
+        assert_eq!(ids, ["one", "short", "phrase", "sentence"]);
+        for level in Level::ALL {
+            assert_eq!(Level::parse(level.as_str()), Ok(level));
+            assert_eq!(Level::parse(&format!(" {} ", level.as_str())), Ok(level));
+            assert!(!level.label().is_empty() && !level.words().is_empty());
+            // The example is a name of the level, by the rule that counts the words.
+            assert!(range(level).contains(&words(level.example())), "{level:?}");
+        }
+        assert_eq!(Level::parse(""), Err(LevelError::Empty));
+        assert_eq!(Level::parse("  "), Err(LevelError::Empty));
+        for bad in ["Short", "words", "two", "1", "phrase,sentence"] {
+            assert_eq!(Level::parse(bad), Err(LevelError::Unknown), "{bad}");
+        }
+    }
+
+    #[test]
+    fn every_level_gives_names_in_its_word_range() {
+        for level in Level::ALL {
+            for seed in 0..400 {
+                let generated = try_build(&at(level, seed)).unwrap();
+                let text = generated.text();
+                assert!(range(level).contains(&words(&text)), "{level:?}: {text}");
+                // A slot is one word: the name has as many words as the shape has slots.
+                assert_eq!(words(&text), generated.slots().len(), "{text}");
+                assert_eq!(
+                    patterns::level_of(all()[generated.pattern].group, generated.slots().len()),
+                    Some(level),
+                    "{text}"
+                );
+                assert!(BandName::parse(&text).is_ok(), "{text}");
+                assert!(!is_avoided(&text), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_level_with_the_default_candidates_still_has_its_word_range() {
+        for level in Level::ALL {
+            for seed in 0..60 {
+                let name = generate_with(&GenerateOptions {
+                    seed,
+                    level: Some(level),
+                    ..GenerateOptions::default()
+                })
+                .unwrap();
+                let count = words(name.name().as_str());
+                assert!(
+                    range(level).contains(&count),
+                    "{level:?}: {}",
+                    name.name().as_str()
+                );
+                assert_eq!(name.words().len(), count);
+            }
+        }
+    }
+
+    #[test]
+    fn the_same_level_and_seed_give_the_same_name() {
+        for level in Level::ALL {
+            let options = GenerateOptions {
+                seed: 7,
+                level: Some(level),
+                ..GenerateOptions::default()
+            };
+            let a = generate_with(&options).unwrap();
+            let b = generate_with(&options).unwrap();
+            assert_eq!(a.name().as_str(), b.name().as_str());
+            assert_eq!(a.pattern(), b.pattern());
+        }
+    }
+
+    #[test]
+    fn without_a_level_no_grammar_pattern_is_drawn_and_a_level_of_none_changes_nothing() {
+        for seed in 0..400 {
+            let generated = build(&GenerateOptions {
+                seed,
+                ..GenerateOptions::default()
+            });
+            assert!(!all()[generated.pattern].grammar, "seed {seed}");
+        }
+        // The draw for the same seed is the one of before the grammar, whatever the level of the
+        // options is, once it is `None`: the pinned names of `known_seeds_give_pinned_names`.
+        assert_eq!(table().len(), 36);
+    }
+
+    #[test]
+    fn a_level_draws_fixed_and_grammar_patterns_alike() {
+        for level in [Level::Short, Level::Phrase, Level::Sentence] {
+            let used: HashSet<&str> = (0..600)
+                .map(|seed| {
+                    let generated = try_build(&at(level, seed)).unwrap();
+                    all()[generated.pattern].id
+                })
+                .collect();
+            assert!(used.len() > 5, "{level:?}: {used:?}");
+            assert!(
+                used.iter().any(|id| id.ends_with("-grammar")),
+                "{level:?}: {used:?}"
+            );
+            assert!(
+                used.iter().any(|id| !id.ends_with("-grammar")),
+                "{level:?}: {used:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_pattern_belongs_to_a_level_and_every_level_has_patterns() {
+        for pattern in all() {
+            for shape in pattern.shapes {
+                assert_eq!(
+                    patterns::level_of(pattern.group, shape.slots.len()),
+                    Some(shape.level),
+                    "{}",
+                    pattern.id
+                );
+            }
+        }
+        for level in Level::ALL {
+            let count = (0..all().len())
+                .filter(|&p| drawable(p, Some(level)))
+                .count();
+            assert!(count >= 2, "{level:?} has {count} patterns");
+        }
+        // A fixed pattern has one level, so a level is a set of fixed patterns and shapes.
+        assert!(table().iter().all(|pattern| pattern.shapes.len() == 1));
+    }
+
+    #[test]
+    fn the_names_of_a_level_are_distinct_enough() {
+        // 2,000 seeds with the default six candidates (the 10,000 of the PR is in its text).
+        for (level, least) in [
+            (Level::One, 1000),
+            (Level::Short, 1800),
+            (Level::Phrase, 1850),
+            (Level::Sentence, 1850),
+        ] {
+            let names: HashSet<String> = (0..2000)
+                .map(|seed| {
+                    generate_with(&GenerateOptions {
+                        seed,
+                        level: Some(level),
+                        ..GenerateOptions::default()
+                    })
+                    .unwrap()
+                    .name()
+                    .as_str()
+                    .to_owned()
+                })
+                .collect();
+            assert!(names.len() >= least, "{level:?}: {} distinct", names.len());
+        }
+    }
+
+    #[test]
+    fn a_grammar_name_has_adjectives_that_fit_their_nouns_and_nouns_that_fit_each_other() {
+        for level in Level::ALL {
+            for seed in 0..500 {
+                let generated = try_build(&at(level, seed)).unwrap();
+                let slots = generated.slots();
+                for (index, slot) in slots.iter().enumerate() {
+                    let Part::Adjective(adjective) = generated.parts[index] else {
+                        continue;
+                    };
+                    if let Some(at) = described_slot(slots, index)
+                        && let Part::Noun(noun) | Part::Nouns(noun) = generated.parts[at]
+                    {
+                        assert!(
+                            fits_noun(slot.classes_of(adjective), noun.kinds),
+                            "{}",
+                            generated.text()
+                        );
+                    }
+                }
+                // No word twice and none inside another, as for every name.
+                assert!(!generated.has_contained_words(), "{}", generated.text());
+            }
+        }
+    }
+
+    #[test]
+    fn a_themed_grammar_name_has_a_word_of_its_theme_and_the_syllable_limits_hold() {
+        let mut themed = 0;
+        for level in Level::ALL {
+            for seed in 0..300 {
+                let name = generate_with(&GenerateOptions {
+                    seed,
+                    level: Some(level),
+                    ..GenerateOptions::default()
+                })
+                .unwrap();
+                if name.theme().is_some() {
+                    themed += 1;
+                    assert!(
+                        name.content_words().iter().any(|word| word.on_theme),
+                        "{level:?}: {} has no word of its theme",
+                        name.name().as_str()
+                    );
+                }
+            }
+        }
+        assert!(themed > 200, "{themed} themed names");
+        // Every word of every shape holds the limit of 3 syllables of the file, but the mass noun.
+        for pattern in all().iter().filter(|p| p.grammar) {
+            for shape in pattern.shapes {
+                for (slot, limit) in shape.slots.iter().zip(shape.limits) {
+                    if matches!(slot, Adjective | Ns(_) | One(_) | V(..)) {
+                        assert!(limit.is_some(), "{}", pattern.id);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_word_to_include_goes_into_a_name_of_the_level() {
+        for level in [Level::Short, Level::Phrase, Level::Sentence] {
+            for word in ["wolf", "ember", "silent"] {
+                for seed in 0..40 {
+                    let name = generate_with(&GenerateOptions {
+                        word: Some(IncludedWord::parse(word).unwrap()),
+                        ..at(level, seed)
+                    })
+                    .unwrap();
+                    let text = name.name().as_str().to_owned();
+                    assert!(range(level).contains(&words(&text)), "{level:?}: {text}");
+                    assert!(name.words().iter().any(|w| w.included), "{word}: {text}");
+                }
+            }
+        }
+        // A word of the lists in one word: "ember" is a noun a single-noun slot takes.
+        let name = generate_with(&GenerateOptions {
+            word: Some(IncludedWord::parse("ember").unwrap()),
+            ..at(Level::One, 3)
+        })
+        .unwrap();
+        assert_eq!(name.name().as_str(), "Ember");
+    }
+
+    #[test]
+    fn a_word_no_name_of_the_level_can_hold_is_a_level_error_for_every_seed() {
+        // An unknown word goes in front of a noun, which a name of one word has none of.
+        let options = |seed| GenerateOptions {
+            word: Some(IncludedWord::parse("Zephyrine").unwrap()),
+            ..at(Level::One, seed)
+        };
+        for seed in 0..20 {
+            assert_eq!(
+                generate_with(&options(seed)).err(),
+                Some(GenerateError::LevelDoesNotFit)
+            );
+        }
+        assert_eq!(options(0).check(), Err(GenerateError::LevelDoesNotFit));
+        // In two words it goes in.
+        let ok = GenerateOptions {
+            word: Some(IncludedWord::parse("Zephyrine").unwrap()),
+            ..at(Level::Short, 1)
+        };
+        assert!(ok.check().is_ok());
+    }
+
+    #[test]
+    fn a_chosen_pattern_with_a_level_it_has_a_shape_of_is_used_as_always() {
+        let id = |id: &str| PatternId::parse(id).unwrap();
+        // A fixed pattern has one level.
+        for (pattern, level) in [
+            ("adjective-noun", Level::Short),
+            ("nouns-of-mass", Level::Phrase),
+            ("compound", Level::One),
+            ("the-noun-is-adjective", Level::Sentence),
+        ] {
+            for seed in 0..20 {
+                let name = generate_with(&GenerateOptions {
+                    pattern: Some(id(pattern)),
+                    ..at(level, seed)
+                })
+                .unwrap();
+                assert_eq!(name.pattern(), id(pattern));
+            }
+        }
+        // A grammar pattern has shapes of several levels: the level picks among them.
+        for level in [Level::Short, Level::Phrase] {
+            for seed in 0..60 {
+                let name = generate_with(&GenerateOptions {
+                    pattern: Some(id("phrase-grammar")),
+                    ..at(level, seed)
+                })
+                .unwrap();
+                assert_eq!(name.pattern(), id("phrase-grammar"));
+                assert!(range(level).contains(&words(name.name().as_str())));
+            }
+        }
+        // Without a level, a chosen grammar pattern draws any shape of it.
+        let counts: HashSet<usize> = (0..200)
+            .map(|seed| {
+                let options = GenerateOptions {
+                    seed,
+                    pattern: Some(id("phrase-grammar")),
+                    candidates: Some(1),
+                    ..GenerateOptions::default()
+                };
+                words(generate_with(&options).unwrap().name().as_str())
+            })
+            .collect();
+        assert!(counts.len() >= 3, "{counts:?}");
+    }
+
+    #[test]
+    fn a_chosen_pattern_and_a_level_that_conflict_are_a_level_error_for_every_seed() {
+        let id = |id: &str| PatternId::parse(id).unwrap();
+        for (pattern, level) in [
+            ("adjective-noun", Level::Sentence),
+            ("adjective-noun", Level::One),
+            ("the-noun-is-adjective", Level::Short),
+            ("compound", Level::Phrase),
+            // The grammar has no shape of one word, nor does its sentence a 2-word phrase one.
+            ("phrase-grammar", Level::One),
+            ("phrase-grammar", Level::Sentence),
+        ] {
+            for seed in 0..5 {
+                let options = GenerateOptions {
+                    pattern: Some(id(pattern)),
+                    ..at(level, seed)
+                };
+                assert_eq!(
+                    generate_with(&options).err(),
+                    Some(GenerateError::LevelDoesNotFit),
+                    "{pattern} {level:?}"
+                );
+                assert_eq!(options.check(), Err(GenerateError::LevelDoesNotFit));
+            }
+        }
+        // The level is judged before the word: a word that fits no shape of the level is the
+        // word's error only when the pattern has a shape of the level.
+        let word = Some(IncludedWord::parse("wolf").unwrap());
+        let options = GenerateOptions {
+            pattern: Some(id("adjective-noun")),
+            word: word.clone(),
+            ..at(Level::Sentence, 0)
+        };
+        assert_eq!(options.check(), Err(GenerateError::LevelDoesNotFit));
+        let options = GenerateOptions {
+            pattern: Some(id("the-agents")),
+            word,
+            ..at(Level::Short, 0)
+        };
+        assert_eq!(options.check(), Err(GenerateError::WordDoesNotFit));
+    }
+
+    #[test]
+    fn avoiding_patterns_works_with_a_level() {
+        let avoid = vec![PatternId::parse("phrase-grammar").unwrap()];
+        for seed in 0..100 {
+            let name = generate_with(&GenerateOptions {
+                avoid: avoid.clone(),
+                ..at(Level::Short, seed)
+            })
+            .unwrap();
+            assert_ne!(name.pattern(), avoid[0]);
+        }
+        // Avoiding every pattern of the level changes nothing.
+        let every: Vec<PatternId> = (0..all().len()).map(PatternId).collect();
+        let name = generate_with(&GenerateOptions {
+            avoid: every,
+            ..at(Level::Sentence, 1)
+        })
+        .unwrap();
+        assert!(words(name.name().as_str()) >= 3);
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(64))]
+
+        #[test]
+        fn any_level_and_seed_give_a_valid_deterministic_name_in_range(
+            seed in any::<u64>(),
+            level in 0usize..4,
+        ) {
+            let level = Level::ALL[level];
+            let options = GenerateOptions { seed, level: Some(level), ..GenerateOptions::default() };
+            let first = generate_with(&options).unwrap();
+            let text = first.name().as_str().to_owned();
+            prop_assert!(BandName::parse(&text).is_ok(), "{}", text);
+            prop_assert!(!is_avoided(&text), "{}", text);
+            prop_assert!(range(level).contains(&words(&text)), "{:?}: {}", level, text);
+            let second = generate_with(&options).unwrap();
+            prop_assert_eq!(text.as_str(), second.name().as_str());
+        }
+    }
+}
+
+#[cfg(test)]
+mod grammar_adjective_tests {
+    use super::*;
+
+    #[test]
+    fn no_grammar_shape_has_two_adjectives_in_a_row_without_the_comma() {
+        for pattern in all().iter().filter(|p| p.grammar) {
+            for shape in pattern.shapes {
+                for pair in shape.slots.windows(2) {
+                    if pair[0].is_adjective() && pair[1].is_adjective() {
+                        assert!(
+                            matches!(pair[0], AdjectiveComma),
+                            "{}: two adjectives with no comma",
+                            pattern.id
+                        );
+                    }
+                }
+            }
         }
     }
 }

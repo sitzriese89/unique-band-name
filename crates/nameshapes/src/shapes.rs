@@ -151,18 +151,19 @@ fn req_of(token: &str) -> Result<Req, String> {
 }
 
 /// Reads `patterns.txt`. A pattern with a comma after a word (`Cold, Dark Wolves`) is left out:
-/// a name has none.
+/// a name has none. The grammar (ADR-44) is left out too, its rules and the patterns that use them:
+/// the report counts the fixed shapes.
 pub fn shapes(text: &str) -> Result<Vec<Shape>, String> {
     let mut shapes = Vec::new();
     for line in text.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with('#') {
+        if line.is_empty() || line.starts_with(['#', '@', '$']) {
             continue;
         }
         let fields: Vec<&str> = line.split('|').map(str::trim).collect();
         let [id, _, _, _, _, slots] = fields[..] else {
             return Err(format!("{line:?}: expected six fields"));
         };
-        if slots.contains(">,") {
+        if slots.contains(">,") || slots.contains('$') {
             continue;
         }
         let reqs = slots
