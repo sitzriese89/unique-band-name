@@ -38,13 +38,11 @@ a:adrift | sea
 n:cave | none | a place in a hill, not in the sea
 n:headwind | none | a wind, not the sea
 n:limestone | none | a rock
-n:scooter | none | a small bike
 n:snail | none | lives on land too
 n:sponge | none | a thing in the bath
 a:cranky | none | "cranky" came from a keyword that is not about ships
 
 # --- night
-n:dream | night
 n:dusk | night
 n:ghost | night
 n:midnight | night
@@ -59,16 +57,9 @@ n:wraith | night
 n:aardvark | night
 n:equinox | none | a date, not a night
 n:weeknight | none | a plain evening
-a:eerie | night
-a:ghostly | night
 a:gloomy | night
 a:murky | night
-a:nightmarish | night
 a:shadowy | night
-a:spooky | night
-a:drowsy | night
-a:sleepy | night
-a:dreamy | night
 
 # --- forest
 n:acorn | forest
@@ -137,7 +128,6 @@ n:mandarin | none | a fruit
 n:moor | none | open land, not a forest
 n:olive | none | a fruit
 n:panda | none | a zoo animal here
-n:poinsettia | none | a garden flower
 n:pomegranate | none | a fruit
 n:poultry | none | a farm bird
 n:rhododendron | none | a garden flower
@@ -159,9 +149,6 @@ n:ether | none | not a fire
 n:zeal | none | a feeling, not a fire
 a:ablaze | fire
 a:aflame | fire
-a:ardent | fire
-a:fervent | fire
-a:feverish | fire
 a:fiery | fire
 a:incandescent | fire
 a:molten | fire
@@ -174,7 +161,6 @@ n:frost | winter
 n:ice | winter
 n:snow | winter
 n:wintertime | winter
-n:comet | none | a star, not a snow
 n:crud | none | dirt
 a:chilly | winter
 a:frigid | winter
@@ -197,18 +183,12 @@ n:asphalt | none | a road
 n:concrete | none | a building material
 n:deposit | none | a pile, not a ruin
 n:loam | none | a soil
-n:minnow | none | a fish
 n:vertebrate | none | any animal
 a:ashen | decay
-a:bygone | decay
 a:dank | decay
 a:decrepit | decay
-a:defunct | decay
 a:derelict | decay
-a:desolate | decay desert
-a:extinct | decay
 a:grimy | decay
-a:lifeless | decay
 a:moldy | decay
 a:musty | decay
 a:rancid | decay
@@ -240,23 +220,10 @@ n:steeple | sacred
 n:vestment | sacred
 n:phlegm | none | not a holy thing
 n:doomsday | none | a day, not a rite
-a:almighty | sacred
 a:angelic | sacred
-a:miraculous | sacred
 a:mystic | sacred
-a:omnipotent | sacred
-a:omnipresent | sacred
-a:omniscient | sacred
-a:penitent | sacred
 a:pious | sacred
-a:profane | sacred
-a:prophetic | sacred
-a:repentant | sacred
-a:reverent | sacred
-a:righteous | sacred
 a:saintly | sacred
-a:sinful | sacred
-a:ungodly | sacred
 a:unclean | none | a dirty thing here
 a:earthly | none | the opposite of holy
 
@@ -266,7 +233,6 @@ n:helicopter | machine
 n:hubcap | machine
 n:microscope | machine
 n:microwave | machine
-n:propulsion | machine
 n:rocket | machine space
 n:smokestack | machine
 n:spacecraft | machine space
@@ -276,21 +242,16 @@ n:tailpipe | machine
 n:telescope | machine space
 n:timer | machine
 n:torque | machine
-n:voltage | machine
 n:wristwatch | machine
 n:chrome | machine
 n:iron | machine
 n:steel | machine
-a:fluorescent | machine
 a:iron | machine
-a:leaden | machine
 a:metallic | machine
-n:alloy | none | a material
 n:arc | none | a curve
 n:bond | none | a link
 n:capacitance | none | a measure
 n:carriageway | none | a road
-n:copper | none | a metal, not a machine
 n:current | none | a flow
 n:emulation | none | a copy
 n:impedance | none | a measure
@@ -300,28 +261,19 @@ n:lead | none | a metal
 n:leverage | none | an idea
 n:lightning | none | a storm
 n:metal | none | a material
-n:meteorite | none | a rock from space
 n:motorcyclist | none | a rider
 n:portal | none | a gate
 n:silver | none | a metal
 n:tambourine | none | an instrument
-n:tin | none | a metal
 n:trundle | none | a bed
-n:willow | none | a tree
 
 # --- space
 n:astronaut | space
 n:cosmos | space
-n:radiation | space
 n:sky | space
-n:stratosphere | space
 n:sun | space
 n:universe | space
-n:horizon | space
 n:canal | none | a waterway
-a:boundless | space
-a:limitless | space
-a:luminous | space
 a:ultraviolet | space
 
 # --- desert
@@ -348,109 +300,34 @@ a:arid | desert
 a:barren | desert
 a:dusty | desert
 a:sandy | desert
-a:thirsty | desert
 a:renegade | none | "desert" as a verb
 
 # --- widened (review of the PR): more words for the small themes, so the draws spread
 # over more of them. Each is a word that clearly belongs and reads well in a name.
-a:aglow | space
-a:amber | fire
-a:antique | decay
-a:arcane | night
-a:archaic | decay
-a:bare | winter
-a:beige | desert
-a:bleak | winter
-a:bottomless | space
-a:brisk | winter
-a:brittle | winter
-a:colossal | space
 a:craggy | desert
-a:crimson | fire
-a:cryptic | night
 a:dim | night
 a:dingy | decay
-a:dismal | decay
-a:doleful | decay
-a:dormant | winter
-a:drab | decay
 a:drafty | winter
-a:endless | space desert
-a:eternal | space
-a:ethereal | space
-a:ferocious | fire
-a:fierce | fire
 a:filthy | decay
 a:foggy | night
-a:forlorn | decay
-a:furious | fire
-a:ghastly | decay
-a:gigantic | space
-a:glassy | winter
-a:glossy | machine
-a:grisly | decay
 a:gritty | desert
-a:gruesome | decay
-a:gusty | winter
 a:hazy | night
-a:immense | space
 a:inky | night
-a:iridescent | space
-a:khaki | desert
-a:livid | fire
-a:lonesome | desert
-a:macabre | night
 a:misty | night
-a:mournful | decay
 a:mushy | decay
-a:noiseless | night
-a:obsolete | decay
 a:oily | machine
-a:ominous | night
-a:overcast | winter
-a:pale | winter
-a:pallid | winter
-a:passionate | fire
-a:phantom | night
-a:radiant | space
-a:rigid | machine
 a:rocky | desert
-a:ruby | fire
-a:scarlet | fire
-a:shiny | machine
-a:silent | night
-a:silvery | winter
-a:sinister | night
-a:sleek | machine
 a:slimy | decay
 a:sodden | decay
 a:soggy | decay
-a:sorrowful | decay
 a:stagnant | decay
-a:stark | winter
-a:stealthy | night
 a:steamy | fire
 a:stellar | space
-a:sultry | fire desert
 a:sunlit | space
-a:sunny | desert
-a:supernatural | night
-a:tawny | desert
-a:tempestuous | fire
-a:thunderous | machine
-a:timeless | space
-a:uncanny | night
-a:unearthly | night
-a:violent | fire
-a:vivid | fire
-a:wan | winter
 n:abyss | decay
 n:adobe | desert
-n:anguish | decay
-n:ardor | fire
 n:bedbug | decay
 n:bedtime | night
-n:blanket | winter
 n:bluff | desert
 n:boulder | desert
 n:brass | machine
@@ -464,27 +341,17 @@ n:cobra | desert
 n:cockpit | machine
 n:condor | desert
 n:crag | desert
-n:darkness | night
 n:doorbell | machine
-n:dread | decay
 n:earmuff | winter
 n:earthworm | decay
-n:electricity | machine
-n:electron | space
 n:evening | night
-n:fervor | fire
 n:firefly | night
-n:floodlight | fire
 n:fog | night
 n:frontier | desert
-n:fuel | fire
-n:fury | fire
-n:gale | winter
 n:glider | machine
 n:gorge | desert
 n:grave | decay
 n:gravel | desert
-n:grief | decay
 n:grit | desert
 n:gulch | desert
 n:gunk | decay
@@ -498,7 +365,6 @@ n:louse | decay
 n:mammoth | winter
 n:marsh | decay
 n:matchbox | fire
-n:melancholy | decay
 n:mire | decay
 n:mist | night
 n:mistletoe | winter
@@ -506,33 +372,23 @@ n:mitten | winter
 n:morass | decay
 n:mourner | decay
 n:mustang | desert
-n:neutron | space
 n:night | night
 n:nomad | desert
 n:outcrop | desert
 n:pallbearer | decay
-n:passion | fire
 n:peat | decay
-n:photon | space
 n:plateau | desert
 n:plating | machine
-n:proton | space
 n:puddle | decay
 n:pueblo | desert
 n:pylon | machine
 n:quagmire | decay
-n:quilt | winter
-n:radiance | space
-n:rage | fire
 n:rickshaw | machine
 n:ridge | desert
 n:scarf | winter
 n:scorpion | desert
 n:scythe | decay
-n:searchlight | fire
-n:shawl | winter
 n:sickle | decay
-n:silence | night
 n:silhouette | night
 n:silo | machine
 n:silt | decay
@@ -544,34 +400,311 @@ n:snowball | winter
 n:solder | machine
 n:sorcerer | night
 n:sorceress | night
-n:sorrow | decay
 n:speedway | machine
 n:spider | night
-n:squall | winter
 n:stagecoach | desert
 n:steam | fire
 n:streetlight | night
-n:suction | machine
-n:sundial | space
 n:sundown | night
-n:sunlight | space
-n:sunrise | space
-n:sunset | space
-n:sunshine | space
 n:superhighway | machine
 n:swamp | decay
 n:tapeworm | decay
 n:termite | decay
 n:thrust | machine
-n:thunderbolt | fire
-n:tinsel | winter
-n:traction | machine
 n:trike | machine
 n:viper | desert
-n:whisper | night
 n:windscreen | machine
 n:windshield | machine
 n:winter | winter
 n:witch | night
 n:worm | decay
-n:wrath | fire
+
+# --- tuning (M8.8, ADR-42): moods out, concrete words of each world in
+# Mood words, colours and words that only mean big or old are not a world: a name with them
+# is not read as of the theme. The nouns added here are in the lists through keep.txt or were
+# in them without a theme.
+a:aglow | none | a size or a mood, not space
+a:almighty | none | about conduct or power, not about the sacred
+a:amber | none | a colour, not fire
+a:antique | none | a mood or a feeling, not a thing of the world, or only old
+a:arcane | none | a mood or a feeling, not a thing of the world
+a:archaic | none | a mood or a feeling, not a thing of the world, or only old
+a:ardent | none | a mood or a feeling, not a thing of the world
+a:bare | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:beige | none | a colour or a mood, not the desert
+a:blasphemous | none | about conduct or power, not about the sacred
+a:bleak | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:bottomless | none | a size or a mood, not space
+a:boundless | none | a size or a mood, not space
+a:brisk | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:brittle | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:bygone | none | a mood or a feeling, not a thing of the world, or only old
+a:colossal | none | a size or a mood, not space
+a:consecrate | none | about conduct or power, not about the sacred
+a:crescent | none | a size or a mood, not space
+a:crimson | none | a colour, not fire
+a:cryptic | none | a mood or a feeling, not a thing of the world
+a:defunct | none | a mood or a feeling, not a thing of the world, or only old
+a:desolate | none | a mood or a feeling, not a thing of the world, or only old
+a:dismal | none | a mood or a feeling, not a thing of the world, or only old
+a:doleful | none | a mood or a feeling, not a thing of the world, or only old
+a:dormant | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:drab | none | a mood or a feeling, not a thing of the world, or only old
+a:dreamy | none | a mood or a feeling, not a thing of the world
+a:drowsy | none | a mood or a feeling, not a thing of the world
+a:eerie | none | a mood or a feeling, not a thing of the world
+a:endless | none | a size or a mood, not space
+a:eternal | none | a size or a mood, not space
+a:ethereal | none | a size or a mood, not space
+a:extinct | none | a mood or a feeling, not a thing of the world, or only old
+a:ferocious | none | a mood or a feeling, not a thing of the world
+a:fervent | none | a mood or a feeling, not a thing of the world
+a:feverish | none | a mood or a feeling, not a thing of the world
+a:fierce | none | a mood or a feeling, not a thing of the world
+a:fluorescent | none | not about machines
+a:forlorn | none | a mood or a feeling, not a thing of the world, or only old
+a:furious | none | a mood or a feeling, not a thing of the world
+a:ghastly | none | a mood or a feeling, not a thing of the world, or only old
+a:ghostly | none | a mood or a feeling, not a thing of the world
+a:gigantic | none | a size or a mood, not space
+a:glassy | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:glossy | none | not about machines
+a:godless | none | about conduct or power, not about the sacred
+a:godlike | none | about conduct or power, not about the sacred
+a:grisly | none | a mood or a feeling, not a thing of the world, or only old
+a:gruesome | none | a mood or a feeling, not a thing of the world, or only old
+a:gusty | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:immense | none | a size or a mood, not space
+a:iridescent | none | a size or a mood, not space
+a:khaki | none | a colour or a mood, not the desert
+a:leaden | none | not about machines
+a:lifeless | none | a mood or a feeling, not a thing of the world, or only old
+a:limitless | none | a size or a mood, not space
+a:livid | none | a colour, not fire
+a:lonesome | none | a colour or a mood, not the desert
+a:luminous | none | a size or a mood, not space
+a:macabre | none | a mood or a feeling, not a thing of the world
+a:miraculous | none | about conduct or power, not about the sacred
+a:mournful | none | a mood or a feeling, not a thing of the world, or only old
+a:nebulous | none | a size or a mood, not space
+a:nightmarish | none | a mood or a feeling, not a thing of the world
+a:noiseless | none | a mood or a feeling, not a thing of the world
+a:obsolete | none | a mood or a feeling, not a thing of the world, or only old
+a:ominous | none | a mood or a feeling, not a thing of the world
+a:omnipotent | none | about conduct or power, not about the sacred
+a:omnipresent | none | about conduct or power, not about the sacred
+a:omniscient | none | about conduct or power, not about the sacred
+a:overcast | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:pale | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:pallid | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:passionate | none | a mood or a feeling, not a thing of the world
+a:penitent | none | about conduct or power, not about the sacred
+a:phantom | none | a mood or a feeling, not a thing of the world
+a:profane | none | about conduct or power, not about the sacred
+a:prophetic | none | about conduct or power, not about the sacred
+a:radiant | none | a size or a mood, not space
+a:reborn | none | about conduct or power, not about the sacred
+a:repentant | none | about conduct or power, not about the sacred
+a:reverent | none | about conduct or power, not about the sacred
+a:righteous | none | about conduct or power, not about the sacred
+a:rigid | none | not about machines
+a:ruby | none | a colour, not fire
+a:sacrilegious | none | about conduct or power, not about the sacred
+a:scarlet | none | a colour, not fire
+a:shiny | none | not about machines
+a:silent | none | a mood or a feeling, not a thing of the world
+a:silvery | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:sinful | none | about conduct or power, not about the sacred
+a:sinister | none | a mood or a feeling, not a thing of the world
+a:sleek | none | not about machines
+a:sleepy | none | a mood or a feeling, not a thing of the world
+a:sorrowful | none | a mood or a feeling, not a thing of the world, or only old
+a:spooky | none | a mood or a feeling, not a thing of the world
+a:stark | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+a:stealthy | none | a mood or a feeling, not a thing of the world
+a:sultry | none | a mood or a feeling, not a thing of the world
+a:sunny | none | a colour or a mood, not the desert
+a:supernatural | none | a mood or a feeling, not a thing of the world
+a:tawny | none | a colour or a mood, not the desert
+a:tempestuous | none | a mood or a feeling, not a thing of the world
+a:thirsty | none | a colour or a mood, not the desert
+a:thunderous | none | not about machines
+a:timeless | none | a size or a mood, not space
+a:uncanny | none | a mood or a feeling, not a thing of the world
+a:unearthly | none | a mood or a feeling, not a thing of the world
+a:ungodly | none | about conduct or power, not about the sacred
+a:violent | none | a mood or a feeling, not a thing of the world
+a:vivid | none | a colour, not fire
+a:wan | none | a mood or a feeling, not a thing of the world, or true of any dull thing
+n:anguish | none | a mood or a feeling, not a thing of the world
+n:ardor | none | a mood or a feeling, not a thing of the world
+n:blanket | none | not about winter
+n:darkness | none | a mood or a feeling, not a thing of the world
+n:dread | none | a mood or a feeling, not a thing of the world
+n:dream | none | a mood or a feeling, not a thing of the world
+n:electricity | none | physics, not a machine
+n:electron | none | a time of day or physics, not space
+n:fervor | none | a mood or a feeling, not a thing of the world
+n:floodlight | none | not about fire
+n:fuel | none | not about fire
+n:fury | none | a mood or a feeling, not a thing of the world
+n:gale | none | not about winter
+n:galosh | none | not about winter
+n:grief | none | a mood or a feeling, not a thing of the world
+n:heretic | none | about conduct, not about the sacred
+n:horizon | none | a time of day or physics, not space
+n:melancholy | none | a mood or a feeling, not a thing of the world
+n:neutron | none | a time of day or physics, not space
+n:passion | none | a mood or a feeling, not a thing of the world
+n:penance | none | about conduct, not about the sacred
+n:photon | none | a time of day or physics, not space
+n:propulsion | none | physics, not a machine
+n:proton | none | a time of day or physics, not space
+n:quilt | none | not about winter
+n:radiance | none | a time of day or physics, not space
+n:radiation | none | a time of day or physics, not space
+n:rage | none | a mood or a feeling, not a thing of the world
+n:searchlight | none | not about fire
+n:shawl | none | not about winter
+n:silence | none | a mood or a feeling, not a thing of the world
+n:sorrow | none | a mood or a feeling, not a thing of the world
+n:spit | none | reads as saliva, not a spit of land
+n:squall | none | not about winter
+n:stratosphere | none | a time of day or physics, not space
+n:suction | none | physics, not a machine
+n:sundial | none | a time of day or physics, not space
+n:sunlight | none | a time of day or physics, not space
+n:sunrise | none | a time of day or physics, not space
+n:sunset | none | a time of day or physics, not space
+n:sunshine | none | a time of day or physics, not space
+n:thunderbolt | none | not about fire
+n:tinsel | none | not about winter
+n:traction | none | physics, not a machine
+n:voltage | none | physics, not a machine
+n:whisper | none | a mood or a feeling, not a thing of the world
+n:wrath | none | a mood or a feeling, not a thing of the world
+n:zenith | none | a time of day or physics, not space
+
+n:turtle | sea
+n:cape | sea
+n:coastline | sea
+n:inlet | sea
+n:headland | sea
+n:waterfront | sea
+n:mooring | sea
+n:driftwood | sea
+n:salt | sea
+n:mollusk | sea
+n:minnow | sea
+n:peninsula | sea
+n:eel | sea
+n:lobster | sea
+n:mermaid | sea
+n:pirate | sea
+n:kelp | sea
+n:wave | sea
+n:ship | sea
+n:mast | sea
+n:sail | sea
+n:whale | sea
+n:gull | sea
+n:squid | sea
+n:octopus | sea
+n:anchor | sea
+n:vampire | night
+n:werewolf | night
+n:badger | forest
+n:hare | forest
+n:rabbit | forest
+n:woodchuck | forest
+n:ivy | forest
+n:log | forest
+n:timber | forest
+n:willow | forest
+n:redwood | forest
+n:nettle | forest
+n:thistle | forest
+n:grizzly | forest
+n:cottontail | forest
+n:raccoon | forest
+n:lynx | forest
+n:grove | forest
+n:thicket | forest
+n:bramble | forest
+n:branch | forest
+n:blaze | fire
+n:bonfire | fire
+n:campfire | fire
+n:furnace | fire
+n:forge | fire
+n:kiln | fire
+n:pyre | fire
+n:spark | fire
+n:phoenix | fire
+n:salamander | fire
+n:hearth | fire
+n:magma | fire
+n:wildfire | fire
+n:fireside | fire
+n:snowflake | winter
+n:avalanche | winter
+n:flurry | winter
+n:yeti | winter
+n:poinsettia | winter
+n:skeleton | decay
+n:skull | decay
+n:cobweb | decay
+n:zombie | decay
+n:mud | decay
+n:bayou | decay
+a:swampy | decay
+a:marshy | decay
+a:muddy | decay
+a:weedy | decay
+a:clammy | decay
+n:angel | sacred
+n:saint | sacred
+n:church | sacred
+n:hymn | sacred
+n:rosary | sacred
+n:relic | sacred
+n:halo | sacred
+n:priest | sacred
+n:bishop | sacred
+n:sanctuary | sacred
+n:bell | sacred
+n:engine | machine
+n:piston | machine
+n:gear | machine
+n:cog | machine
+n:motor | machine
+n:pump | machine
+n:lever | machine
+n:turbine | machine
+n:generator | machine
+n:circuit | machine
+n:robot | machine
+n:android | machine
+n:cyborg | machine
+n:alloy | machine
+n:bronze | machine
+n:copper | machine
+n:tin | machine
+n:vehicle | machine
+n:scooter | machine
+n:tool | machine
+n:planet | space
+n:galaxy | space
+n:nebula | space
+n:eclipse | space
+n:constellation | space
+n:supernova | space
+n:satellite | space
+n:comet | space
+n:meteorite | space
+n:mesa | desert
+n:tumbleweed | desert
+n:ravine | desert
+n:gully | desert
+n:outcropping | desert
+a:stony | desert

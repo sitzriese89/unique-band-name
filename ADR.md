@@ -48,7 +48,8 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 38 | [A seed makes six candidate names and keeps one by the weight of its score](#adr-38-a-seed-makes-six-candidate-names-and-keeps-one-by-the-weight-of-its-score) | Superseded in part by ADR-41 |
 | 39 | [Releases run locally in Docker until the site has a new host](#adr-39-releases-run-locally-in-docker-until-the-site-has-a-new-host) | Superseded by ADR-40 |
 | 40 | [Fly.io is removed; the rate limit keys clients by the TCP peer](#adr-40-flyio-is-removed-the-rate-limit-keys-clients-by-the-tcp-peer) | Accepted |
-| 41 | [Names draw most of their words from one theme, by weight and not by filter](#adr-41-names-draw-most-of-their-words-from-one-theme-by-weight-and-not-by-filter) | Accepted |
+| 41 | [Names draw most of their words from one theme, by weight and not by filter](#adr-41-names-draw-most-of-their-words-from-one-theme-by-weight-and-not-by-filter) | Superseded in part by ADR-42 |
+| 42 | [Themes take a share of a slot, a word has a cap, and the lists hold things, not moods](#adr-42-themes-take-a-share-of-a-slot-a-word-has-a-cap-and-the-lists-hold-things-not-moods) | Accepted |
 
 ---
 
@@ -1755,3 +1756,112 @@ lines (83 of them `none`), a cost of every later change of the lists: a word on 
 leaves the list stops the tool with the line number, on purpose. A theme the dictionary does not
 know (a `city`, a `garden`) is hand work, or an ADR for a better source. The word to include is
 not tied to a theme: "wolf" in a `sea` name is allowed, and happens.
+
+---
+
+## ADR-42: Themes take a share of a slot, a word has a cap, and the lists hold things, not moods
+
+**Context.** The review of ADR-41 (M8.4) left three weak spots, measured over 10,000 seeds with
+six candidates: the most repeated words were `fox` 118, `moth` 117, `moon` 114 (before themes the
+top was `raven` 80); the widened themes held mood words, not worlds (`fire` had fierce, furious,
+violent, rage, wrath and ruby; `space` colossal, gigantic, eternal and timeless; `winter` pale,
+bare, blanket and quilt); and 12.3% of themed names had no word of their theme, 26% of the first
+200 names of `space` and 20% of `machine`.
+
+**Why the themes missed** (one candidate, 60,000 seeds, by pattern, and the weights by slot):
+
+1. **A slot could not hold the theme at all.** `A Time to Verb` takes one of 20 times (midnight,
+   year), and no machine or space word is one: every machine name of that pattern missed (94 of
+   94). The same for the slots of creatures and people (`Nouns and the Nouns`, `We Verb as Nouns`,
+   `Verbing with Nouns`: 65 to 93% missed for `machine` and `space`), because the words of those
+   two themes are objects and nature, and a pattern was drawn a theme whether or not it had a slot
+   for it.
+2. **A theme with few words took little of a slot.** ADR-41's factor of 55 on the weight of a
+   word gave a theme a share of the slot that grew with its size: 53% of a noun slot for `space`
+   (29 nouns) against 77% for `forest` (69), and, once the mood words were out of `space`
+   (4 adjectives left), 24% of an adjective slot. A name of two slots missed with the odds of
+   the two (`space`: 48% in `adjective-noun`).
+3. **The penalty was too small.** The pick among six (ADR-38) kept a missed candidate about a
+   third as often as a hit (20 points, at the fourth power). With six candidates that still left
+   one themed name in nine without a word of its theme.
+
+**Decision.**
+
+- **A theme is drawn for a pattern only if a slot can hold a word of it.** A slot holds a theme
+  if a word of the theme is in its pool (kinds, plural, listed words, sensory class); a pattern
+  with no such slot has no theme, as `Slowly Dying` already had none, and is not scored as a
+  miss. The check is `Slot::can_hold`.
+- **The words of the theme take a share of the weight of a slot, not a factor** (`THEME_SHARE`,
+  **70%**): the words of the theme weigh together 70 parts and the other words of the slot 30,
+  each word by the square of its score (ADR-37). Supersedes ADR-41's factor of 55. A small
+  theme now takes as much of a slot as a big one; the factors are whole numbers (the sums of the
+  other side), so nothing is rounded, and a slot with no word of the theme or with nothing else
+  has no preference, as before.
+- **A word has a cap** (`WORD_CAP`, **4%**): no word of the theme weighs more than 4% of the
+  slot (before the cap). ADR-37's order of the scores is kept: a word of a higher score never
+  weighs less than one of a lower, only two high scores can weigh the same. This is the cap on a
+  slot's weight that ADR-41 and the review allowed in place of turning the scores around, and it
+  stops a theme with few words that fit a slot (the forest creatures of a slot of creatures) from
+  giving the slot to `fox`, `wolf` and `bear`. In a slot with few words of the theme the theme
+  takes less than 70%, never more.
+- **A candidate that drew a theme and missed it is as good as out of the pick** (`THEME_MISS`
+  100, was 20): its score is 1, so it is kept only when all six missed. The measure of a miss
+  stays "no adjective or noun of the theme".
+- **The lists hold things of a world.** Mood words (fierce, furious, rage, wrath, eerie, spooky,
+  sinful, dismal, sorrow, grief, ...), colours (crimson, scarlet, amber, ruby, beige, khaki), words
+  that only mean big or old (colossal, eternal, endless, archaic, bygone), physics (neutron,
+  voltage) and a few wrong ones (`spit`, `blanket`, `quilt`, `sunrise`) lose their theme through
+  `none` lines in `themes.txt`, each with its reason. Concrete words of each world were added: 77
+  nouns pinned in `keep.txt` (WordNet files `whale` and `ship` under other senses or as too
+  common; `robot`, `android`, `cyborg`, `angel`, `phoenix`, `skeleton` and `zombie` are
+  creatures, so that a theme can fill the slots of creatures), and words that were in the lists
+  without a theme got one (`badger`, `hare`, `ivy`, `bell`, `copper`, `comet`, `ravine`). The
+  six words that name bands and fit a theme (`angel`, `phoenix`, `skull`, `vampire`, `pirate`,
+  `saint`) are on `boost.txt`, which lifts the score per name by about half a
+  point (its words are drawn in themes only a few times each). New adjectives did not get in: the tool leaves out the ones that end in
+  `-ing` or `-ed` or are of a left-out category (`blazing`, `lunar`, `mechanical`, `nautical`),
+  and `machine` has 3 adjectives and `space` 4. `generator_stats` prints the share of
+  names with no theme word per theme.
+
+**The numbers** (10,000 seeds, six candidates, `generator_stats -- 10000`; "before" is ADR-41):
+
+| | ADR-41 | now |
+|---|---|---|
+| most repeated words | fox 118, moth 117, moon 114, phantom 102, wolf 97 | fox 83, midnight 80, phantom 76, moth 73, twilight 72 |
+| adjectives and nouns of a themed name on the theme | 62.9% | 69.5% |
+| themed names with no word of the theme | 12.3% | 0.0% |
+| first 200 names of a theme with none, worst | space 26.5%, machine 19.5%, sacred 17.5% | 0 of 200 in all ten |
+| distinct names | 9,831 | 9,883 |
+| score per name | 75.16 | 75.53 |
+| names with a word of 10 or more letters | 5.7% | 5.0% |
+| names with a theme | 44.1% | 38.4% |
+| theme sizes (nouns and adjectives) | sea 77, forest 76, decay 87, machine 78, night 70, sacred 72, winter 61, desert 65, fire 59, space 49 | sea 102, forest 95, machine 86, decay 76, sacred 62, desert 62, night 49, fire 47, winter 46, space 29 |
+
+The constants, over the final lists (the same 10,000 seeds):
+
+| share, cap, miss penalty | on-theme | no word | distinct | score | most repeated | 10+ letters |
+|---|---|---|---|---|---|---|
+| **70%, 4%, 100 (chosen)** | **69.5%** | **0.0%** | **9,883** | **75.53** | **fox 83** | **5.0%** |
+| 70%, 4%, 20 (the old penalty) | 61.1% | 12.5% | 9,906 | 74.79 | fox 87 | 4.9% |
+| 70%, no cap | 74.1% | 0.0% | 9,766 | 76.10 | phoenix 102 | 5.1% |
+| 70%, 3%, 100 | 67.6% | 0.0% | 9,911 | 75.22 | fox 80 | 5.2% |
+| 70%, 5%, 100 | 70.2% | 0.0% | 9,877 | 75.63 | fox 100 | 5.1% |
+| 80%, 4%, 100 | 73.1% | 0.0% | 9,848 | 75.62 | fox 88 | 5.3% |
+| 60%, 4%, 100 | 66.7% | 0.1% | 9,913 | 75.31 | fox 87 | 4.7% |
+
+The count of one word in 10,000 names moves by 10 or more with any small change (`fox` is 80 to
+100 in the table); the chosen row has the top word at 83 with a margin of about 7, and the
+rest of the top 20 at 80 or fewer. In one run 61 of the 97 `fox` were in names that had no
+theme or another one: the base rate of a word of score 100 is 60 to 80 (`raven` 80 before
+themes), so a theme can add about 10 to 25 before the top is past 90, and the cap is what
+keeps it there.
+
+**Consequences.** Every name for a seed changes again (the pinned names were repinned). Fewer
+names have a theme (38.4% against 44.1%: the pattern check, and a miss is out of the pick), and
+the names that do have it are better themed. A theme with few words still repeats them more than
+a big one (`space`: 29 words, with `astronomer` and `astronaut` its only creatures; the word
+`alien` is on the blocklist), which the cap bounds at 4% of a slot; more adjectives need a
+change of the tool's filters, not of the themes. The score of a candidate that missed is 1, so
+with one candidate (`candidates: Some(1)`) the mean score is 60.1 and not 67.2; the six-candidate
+figure is the one the site has. `themes.txt` has 710 lines (235 `none`). `keep.txt` was meant to be short and gained 77
+nouns, each for a word of a theme: a word that is only a good word still belongs in the rules.

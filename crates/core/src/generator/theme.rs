@@ -3,7 +3,7 @@
 //! Pure: constants and the weight rule, with no lists or random numbers of their own. The word
 //! lists tag nouns and adjectives with themes (`sea`, `night`, ...). A candidate name draws a
 //! theme first, at [`THEME_RATE`]; its adjective and noun slots then prefer words of that
-//! theme by a weight ([`THEME_WEIGHT`]), which is not a filter, so a slot with few words of the
+//! theme by a share of the weight ([`THEME_SHARE`]), which is not a filter, so a slot with few words of the
 //! theme still has the others. Now and then one slot is drawn off the theme ([`OFF_THEME_RATE`]).
 
 use super::{Tags, draw_weight};
@@ -17,14 +17,20 @@ pub(super) const THEME_NAMES: [&str; 10] = [
 /// reader of a few names sees a world come back, and half the names stay as free as before.
 pub(super) const THEME_RATE: usize = 50;
 
-/// The factor on the weight of a word of the theme: its weight is the square of its score
-/// (ADR-37) times this, like any other word, only more (ADR-41). It sets how many of the words
-/// of a themed name are of the theme. Over 10,000 seeds with six candidates the share of the
-/// adjectives and nouns of a themed name that are on its theme is 59.2% at 40, 62.9% at 55, 70.1%
-/// at 100 and 76.4% at 200, and the score per name 74.8, 75.2, 75.6 and 76.0: 55 is the least
-/// that puts about 60% on the theme, and the names stay the most different of the factors that
-/// get there. The table, with the variants that were rejected, is in ADR-41.
-pub(super) const THEME_WEIGHT: usize = 55;
+/// The share of the weight of a slot, in percent, that the words of the theme take together
+/// (ADR-42): the words of the theme weigh as much as that share of the slot, and those of the
+/// slot that are not of the theme share the rest, each by the square of its score (ADR-37). A
+/// theme with few words in a slot (a small theme, or a slot of creatures only) therefore takes
+/// as much of it as a big one. ADR-41 gave each word of the theme a fixed factor on its weight,
+/// and a theme with few words took little of a slot and often missed.
+pub(super) const THEME_SHARE: usize = 70;
+
+/// The most of the weight of a slot, in percent, that one word of the theme can take (ADR-42):
+/// a word whose weight is above that share of the slot gets exactly that. The cap leaves the
+/// order of the scores alone and lowers no word below another that scores less; it only stops
+/// the best-scored words of a theme (`fox`, `wolf`, `moth`) from taking the slot when the
+/// theme has few words that fit it.
+pub(super) const WORD_CAP: usize = 4;
 
 /// The share of themed names, in percent, that have one word off the theme: a slot drawn
 /// without a word of the theme, for the surprise a good name has. Only in a name that has two
@@ -35,7 +41,8 @@ pub(super) const OFF_THEME_RATE: usize = 25;
 const _: () = {
     assert!(THEME_RATE > 0 && THEME_RATE < 100);
     assert!(OFF_THEME_RATE > 0 && OFF_THEME_RATE < 100);
-    assert!(THEME_WEIGHT > 1);
+    assert!(THEME_SHARE > 0 && THEME_SHARE < 100);
+    assert!(WORD_CAP > 0 && WORD_CAP < 100);
 };
 
 /// What one slot does with the theme of its name.
@@ -43,21 +50,79 @@ const _: () = {
 pub(super) enum Preference {
     /// No theme, or a slot that holds no themed words (a verb, an adverb, a fixed word).
     Any,
-    /// Words of the theme weigh [`THEME_WEIGHT`] times more.
+    /// Words of the theme take [`THEME_SHARE`] of the weight of the slot.
     Prefer(Tags),
     /// The off-theme slot: words of the theme weigh nothing, unless nothing else fits.
     Avoid(Tags),
 }
 
-/// The weight a word of `score` with `themes` is drawn with, under `preference`.
-pub(super) fn weight(score: u8, themes: Tags, preference: Preference) -> usize {
-    let base = draw_weight(score);
-    match preference {
-        Preference::Any => base,
-        Preference::Prefer(theme) if themes.intersects(theme) => base * THEME_WEIGHT,
-        Preference::Prefer(_) => base,
-        Preference::Avoid(theme) if themes.intersects(theme) => 0,
-        Preference::Avoid(_) => base,
+/// The weights of the words of one slot, from their scores and themes under a [`Preference`].
+///
+/// A word's weight is the square of its score (ADR-37) times a factor: 1 for most, and for a
+/// preferred theme the two factors that give its words [`THEME_SHARE`] of the slot (the words
+/// of the slot that are not of the theme share the rest), with no word of the theme above
+/// [`WORD_CAP`] of the slot. A slot with no word of the theme, or with nothing else, has no
+/// preference to apply. The weights are whole numbers: the factors are the sums of the other
+/// side, so that no division rounds anything (a 64-bit `usize`: a slot of 2,000 words stays
+/// below 10^17).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Weights {
+    preference: Preference,
+    /// The factor of a word of the theme, of any other word, and the most one word of the theme
+    /// weighs, under `Prefer`.
+    on: usize,
+    off: usize,
+    cap: usize,
+}
+
+impl Weights {
+    /// Every word by the square of its score.
+    pub(super) const ANY: Weights = Weights {
+        preference: Preference::Any,
+        on: 1,
+        off: 1,
+        cap: usize::MAX,
+    };
+
+    /// The weights for the words of a slot, as pairs of score and themes.
+    pub(super) fn new(words: impl Iterator<Item = (u8, Tags)>, preference: Preference) -> Weights {
+        let Preference::Prefer(theme) = preference else {
+            return Weights {
+                preference,
+                ..Weights::ANY
+            };
+        };
+        let (mut on, mut off) = (0, 0);
+        for (score, themes) in words {
+            if themes.intersects(theme) {
+                on += draw_weight(score);
+            } else {
+                off += draw_weight(score);
+            }
+        }
+        if on == 0 || off == 0 {
+            return Weights::ANY;
+        }
+        // The words of the theme weigh THEME_SHARE of the slot (on * off * THEME_SHARE once each
+        // side is scaled by the sum of the other), the others the rest, the whole 100 * on * off.
+        Weights {
+            preference,
+            on: THEME_SHARE * off,
+            off: (100 - THEME_SHARE) * on,
+            cap: WORD_CAP * on * off,
+        }
+    }
+
+    /// The weight of a word of `score` with `themes`.
+    pub(super) fn of(&self, score: u8, themes: Tags) -> usize {
+        let base = draw_weight(score);
+        match self.preference {
+            Preference::Any => base,
+            Preference::Prefer(theme) if themes.intersects(theme) => (base * self.on).min(self.cap),
+            Preference::Prefer(_) => base * self.off,
+            Preference::Avoid(theme) if themes.intersects(theme) => 0,
+            Preference::Avoid(_) => base,
+        }
     }
 }
 
@@ -105,45 +170,158 @@ pub(super) fn drawn(
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::*;
 
     const SEA: Tags = Tags::bit(0);
     const NIGHT: Tags = Tags::bit(1);
 
+    /// Weights of a slot of words with a score and whether they are of `SEA`.
+    fn weights(words: &[(u8, bool)], preference: Preference) -> (Weights, Vec<usize>) {
+        let tagged: Vec<(u8, Tags)> = words
+            .iter()
+            .map(|&(score, on)| (score, if on { SEA } else { Tags::default() }))
+            .collect();
+        let weights = Weights::new(tagged.iter().copied(), preference);
+        let each = tagged.iter().map(|&(s, t)| weights.of(s, t)).collect();
+        (weights, each)
+    }
+
+    /// A slot of `on` words of the theme, scores 60 to 80, and `off` others, scores 20 to 100.
+    fn slot(on: usize, off: usize) -> Vec<(u8, bool)> {
+        let spread =
+            |i: usize, from: usize, width: usize| u8::try_from(from + i * 7 % (width + 1)).unwrap();
+        (0..on)
+            .map(|i| (spread(i, 60, 20), true))
+            .chain((0..off).map(|i| (spread(i + 3, 20, 80), false)))
+            .collect()
+    }
+
+    fn share_of_theme(words: &[(u8, bool)], each: &[usize]) -> f64 {
+        let on: usize = words
+            .iter()
+            .zip(each)
+            .filter(|((_, on), _)| *on)
+            .map(|(_, w)| w)
+            .sum();
+        on as f64 / each.iter().sum::<usize>() as f64
+    }
+
     #[test]
-    fn a_word_of_the_theme_weighs_more_and_others_the_same() {
-        let base = draw_weight(50);
-        assert_eq!(weight(50, SEA, Preference::Any), base);
+    fn the_words_of_the_theme_take_their_share_of_the_slot_whatever_their_number() {
+        // From a theme of 30 words to one of 60: 70% of the slot, both. In ADR-41 the share grew
+        // with the number of words.
+        for (on, off) in [(30, 400), (30, 40), (60, 400), (60, 40)] {
+            let words = slot(on, off);
+            let (_, each) = weights(&words, Preference::Prefer(SEA));
+            let share = share_of_theme(&words, &each);
+            assert!(
+                (share - THEME_SHARE as f64 / 100.0).abs() < 1e-9,
+                "{share} for {on} and {off}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_theme_with_few_words_in_a_slot_takes_less_of_it_and_not_more() {
+        // Three words of the theme cannot each take more than the cap of the slot, and the
+        // others keep their share: the theme takes 3 caps against the rest.
+        let words = slot(3, 100);
+        let (_, each) = weights(&words, Preference::Prefer(SEA));
+        let share = share_of_theme(&words, &each);
+        let (caps, rest) = ((3 * WORD_CAP) as f64, (100 - THEME_SHARE) as f64);
+        assert!((share - caps / (caps + rest)).abs() < 1e-9, "{share}");
+    }
+
+    #[test]
+    fn a_word_of_the_theme_keeps_the_order_of_its_score() {
+        let words = slot(40, 100);
+        let (_, each) = weights(&words, Preference::Prefer(SEA));
+        for (i, (&(score_i, on_i), &weight_i)) in words.iter().zip(&each).enumerate() {
+            for (&(score_j, on_j), &weight_j) in words.iter().zip(&each).skip(i + 1) {
+                // The cap may make two high scores weigh the same, never the other way round.
+                if on_i == on_j && score_i < score_j {
+                    assert!(weight_i <= weight_j, "{score_i} and {score_j}");
+                }
+                if on_i == on_j && score_i > score_j {
+                    assert!(weight_i >= weight_j, "{score_i} and {score_j}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_word_of_the_theme_takes_more_than_the_cap_of_the_slot() {
+        // Two words of the theme in a slot of many others: without the cap one of them would
+        // take a third of the slot.
+        let mut words = vec![(100, true), (80, true)];
+        words.extend(std::iter::repeat_n((50, false), 200));
+        let (weights, each) = weights(&words, Preference::Prefer(SEA));
+        let on = draw_weight(100) + draw_weight(80);
+        let off = 200 * draw_weight(50);
+        let total_before_cap = 100 * on * off;
+        assert_eq!(weights.cap, WORD_CAP * on * off);
+        assert!(each[0] <= total_before_cap * WORD_CAP / 100);
+        assert_eq!(each[0], weights.cap, "the best word is held at the cap");
         assert_eq!(
-            weight(50, SEA, Preference::Prefer(SEA)),
-            base * THEME_WEIGHT
+            each[1], weights.cap,
+            "so is the next, which also weighs more"
         );
-        assert_eq!(weight(50, NIGHT, Preference::Prefer(SEA)), base);
-        assert_eq!(weight(50, Tags::default(), Preference::Prefer(SEA)), base);
-        // A word with two themes counts once.
-        assert_eq!(
-            weight(50, SEA.or(NIGHT), Preference::Prefer(SEA)),
-            base * THEME_WEIGHT
-        );
+    }
+
+    #[test]
+    fn a_slot_without_the_theme_or_without_anything_else_has_no_preference() {
+        let (_, none_of_it) = weights(&[(50, false), (60, false)], Preference::Prefer(SEA));
+        assert_eq!(none_of_it, [draw_weight(50), draw_weight(60)]);
+        let (_, only_it) = weights(&[(50, true), (60, true)], Preference::Prefer(SEA));
+        assert_eq!(only_it, [draw_weight(50), draw_weight(60)]);
+        let (_, any) = weights(&[(50, true), (60, false)], Preference::Any);
+        assert_eq!(any, [draw_weight(50), draw_weight(60)]);
     }
 
     #[test]
     fn the_off_theme_slot_gives_words_of_the_theme_no_weight() {
-        assert_eq!(weight(100, SEA, Preference::Avoid(SEA)), 0);
-        assert_eq!(weight(100, SEA.or(NIGHT), Preference::Avoid(SEA)), 0);
-        assert_eq!(weight(100, NIGHT, Preference::Avoid(SEA)), draw_weight(100));
-        assert_eq!(
-            weight(100, Tags::default(), Preference::Avoid(SEA)),
-            draw_weight(100)
+        let words = [(100, true), (100, false)];
+        let (_, each) = weights(&words, Preference::Avoid(SEA));
+        assert_eq!(each, [0, draw_weight(100)]);
+        let both = Weights::new(
+            [(100, SEA.or(NIGHT)), (100, NIGHT)].into_iter(),
+            Preference::Avoid(SEA),
         );
+        assert_eq!(both.of(100, SEA.or(NIGHT)), 0);
+        assert_eq!(both.of(100, NIGHT), draw_weight(100));
     }
 
-    #[test]
-    fn every_scored_word_keeps_a_weight_under_a_preference() {
-        for score in 1..=100 {
-            assert!(weight(score, SEA, Preference::Prefer(SEA)) > 0);
-            assert!(weight(score, NIGHT, Preference::Prefer(SEA)) > 0);
-            assert!(weight(score, NIGHT, Preference::Avoid(SEA)) > 0);
+    proptest! {
+        #[test]
+        fn every_scored_word_keeps_a_weight_under_a_preference(
+            words in proptest::collection::vec((1u8..=100, any::<bool>()), 1..60),
+            avoid in any::<bool>(),
+        ) {
+            let preference = if avoid {
+                Preference::Avoid(SEA)
+            } else {
+                Preference::Prefer(SEA)
+            };
+            let (_, each) = weights(&words, preference);
+            for ((_, on), weight) in words.iter().zip(&each) {
+                // Only the off-theme slot takes the weight of a word away, and from words of
+                // the theme alone.
+                prop_assert!(*weight > 0 || (avoid && *on));
+            }
+        }
+
+        #[test]
+        fn no_word_of_the_theme_ever_exceeds_the_cap_of_the_slot_before_it(
+            words in proptest::collection::vec((1u8..=100, any::<bool>()), 1..80),
+        ) {
+            let (weights, each) = weights(&words, Preference::Prefer(SEA));
+            for ((_, on), weight) in words.iter().zip(&each) {
+                if *on && weights.preference != Preference::Any {
+                    prop_assert!(*weight <= weights.cap);
+                }
+            }
         }
     }
 
@@ -603,6 +781,129 @@ mod generation_tests {
             checked += 1;
         }
         assert!(checked > 100, "{checked} names checked");
+    }
+
+    // A theme the slots can hold (ADR-42).
+
+    #[test]
+    fn a_pattern_with_no_slot_for_the_theme_has_no_theme() {
+        // "A Time to Verb" has one noun, from a list of times: of the themes only `night`,
+        // `winter` and `sacred` have a word in it (midnight, midwinter, vigil), so no other is
+        // drawn. In ADR-41 every theme was, and every name missed.
+        let pattern = PatternId::parse("a-time-to-verb").unwrap();
+        let lexicon = lexicon();
+        let times = *table()[pattern.0]
+            .slots
+            .iter()
+            .find(|slot| matches!(slot, Slot::Among(_)))
+            .expect("a list of times");
+        let mut checked = 0;
+        for index in 0..THEME_NAMES.len() {
+            if times.can_hold(Tags::bit(index), lexicon) {
+                continue;
+            }
+            checked += 1;
+            let drawn = Drawn { index, off: false };
+            for seed in 0..40 {
+                let name = draws(
+                    pattern.0,
+                    None,
+                    &None,
+                    lexicon,
+                    &mut SplitMix64(seed),
+                    20,
+                    Some(drawn),
+                )
+                .unwrap();
+                assert_eq!(name.theme, None, "{}", name.text());
+            }
+        }
+        assert!(checked >= 6, "{checked} themes have no time");
+    }
+
+    #[test]
+    fn a_slot_holds_a_theme_when_a_word_of_it_fits() {
+        let lexicon = lexicon();
+        let theme = |name: &str| Tags::bit(THEME_NAMES.iter().position(|&n| n == name).unwrap());
+        // Robots, androids and cyborgs are creatures, so a machine fits "and the Nouns".
+        assert!(Slot::Nouns(BAND).can_hold(theme("machine"), lexicon));
+        // No machine is a time, but the night has them (dusk, midnight).
+        assert!(!Slot::Mass(TIME).can_hold(theme("machine"), lexicon));
+        assert!(Slot::Mass(TIME).can_hold(theme("night"), lexicon));
+        assert!(Slot::Adjective.can_hold(theme("fire"), lexicon));
+        // A slot of listed words holds only those.
+        assert!(!Slot::Among(&["autumn", "year"]).can_hold(theme("sea"), lexicon));
+        assert!(!Slot::Adverb.can_hold(theme("sea"), lexicon));
+        assert!(!Slot::Fixed("of").can_hold(theme("sea"), lexicon));
+    }
+
+    #[test]
+    fn every_theme_has_a_creature_or_a_person_for_the_slots_of_creatures() {
+        // "Velvet and the Robots": a theme with none misses in every pattern of the kind.
+        let lexicon = lexicon();
+        for (index, name) in THEME_NAMES.iter().enumerate() {
+            let tag = Tags::bit(index);
+            let band = lexicon
+                .nouns
+                .iter()
+                .filter(|n| n.themes.intersects(tag) && n.kinds.intersects(BAND))
+                .count();
+            assert!(band >= 2, "{name} has {band} creatures and people");
+        }
+    }
+
+    #[test]
+    fn the_themes_hold_things_of_a_world_and_not_moods() {
+        // The review of ADR-41 found these in themes: "Stark Plazas" is no winter name, and
+        // "Colossal Moths" no space name (ADR-42).
+        let moods = [
+            "fierce", "furious", "violent", "rage", "wrath", "ruby", "fury", "colossal",
+            "gigantic", "eternal", "timeless", "endless", "immense", "pale", "bare", "stark",
+            "blanket", "quilt", "eerie", "spooky", "silent", "dismal", "sorrow", "grief", "sinful",
+            "profane", "sleek", "shiny",
+        ];
+        let lexicon = lexicon();
+        let tagged = lexicon
+            .adjectives
+            .iter()
+            .map(|a| (a.word, a.themes))
+            .chain(lexicon.nouns.iter().map(|n| (n.singular, n.themes)));
+        for (word, themes) in tagged {
+            assert!(
+                themes == Tags::default() || !moods.contains(&word),
+                "{word} has a theme"
+            );
+        }
+    }
+
+    #[test]
+    fn themed_names_nearly_always_have_a_word_of_their_theme() {
+        // 12.3% of themed names had none in ADR-41, 26% of those of `space` and 20% of
+        // `machine` in their first 200 (ADR-42). With six candidates and a missed theme as
+        // good as out of the pick, one in a hundred.
+        let (mut themed, mut missed) = ([0usize; THEME_NAMES.len()], [0usize; THEME_NAMES.len()]);
+        for seed in 0..4_000 {
+            let name = super::super::generate_with(&GenerateOptions {
+                seed,
+                ..GenerateOptions::default()
+            })
+            .unwrap();
+            let Some(theme) = name.theme() else { continue };
+            let at = Theme::all().position(|t| t == theme).unwrap();
+            themed[at] += 1;
+            missed[at] += usize::from(name.content_words().iter().all(|w| !w.on_theme));
+        }
+        let (all, none): (usize, usize) = (themed.iter().sum(), missed.iter().sum());
+        assert!(none * 50 < all, "{none} of {all} themed names have none");
+        for (index, name) in THEME_NAMES.iter().enumerate() {
+            assert!(themed[index] >= 30, "{name}: {} names", themed[index]);
+            assert!(
+                missed[index] * 10 < themed[index],
+                "{name}: {} of {} have none",
+                missed[index],
+                themed[index]
+            );
+        }
     }
 
     // Properties.

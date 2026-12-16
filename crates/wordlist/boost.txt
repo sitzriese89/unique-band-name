@@ -88,3 +88,11 @@ v:vanish
 r:gently
 r:softly
 r:darkly
+
+# the worlds of the themes (M8.8): words bands already use
+n:angel
+n:phoenix
+n:skull
+n:vampire
+n:pirate
+n:saint

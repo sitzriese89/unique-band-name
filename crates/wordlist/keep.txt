@@ -60,3 +60,94 @@ song | abstract
 vision visions | abstract
 whisper whispers | abstract
 wisdom | abstract
+
+# The worlds of the themes (M8.8, ADR-42): concrete things of a theme that WordNet files under
+# a rarer first sense or leaves out as too common. A robot, an alien or an angel is a creature,
+# so that a theme can fill the slots that only take creatures and people ("Velvet and the Robots").
+# sea
+whale whales | creature
+gull gulls | creature
+octopus octopuses | creature
+squid | creature
+lobster lobsters | creature
+eel eels | creature
+mermaid mermaids | creature
+pirate pirates | person
+anchor anchors | object
+ship ships | object
+mast masts | object
+sail sails | object
+wave waves | nature
+kelp | nature
+# night
+vampire vampires | creature
+werewolf werewolves | creature
+# forest
+raccoon raccoons | creature
+lynx lynxes | creature
+grove groves | place
+thicket thickets | place
+bramble brambles | nature
+branch branches | nature
+# fire
+blaze blazes | nature
+bonfire bonfires | nature object
+campfire campfires | nature object
+furnace furnaces | object
+forge forges | object
+kiln kilns | object
+pyre pyres | object
+spark sparks | nature
+phoenix phoenixes | creature
+salamander salamanders | creature
+hearth hearths | place object
+magma | nature
+wildfire wildfires | nature
+# winter
+snowflake snowflakes | nature
+avalanche avalanches | nature
+flurry flurries | nature
+yeti yetis | creature
+# decay
+skeleton skeletons | creature
+skull skulls | object
+cobweb cobwebs | object
+zombie zombies | creature
+# sacred
+angel angels | creature
+saint saints | person
+church churches | object place
+hymn hymns | abstract
+rosary rosaries | object
+relic relics | object
+halo halos | object
+priest priests | person
+bishop bishops | person
+sanctuary sanctuaries | place
+# machine
+engine engines | object
+piston pistons | object
+gear gears | object
+cog cogs | object
+valve valves | object
+turbine turbines | object
+generator generators | object
+circuit circuits | object
+motor motors | object
+pump pumps | object
+lever levers | object
+robot robots | creature
+android androids | creature
+cyborg cyborgs | creature
+# space
+planet planets | nature place
+galaxy galaxies | nature place
+nebula nebulae | nature
+satellite satellites | object
+eclipse eclipses | nature
+constellation constellations | nature
+supernova supernovae | nature
+# desert
+mesa mesas | place
+tumbleweed tumbleweeds | nature
+astronomer astronomers | person
