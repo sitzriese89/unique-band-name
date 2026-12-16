@@ -688,7 +688,7 @@ async fn patterns_lists_the_table_in_order() {
     let listed = body["patterns"].as_array().unwrap();
     let table = patterns();
     assert_eq!(listed.len(), table.len());
-    assert_eq!(listed.len(), 28);
+    assert_eq!(listed.len(), 36);
     for (listed, info) in listed.iter().zip(&table) {
         assert_eq!(sorted_keys(listed), ["example", "id", "label"]);
         assert_eq!(listed["id"], info.id);

@@ -50,6 +50,7 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 40 | [Fly.io is removed; the rate limit keys clients by the TCP peer](#adr-40-flyio-is-removed-the-rate-limit-keys-clients-by-the-tcp-peer) | Accepted |
 | 41 | [Names draw most of their words from one theme, by weight and not by filter](#adr-41-names-draw-most-of-their-words-from-one-theme-by-weight-and-not-by-filter) | Superseded in part by ADR-42 |
 | 42 | [Themes take a share of a slot, a word has a cap, and the lists hold things, not moods](#adr-42-themes-take-a-share-of-a-slot-a-word-has-a-cap-and-the-lists-hold-things-not-moods) | Accepted |
+| 43 | [A dev tool counts the shapes of real band names, and closed lists in the patterns carry the idioms and shapes the word lists cannot](#adr-43-a-dev-tool-counts-the-shapes-of-real-band-names-and-closed-lists-in-the-patterns-carry-the-idioms-and-shapes-the-word-lists-cannot) | Accepted |
 
 ---
 
@@ -1865,3 +1866,119 @@ change of the tool's filters, not of the themes. The score of a candidate that m
 with one candidate (`candidates: Some(1)`) the mean score is 60.1 and not 67.2; the six-candidate
 figure is the one the site has. `themes.txt` has 710 lines (235 `none`). `keep.txt` was meant to be short and gained 77
 nouns, each for a word of a theme: a word that is only a good word still belongs in the rules.
+
+---
+
+## ADR-43: A dev tool counts the shapes of real band names, and closed lists in the patterns carry the idioms and shapes the word lists cannot
+
+**Context.** The patterns (ADR-36) were chosen by reading samples, and their weights by taste. M8.5
+asked for evidence: which words and which shapes real band names use, so that the generator
+makes more of what they lean on ("The Last Lanterns", "Lost Harbor") and the shapes it could
+not make at all ("The Hollows", "The Wanderers", "Year of the Wolf").
+
+**Decision.**
+
+- **A dev tool, `crates/nameshapes`, like `crates/wordlist`** (ADR-28): a binary that nothing depends
+  on, never run by a test, CI or the server. `cargo run -p nameshapes -- --dump <file>` reads the
+  dump, tags the words of every group name with the generator's own lists, counts the templates and
+  writes [docs/band-name-shapes.md](docs/band-name-shapes.md). Its tests run on a tiny excerpt of
+  rows in the dump's format (`tests/fixtures/artist-excerpt.tsv`) and on a `.tar.xz` built in the
+  test; none reads or downloads a real dump.
+- **The dump is the smallest official file with artist names**: `mbdump-sample.tar.xz`, 345 MiB
+  (361,737,140 bytes), `https://data.metabrainz.org/pub/musicbrainz/data/sample/20261201-000001/`,
+  SHA-256 `6d8d1935…a730eb` (the whole value is in `crates/nameshapes/src/dump.rs`, and the tool
+  checks it before it reads anything). The other files with artist names are the JSON
+  `artist.tar.xz` (2 GB) and the full `mbdump.tar.bz2` (7 GB). The `artist` table is core data
+  (CC0); the sample's `COPYING` is the licence of the archive as a whole, which holds other
+  tables the tool never reads. The dump is downloaded once, by hand, outside the repository (one
+  request with a descriptive `User-Agent`; the API is never called) and never committed. It is
+  **streamed**: xz decompressed, the tar walked entry by entry, `mbdump/artist` read line by
+  line; only a name is held, the run takes seconds, and the tool stops reading after the table.
+  The price of the sample is size: 261,769 artists, 51,453 groups, **37,985 different names** in
+  plain letters (1 to 5 words), of which **2,559 (6.7%)** have every word in the lists. A word
+  that real names lean on counts 3 to 16 times in it ("last" 3, "lost" 4, "silent" 4, "golden" 9,
+  "wild" 16), so the lists below are chosen from the report **and** from samples, and the
+  report says so. A bigger dump would only need a new pin.
+- **What the tool tags**: a noun with its form and first kind (`Noun:creature`, `Nouns`), an
+  adjective, adverb, the four forms of a verb, a pronoun, a number, an ordinal, a closed word (`the`,
+  `of`, `than`, `nobody`), and the words the lists have no form for, made from a listed one: an
+  agent noun (`wanderers`), a comparative, a superlative, an adjective as a plural (`hollows`).
+  It keeps these forms to itself: **the word lists and `crates/wordlist` have no new form**,
+  because no shape that needed one was kept. The report lists the top templates (all names and
+  fully tagged ones), those no pattern covers, how many names have the shape of each pattern, the
+  most common words by class, and the words in front of a noun (where the idioms are). The share the
+  patterns cover is a shape match (same words, same order, same forms; kinds of noun are not
+  checked): before M8.5 **0.9% of the names, 13.1% of the fully tagged ones**; after, **2.0% and
+  27.6%**.
+- **The idioms and shapes are closed lists in the pattern file**, `{Last/Lost/Little/…}`, the way the
+  numbers are (ADR-29): a word of a list needs no class and no kind, and the list is the one place
+  to read what is allowed. The list is shared by the patterns that use it. A slot of a closed list
+  cannot hold a theme (`Slot::can_hold` is false for it, as for `Fixed`), so a pattern that is only
+  a closed list (`The Hollows`, `The Wanderers`) has no theme and is not scored as a miss, and a
+  pattern with a noun slot is themed through that slot (tested: no themed name of any new pattern
+  misses its theme). **No new slot kind and no change to the parser.**
+- **Eight patterns, kept after reading samples.** Their weights are out of 100 with the old ones, which
+  were cut by 1 each (15 patterns) to make 15 for these:
+
+  | Pattern | Example | Weight | Evidence in the report (37,985 names) |
+  |---|---|---|---|
+  | `the-idiom-nouns` | The Last Lanterns | 3 | before a noun: wild 16, dark 13, golden 9, silver 9, burning 8, dead 8, little 8, young 7, electric 6, lost 4, silent 4, last 3 |
+  | `idiom-noun` | Lost Harbor | 2 | same list |
+  | `the-ordinal-noun` | The Seventh Harbor | 2 | 77 names with an ordinal or a superlative ("Third World", "Tenth Planet") |
+  | `the-adjective-plural` | The Hollows | 1 | 24 names ("The Mavericks", "The Mystics") |
+  | `the-agents` | The Wanderers | 2 | 118 names with an agent noun ("The Coasters", "Pretenders") |
+  | `the-noun-agents` | The Moon Walkers | 2 | 9 of "The Noun Agents" ("The Song Spinners", "The Moon Loungers") |
+  | `year-of-the-creature` | Year of the Wolf | 1 | "Year of the Cobra"; the shape of "Hour of the Wolf" |
+  | `single-noun` | Ember | 2 | 856 names are one listed word (2.3%): "Rainbow", "Cameo", "Oasis" |
+
+  The weights follow the order of the evidence but not its size: a name of one word is the largest
+  shape in the report and also the one a band is most likely to have already. A pattern of a closed
+  list has a small pool and is drawn at `√(pool / 10,000)` of its weight (ADR-36), so
+  `the-adjective-plural` (pool 24) and `the-agents` (44) are rare whatever their weight; the others
+  have pools of 1,350 to 33,000.
+- **Left out after samples**, each with a sample that does not read well:
+  - *Comparatives* ("Colder than the Harbor"; the report has one name, "Ruder Than You"): the
+    comparative of a list does not go with every noun: "Higher than the Venue", "Lower than the
+    Strait", "Softer than the Tendril" against "Darker than the Bayou", "Older than the Flame";
+    fewer than half read well.
+  - *"Nobody Verbs"* (no name in the report; needs a third-person form of the verb without a
+    pronoun): "Nobody Meshes", "Nobody Jigs", "Nobody Toots", "Nobody Scarfs" against "Nobody
+    Comes", "Nobody Burns"; the verbs of the lists make a name of "While They Melt" but not of a
+    two-word clause.
+  - *"Who Verbs the Nouns"* (no name in the report): "Who Farces the Townships", "Who Caves the
+    Reeds", "Who Welds the Foals", "Who Mucks the Crickets"; almost none reads.
+  The tool still counts all three (`Cmp`, `Nobody Verb`, `Who Verb`), so a later dump shows whether
+  they matter.
+- **Avoided names** grow from 10 to 23: "Year of the Cat", "Year of the Dragon", "Year of the
+  Locust", "Day of the Jackal", "Hour of the Wolf", "Night of the Iguana", "The Drifters", "The
+  Seekers", "The Fallen Angels", "The Ninth Gate", "The Wild Horses", "Dark Horse", "Golden
+  Earring": names of bands, films and books that a new pattern could spell word for word.
+- **A name without a scored word counts 75, not 50** (`NO_WORDS`, ADR-38). `The Hollows` and
+  `The Wanderers` have no word of the lists, and with 50 they were kept at the pick of six about a
+  fifth as often as a name of listed words (`the-agents` made 6 names in 10,000 with 50 and 15 with 75).
+
+**The numbers** (10,000 seeds, six candidates, `generator_stats -- 10000`; "before" is ADR-42):
+
+| | before | after |
+|---|---|---|
+| distinct names | 9,883 | 9,857 |
+| score per name | 75.53 | 75.77 |
+| most repeated words | fox 83, midnight 80, phantom 76 | fox 86, twilight 82, wolf 74 |
+| names with a content word of 10 or more letters | 5.0% | 5.1% |
+| themed names with no word of their theme | 0.0% | 0.0% |
+| names with a theme | 38.4% | 38.6% |
+| content words per name | 1.97 | 1.84 |
+| share of the adjective list used | 67.5% | 64.9% |
+| names of the new patterns | | 12.0% |
+
+**Consequences.** Every name for a seed changes again (the pinned names were repinned) and
+the pattern count is 36 in the API. The old patterns lost 15% of their weight, the plain adjective
+and noun shapes most. Names of a closed list are few by design: an adjective plural or an agent
+alone is 2 names in 1,000. A name a real band already has can still come out and reaches the
+check, which is the point of the check; the list of avoided names holds only those famous enough to
+be unmistakable. Open points:
+`The Nouns` ("The Bangles", "The Crickets") is the biggest shape the report finds that no pattern
+makes (178 names, 7.0% of the fully tagged ones), and it was not in the issue; a bigger dump would
+settle the weights and the comparatives. The test of `every_pattern_occurs` now looks at the
+draw of patterns (200,000 seeds) and not at names, since a pattern of 24 names is drawn once in a
+few thousand.

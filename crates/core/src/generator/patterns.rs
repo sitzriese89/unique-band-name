@@ -412,7 +412,7 @@ mod tests {
     #[test]
     fn the_file_parses_with_unique_ids_and_weights_of_100() {
         let patterns = parse_table(PATTERNS_TXT).expect("the compiled-in file parses");
-        assert_eq!(patterns.len(), 28);
+        assert_eq!(patterns.len(), 36);
         assert_eq!(patterns.iter().map(|p| p.weight).sum::<usize>(), 100);
     }
 

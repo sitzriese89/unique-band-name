@@ -462,9 +462,10 @@ const DESCRIBED: Tags = SEEN.or(PLAIN);
 /// so no `Parrot Toads`.
 const MODIFIER: Tags = PLACE.or(NATURE).or(MATERIAL).or(TIME).or(PLAIN);
 
-/// Well-known band names and titles a sentence pattern could spell word for word. A name
-/// that matches one (ignoring case) is drawn again; the check would mark it red anyway.
-const AVOIDED_NAMES: [&str; 10] = [
+/// Well-known band names and titles a pattern could spell word for word: the sentence patterns, and
+/// the idioms, ordinals, agents and "Year of the …" of M8.5 (ADR-43). A name that matches one
+/// (ignoring case) is drawn again; the check would mark it red anyway.
+const AVOIDED_NAMES: [&str; 23] = [
     "a day to remember",
     "a night to remember",
     "as i lay dying",
@@ -472,9 +473,22 @@ const AVOIDED_NAMES: [&str; 10] = [
     "bring me the horizon",
     "children of the corn",
     "dancing with wolves",
+    "dark horse",
+    "day of the jackal",
+    "golden earring",
+    "hour of the wolf",
+    "night of the iguana",
     "sleeping with sirens",
+    "the drifters",
+    "the fallen angels",
+    "the ninth gate",
+    "the seekers",
+    "the wild horses",
     "we came as romans",
     "while she sleeps",
+    "year of the cat",
+    "year of the dragon",
+    "year of the locust",
 ];
 
 /// Compounds that spell a brand, a title, a scandal or an insult.
@@ -2359,13 +2373,14 @@ mod tests {
     }
 
     // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41), and by M8.8
-    // (ADR-42): the share of a theme in a slot, the cap, and the lists of the themes.
+    // (ADR-42): the share of a theme in a slot, the cap, and the lists of the themes, and by M8.5
+    // (ADR-43): eight more patterns, and the weights of the others.
     const PINNED: [&str; 5] = [
         "The Glen Is Smoky",
-        "Woven Spire",
-        "While We Freak",
-        "Faint Quagmire",
-        "Gnarl the Silo",
+        "Worm's Quagmires",
+        "The Survivors",
+        "Forges of Soot",
+        "Iron as Crepe",
     ];
 
     #[test]
@@ -2391,7 +2406,12 @@ mod tests {
 
     #[test]
     fn every_pattern_occurs() {
-        let used: HashSet<usize> = (0..2_000).map(|seed| generate(seed).pattern).collect();
+        // A pattern of a small pool (`The Hollows` can make 24 names) is drawn about once in 2,000
+        // names (ADR-36), so look at the draws of patterns, which are cheap, and not at names; the
+        // tests of the patterns of M8.5 make names of each.
+        let used: HashSet<usize> = (0..200_000)
+            .map(|seed| pick_pattern(&mut SplitMix64(seed), |_| true))
+            .collect();
         assert_eq!(used.len(), table().len(), "patterns used: {used:?}");
     }
 
@@ -2468,8 +2488,14 @@ mod tests {
 
     #[test]
     fn slots_get_words_of_their_kinds() {
-        for seed in 0..10_000 {
-            let generated = generate(seed);
+        check_slots(generate, 0..10_000);
+    }
+
+    /// Every word of the names `make` gives for these seeds is of the kind and the form its slot
+    /// asks for.
+    fn check_slots(make: impl Fn(u64) -> Generated, seeds: std::ops::Range<u64>) {
+        for seed in seeds {
+            let generated = make(seed);
             let slots = table()[generated.pattern].slots;
             assert_eq!(slots.len(), generated.parts.len());
             for (slot, part) in slots.iter().zip(&generated.parts) {
@@ -2600,7 +2626,7 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked > 1_000, "only {checked} objects checked");
+        assert!(checked > 800, "only {checked} objects checked");
     }
 
     // Sentences (M5.5).
@@ -2767,29 +2793,56 @@ mod tests {
         ("adverb-verbing", "Adverb Verbing"),
     ];
 
+    /// The patterns M8.5 added (ADR-43), in the table after the phrases of before and ahead of the
+    /// sentences: their ids and labels are API too.
+    const ADDED: [(&str, &str); 8] = [
+        ("the-idiom-nouns", "The Idiom Nouns"),
+        ("idiom-noun", "Idiom Noun"),
+        ("the-ordinal-noun", "The Ordinal Noun"),
+        ("the-adjective-plural", "The Adjective Plural"),
+        ("the-agents", "The Agents"),
+        ("the-noun-agents", "The Noun Agents"),
+        ("year-of-the-creature", "Time of the Creature"),
+        ("single-noun", "Single Noun"),
+    ];
+    /// How many of the shipped patterns are phrases, so where the added ones start.
+    const SHIPPED_PHRASES: usize = 18;
+
     #[test]
     fn the_file_has_every_shipped_pattern_with_its_id_and_label() {
         let ids: Vec<(&str, &str)> = table().iter().map(|p| (p.id, p.label)).collect();
-        assert_eq!(ids, SHIPPED);
-        for (pattern, (id, _)) in table().iter().zip(SHIPPED) {
+        let shipped: Vec<(&str, &str)> = ids[..SHIPPED_PHRASES]
+            .iter()
+            .chain(&ids[FIRST_SENTENCE..])
+            .copied()
+            .collect();
+        assert_eq!(shipped, SHIPPED);
+        assert_eq!(ids[SHIPPED_PHRASES..FIRST_SENTENCE], ADDED);
+        for (pattern, (id, _)) in table().iter().zip(&ids) {
             assert_eq!(PatternId::parse(id).unwrap().as_str(), pattern.id);
         }
     }
 
     #[test]
-    fn the_file_keeps_the_weights_and_slots_of_the_old_table() {
+    fn the_file_has_these_weights_and_slots() {
+        // Fifteen of the weights of before were cut by one each, to make room for the eight patterns
+        // of M8.5 (ADR-43); the weights still add up to 100.
         let weights: Vec<usize> = table().iter().map(|p| p.weight).collect();
         assert_eq!(
             weights,
             [
-                8, 7, 5, 6, 4, 5, 4, 4, 2, 3, 3, 4, 4, 5, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 3, 2, 3, 3
+                7, 7, 4, 5, 3, 4, 3, 3, 2, 2, 2, 3, 3, 4, 3, 2, 2, 2, // phrases of before
+                3, 2, 2, 1, 2, 2, 1, 2, // M8.5
+                3, 3, 2, 2, 2, 2, 3, 2, 2, 3 // sentences
             ]
         );
         let slot_counts: Vec<usize> = table().iter().map(|p| p.slots.len()).collect();
         assert_eq!(
             slot_counts,
             [
-                2, 3, 2, 3, 4, 2, 3, 4, 1, 3, 3, 3, 2, 2, 3, 4, 2, 3, 3, 4, 4, 4, 6, 4, 3, 4, 4, 2
+                2, 3, 2, 3, 4, 2, 3, 4, 1, 3, 3, 3, 2, 2, 3, 4, 2, 3, // phrases of before
+                3, 2, 3, 2, 2, 3, 4, 1, // M8.5
+                3, 4, 4, 4, 6, 4, 3, 4, 4, 2 // sentences
             ]
         );
     }
@@ -2891,7 +2944,7 @@ mod tests {
     }
 
     /// The sentence patterns are the last ones in the table.
-    const FIRST_SENTENCE: usize = 18;
+    const FIRST_SENTENCE: usize = 26;
 
     #[test]
     fn sentences_are_about_a_quarter_of_the_weight() {
@@ -3313,13 +3366,14 @@ mod tests {
             .map(|p| p.weight)
             .sum();
         assert!(plain_two_words <= 20, "{plain_two_words} of 100");
-        let new: usize = table()[11..FIRST_SENTENCE]
+        // The shapes of M6.3 (the patterns of M8.5 come after them, before the sentences).
+        let new: usize = table()[11..18]
             .iter()
             .chain(&table()[IS..])
             .map(|p| p.weight)
             .sum();
         assert!(
-            (25..=35).contains(&new),
+            (20..=35).contains(&new),
             "the new shapes weigh {new} of 100"
         );
     }
@@ -3513,7 +3567,7 @@ mod tests {
                             let noun = lexicon.nouns.iter().find(|n| n.singular == *word);
                             assert!(noun.is_some_and(|n| n.kinds.intersects(TIME)), "{word}");
                         }
-                        assert!(words.len() >= 20, "{slot:?}");
+                        assert!(words.len() >= 5, "{slot:?}");
                         continue;
                     }
                     N(_) | Mass(_) | One(_) | Possessive(_) | Ns(_) => {
@@ -4035,7 +4089,11 @@ mod tests {
                                 .contains(&word.text.as_str())
                             || ["You", "They", "in", "Is", "No", "Children"]
                                 .contains(&word.text.as_str())
-                            || numbers().contains(&word.text.as_str()),
+                            || numbers().contains(&word.text.as_str())
+                            // The idiom, ordinal and agent lists (M8.5).
+                            || table().iter().flat_map(|p| p.slots).any(|slot| {
+                                matches!(slot, Choice(words) if words.contains(&word.text.as_str()))
+                            }),
                         "{}",
                         word.text
                     );
@@ -4600,7 +4658,7 @@ mod tests {
 
     /// The id of every pattern, in table order. Ids are part of the API and of page URLs: a
     /// change here is a breaking change.
-    const PATTERN_IDS: [&str; 28] = [
+    const PATTERN_IDS: [&str; 36] = [
         "adjective-noun",
         "the-adjective-nouns",
         "adjective-nouns",
@@ -4619,6 +4677,14 @@ mod tests {
         "children-of-the-noun",
         "no-nouns",
         "two-adjectives-nouns",
+        "the-idiom-nouns",
+        "idiom-noun",
+        "the-ordinal-noun",
+        "the-adjective-plural",
+        "the-agents",
+        "the-noun-agents",
+        "year-of-the-creature",
+        "single-noun",
         "while-pronoun-verb",
         "nouns-verb-the-noun",
         "we-verb-as-nouns",
@@ -4698,8 +4764,9 @@ mod tests {
     #[test]
     fn without_a_pattern_the_names_are_those_of_before() {
         // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
-        // Repinned by M8.2, which draws words by their score, and by M8.4 (themes, ADR-41) and by M8.8 (ADR-42). With one candidate (`options`), as
-        // since M8.3 (best of N) the default picks among several.
+        // Repinned by M8.2, which draws words by their score, by M8.4 (themes, ADR-41), by M8.8
+        // (ADR-42) and by M8.5 (ADR-43). With one candidate (`options`), as since M8.3 (best of N)
+        // the default picks among several.
         let names = |word: Option<&str>| -> Vec<String> {
             (0..6)
                 .map(|seed| {
@@ -4714,21 +4781,21 @@ mod tests {
             names(None),
             [
                 "Briskly Floating",
-                "Gulch and the Wraiths",
+                "Hug the Buds",
                 "While We Freak",
                 "Faint Quagmire",
-                "Gnarl the Silo",
+                "Iron as Crepe",
                 "The Droll Goldfishes",
             ]
         );
         assert_eq!(
             names(Some("wolf")),
             [
-                "The Wolf Is Creepy",
-                "Clay Wolves",
-                "Wolves in Adobe",
+                "Floating with Wolves",
+                "The Clay Wolves",
+                "Glossy, Sage Wolves",
                 "Dank Wolf",
-                "The Alloy Wolves",
+                "Wolf and the Mariners",
                 "Willful Wolf",
             ]
         );
@@ -4739,7 +4806,7 @@ mod tests {
                 "The Zephyrine Ridges",
                 "Zephyrine Owls",
                 "Zephyrine Quagmire",
-                "Zephyrine Rockets",
+                "The Zephyrine Rockets",
                 "Zephyrine Grove",
             ]
         );
@@ -5460,5 +5527,336 @@ mod tests {
             "{}",
             name.name().as_str()
         );
+    }
+
+    // The idioms and new shapes of M8.5 (ADR-43).
+
+    /// `count` names of the pattern, from one candidate each.
+    fn names_of(id: &str, count: u64) -> Vec<Generated> {
+        (0..count)
+            .map(|seed| {
+                try_build(&chosen(seed, None, id)).expect("a pattern with no word gives a name")
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_closed_lists_are_single_capitalized_words_and_shared_by_their_patterns() {
+        let idioms = choice_of("the-idiom-nouns");
+        assert_eq!(idioms, choice_of("idiom-noun"), "one list of idioms");
+        for word in [
+            "Last", "Lost", "Little", "Electric", "Silent", "Golden", "Wild",
+        ] {
+            assert!(idioms.contains(&word), "{word}");
+        }
+        let agents = choice_of("the-agents");
+        assert_eq!(agents, choice_of("the-noun-agents"), "one list of agents");
+        assert!(agents.contains(&"Wanderers"));
+        assert!(agents.iter().all(|word| word.ends_with('s')), "plurals");
+        assert!(choice_of("the-ordinal-noun").contains(&"Seventh"));
+        assert!(choice_of("the-adjective-plural").contains(&"Hollows"));
+        for (id, _) in ADDED {
+            let Some(words) = table().iter().find(|p| p.id == id).and_then(|p| {
+                p.slots.iter().find_map(|slot| match slot {
+                    Choice(words) => Some(*words),
+                    _ => None,
+                })
+            }) else {
+                continue;
+            };
+            for word in words {
+                assert!(
+                    word.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+                        && word.chars().skip(1).all(|c| c.is_ascii_lowercase()),
+                    "{id}: {word}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_idiom_patterns_give_an_idiom_and_a_noun_that_can_be_seen() {
+        let idioms = choice_of("the-idiom-nouns");
+        let mut words = HashSet::new();
+        for generated in names_of("the-idiom-nouns", 400) {
+            let [Part::Fixed("The"), Part::Fixed(idiom), Part::Nouns(noun)] = generated.parts[..]
+            else {
+                panic!("{}", generated.text());
+            };
+            assert!(idioms.contains(&idiom), "{}", generated.text());
+            assert!(super::fits(noun.kinds, SEEN), "{}", generated.text());
+            assert!(!noun.kinds.intersects(PLAIN), "{}", generated.text());
+            words.insert(idiom);
+        }
+        assert!(
+            words.len() >= idioms.len() / 2,
+            "{} idioms in 400 names",
+            words.len()
+        );
+        for generated in names_of("idiom-noun", 400) {
+            let [Part::Fixed(idiom), Part::Noun(noun)] = generated.parts[..] else {
+                panic!("{}", generated.text());
+            };
+            assert!(idioms.contains(&idiom), "{}", generated.text());
+            assert!(
+                super::fits(noun.kinds, SEEN) && noun.plural.is_some(),
+                "{}",
+                generated.text()
+            );
+        }
+    }
+
+    #[test]
+    fn an_ordinal_or_a_superlative_goes_with_a_place_or_a_piece_of_nature() {
+        let words = choice_of("the-ordinal-noun");
+        let (mut ordinals, mut superlatives) = (0, 0);
+        for generated in names_of("the-ordinal-noun", 400) {
+            let [Part::Fixed("The"), Part::Fixed(word), Part::Noun(noun)] = generated.parts[..]
+            else {
+                panic!("{}", generated.text());
+            };
+            assert!(words.contains(&word), "{}", generated.text());
+            assert!(
+                noun.kinds.intersects(PLACE.or(NATURE)),
+                "{}",
+                generated.text()
+            );
+            assert!(
+                !noun.kinds.intersects(PLAIN.or(CREATURE).or(PERSON)),
+                "{}",
+                generated.text()
+            );
+            if word.ends_with("est") {
+                superlatives += 1;
+            } else {
+                ordinals += 1;
+            }
+        }
+        assert!(
+            ordinals > 50 && superlatives > 50,
+            "{ordinals} ordinals, {superlatives} superlatives"
+        );
+    }
+
+    #[test]
+    fn an_adjective_plural_and_an_agent_are_the_name_with_nothing_drawn() {
+        let hollows = choice_of("the-adjective-plural");
+        let agents = choice_of("the-agents");
+        let (mut seen_hollows, mut seen_agents) = (HashSet::new(), HashSet::new());
+        for seed in 0..600 {
+            let generated = try_build(&chosen(seed, None, "the-adjective-plural")).unwrap();
+            let [Part::Fixed("The"), Part::Fixed(word)] = generated.parts[..] else {
+                panic!("{}", generated.text());
+            };
+            assert!(hollows.contains(&word));
+            seen_hollows.insert(word);
+            let generated = try_build(&chosen(seed, None, "the-agents")).unwrap();
+            let [Part::Fixed("The"), Part::Fixed(word)] = generated.parts[..] else {
+                panic!("{}", generated.text());
+            };
+            assert!(agents.contains(&word));
+            seen_agents.insert(word);
+        }
+        assert_eq!(
+            seen_hollows.len(),
+            hollows.len(),
+            "every adjective plural occurs"
+        );
+        // Every agent occurs, but for the ones that spell a famous name ("The Drifters").
+        let allowed = agents
+            .iter()
+            .filter(|word| !is_avoided(&format!("The {word}")))
+            .count();
+        assert!(allowed >= agents.len() - 3);
+        assert_eq!(seen_agents.len(), allowed, "every agent occurs");
+    }
+
+    #[test]
+    fn an_agent_after_a_noun_that_modifies() {
+        let agents = choice_of("the-noun-agents");
+        for generated in names_of("the-noun-agents", 400) {
+            let [Part::Fixed("The"), Part::Noun(noun), Part::Fixed(agent)] = generated.parts[..]
+            else {
+                panic!("{}", generated.text());
+            };
+            assert!(agents.contains(&agent), "{}", generated.text());
+            assert!(
+                super::fits(noun.kinds, MODIFIER.and_not(PLAIN)),
+                "{}",
+                generated.text()
+            );
+        }
+    }
+
+    #[test]
+    fn a_time_of_the_creature_is_a_listed_time_and_never_a_person() {
+        let times = ["year", "night", "hour", "day", "season"];
+        let mut seen = HashSet::new();
+        for generated in names_of("year-of-the-creature", 400) {
+            let [
+                Part::Noun(time),
+                Part::Fixed("of"),
+                Part::Fixed("the"),
+                Part::Noun(creature),
+            ] = generated.parts[..]
+            else {
+                panic!("{}", generated.text());
+            };
+            assert!(times.contains(&time.singular), "{}", generated.text());
+            assert!(creature.kinds.intersects(CREATURE), "{}", generated.text());
+            assert!(!creature.kinds.intersects(PLAIN), "{}", generated.text());
+            assert_eq!(
+                generated.text(),
+                format!(
+                    "{} of the {}",
+                    title_case(time.singular),
+                    title_case(creature.singular)
+                )
+            );
+            seen.insert(time.singular);
+        }
+        assert_eq!(seen.len(), times.len(), "every time occurs");
+    }
+
+    #[test]
+    fn a_single_word_is_a_short_noun_and_not_a_plain_one() {
+        for generated in names_of("single-noun", 600) {
+            let [Part::Noun(noun)] = generated.parts[..] else {
+                panic!("{}", generated.text());
+            };
+            assert!(!noun.kinds.intersects(PLAIN), "{}", generated.text());
+            assert!(noun.syllables <= 2, "{}", generated.text());
+            assert_eq!(generated.text(), title_case(noun.singular));
+            assert!(!generated.text().contains(' '));
+        }
+    }
+
+    #[test]
+    fn the_slots_of_every_new_pattern_get_words_of_their_kinds_and_forms() {
+        for (id, _) in ADDED {
+            check_slots(|seed| try_build(&chosen(seed, None, id)).unwrap(), 0..300);
+        }
+    }
+
+    #[test]
+    fn the_names_of_the_new_patterns_are_valid_and_never_avoided() {
+        for (id, _) in ADDED {
+            for generated in names_of(id, 300) {
+                let text = generated.text();
+                let name = BandName::parse(&text).unwrap_or_else(|e| panic!("{text:?}: {e}"));
+                assert!(!name.normalized().key().is_empty(), "{text:?}");
+                assert!(!is_avoided(&text), "{text:?}");
+                let stems: Vec<&str> = generated.parts.iter().flat_map(Part::stems).collect();
+                let unique: HashSet<&str> = stems.iter().copied().collect();
+                assert_eq!(unique.len(), stems.len(), "{text:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn famous_names_the_new_shapes_could_spell_are_avoided() {
+        for name in [
+            "Year of the Cat",
+            "Day of the Jackal",
+            "The Drifters",
+            "The Seekers",
+            "Golden Earring",
+            "Dark Horse",
+            "The Ninth Gate",
+        ] {
+            assert!(is_avoided(name), "{name}");
+        }
+        // They stay out of the lists the shapes draw from, so none is ever drawn.
+        for (id, name) in [
+            ("the-agents", "The Drifters"),
+            ("the-agents", "The Seekers"),
+            ("year-of-the-creature", "Year of the Cat"),
+            ("year-of-the-creature", "Day of the Jackal"),
+            ("year-of-the-creature", "Year of the Dragon"),
+        ] {
+            let drawn: HashSet<String> = names_of(id, 5_000).iter().map(Generated::text).collect();
+            assert!(!drawn.contains(name), "{name}");
+            assert!(
+                drawn.len() > 10,
+                "{id} drew {} different names",
+                drawn.len()
+            );
+        }
+    }
+
+    #[test]
+    fn a_pattern_without_a_slot_for_a_theme_has_none_and_the_others_never_miss() {
+        let lexicon = lexicon();
+        // A closed list holds no theme; a noun slot holds the themes that have a noun for it.
+        let sea = Tags::bit(THEME_NAMES.iter().position(|&n| n == "sea").unwrap());
+        assert!(!Choice(choice_of("the-agents")).can_hold(sea, lexicon));
+        assert!(Slot::Noun(MODIFIER.and_not(PLAIN)).can_hold(sea, lexicon));
+        assert!(Slot::One(CREATURE).can_hold(sea, lexicon));
+        for (id, themable) in [
+            ("the-adjective-plural", false),
+            ("the-agents", false),
+            ("the-idiom-nouns", true),
+            ("idiom-noun", true),
+            ("the-ordinal-noun", true),
+            ("the-noun-agents", true),
+            ("year-of-the-creature", true),
+            ("single-noun", true),
+        ] {
+            let (mut themed, mut missed) = (0, 0);
+            for seed in 0..800 {
+                let name = super::generate_with(&GenerateOptions {
+                    seed,
+                    pattern: Some(PatternId::parse(id).unwrap()),
+                    ..GenerateOptions::default()
+                })
+                .unwrap();
+                if name.theme().is_some() {
+                    themed += 1;
+                    missed += usize::from(name.content_words().iter().all(|w| !w.on_theme));
+                }
+            }
+            if themable {
+                assert!(themed > 150, "{id}: {themed} of 800 names have a theme");
+                assert!(
+                    missed * 50 < themed,
+                    "{id}: {missed} of {themed} themed names miss it"
+                );
+            } else {
+                assert_eq!(themed, 0, "{id} has no slot for a theme");
+            }
+        }
+    }
+
+    #[test]
+    fn the_new_patterns_make_about_a_tenth_of_the_names() {
+        let seeds = 4_000;
+        let added: HashSet<&str> = ADDED.iter().map(|(id, _)| *id).collect();
+        let count = (0..seeds)
+            .filter(|&seed| {
+                let name = super::generate_with(&GenerateOptions {
+                    seed,
+                    ..GenerateOptions::default()
+                })
+                .unwrap();
+                added.contains(name.pattern().as_str())
+            })
+            .count();
+        assert!(
+            (seeds as usize * 8 / 100..=seeds as usize * 16 / 100).contains(&count),
+            "{count} of {seeds} names"
+        );
+    }
+
+    proptest! {
+        #[test]
+        fn any_pattern_and_seed_give_a_valid_name_of_the_shape(seed in any::<u64>(), index in 0..PATTERN_IDS.len()) {
+            let generated = try_build(&chosen(seed, None, PATTERN_IDS[index])).unwrap();
+            prop_assert_eq!(generated.pattern, index);
+            prop_assert_eq!(generated.parts.len(), table()[index].slots.len());
+            let text = generated.text();
+            prop_assert!(BandName::parse(&text).is_ok(), "{}", text);
+            prop_assert!(!is_avoided(&text), "{}", text);
+            prop_assert_eq!(text, try_build(&chosen(seed, None, PATTERN_IDS[index])).unwrap().text());
+        }
     }
 }

@@ -396,7 +396,7 @@ mod tests {
         assert_eq!(ids, table, "every pattern, in table order");
         let line = line_with(&text, "adjective-nouns");
         assert!(line.contains(" 2 ") && line.contains("40.0%"), "{line}");
-        assert!(line.contains("weight 5  pool "), "{line}");
+        assert!(line.contains("weight 4  pool "), "{line}");
         let line = line_with(&text, "no-nouns");
         assert!(line.contains(" 0 ") && line.contains("0.0%"), "{line}");
     }
