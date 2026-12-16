@@ -653,7 +653,7 @@ Generation (`crates/core`):
 
   **Pattern ids** (M6.4, ADR-32): the patterns in the order of the file, `adjective-noun`,
   `the-adjective-nouns`, `adjective-nouns`, `nouns-of-mass`, … `adverb-verbing` (§7.4 lists all
-  28 with their labels). The visitor may choose one; the generator then uses it for every name,
+  36 with their labels). The visitor may choose one; the generator then uses it for every name,
   never another one, and never falls back to `<Word> <Nouns>`. With a word, the word must fit
   (see **Word to include**); one that cannot go into the pattern is refused before any try.
 
@@ -680,11 +680,12 @@ Generation (`crates/core`):
   narrows the pool for the other, so nothing is thrown away and drawn again.
 
   Slots take plain nouns only where the file allows them (`plain`, or a set that includes it:
-  `described`, `modifier`, `any`). The plain adjective and noun shapes (the first eight lines) carry 43 of the 100, and the two-word ones among them 18: they
+  `described`, `modifier`, `any`). The plain adjective and noun shapes (the first eight lines) carry 36 of the 100, and the two-word ones among them 15: they
   read most like band names, but a table of only those repeats too soon (ADR-27, ADR-29). The
-  ten sentence patterns (M5.5, M6.3) carry 25, enough to show up a few times in every ten names
-  without crowding the rest. The seven phrase shapes and two sentence shapes of M6.3 carry 30.
-  Compounds and verb phrases are rarer (8 together): they stand out, so a repeated shape is
+  ten sentence patterns (M5.5, M6.3) carry 24, enough to show up a few times in every ten names
+  without crowding the rest. The seven phrase shapes and two sentence shapes of M6.3 carry 24.
+  The eight patterns of M8.5 (below) carry 15, taken from the others.
+  Compounds and verb phrases are rarer (6 together): they stand out, so a repeated shape is
   noticed sooner, and they misfire more often. A verb never takes a person
   ("Bury the Widow"), and a noun modifier is never a creature ("Parrot Toads").
 - **Sentences** (ADR-23): the subject pronouns are `I`, `We`, `You`, `They`, `She`, `He`,
@@ -717,6 +718,33 @@ Generation (`crates/core`):
   (`Wolf's`, `Cold,`), and such a word is not `keepable`: the word is letters only. An unknown
   word to include goes only in front of a noun ("Zephyrine Wolves", "Cold, Zephyrine Wolves"),
   never after `Is` or `as`.
+- **Idioms and shapes from real band names** (M8.5, ADR-43). `cargo run -p nameshapes` counts the
+  shapes of the names of groups in a pinned MusicBrainz dump and writes the report
+  [docs/band-name-shapes.md](docs/band-name-shapes.md): the top templates (`the Adj Nouns`) with
+  counts and examples, the share the patterns cover, and the words that come before a noun. It is a
+  development tool: no test, CI run or server reads a dump. Eight patterns follow from it, with
+  words in closed lists in the file (`{a/b}`, like the numbers) because the word lists have no
+  form for them, and no slot of a closed list can hold a theme (its pattern has one only through
+  a noun slot):
+
+  | Pattern | Example | Slots |
+  |---|---|---|
+  | `the-idiom-nouns` | The Last Lanterns | `The`, one of 21 idioms (`Last`, `Lost`, `Little`, `Electric`, `Silent`, `Golden`, `Wild`, …), a plural noun that can be seen |
+  | `idiom-noun` | Lost Harbor | an idiom, a countable noun that can be seen |
+  | `the-ordinal-noun` | The Seventh Harbor | `The`, an ordinal (`First` to `Tenth`, `Twelfth`) or a superlative (`Deepest`, `Darkest`, …), a place or a piece of nature (never a creature or a person: "The Seventh Seal") |
+  | `the-adjective-plural` | The Hollows | `The`, one of 24 adjectives used as a plural noun (`Hollows`, `Shallows`, `Nameless`, `Restless`, …) |
+  | `the-agents` | The Wanderers | `The`, one of 44 person nouns made from a verb (`Wanderers`, `Dreamers`, `Hunters`, …) |
+  | `the-noun-agents` | The Moon Walkers | `The`, a noun that modifies (never plain), an agent of the same list |
+  | `year-of-the-creature` | Year of the Wolf | `year`, `night`, `hour`, `day` or `season`, then `of the` and a creature |
+  | `single-noun` | Ember | one noun of two syllables or fewer, never plain |
+
+  The closed lists are short and chosen by hand from the report and from samples: a word is in
+  one only if it reads well in front of every noun its slot takes. A pattern of a closed list has
+  a small pool, so it is drawn less than its weight says (ADR-36): the two patterns that are a closed
+  list and nothing else (`The Hollows`, `The Wanderers`) make about two names in a thousand. Famous names these shapes could spell word
+  for word ("Year of the Cat", "The Drifters", "Golden Earring", "Dark Horse", …) are in the
+  avoided names. Comparatives ("Colder than the Harbor"), "Nobody Verbs" and "Who Verbs the
+  Nouns" were tried and left out (ADR-43).
 - **Word to include and classes** (M6.6, ADR-30). A listed adjective keeps its classes and the
   nouns of the name fit it; a listed noun gets adjectives that fit it. An unknown word has no
   class, so it fits any noun and puts no limit on the other adjective of a comma pair. The
@@ -780,7 +808,7 @@ Generation (`crates/core`):
     ignores the avoided patterns as above. The candidates share the seed's random stream, so the
     same options give the same name. Each is scored (a whole number, at least 1):
     - the mean of the scores of its listed words (§6.5, word scores; a compound counts the mean of
-      its two nouns; a name with none counts 50);
+      its two nouns; a name with none counts 75, which is the name of a closed list alone, `The Hollows`);
     - minus 10 for each syllable the whole name, frame words included, is outside 3 to 7;
     - plus 15 if two content words start with the same letter ("Wolves of the Wild"), and 5 if
       two have the same first group of vowel letters ("Cold Stone");

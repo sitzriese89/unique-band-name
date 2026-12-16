@@ -10,9 +10,12 @@
 /// while the work grows in a line. Stats of the PR that added it show the numbers.
 pub(super) const CANDIDATES: usize = 6;
 
-/// The score a name gets when none of its words has one (a name made of fixed words only; the
-/// patterns have none): the middle of the word scores.
-const NO_WORDS: i32 = 50;
+/// The score a name gets when none of its words has one: a name of hand-picked words only (`The
+/// Wanderers`, `The Hollows`, M8.5), or an unlisted word to include alone. The mean score of a
+/// name is about 75 (M6.8), so a closed list of chosen words is neither favoured nor held back at
+/// the pick among six: with the 50 of ADR-38 such a name was kept about a fifth as often as a name
+/// of listed words.
+const NO_WORDS: i32 = 75;
 
 /// The syllables of the whole name, frame words included, that sound right for a band: fewer is
 /// a stub ("Ash Owl" is 3, "Ash" alone would be 1), more is a mouthful. A name inside the range
@@ -194,8 +197,8 @@ mod tests {
             score: None,
         };
         assert_eq!(score(&[custom, word("wolf", 1, 90)]), 90);
-        // Alone: the neutral 50.
-        assert_eq!(score(&[custom]), 50);
+        // Alone: the neutral 75.
+        assert_eq!(score(&[custom]), 75);
     }
 
     #[test]

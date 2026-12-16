@@ -62,29 +62,47 @@
 # samples of M8.2 read better without 4-syllable words (ADR-37).
 #
 # Phrases (a name that is a noun phrase or an idiom)
-# Weights: the plain adjective and noun shapes (the first eight) carry 43 of the 100, the two-word
-# ones among them 18; compounds and verb phrases are rarer, as they stand out when repeated.
-adjective-noun | Adjective Noun | Scarlet Town | 8 | phrase | <Adjective:max3> <Noun:any,max3>
+# Weights: the plain adjective and noun shapes (the first eight) carry 36 of the 100, the two-word
+# ones among them 15; compounds and verb phrases are rarer, as they stand out when repeated. The
+# eight patterns of M8.5 (idioms and new shapes, ADR-43) share 15, taken from the others (a pattern of
+# a closed list has a small pool, so it is drawn less than its weight says).
+adjective-noun | Adjective Noun | Scarlet Town | 7 | phrase | <Adjective:max3> <Noun:any,max3>
 the-adjective-nouns | The Adjective Nouns | The Brisk Outlaws | 7 | phrase | The <Adjective:max3> <Nouns:described,max3>
-adjective-nouns | Adjective Nouns | Brittle Blossoms | 5 | phrase | <Adjective:max3> <Nouns:described,max3>
+adjective-nouns | Adjective Nouns | Brittle Blossoms | 4 | phrase | <Adjective:max3> <Nouns:described,max3>
 # The mass noun after "of" has no limit: a long abstract noun reads well there (ADR-37).
-nouns-of-mass | Nouns of Mass | Oars of Eventide | 6 | phrase | <Nouns:head,max3> of <Mass:material,abstract,time>
+nouns-of-mass | Nouns of Mass | Oars of Eventide | 5 | phrase | <Nouns:head,max3> of <Mass:material,abstract,time>
 # Big nature nouns are places too: Wolves of the Moon.
-nouns-of-the-noun | Nouns of the Noun | Witches of the Theater | 4 | phrase | <Nouns:head,max3> of the <Noun:place,max3>
-noun-nouns | Noun Nouns | Iron Rats | 5 | phrase | <Noun:modifier,max3> <Nouns:head,max3>
-the-noun-nouns | The Noun Nouns | The Fairground Wraiths | 4 | phrase | The <Noun:modifier,max3> <Nouns:head,max3>
-noun-and-the-nouns | Noun and the Nouns | Lava and the Ravens | 4 | phrase | <Noun:band,nature,material,max3> and the <Nouns:band,max3>
+nouns-of-the-noun | Nouns of the Noun | Witches of the Theater | 3 | phrase | <Nouns:head,max3> of the <Noun:place,max3>
+noun-nouns | Noun Nouns | Iron Rats | 4 | phrase | <Noun:modifier,max3> <Nouns:head,max3>
+the-noun-nouns | The Noun Nouns | The Fairground Wraiths | 3 | phrase | The <Noun:modifier,max3> <Nouns:head,max3>
+noun-and-the-nouns | Noun and the Nouns | Lava and the Ravens | 3 | phrase | <Noun:band,nature,material,max3> and the <Nouns:band,max3>
 compound | Compound | Sunbear | 2 | phrase | <Compound>
-verb-the-noun | Verb the Noun | Abandon the Griffin | 3 | phrase | <Verb:base,transitive,max3> the <Noun:any,-person,-material,-plain,max3>
-verb-the-nouns | Verb the Nouns | Outrun the Hourglasses | 3 | phrase | <Verb:base,transitive,max3> the <Nouns:seen,-person,max3>
-adjective-as-mass | Adjective as Mass | Cold as Iron | 4 | phrase | <Sensory:max3> as <Mass:material,nature,time,max3>
-number-nouns | Number Nouns | Seven Lanterns | 4 | phrase | {Two/Three/Four/Five/Six/Seven/Eight/Nine/Ten/Twelve/Thirteen/Forty} <Nouns:seen,max3>
+verb-the-noun | Verb the Noun | Abandon the Griffin | 2 | phrase | <Verb:base,transitive,max3> the <Noun:any,-person,-material,-plain,max3>
+verb-the-nouns | Verb the Nouns | Outrun the Hourglasses | 2 | phrase | <Verb:base,transitive,max3> the <Nouns:seen,-person,max3>
+adjective-as-mass | Adjective as Mass | Cold as Iron | 3 | phrase | <Sensory:max3> as <Mass:material,nature,time,max3>
+number-nouns | Number Nouns | Seven Lanterns | 3 | phrase | {Two/Three/Four/Five/Six/Seven/Eight/Nine/Ten/Twelve/Thirteen/Forty} <Nouns:seen,max3>
 # A creature or a person owns, never a place or a plant (ADR-31).
-possessive-nouns | Noun's Nouns | Widow's Orchards | 5 | phrase | <One:creature,person,max3>'s <Nouns:seen,max3>
-nouns-in-mass | Nouns in Mass | Wolves in Amber | 4 | phrase | <Nouns:head,max3> in <Mass:material,nature,max3>
+possessive-nouns | Noun's Nouns | Widow's Orchards | 4 | phrase | <One:creature,person,max3>'s <Nouns:seen,max3>
+nouns-in-mass | Nouns in Mass | Wolves in Amber | 3 | phrase | <Nouns:head,max3> in <Mass:material,nature,max3>
 children-of-the-noun | Children of the Noun | Children of the Harbor | 2 | phrase | Children of the <One:place,nature,creature,max3>
 no-nouns | No Nouns | No Lanterns | 2 | phrase | No <Nouns:seen,max3>
-two-adjectives-nouns | Adjective, Adjective Nouns | Cold, Dark Wolves | 3 | phrase | <Adjective:max3>, <Adjective:max3> <Nouns:described,max3>
+two-adjectives-nouns | Adjective, Adjective Nouns | Cold, Dark Wolves | 2 | phrase | <Adjective:max3>, <Adjective:max3> <Nouns:described,max3>
+# Idioms (M8.5, ADR-43): the modifiers real band names lean on, taken from the report in
+# docs/band-name-shapes.md, as closed lists like the numbers. They need no adjective class: each one
+# reads well before any seen noun, and the noun is drawn like any other, so a theme still takes it.
+the-idiom-nouns | The Idiom Nouns | The Last Lanterns | 3 | phrase | The {Last/Lost/Little/Electric/Silent/Golden/Wild/Silver/Dark/Burning/Broken/Dead/Young/Fallen/Holy/Neon/Crimson/Hollow/Lonely/Frozen/Ancient} <Nouns:seen,max3>
+idiom-noun | Idiom Noun | Lost Harbor | 2 | phrase | {Last/Lost/Little/Electric/Silent/Golden/Wild/Silver/Dark/Burning/Broken/Dead/Young/Fallen/Holy/Neon/Crimson/Hollow/Lonely/Frozen/Ancient} <One:seen,max3>
+# Ordinals and superlatives of a place: not of a creature or a person ("The Seventh Seal", "The Third Man").
+the-ordinal-noun | The Ordinal Noun | The Seventh Harbor | 2 | phrase | The {First/Second/Third/Fourth/Fifth/Sixth/Seventh/Eighth/Ninth/Tenth/Twelfth/Deepest/Darkest/Coldest/Loneliest/Quietest/Longest/Highest/Lowest/Brightest/Wildest/Oldest} <One:place,nature,max3>
+# An adjective as a plural noun, from a closed list: most adjectives have no such plural ("The Lonelies").
+the-adjective-plural | The Adjective Plural | The Hollows | 1 | phrase | The {Hollows/Shallows/Wilds/Deeps/Nameless/Forgotten/Hunted/Sleepless/Hopeless/Restless/Fearless/Reckless/Wicked/Faithless/Ruthless/Homeless/Weary/Lowly/Tireless/Penniless/Careless/Shameless/Wayward/Hapless}
+# Person nouns made from a verb, from a closed list: the lists have no agent nouns.
+the-agents | The Agents | The Wanderers | 2 | phrase | The {Wanderers/Dreamers/Hunters/Sleepers/Watchers/Keepers/Walkers/Runners/Riders/Weavers/Gatherers/Mourners/Settlers/Believers/Survivors/Breakers/Callers/Climbers/Carriers/Diggers/Listeners/Makers/Sowers/Wakers/Whisperers/Finders/Gazers/Haunters/Lurkers/Seekers/Singers/Sailors/Drifters/Travelers/Pilgrims/Prowlers/Roamers/Tillers/Reapers/Ringers/Binders/Burners/Chasers/Dancers}
+the-noun-agents | The Noun Agents | The Moon Walkers | 2 | phrase | The <Noun:modifier,-plain,max3> {Wanderers/Dreamers/Hunters/Sleepers/Watchers/Keepers/Walkers/Runners/Riders/Weavers/Gatherers/Mourners/Settlers/Believers/Survivors/Breakers/Callers/Climbers/Carriers/Diggers/Listeners/Makers/Sowers/Wakers/Whisperers/Finders/Gazers/Haunters/Lurkers/Seekers/Singers/Sailors/Drifters/Travelers/Pilgrims/Prowlers/Roamers/Tillers/Reapers/Ringers/Binders/Burners/Chasers/Dancers}
+# A time and a creature (Chinese years, films): not a person, which reads as a title ("Night of the Hunter").
+year-of-the-creature | Time of the Creature | Year of the Wolf | 1 | phrase | [year/night/hour/day/season] of the <One:creature,max3>
+# A single word, short and a thing: what a band can be called with one noun.
+single-noun | Single Noun | Ember | 2 | phrase | <Noun:any,-plain,max2>
 # Sentences (a name that reads as a clause)
 while-pronoun-verb | While Pronoun Verb | While They Melt | 3 | sentence | While <Pronoun> <Verb:present,intransitive,max3>
 # The object is a place, countable: not "the Courage", "the Tiger", "the Scroll".
@@ -102,5 +120,5 @@ verbing-with-nouns | Verbing with Nouns | Dreaming with Wizards | 3 | sentence |
 # ones like `overtime`.
 a-time-to-verb | A Time to Verb | A Lifetime to Vanish | 2 | sentence | <Article> [autumn/century/eon/equinox/evening/hour/interlude/lifetime/midnight/midsummer/midwinter/moment/morning/night/season/summer/twilight/vigil/winter/year] to <Verb:base,intransitive,max3>
 # The subject is never a person, so no colour describes one ("The Sailor Is Black").
-the-noun-is-adjective | The Noun Is Adjective | The Harbor Is Quiet | 3 | sentence | The <One:creature,object,place,nature,max3> Is <Adjective:max3>
+the-noun-is-adjective | The Noun Is Adjective | The Harbor Is Quiet | 2 | sentence | The <One:creature,object,place,nature,max3> Is <Adjective:max3>
 adverb-verbing | Adverb Verbing | Gently Burning | 3 | sentence | <Adverb:max3> <Verb:ing,intransitive,max3>

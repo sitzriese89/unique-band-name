@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/sources", "crates/server", "crates/wordlist"]
+members = ["crates/core", "crates/nameshapes", "crates/sources", "crates/server", "crates/wordlist"]
 
 [workspace.package]
 version = "0.7.0-dev"
@@ -22,6 +22,8 @@ futures-util = { version = "0.3.34", default-features = false, features = ["std"
 http-body-util = "0.1.5"
 # Parses `Retry-After` HTTP-dates (MusicBrainz retries); already in the tree through hyper.
 httpdate = "1.0.3"
+# Reads the xz-compressed MusicBrainz sample dump in the name shape tool (`crates/nameshapes`); pure Rust.
+lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
 proptest = "1.12.0"
 # Parses the WordNet XML in the word list tool.
 quick-xml = "0.42.0"
@@ -34,6 +36,8 @@ sha2 = "0.11.3"
 sources = { path = "crates/sources" }
 # SQLite only: runtime queries plus embedded migrations (`migrate!` needs `macros`), no TLS.
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite"] }
+# Reads the tar archive of the MusicBrainz dump in the name shape tool.
+tar = { version = "0.4.47", default-features = false }
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 tower = { version = "0.5.3", features = ["util"] }

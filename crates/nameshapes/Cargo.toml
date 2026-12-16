@@ -1,0 +1,20 @@
+[package]
+name = "nameshapes"
+description = "Dev tool: counts the word shapes of real band names in a MusicBrainz data dump (M8.5, ADR-43)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Not part of the server or of core: it reads a data dump and writes a report in `docs`. Core never
+# depends on it (ADR-2), and no test downloads or reads a dump.
+[dependencies]
+lzma-rust2.workspace = true
+sha2.workspace = true
+tar.workspace = true
+
+[dev-dependencies]
+# Builds a small `.tar.xz` in the tests, so that no test reads a real dump.
+lzma-rust2 = { workspace = true, features = ["encoder"] }
+tempfile.workspace = true
