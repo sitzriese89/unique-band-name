@@ -13,11 +13,17 @@ describe('/generate', () => {
     { id: 'adjective-noun', label: 'Adjective Noun', example: 'Scarlet Town' },
     { id: 'nouns-of-mass', label: 'Nouns of Mass', example: 'Oars of Eventide' },
   ];
-  // The patterns answer; the generate stream never does.
+  const levels = [
+    { id: 'short', label: 'Short', example: 'Scarlet Town', words: '2' },
+    { id: 'phrase', label: 'Phrase', example: 'Oars of Eventide', words: '3 to 5' },
+  ];
+  // The lists answer; the generate stream never does.
   const fetchFn = vi.fn((url: string) =>
     url === '/api/patterns'
       ? Promise.resolve(Response.json({ patterns }))
-      : new Promise<Response>(() => {}),
+      : url === '/api/levels'
+        ? Promise.resolve(Response.json({ levels }))
+        : new Promise<Response>(() => {}),
   );
   const generateCalls = () => fetchFn.mock.calls.filter(([url]) => url.startsWith('/api/generate'));
 
@@ -47,6 +53,27 @@ describe('/generate', () => {
       replace: true,
       reset: false,
     });
+  });
+
+  it('fills the level from the URL without generating, then sends and writes it', async () => {
+    page.url = new URL('http://localhost/generate?level=phrase&word=fox');
+    render(Page);
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Phrase' })).toBeChecked());
+    expect(generateCalls()).toHaveLength(0);
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Generate a name' }));
+    expect(generateCalls()).toEqual([['/api/generate?word=fox&level=phrase', expect.anything()]]);
+    expect(goto).toHaveBeenCalledWith('/generate?word=fox&level=phrase', {
+      replace: true,
+      reset: false,
+    });
+  });
+
+  it('still opens a link without a level, with Any chosen', async () => {
+    page.url = new URL('http://localhost/generate?pattern=nouns-of-mass');
+    render(Page);
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Short' })).toBeEnabled());
+    expect(screen.getByRole('radio', { name: 'Any' })).toBeChecked();
   });
 
   it('treats an unknown pattern in the URL as Any', async () => {

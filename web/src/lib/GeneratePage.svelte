@@ -3,18 +3,21 @@
   each try is listed as its `attempt` event arrives, and the `done` event says which name, if
   any, is offered. The page decides nothing: the name comes from `done.name`, and "Keep" is offered
   on the words the server marks `keepable`. The pattern (from `GET /api/patterns`, no copy here)
-  and the word go to every request and into the URL (`/generate?pattern=nouns-of-mass&word=fox`),
-  which fills the controls but doesn't generate. The route passes the URL's pattern and word and
-  `navigate`; tests pass their own `open` (the stream) and `loadPatterns`.
+  (a picker), the level (segmented buttons from `GET /api/levels`, no copy here, ADR-45) and the
+  word go to every request and into the URL (`/generate?pattern=nouns-of-mass&word=fox&level=short`),
+  which fills the controls but doesn't generate. The route passes the URL's pattern, level and word
+  and `navigate`; tests pass their own `open` (the stream), `loadPatterns` and `loadLevels`.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
   import {
     ApiError,
+    getLevels,
     getPatterns,
     type GenerateAttempt,
     type GenerateChecked,
     type GenerateFailed,
+    type Level,
     type Pattern,
   } from './api';
   import { partialNote, rateLimitMessage, sentence } from './format';
@@ -25,24 +28,30 @@
 
   let {
     pattern: urlPattern = '',
+    level: urlLevel = '',
     word: urlWord = '',
     navigate = () => {},
     open = openGenerate,
     loadPatterns = getPatterns,
+    loadLevels = getLevels,
   }: {
     /** The pattern id of the URL, which fills the picker once the list has loaded. */
     pattern?: string;
+    /** The level id of the URL, which fills the level buttons once the list has loaded. */
+    level?: string;
     /** The word of the URL, which fills the field. */
     word?: string;
     /** Puts the setup in the URL (replacing the entry) when generating. */
     navigate?: (path: string) => unknown;
     open?: OpenGenerate;
     loadPatterns?: () => Promise<Pattern[]>;
+    loadLevels?: () => Promise<Level[]>;
   } = $props();
 
   // Typing overrides it; going back or forward to another setup refills the field.
   let word = $derived(urlWord);
   let pattern = $derived(urlPattern);
+  let level = $derived(urlLevel);
 
   // The pattern table comes from the API (ADR-27). While it loads, a pattern from the URL is
   // held; once it has, an id the list doesn't have, and every id after a failed load, is Any.
@@ -68,6 +77,29 @@
     };
   });
 
+  // The same for the levels (ADR-44): held while the list loads, then an unknown id is Any.
+  let levels = $state<Level[]>([]);
+  let levelsStatus = $state<'loading' | 'ready' | 'failed'>('loading');
+  const chosenLevel = $derived(levels.some((l) => l.id === level) ? level : '');
+  const holdingLevel = $derived(levelsStatus === 'loading' && level.trim() !== '');
+
+  $effect(() => {
+    let current = true;
+    loadLevels().then(
+      (list) => {
+        if (!current) return;
+        levels = list;
+        levelsStatus = 'ready';
+      },
+      () => {
+        if (current) levelsStatus = 'failed';
+      },
+    );
+    return () => {
+      current = false;
+    };
+  });
+
   type Status = 'idle' | 'running' | 'done' | 'failed';
 
   let status = $state<Status>('idle');
@@ -77,7 +109,8 @@
   let close: (() => void) | null = null;
 
   // The server's message for a bad setup (a `400`), shown by its field: a bad pattern by the
-  // picker, anything else, `word_does_not_fit` included, by the word field. `bad_query` can't
+  // picker, a bad level or a level that doesn't fit by the level buttons, anything else,
+  // `word_does_not_fit` included, by the word field. `bad_query` can't
   // come from the page and stays a general failure.
   const rejected = $derived(
     error instanceof ApiError && error.status === 400 && error.code !== 'bad_query' ? error : null,
@@ -86,18 +119,27 @@
     rejected && (rejected.code === 'empty_pattern' || rejected.code === 'unknown_pattern'),
   );
   const patternError = $derived(rejected && patternRejected ? sentence(rejected.message) : '');
-  const wordError = $derived(rejected && !patternRejected ? sentence(rejected.message) : '');
+  const levelRejected = $derived(
+    rejected &&
+      (rejected.code === 'empty_level' ||
+        rejected.code === 'unknown_level' ||
+        rejected.code === 'level_does_not_fit'),
+  );
+  const levelError = $derived(rejected && levelRejected ? sentence(rejected.message) : '');
+  const wordError = $derived(
+    rejected && !patternRejected && !levelRejected ? sentence(rejected.message) : '',
+  );
 
   function start() {
     if (busy) return;
     close?.();
-    navigate(generatePath({ pattern: chosen, word }));
+    navigate(generatePath({ pattern: chosen, level: chosenLevel, word }));
     attempts = [];
     name = null;
     error = null;
     status = 'running';
     close = open(
-      { pattern: chosen, word },
+      { pattern: chosen, level: chosenLevel, word },
       {
         onattempt(attempt) {
           attempts.push(attempt);
@@ -155,8 +197,8 @@
     return () => clearInterval(timer);
   });
   const waiting = $derived(limited !== undefined && waitLeft !== null && waitLeft > 0);
-  // Not now: a generation is running, a wait is on, or a pattern from the URL is still loading.
-  const busy = $derived(status === 'running' || waiting || holding);
+  // Not now: a generation is running, a wait is on, or a pattern or level from the URL is still loading.
+  const busy = $derived(status === 'running' || waiting || holding || holdingLevel);
 
   /** One try's outcome in words, for the announcement. */
   function outcome(attempt: GenerateAttempt): string {
@@ -296,6 +338,52 @@
         {/if}
       </div>
     </div>
+
+    <fieldset
+      aria-describedby={[
+        levelError ? 'generate-level-error' : '',
+        levelsStatus === 'failed' ? 'generate-level-note' : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined}
+    >
+      <legend class="block text-sm font-semibold text-muted">Length</legend>
+      <div class="mt-1 flex flex-wrap gap-2" data-testid="levels">
+        {#each [{ id: '', label: 'Any', example: '', words: '' }, ...levels] as l (l.id)}
+          <label
+            title={l.id === ''
+              ? undefined
+              : `${l.words} word${l.words === '1' ? '' : 's'}, like ${l.example}`}
+            class="cursor-pointer rounded-sm border-2 border-line-strong bg-surface px-4 py-2 text-lg font-semibold text-paper has-checked:border-accent has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+          >
+            <input
+              type="radio"
+              name="generate-level"
+              value={l.id}
+              checked={chosenLevel === l.id}
+              onchange={() => (level = l.id)}
+              disabled={levelsStatus === 'loading'}
+              class="sr-only"
+            />
+            {l.label}
+          </label>
+        {/each}
+      </div>
+      {#if levelError}
+        <p
+          id="generate-level-error"
+          role="alert"
+          class="mt-2 text-base font-medium text-verdict-red"
+        >
+          {levelError}
+        </p>
+      {/if}
+      {#if levelsStatus === 'failed'}
+        <p id="generate-level-note" class="mt-2 text-sm text-muted" data-testid="levels-failed">
+          The lengths couldn't be loaded, so the length is Any.
+        </p>
+      {/if}
+    </fieldset>
 
     <!-- One button throughout, so keyboard focus stays on it from one name to the next. -->
     <button
