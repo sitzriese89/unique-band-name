@@ -520,7 +520,7 @@ The page has three controls above the button (ADR-26, ADR-27, ADR-32, ADR-45). *
 with "Any" and every pattern of `GET /api/patterns` (§7.4), each shown as its label and
 example; the page has no copy of the table, and the labels are the server's. Any sends no
 `pattern`. All patterns are offered whatever the word, even those that refuse most words.
-**Length** is a row of buttons, "Any" and every level of `GET /api/levels` (§7.4: One word, Short,
+**Length** is a row of buttons, "Any" and every level of `GET /api/levels` (§7.5: One word, Short,
 Phrase, Sentence; again no copy on the page), and Any sends no `level`. **Include a word** is an
 optional text field. All go with every request (§7.3), and the page leaves out `pattern` and
 `level` for Any and `word` when the field is blank. Each try lists its words, and
