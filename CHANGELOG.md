@@ -7,6 +7,46 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
+Better generated names: words that suit a band, names that hang together, and a choice of
+length.
+
+### Added
+
+- "Length" control on the generator page: Any, One word, Short, Phrase or Sentence. The level
+  goes into the URL next to the pattern and the word (`/generate?level=short`), and a level
+  that can't go with the chosen pattern or word is explained by the control (ADR-44, ADR-45).
+- `GET /api/levels`: the levels' ids, labels, examples and word counts, shortest first.
+- `GET /api/generate` takes an optional `level` (`one`, `short`, `phrase`, `sentence`). An
+  empty or unknown level is a `400` (`empty_level`, `unknown_level`), and so is a level that no
+  name of the chosen pattern, or with the chosen word, can reach (`level_does_not_fit`), all
+  before the stream starts.
+- Two grammar patterns, `phrase-grammar` and `sentence-grammar`, built from a small grammar in
+  the pattern file: noun phrases ("Wolves of the Moon") and clauses ("While They Melt"). They
+  are used for a level or when chosen; without either, names are made as before (ADR-44).
+- Themes: a name often draws most of its words from one of ten worlds (sea, night, forest,
+  fire, winter, decay, sacred, machine, space, desert), by weight and never as a filter
+  (ADR-41, ADR-42).
+- Eight patterns from the shapes of real band names, with closed lists for their idioms, and
+  13 more well-known names the generator avoids (ADR-43).
+- `nameshapes` dev tool: counts the shapes of group names in a pinned MusicBrainz dump and
+  writes [docs/band-name-shapes.md](docs/band-name-shapes.md) (ADR-43).
+- `compose.yaml`: `docker compose up --build` runs the release image on
+  http://localhost:8080 with a volume for the cache (ADR-39).
+
+### Changed
+
+- Words are drawn by a score from 1 to 100 (frequency, syllables, length, concreteness, and a
+  hand-written boost list for proven band-name words), so names use shorter, more concrete
+  words: names with a word of 10 or more letters fell from 28% to 8%. Pattern slots can cap a
+  word's syllables (ADR-37).
+- Each name is picked from six candidates, by weight on a score for its words, its length and
+  its sound (alliteration) (ADR-38).
+- The patterns are a data file, `crates/core/patterns.txt`, weighted by how many names each can
+  make, and the tries of one request no longer repeat a shape (ADR-36).
+- A seed gives different names than in 0.6.0.
+
 ### Removed
 
 - Fly.io: the configuration, the deploy on a version tag and `TRUST_FLY_CLIENT_IP`. The rate
