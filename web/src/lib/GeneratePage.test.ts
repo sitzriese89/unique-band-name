@@ -6,6 +6,7 @@ import {
   type CheckResult,
   type GenerateAttempt,
   type GenerateWord,
+  type Level,
   type Pattern,
 } from './api';
 import { fixtures } from './fixtures';
@@ -49,17 +50,34 @@ const patternList: Pattern[] = [
   { id: 'compound', label: 'Compound', example: 'Moonlight' },
 ];
 
+/** The levels, as `GET /api/levels` lists them. */
+const levelList: Level[] = [
+  { id: 'one', label: 'One word', example: 'Moonlight', words: '1' },
+  { id: 'short', label: 'Short', example: 'Scarlet Town', words: '2' },
+  { id: 'phrase', label: 'Phrase', example: 'Oars of Eventide', words: '3 to 5' },
+  { id: 'sentence', label: 'Sentence', example: 'Wolves Chase the Moon', words: '3 or more' },
+];
+
 function renderPage(
   props: {
     pattern?: string;
+    level?: string;
     word?: string;
     loadPatterns?: () => Promise<Pattern[]>;
+    loadLevels?: () => Promise<Level[]>;
   } = {},
 ) {
   const stream = fakeStream();
   const navigate = vi.fn();
   const loadPatterns = props.loadPatterns ?? vi.fn(async () => patternList);
-  const { unmount } = render(GeneratePage, { open: stream.open, navigate, loadPatterns, ...props });
+  const loadLevels = props.loadLevels ?? vi.fn(async () => levelList);
+  const { unmount } = render(GeneratePage, {
+    open: stream.open,
+    navigate,
+    loadPatterns,
+    loadLevels,
+    ...props,
+  });
   return { stream, navigate, unmount, loadPatterns };
 }
 
@@ -262,14 +280,14 @@ describe('GeneratePage', () => {
       const { stream, navigate } = renderPage();
       await fireEvent.input(word(), { target: { value: ' fox ' } });
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: ' fox ' });
+      expect(stream.options).toEqual({ pattern: '', word: ' fox ', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
     });
 
     it('sends nothing for an empty word', async () => {
       const { stream, navigate } = renderPage();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
@@ -279,7 +297,7 @@ describe('GeneratePage', () => {
       await tick();
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: 'fox' });
+      expect(stream.options).toEqual({ pattern: '', word: 'fox', level: '' });
     });
 
     it('generates when Enter is pressed in the word field', async () => {
@@ -320,7 +338,7 @@ describe('GeneratePage', () => {
       await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
       expect(word()).toHaveValue('Blackbird');
       expect(stream.open).toHaveBeenCalledTimes(2);
-      expect(stream.options).toEqual({ pattern: '', word: 'Blackbird' });
+      expect(stream.options).toEqual({ pattern: '', word: 'Blackbird', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=Blackbird');
       expect(tries()).toHaveLength(0);
     });
@@ -388,31 +406,31 @@ describe('GeneratePage', () => {
       const { stream, navigate } = renderPage();
       await screen.findByRole('option', { name: /Nouns of Mass/ });
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
 
       await stream.done(null);
       await choose('nouns-of-mass');
       await fireEvent.input(screen.getByLabelText(/Include a word/), { target: { value: 'fox' } });
       await fireEvent.click(button('Try again'));
-      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox' });
+      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?pattern=nouns-of-mass&word=fox');
 
       // Back to Any: the parameter is left out again.
       await stream.done(null);
       await choose('');
       await fireEvent.click(button('Try again'));
-      expect(stream.options).toEqual({ pattern: '', word: 'fox' });
+      expect(stream.options).toEqual({ pattern: '', word: 'fox', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
     });
 
     it('fills the picker from the URL without generating', async () => {
-      const { stream } = renderPage({ pattern: 'nouns-of-mass', word: 'fox' });
+      const { stream } = renderPage({ pattern: 'nouns-of-mass', word: 'fox', level: '' });
       await waitFor(() => expect(picker()).toHaveValue('nouns-of-mass'));
       expect(screen.getByLabelText(/Include a word/)).toHaveValue('fox');
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox' });
+      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox', level: '' });
     });
 
     it('falls back to Any for an id the list does not have, and the URL drops it', async () => {
@@ -420,7 +438,7 @@ describe('GeneratePage', () => {
       await waitFor(() => expect(picker()).toBeEnabled());
       expect(picker()).toHaveValue('');
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
@@ -437,14 +455,14 @@ describe('GeneratePage', () => {
       await waitFor(() => expect(picker()).toHaveValue('compound'));
       expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: 'compound', word: '' });
+      expect(stream.options).toEqual({ pattern: 'compound', word: '', level: '' });
     });
 
     it('does not wait for the list when the URL has no pattern', async () => {
       const { stream } = renderPage({ loadPatterns: () => new Promise<Pattern[]>(() => {}) });
       expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
     });
 
     it('still works with Any when the list fails to load, and says so', async () => {
@@ -458,7 +476,7 @@ describe('GeneratePage', () => {
       expect(optionNames()).toEqual(['Any']);
       expect(picker()).toBeEnabled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '' });
+      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
@@ -482,7 +500,7 @@ describe('GeneratePage', () => {
     });
 
     it('shows word_does_not_fit by the word field, and Keep keeps the pattern', async () => {
-      const { stream } = renderPage({ pattern: 'compound', word: 'fox' });
+      const { stream } = renderPage({ pattern: 'compound', word: 'fox', level: '' });
       await waitFor(() => expect(picker()).toHaveValue('compound'));
       await generate(stream);
       const message = 'the word "fox" does not fit the pattern "Compound"';
@@ -498,8 +516,105 @@ describe('GeneratePage', () => {
       await stream.attempt(tried(0, fixtures.redFull));
       await stream.done(null);
       await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
-      expect(stream.options).toEqual({ pattern: 'compound', word: 'Blackbird' });
+      expect(stream.options).toEqual({ pattern: 'compound', word: 'Blackbird', level: '' });
       expect(picker()).toHaveValue('compound');
+    });
+  });
+
+  describe('level control', () => {
+    const group = () => screen.getByRole('group', { name: 'Length' });
+    const radio = (name: string) =>
+      within(group()).getByRole('radio', { name }) as HTMLInputElement;
+    const choose = (name: string) => fireEvent.click(radio(name));
+
+    it('offers Any and every level from the API, Any chosen', async () => {
+      renderPage();
+      await screen.findByRole('radio', { name: 'Phrase' });
+      expect(
+        within(group())
+          .getAllByRole('radio')
+          .map((r) => (r as HTMLInputElement).labels?.[0].textContent?.trim()),
+      ).toEqual(['Any', 'One word', 'Short', 'Phrase', 'Sentence']);
+      expect(radio('Any')).toBeChecked();
+      expect(radio('Phrase')).toBeEnabled();
+    });
+
+    it('sends the chosen level and puts it in the URL; Any leaves it out', async () => {
+      const { stream, navigate } = renderPage();
+      await screen.findByRole('radio', { name: 'Short' });
+      await choose('Short');
+      await fireEvent.input(screen.getByLabelText(/Include a word/), { target: { value: 'fox' } });
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: '', level: 'short', word: 'fox' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox&level=short');
+
+      await stream.done(null);
+      await choose('Any');
+      await fireEvent.click(button('Try again'));
+      expect(stream.options).toEqual({ pattern: '', level: '', word: 'fox' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
+    });
+
+    it('fills the control from the URL without generating', async () => {
+      const { stream } = renderPage({ level: 'sentence', pattern: 'compound' });
+      await waitFor(() => expect(radio('Sentence')).toBeChecked());
+      expect(stream.open).not.toHaveBeenCalled();
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: 'compound', level: 'sentence', word: '' });
+    });
+
+    it('treats a level the list does not have as Any, and the URL drops it', async () => {
+      const { stream, navigate } = renderPage({ level: 'epic' });
+      await waitFor(() => expect(radio('Any')).toBeEnabled());
+      expect(radio('Any')).toBeChecked();
+      await generate(stream);
+      expect(stream.options).toEqual({ pattern: '', level: '', word: '' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate');
+    });
+
+    it('holds a level from the URL while the list loads, and waits to generate', async () => {
+      let resolve!: (list: Level[]) => void;
+      const loadLevels = () => new Promise<Level[]>((r) => (resolve = r));
+      const { stream } = renderPage({ level: 'phrase', loadLevels });
+      expect(button('Generate a name')).toHaveAttribute('aria-disabled', 'true');
+      await fireEvent.click(button('Generate a name'));
+      expect(stream.open).not.toHaveBeenCalled();
+      resolve(levelList);
+      await waitFor(() => expect(radio('Phrase')).toBeChecked());
+      await generate(stream);
+      expect(stream.options?.level).toBe('phrase');
+    });
+
+    it('still works with Any when the list fails to load, and says so', async () => {
+      const loadLevels = vi.fn(async () => {
+        throw new ApiError(500, null, 'GET /api/levels failed with status 500', null);
+      });
+      const { stream } = renderPage({ level: 'short', loadLevels });
+      expect(await screen.findByTestId('levels-failed')).toHaveTextContent(
+        "The lengths couldn't be loaded, so the length is Any.",
+      );
+      expect(within(group()).getAllByRole('radio')).toHaveLength(1);
+      await generate(stream);
+      expect(stream.options?.level).toBe('');
+    });
+
+    it.each([
+      ['unknown_level', 'there is no level "epic"'],
+      ['level_does_not_fit', 'the pattern "Compound" makes no name of the level "sentence"'],
+    ])("shows a %s 400 by the control, in the server's words", async (code, message) => {
+      const { stream } = renderPage({ level: 'sentence', pattern: 'compound' });
+      await waitFor(() => expect(radio('Sentence')).toBeChecked());
+      await generate(stream);
+      await stream.fail(new ApiError(400, code, message, null));
+      const text = message[0].toUpperCase() + message.slice(1) + '.';
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(group()).toHaveAccessibleDescription(text);
+      expect(screen.getByLabelText(/Include a word/)).not.toHaveAttribute('aria-invalid');
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+
+      await choose('Short');
+      await fireEvent.click(button('Try again'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 });

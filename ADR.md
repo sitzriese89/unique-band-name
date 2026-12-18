@@ -2084,3 +2084,31 @@ every level, which gives `short` more grammar than `phrase`; a weight per level,
 pattern or a third grammar pattern are each a line or two in the file if the samples ask for it.
 Silly shapes the grammar can make ("Pirates Crocked with Eels") come from the verb list, not the
 grammar, and are as likely in the fixed sentence patterns. M8.7 adds the control.
+
+## ADR-45: The level is a "Length" control of segmented buttons, filled from the API and judged by the server
+
+**Context.** M8.6 (ADR-44) gave `GET /api/generate` a `level` and `GET /api/levels` the list. The
+generator page needs a control for it (M8.7) that follows the rules of the pattern picker
+(ADR-27, ADR-32): the page has no copy of the table, shows the server's refusals, and a URL fills
+the controls without generating.
+
+**Decision.**
+- **Segmented buttons**, not a second select: there are only four levels plus Any, and one click
+  shows all of them. They are radio inputs in a `fieldset` with the legend "Length" (a level is a
+  word count, and "complexity" says less to a visitor), so the keyboard and screen readers get a
+  radio group for free. The labels come from `GET /api/levels` (the `title` of each shows its
+  word count and example); "Any" is the only one the page adds, and sends no `level`.
+- **The page never decides whether a level fits.** It sends the request and shows a `400`
+  (`unknown_level`, `empty_level`, `level_does_not_fit`) in the server's words by the buttons
+  (`aria-describedby`); `word_does_not_fit` stays by the word field.
+- **The URL** is `/generate?pattern=…&word=…&level=short`. Opening one fills the buttons without
+  generating, and a link without `level` still opens with Any. As with the pattern, a `level` is
+  held while the list loads ("Generate" waits), a level the list doesn't have is Any (and the URL
+  the page writes drops it), and if the list fails to load only "Any" is offered, with a note.
+- Changing the level does not change the pattern or the other way round: the page doesn't know
+  which pairs fit, so a conflict shows as the server's `400` after Generate.
+
+**Consequences.** A new level in core appears on the page with no frontend change. The cost is
+that a level and a pattern that don't fit are found out on Generate and not before; offering
+only fitting pairs would need the table of shapes in the API, which can come if visitors trip
+on it.
