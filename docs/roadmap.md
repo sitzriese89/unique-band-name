@@ -29,8 +29,8 @@ each PR names its issue with `Fixes #n`.
 5. **M5** and M6.1 to M6.3, then release **v0.4.0**. Released.
 6. The rest of **M6**, then release **v0.5.0**. Released.
 7. **M7**, then release **v0.6.0**. Released.
-8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). **Now**
-9. **M9**: the site back online, on a host and a domain to be chosen.
+8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
+9. **M9**: the site back online, on a host and a domain to be chosen. **Now**
 10. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
