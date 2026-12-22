@@ -1,7 +1,8 @@
 //! The parts of a pattern: what a slot is, what it takes and what it writes.
 
 use super::fit::{
-    GIVING, MODIFIER, SENSORY, TRANSITIVE, Tags, compound_first, compound_second, fits,
+    GIVING, INTRANSITIVE, MODIFIER, SENSORY, TRANSITIVE, Tags, compound_first, compound_second,
+    fits,
 };
 use super::generated::Part;
 use super::lexicon::{Lexicon, ListedAdjective, Noun, Verb};
@@ -85,6 +86,24 @@ impl Slot {
         }
     }
 
+    /// Whether the generator draws `verb` for this slot: the verb has one of the uses asked
+    /// for and is drawn in that use (ADR-46). A word to include needs only [`Self::takes_verb`].
+    pub(super) fn draws_verb(self, verb: &Verb) -> bool {
+        let V(_, uses) = self else { return false };
+        self.takes_verb(verb)
+            && ((uses.intersects(TRANSITIVE) && verb.draws.objects != Tags::default())
+                || (uses.intersects(INTRANSITIVE) && verb.draws.alone)
+                || (uses.intersects(GIVING) && verb.draws.giving))
+    }
+
+    /// The kinds of noun this slot takes; none for a slot that takes no noun, or one of a list.
+    pub(super) fn kinds(self) -> Tags {
+        match self {
+            N(kinds) | Mass(kinds) | One(kinds) | Possessive(kinds) | Ns(kinds) => kinds,
+            _ => Tags::default(),
+        }
+    }
+
     /// Whether `verb` may fill this slot: it has one of the uses asked for. A giving verb
     /// fills only giving and intransitive slots: its object is told or handed over, which
     /// reads wrong with "the" alone ("Sisters Sent the Maze").
@@ -150,10 +169,11 @@ impl Slot {
             Compound => lexicon
                 .nouns
                 .iter()
-                .any(|n| on(n.themes) && (compound_first(n) || compound_second(n))),
-            N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) | Ns(_) => {
-                lexicon.nouns.iter().any(|n| on(n.themes) && self.takes(n))
-            }
+                .any(|n| n.drawn && on(n.themes) && (compound_first(n) || compound_second(n))),
+            N(_) | Mass(_) | One(_) | Possessive(_) | Among(_) | Ns(_) => lexicon
+                .nouns
+                .iter()
+                .any(|n| n.drawn && on(n.themes) && self.takes(n)),
             Fixed(_) | Choice(_) | Adverb | V(..) | Subject | Article => false,
         }
     }
@@ -480,6 +500,103 @@ mod tests {
                 };
                 assert!(count >= 40, "{slot:?} has {count} words");
             }
+        }
+    }
+
+    /// The kinds of the noun slot the verb at `index` of `slots` takes as its object.
+    fn object_of(slots: &[Slot], index: usize) -> Option<usize> {
+        (index + 1..slots.len()).find(|&at| slots[at].is_noun())
+    }
+
+    /// Every drawn name keeps to the hand-written lists (ADR-46): no held-back noun, a verb only
+    /// in a use it is drawn with, and an object only of a kind the verb takes.
+    fn check_drawn(generated: &Generated) -> usize {
+        let slots = all()[generated.pattern].shapes[generated.variant].slots;
+        let mut objects = 0;
+        for (index, (slot, part)) in slots.iter().zip(&generated.parts).enumerate() {
+            if generated.included == Some(index) {
+                continue;
+            }
+            match *part {
+                Part::Noun(noun) | Part::Nouns(noun) => {
+                    assert!(noun.drawn, "{}: {}", noun.singular, generated.text())
+                }
+                Part::Compound(first, second) => {
+                    assert!(first.drawn && second.drawn, "{}", generated.text())
+                }
+                Part::Verb(verb, _) => {
+                    assert!(slot.draws_verb(verb), "{}", generated.text());
+                    let V(_, uses) = *slot else {
+                        unreachable!("a verb is in a verb slot")
+                    };
+                    if uses == TRANSITIVE {
+                        let at = object_of(slots, index).expect("an object");
+                        let (Part::Noun(noun) | Part::Nouns(noun)) = generated.parts[at] else {
+                            panic!("{}", generated.text())
+                        };
+                        assert!(
+                            noun.kinds.intersects(verb.draws.objects),
+                            "{} takes no {}: {}",
+                            verb.base,
+                            noun.singular,
+                            generated.text()
+                        );
+                        objects += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        objects
+    }
+
+    #[test]
+    fn no_verb_is_drawn_with_an_object_it_does_not_take() {
+        let mut objects = 0;
+        for seed in 0..20_000 {
+            objects += check_drawn(&generate(seed));
+        }
+        // And in every pattern that has a verb and an object, chosen.
+        for pattern in ["verb-the-noun", "verb-the-nouns", "nouns-verb-the-noun"] {
+            for seed in 0..2_000 {
+                objects += check_drawn(&try_build(&chosen(seed, None, pattern)).unwrap());
+            }
+        }
+        for seed in 0..5_000 {
+            objects += check_drawn(&try_build(&chosen(seed, None, "sentence-grammar")).unwrap());
+        }
+        assert!(objects > 6_000, "only {objects} objects checked");
+    }
+
+    #[test]
+    fn a_word_to_include_keeps_the_fit_of_the_words_around_it() {
+        // The included noun picks a verb that takes it, and an included verb that is drawn with
+        // objects picks a noun of those kinds.
+        for seed in 0..500 {
+            for word in ["moth", "harbor", "haunt", "gerbil"] {
+                let generated =
+                    try_build(&chosen(seed, Some(word), "verb-the-noun")).expect("fits");
+                let slots = table()[generated.pattern].slots;
+                let (Part::Verb(verb, _), Part::Noun(noun) | Part::Nouns(noun)) =
+                    (generated.parts[0], generated.parts[slots.len() - 1])
+                else {
+                    panic!("{}", generated.text())
+                };
+                if generated.included != Some(0) || !verb.draws.objects.is_empty() {
+                    assert!(
+                        noun.kinds.intersects(verb.draws.objects),
+                        "{}",
+                        generated.text()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_word_is_drawn_only_from_the_hand_written_lists() {
+        for seed in 0..20_000 {
+            check_drawn(&generate(seed));
         }
     }
 }

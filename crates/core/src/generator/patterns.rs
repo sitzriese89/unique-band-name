@@ -145,7 +145,7 @@ pub(super) fn pool_size(slots: &[Slot], lexicon: &Lexicon) -> f64 {
 /// How many words a slot can take.
 fn slot_pool(slot: Slot, lexicon: &Lexicon) -> usize {
     use Slot::*;
-    let nouns = || lexicon.nouns.iter();
+    let nouns = || lexicon.nouns.iter().filter(|n| n.drawn);
     match slot {
         Fixed(_) | Article => 1,
         Choice(words) => words.len(),
@@ -172,7 +172,7 @@ fn slot_pool(slot: Slot, lexicon: &Lexicon) -> usize {
                 })
                 .sum()
         }
-        Verb(..) => lexicon.verbs.iter().filter(|v| slot.takes_verb(v)).count(),
+        Verb(..) => lexicon.verbs.iter().filter(|v| slot.draws_verb(v)).count(),
         Subject => PRONOUNS.len(),
     }
 }

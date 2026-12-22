@@ -17,7 +17,7 @@ const ADVERBS_TXT: &str = include_str!("../../words/adverbs.txt");
 /// Nouns, one per line: `singular plural | kinds | score`, then `| themes` if it has any.
 pub(super) const NOUNS_TXT: &str = include_str!("../../words/nouns.txt");
 
-/// Verbs, one per line: `base third past ing | uses`.
+/// Verbs, one per line: `base third past ing | uses | score`, then `| drawn as` if it is drawn.
 const VERBS_TXT: &str = include_str!("../../words/verbs.txt");
 
 /// An adverb: one form.
@@ -50,10 +50,31 @@ pub(super) struct Verb {
     pub(super) past: &'static str,
     /// The -ing form: `sleeping`.
     pub(super) ing: &'static str,
+    /// What the dictionary says it does: how it is used as a word to include.
     pub(super) uses: Tags,
+    /// What the generator draws it as (ADR-46); nothing for a verb that is held back.
+    pub(super) draws: Draws,
     pub(super) score: u8,
     /// Of the plain form.
     pub(super) syllables: u8,
+}
+
+/// How a verb is drawn (ADR-46), from `strong-verbs.txt` of the tool.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Draws {
+    /// Without an object: `While She Sleeps`.
+    pub(super) alone: bool,
+    /// Given or told to "me": `Send Me the Mountain`.
+    pub(super) giving: bool,
+    /// The kinds of noun it takes as its object: `Drown the Harbor`.
+    pub(super) objects: Tags,
+}
+
+impl Draws {
+    /// Whether the verb is held back: it is not drawn in any way.
+    pub(super) fn is_empty(self) -> bool {
+        self == Draws::default()
+    }
 }
 
 /// A subject pronoun and whether it takes the third person singular (`she sleeps`).
@@ -98,6 +119,9 @@ pub(super) struct Noun {
     pub(super) plural: Option<&'static str>,
     pub(super) kinds: Tags,
     pub(super) score: u8,
+    /// Whether the generator draws it: a noun that is held back (ADR-46) is only known as a word
+    /// to include.
+    pub(super) drawn: bool,
     /// Of the singular, and of the plural (0 for a noun with none).
     pub(super) syllables: u8,
     pub(super) plural_syllables: u8,
@@ -185,10 +209,11 @@ pub(super) fn lexicon() -> &'static Lexicon {
     LEXICON.get_or_init(|| {
         let adjectives = parse_all(ADJECTIVES_TXT, parse_adjective);
         let nouns = parse_all(NOUNS_TXT, parse_noun);
+        // Only the words that are drawn count: a theme is drawn by how many it has (ADR-41).
         let theme_sizes = std::array::from_fn(|index| {
             let has = |themes: Tags| themes.intersects(Tags::bit(index));
             adjectives.iter().filter(|a| has(a.themes)).count()
-                + nouns.iter().filter(|n| has(n.themes)).count()
+                + nouns.iter().filter(|n| n.drawn && has(n.themes)).count()
         });
         Lexicon {
             adjectives,
@@ -285,7 +310,7 @@ pub(super) fn parse_word(line: &'static str) -> Result<Word, String> {
     })
 }
 
-/// `singular [plural] | kinds | score [| themes]`.
+/// `singular [plural] | kinds [held] | score [| themes]`.
 pub(super) fn parse_noun(line: &'static str) -> Result<Noun, String> {
     let (fields, themes) = split_themes(fields(line))?;
     let [forms, kinds, score] = fields[..] else {
@@ -301,7 +326,10 @@ pub(super) fn parse_noun(line: &'static str) -> Result<Noun, String> {
     if let Some(plural) = plural {
         check_word(plural)?;
     }
-    let kinds = Tags::parse(kinds, &KIND_NAMES)?;
+    // `held` marks a noun that is not drawn (ADR-46); it is not a kind.
+    let drawn = !kinds.split_whitespace().any(|k| k == "held");
+    let kinds: Vec<&str> = kinds.split_whitespace().filter(|k| *k != "held").collect();
+    let kinds = Tags::parse(&kinds.join(" "), &KIND_NAMES)?;
     if kinds.and_not(PLAIN) == Tags::default() {
         return Err("a noun needs at least one kind".into());
     }
@@ -313,16 +341,50 @@ pub(super) fn parse_noun(line: &'static str) -> Result<Noun, String> {
         plural,
         kinds,
         score,
+        drawn,
         syllables: count_syllables(singular),
         plural_syllables: plural.map_or(0, count_syllables),
         themes,
     })
 }
 
-/// `base third past ing | uses | score`.
+/// The draws of a verb (ADR-46): `alone`, `giving` and the kinds of noun its object may have.
+fn parse_draws(field: &str, uses: Tags) -> Result<Draws, String> {
+    let mut draws = Draws::default();
+    let mut kinds = Vec::new();
+    for word in field.split_whitespace() {
+        let (slot, needs) = match word {
+            "alone" => (&mut draws.alone, INTRANSITIVE),
+            "giving" => (&mut draws.giving, GIVING),
+            "creature" | "object" | "place" | "nature" | "abstract" | "time" => {
+                kinds.push(word);
+                continue;
+            }
+            _ => return Err(format!("{word:?} is not a way to draw a verb")),
+        };
+        if *slot || !uses.intersects(needs) {
+            return Err(format!("{word:?} twice, or not a use of the verb"));
+        }
+        *slot = true;
+    }
+    draws.objects = Tags::parse(&kinds.join(" "), &KIND_NAMES)?;
+    if draws.objects != Tags::default() && (!uses.intersects(TRANSITIVE) || uses.intersects(GIVING))
+    {
+        return Err("only a transitive verb that is not giving takes an object".into());
+    }
+    if draws.is_empty() {
+        return Err("a drawn verb needs a way to be drawn".into());
+    }
+    Ok(draws)
+}
+
+/// `base third past ing | uses | score [| drawn as]`.
 pub(super) fn parse_verb(line: &'static str) -> Result<Verb, String> {
-    let [forms, uses, score] = fields(line)[..] else {
-        return Err("expected `forms | uses | score`".into());
+    let fields = fields(line);
+    let (forms, uses, score, drawn_as) = match fields[..] {
+        [forms, uses, score] => (forms, uses, score, None),
+        [forms, uses, score, drawn_as] => (forms, uses, score, Some(drawn_as)),
+        _ => return Err("expected `forms | uses | score [| drawn as]`".into()),
     };
     let score = parse_score(score)?;
     let [base, third, past, ing] = forms.split(' ').collect::<Vec<_>>()[..] else {
@@ -338,7 +400,12 @@ pub(super) fn parse_verb(line: &'static str) -> Result<Verb, String> {
     if uses.intersects(GIVING) && !uses.intersects(TRANSITIVE) {
         return Err("`giving` goes with `transitive`".into());
     }
+    let draws = drawn_as
+        .map(|field| parse_draws(field, uses))
+        .transpose()?
+        .unwrap_or_default();
     Ok(Verb {
+        draws,
         base,
         third,
         past,
@@ -443,6 +510,17 @@ mod tests {
             parse_verb("Sleep sleeps slept sleeping | intransitive | 50").is_err(),
             "uppercase"
         );
+        assert!(parse_noun("gerbil gerbils | creature held | 50").is_ok());
+        assert!(
+            parse_noun("gerbil gerbils | held | 50").is_err(),
+            "held alone"
+        );
+        let verb = "haunt haunts haunted haunting | transitive | 50";
+        assert!(parse_verb("sleep sleeps slept sleeping | intransitive | 50 | alone").is_ok());
+        assert!(parse_verb("haunt haunts haunted haunting | transitive | 50 | place").is_ok());
+        for bad in ["alone", "giving", "person", "material", "place place", ""] {
+            assert!(parse_verb(Box::leak(format!("{verb} | {bad}").into_boxed_str())).is_err());
+        }
         assert!(parse_word("velvet | 50").is_ok());
         assert!(
             parse_word("velvet | 50 | dreamy").is_err(),
@@ -519,12 +597,62 @@ mod tests {
     }
 
     #[test]
+    fn enough_words_are_drawn() {
+        let lexicon = lexicon();
+        let drawn = lexicon.nouns.iter().filter(|n| n.drawn).count();
+        assert!((600..1_200).contains(&drawn), "{drawn} nouns");
+        let verbs = |test: fn(&Verb) -> bool| lexicon.verbs.iter().filter(|v| test(v)).count();
+        assert!(
+            verbs(|v| v.draws.alone) >= 150,
+            "{} intransitive verbs",
+            verbs(|v| v.draws.alone)
+        );
+        assert!(
+            verbs(|v| !v.draws.objects.is_empty()) >= 100,
+            "{} transitive verbs",
+            verbs(|v| !v.draws.objects.is_empty())
+        );
+        assert!(verbs(|v| v.draws.giving) >= 10);
+        // Every theme still has words to draw (ADR-41).
+        for (index, theme) in super::super::theme::THEME_NAMES.iter().enumerate() {
+            assert!(
+                lexicon.theme_sizes[index] >= 25,
+                "{theme}: {}",
+                lexicon.theme_sizes[index]
+            );
+        }
+    }
+
+    #[test]
+    fn verbs_made_from_nouns_and_weak_words_are_held_back() {
+        let lexicon = lexicon();
+        for base in ["farce", "hymn", "suffix", "preamble"] {
+            let verb = lexicon
+                .verbs
+                .iter()
+                .find(|v| v.base == base)
+                .expect("known");
+            assert!(verb.draws.is_empty(), "{base}");
+        }
+        for word in [
+            "gerbil", "hamster", "terminus", "bran", "tux", "sluice", "mammal", "rodent", "vehicle",
+        ] {
+            let noun = lexicon
+                .nouns
+                .iter()
+                .find(|n| n.singular == word)
+                .expect("known");
+            assert!(!noun.drawn, "{word}");
+        }
+    }
+
+    #[test]
     fn every_kind_has_enough_nouns() {
         for (index, kind) in KIND_NAMES[..KIND_COUNT].iter().enumerate() {
             let count = lexicon()
                 .nouns
                 .iter()
-                .filter(|n| n.kinds.contains(Tags::bit(index)))
+                .filter(|n| n.drawn && n.kinds.contains(Tags::bit(index)))
                 .count();
             assert!(count >= 40, "{count} nouns of kind {kind}");
         }

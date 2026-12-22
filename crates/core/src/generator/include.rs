@@ -545,4 +545,44 @@ mod tests {
             name.name().as_str()
         );
     }
+
+    /// How every word placed before the lists held any word back (M10.3, ADR-46).
+    const BEFORE: &str = include_str!("testdata/words_before_m10_3.txt");
+
+    #[test]
+    fn a_held_back_word_is_still_known() {
+        // Every form of every word of the lists of that time: a word to include in the same
+        // patterns, as the same parts. Held back only says that the generator does not draw it.
+        let mut checked = 0;
+        for line in BEFORE.lines().filter(|l| !l.starts_with('#')) {
+            let (expected, words) = line.split_once(" | ").expect("`signature | words`");
+            for word in words.split(' ') {
+                assert_eq!(signature(word), expected, "{word}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 10_000, "{checked} words");
+    }
+
+    #[test]
+    fn a_held_back_word_gets_into_a_name() {
+        // "Gerbil" is never drawn, and is still a noun to the generator: it comes out in its own
+        // forms, where the generator could have put it.
+        let lexicon = lexicon();
+        let gerbil = lexicon
+            .nouns
+            .iter()
+            .find(|n| n.singular == "gerbil")
+            .unwrap();
+        assert!(!gerbil.drawn);
+        for seed in 0..100 {
+            let generated = build(&options(seed, Some("gerbil")));
+            let index = generated.included.expect("placed as a listed word");
+            assert!(generated.custom.is_none());
+            assert!(matches!(
+                generated.parts[index],
+                Part::Noun(n) | Part::Nouns(n) if n.singular == "gerbil"
+            ));
+        }
+    }
 }

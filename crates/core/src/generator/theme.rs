@@ -510,12 +510,13 @@ mod generation_tests {
     fn the_share_of_themed_names_is_about_the_rate() {
         // One candidate: the rate itself. Six: the pick prefers names whose theme took.
         // A pattern with no adjective or noun slot cannot have a theme, which is why the share of
-        // 50% is 46.6% over 10,000 seeds with one candidate and 37.0% with six: the pick of six
-        // prefers a name whose theme took.
+        // 50% is 46.6% over 10,000 seeds with one candidate and 37.3% with six: the pick of six
+        // prefers a name whose theme took. With fewer drawable words (ADR-46) fewer patterns
+        // have a word of a theme, so the lower bound of six went from 38% to 35%.
         let (one, _) = themed_share_of_adjectives_and_nouns(4_000, Some(1));
         assert!((0.42..0.52).contains(&one), "one candidate: {one}");
         let (six, _) = themed_share_of_adjectives_and_nouns(4_000, None);
-        assert!((0.38..0.50).contains(&six), "six candidates: {six}");
+        assert!((0.35..0.50).contains(&six), "six candidates: {six}");
     }
 
     #[test]

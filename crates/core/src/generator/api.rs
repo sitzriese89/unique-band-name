@@ -111,7 +111,7 @@ pub struct GenerateOptions {
     /// level must be one of its shapes: otherwise [`GenerateError::LevelDoesNotFit`].
     pub level: Option<Level>,
     /// How many candidate names are built for the seed before one is kept (ADR-38); without
-    /// a value, [`CANDIDATES`](super::score::CANDIDATES). 1 keeps the first, as before best of N.
+    /// a value, six (`CANDIDATES` in `score.rs`). 1 keeps the first, as before best of N.
     /// For measuring the step: no caller of the API sets it. 0 counts as 1.
     pub candidates: Option<usize>,
 }

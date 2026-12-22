@@ -24,12 +24,13 @@ fn known_seeds_give_pinned_names() {
 // Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41), and by M8.8
 // (ADR-42): the share of a theme in a slot, the cap, and the lists of the themes, and by M8.5
 // (ADR-43): eight more patterns, and the weights of the others.
+// Repinned by M10.3 (ADR-46): only the words of the hand-written lists are drawn.
 const PINNED: [&str; 5] = [
-    "The Glen Is Smoky",
-    "Worm's Quagmires",
-    "The Survivors",
-    "Forges of Soot",
-    "Iron as Crepe",
+    "Liquid as Pewter",
+    "Owls Roamed the Glen",
+    "The Slope Breakers",
+    "No Moons",
+    "Mermaids in Dust",
 ];
 
 #[test]
@@ -298,7 +299,7 @@ proptest! {
 fn without_a_pattern_the_names_are_those_of_before() {
     // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
     // Repinned by M8.2, which draws words by their score, by M8.4 (themes, ADR-41), by M8.8
-    // (ADR-42) and by M8.5 (ADR-43). With one candidate (`options`), as since M8.3 (best of N)
+    // (ADR-42), by M8.5 (ADR-43) and by M10.3 (ADR-46). With one candidate (`options`), as since M8.3 (best of N)
     // the default picks among several.
     let names = |word: Option<&str>| -> Vec<String> {
         (0..6)
@@ -313,33 +314,33 @@ fn without_a_pattern_the_names_are_those_of_before() {
     assert_eq!(
         names(None),
         [
-            "Briskly Floating",
-            "Hug the Buds",
-            "While We Freak",
-            "Faint Quagmire",
-            "Iron as Crepe",
-            "The Droll Goldfishes",
+            "Briskly Gloating",
+            "Loathe the Strait",
+            "The Slope Breakers",
+            "Faint Star",
+            "Melodious as Starlight",
+            "The Droll Grizzlies",
         ]
     );
     assert_eq!(
         names(Some("wolf")),
         [
-            "Floating with Wolves",
-            "The Clay Wolves",
+            "The Wolf Is Creepy",
+            "The Ash Wolves",
             "Glossy, Sage Wolves",
             "Dank Wolf",
-            "Wolf and the Mariners",
+            "Wolf and the Recluses",
             "Willful Wolf",
         ]
     );
     assert_eq!(
         names(Some("zephyrine")),
         [
-            "Furry, Zephyrine Halls",
-            "The Zephyrine Ridges",
-            "Zephyrine Owls",
-            "Zephyrine Quagmire",
-            "The Zephyrine Rockets",
+            "Furry, Zephyrine Jets",
+            "The Zephyrine Bamboos",
+            "Zephyrine Vampires",
+            "Zephyrine Swamp",
+            "The Zephyrine Chestnuts",
             "Zephyrine Grove",
         ]
     );
@@ -347,11 +348,11 @@ fn without_a_pattern_the_names_are_those_of_before() {
         names(Some("slept")),
         [
             "Fiercely Sleeping",
-            "As I Lay Sleeping",
-            "A Midnight to Sleep",
+            "Sleeping with Heiresses",
+            "Fluently Sleeping",
             "While You Sleep",
-            "Sleeping with Piglets",
-            "While We Sleep",
+            "Sleeping with Abbots",
+            "We Slept as Sultans",
         ]
     );
 }

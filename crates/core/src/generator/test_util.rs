@@ -276,3 +276,31 @@ pub(super) fn names_of(id: &str, count: u64) -> Vec<Generated> {
         })
         .collect()
 }
+
+/// How `word` is placed as a word to include: a bit for each pattern that has a slot for it, and
+/// the parts it is found as.
+pub(super) fn signature(word: &str) -> String {
+    let options = options(0, Some(word));
+    let include = include_for(&options, lexicon()).expect("a word");
+    let parts = match &include {
+        Include::Listed { parts, .. } => {
+            let kinds: std::collections::BTreeSet<char> = parts
+                .iter()
+                .map(|part| match part {
+                    Part::Adjective(_) => 'a',
+                    Part::Adverb(_) => 'r',
+                    Part::Noun(_) => 'n',
+                    Part::Nouns(_) => 'N',
+                    Part::Verb(..) => 'v',
+                    _ => '?',
+                })
+                .collect();
+            kinds.into_iter().collect()
+        }
+        Include::Unknown(_) => "unknown".to_owned(),
+    };
+    let patterns = (0..all().len())
+        .filter(|&p| !usable_shapes(p, None, Some(&include)).is_empty())
+        .fold(0u64, |mask, p| mask | 1 << p);
+    format!("{patterns:x} {parts}")
+}

@@ -1,6 +1,8 @@
 //! Drawing: the random stream, the weighted picks and the word for one slot.
 
-use super::fit::{Tags, adjective_fits, compound_first, compound_second, joins_well, noun_fits};
+use super::fit::{
+    Tags, adjective_fits, compound_first, compound_second, joins_well, noun_fits, verb_fits,
+};
 use super::generated::{ARTICLE, Part};
 use super::lexicon::{Lexicon, ListedAdjective, Noun, PRONOUNS, Verb, Word};
 use super::patterns::all;
@@ -103,7 +105,11 @@ pub(super) fn draw(
             let verbs = lexicon.verbs.iter();
             let verb = try_pick_scored(
                 rng,
-                verbs.filter(|v| slot.takes_verb(v) && within(v.syllables, limit)),
+                verbs.filter(|v| {
+                    slot.draws_verb(v)
+                        && within(v.syllables, limit)
+                        && verb_fits(slots, index, known, v)
+                }),
             )?;
             let written = match form {
                 Form::Base => Written::Base,
@@ -180,7 +186,18 @@ macro_rules! scored {
     };
 }
 
-scored!(ListedAdjective => themes, Word, Noun => themes, Verb);
+scored!(ListedAdjective => themes, Word, Verb);
+
+impl Scored for Noun {
+    /// Nothing for a noun that is held back (ADR-46): no pick ever takes it, themed or not.
+    fn score(&self) -> u8 {
+        if self.drawn { self.score } else { 0 }
+    }
+
+    fn themes(&self) -> Tags {
+        self.themes
+    }
+}
 
 /// The weight a word is drawn with, from its score (ADR-37): the square, so that a word of 100 is
 /// drawn four times as often as one of 50 and a hundred times as often as one of 10, and a word
@@ -369,6 +386,10 @@ mod tests {
         fn reachable<T: Scored>(items: &[T]) {
             let mut start = 0;
             for (index, item) in items.iter().enumerate() {
+                // A noun that is held back (ADR-46) has no weight and is never picked.
+                if item.score() == 0 {
+                    continue;
+                }
                 let found = pick_at(items.iter(), start, Weights::ANY);
                 assert!(std::ptr::eq(found, item), "item {index}");
                 let found = pick_at(
@@ -381,6 +402,10 @@ mod tests {
             }
         }
         let lexicon = lexicon();
+        assert!(
+            lexicon.nouns.iter().all(|n| (n.score() == 0) != n.drawn),
+            "only held-back nouns have no weight"
+        );
         reachable(&lexicon.adjectives);
         reachable(&lexicon.adverbs);
         reachable(&lexicon.nouns);

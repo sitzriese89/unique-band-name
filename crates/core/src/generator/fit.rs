@@ -2,7 +2,7 @@
 //! an adjective describes, and the nouns that join into a compound.
 
 use super::generated::Part;
-use super::lexicon::{ListedAdjective, Noun, syllables};
+use super::lexicon::{ListedAdjective, Noun, Verb, syllables};
 use super::safety::BLOCKED_COMPOUNDS;
 use super::slots::Slot;
 use super::slots::Slot::Fixed;
@@ -26,6 +26,11 @@ impl Tags {
 
     pub(super) const fn and(self, other: Tags) -> Tags {
         Tags(self.0 & other.0)
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_empty(self) -> bool {
+        self.0 == 0
     }
 
     pub(super) fn intersects(self, other: Tags) -> bool {
@@ -311,19 +316,58 @@ pub(super) fn adjective_fits(
     })
 }
 
-/// Whether `noun` may fill the noun slot at `index`: it goes with every adjective known so far
-/// that describes it.
-pub(super) fn noun_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) -> bool {
-    slots.iter().enumerate().all(|(at, slot)| {
-        !slot.is_adjective()
-            || described_slot(slots, at) != Some(index)
-            || match known[at] {
-                Some(Part::Adjective(adjective)) => {
-                    fits_noun(slot.classes_of(adjective), noun.kinds)
-                }
-                _ => true,
+/// The noun slot the verb at `index` takes as its object: the next noun slot, for a verb slot
+/// that asks for a transitive verb (`Wake the Wolves`).
+fn object_slot(slots: &[Slot], index: usize) -> Option<usize> {
+    let Slot::Verb(_, uses) = slots[index] else {
+        return None;
+    };
+    if !uses.intersects(TRANSITIVE) {
+        return None;
+    }
+    (index + 1..slots.len()).find(|&at| slots[at].is_noun())
+}
+
+/// Whether `verb` may be drawn for the verb slot at `index`: it takes what its object slot can
+/// give, or what the object already is (ADR-46). A giving or intransitive slot asks nothing.
+pub(super) fn verb_fits(slots: &[Slot], index: usize, known: &[Option<Part>], verb: &Verb) -> bool {
+    let Some(at) = object_slot(slots, index) else {
+        return true;
+    };
+    match known[at] {
+        Some(Part::Noun(noun) | Part::Nouns(noun)) => verb.draws.objects.intersects(noun.kinds),
+        _ => verb.draws.objects.intersects(slots[at].kinds()),
+    }
+}
+
+/// Whether `noun` is an object the verb before the slot at `index` takes. A verb to include
+/// that is not drawn with an object of the kinds of the slot (a held-back one, or `Kiss` before a
+/// place) asks nothing, as before (ADR-46).
+fn object_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) -> bool {
+    (0..index)
+        .filter(|&at| object_slot(slots, at) == Some(index))
+        .all(|at| match known[at] {
+            Some(Part::Verb(verb, _)) if verb.draws.objects.intersects(slots[index].kinds()) => {
+                verb.draws.objects.intersects(noun.kinds)
             }
-    })
+            _ => true,
+        })
+}
+
+/// Whether `noun` may fill the noun slot at `index`: it goes with every adjective known so far
+/// that describes it, and with the verb it is the object of.
+pub(super) fn noun_fits(slots: &[Slot], index: usize, known: &[Option<Part>], noun: &Noun) -> bool {
+    object_fits(slots, index, known, noun)
+        && slots.iter().enumerate().all(|(at, slot)| {
+            !slot.is_adjective()
+                || described_slot(slots, at) != Some(index)
+                || match known[at] {
+                    Some(Part::Adjective(adjective)) => {
+                        fits_noun(slot.classes_of(adjective), noun.kinds)
+                    }
+                    _ => true,
+                }
+        })
 }
 
 #[cfg(test)]
