@@ -2117,8 +2117,8 @@ on it.
 
 ## ADR-46: Only hand-picked nouns and verbs are drawn, a transitive verb names what it takes, and every other word stays known
 
-**Context.** In the baseline of M10.1 the maintainer marked 140 of 200 names bad, 37 of 44 with
-a verb and 103 of 156 without one: the words are the problem. Every noun that passed the rules of
+**Context.** In the baseline of M10.2 the maintainer marked 140 of 200 names bad, 37 of 44 with
+a verb and 103 of 156 without one, so the words looked like the main problem. Every noun that passed the rules of
 ADR-28 could be drawn (`gerbil`, `hamster`, `terminus`, `bran`, `tux`), the score of ADR-37 knows
 frequency, length and kind but not tone, a verb's score was frequency and length only, and
 WordNet gives uses too freely ("Fall the Peony", "Wander the Angel").
@@ -2162,6 +2162,11 @@ of the score, so a tenth of the score is a hundredth of the weight) but still dr
 the Zombies" and "Spaniels Smote the Beach", and needs a second rule to keep the unlisted out
 of the theme's share of a slot. Only listed words are drawn. The comparison is by numbers and
 reading; the blind review of the maintainer is of the chosen variant only.
+
+**Result of the blind review** ([docs/name-reviews.md](docs/name-reviews.md)): 84 of 100 names bad,
+against 87 of 100 before on the same sheet. That is no measurable gain, and the target (at most 50%)
+is missed. The names depend more on the shape of the pattern than on the words in it. The level
+`one` also repeats more: 1,616 distinct names in 5,000 seeds, from 2,596.
 
 **Consequences.** Every name for a seed changes (the pinned names were repinned). The names use
 fewer words: of 10,000 names the drawn nouns are 933 of 1,755 and the verbs 342 of 1,698, the

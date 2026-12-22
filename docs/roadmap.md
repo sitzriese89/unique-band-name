@@ -203,7 +203,7 @@ next to the length. Follows from the review of the generator after M8.
 |---|---|---|---|
 | M10.1 Split `generator.rs` into modules | [#139][139] | M8.6 | Done (#151) |
 | M10.2 Blind review of generated names | [#140][140] | M8.6 | Done (#150; baseline in [name-reviews.md](name-reviews.md)) |
-| M10.3 Verbs and nouns that make names | [#141][141] | M10.1, M10.2 | Partly done (#153: the words and the fit; blind review not marked yet) |
+| M10.3 Verbs and nouns that make names | [#141][141] | M10.1, M10.2 | Partly done (#153: the words and the fit; blind review missed the target, 84% bad after 87%) |
 | M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Open |
 | M10.5 The shapes real names use most | [#143][143] | M10.3, M10.4 | Open |
 | M10.6 Word pairs in the score | [#144][144] | M10.2, M10.5 | Open |

@@ -5,6 +5,86 @@ The results of the blind reviews (SPEC §6.5; how to run one is in
 marks each name as good, fine or bad without seeing where it comes from. Add a section for each
 review, newest first.
 
+## M10.3, hand-picked nouns and verbs (2026-12-22)
+
+199 names of the default draw (seeds from 20000), shuffled: 100 of the generator before M10.3 and 100
+of the one after (#153); one name was made by both. **Before: 2 good, 11 fine, 87 bad. After: 4 good,
+12 fine, 84 bad. The target of at most 50% bad is missed, and the difference of 3 points is within
+chance** (95% interval: 13 fewer to 7 more bad names per 100).
+
+What it says about M10:
+
+- **Better words alone don't make better names.** "Owls of the Cape", "Whales in Thunder" and "Zombies
+  Burned the Sea" have only hand-picked nouns and verbs, and are bad. The conclusion of the baseline
+  that the words are the main problem doesn't hold up.
+- **Shares of two sheets can't be compared.** The same old generator had 63% bad names in the default
+  draw of the baseline and has 87% here. Targets should compare runs on one sheet.
+- **The shape matters more.** This grouping was made after marking, but both sheets show it. Bad names
+  by shape:
+
+  | shape | baseline | this sheet, both runs |
+  |---|---|---|
+  | one noun, or a noun with a fixed word (number, `No`, idiom, ordinal, `Children of`, `Season of`) | 11 of 25 | 11 of 26 |
+  | two nouns linked by `of`, `in` or `'s` | 23 of 34 | 41 of 41 |
+  | with a freely drawn adjective | 34 of 49 | 52 of 57 |
+  | all others | 72 of 92 | 67 of 76 |
+
+Good names, before: No Fires, Earnest Ghost. After: Softly Sleeping, The Watchers, The Eighth Grave,
+Engine.
+
+```text
+Blind review: 199 names on the sheet, 199 marked, 0 unmarked, 1 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                                | before                                           | after
+                                | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names                       |    100   2   (2%)  11  (11%)  87  (87%)        0 |    100   4   (4%)  12  (12%)  84  (84%)        0
+By pattern
+a-time-to-verb                  |      3   0   (0%)   0   (0%)   3 (100%)        0 |      1   0   (0%)   0   (0%)   1 (100%)        0
+adjective-as-mass               |      3   0   (0%)   0   (0%)   3 (100%)        0 |      5   0   (0%)   0   (0%)   5 (100%)        0
+adjective-noun                  |      9   1  (11%)   1  (11%)   7  (78%)        0 |      8   0   (0%)   1  (13%)   7  (88%)        0
+adjective-nouns                 |      2   0   (0%)   0   (0%)   2 (100%)        0 |      5   0   (0%)   0   (0%)   5 (100%)        0
+adverb-verbing                  |      2   0   (0%)   0   (0%)   2 (100%)        0 |      5   1  (20%)   0   (0%)   4  (80%)        0
+as-i-lay-verbing                |      4   0   (0%)   0   (0%)   4 (100%)        0 |      0   0          0          0               0
+as-pronoun-verb-beyond-the-noun |      2   0   (0%)   0   (0%)   2 (100%)        0 |      0   0          0          0               0
+children-of-the-noun            |      1   0   (0%)   0   (0%)   1 (100%)        0 |      1   0   (0%)   1 (100%)   0   (0%)        0
+compound                        |      1   0   (0%)   1 (100%)   0   (0%)        0 |      1   0   (0%)   0   (0%)   1 (100%)        0
+idiom-noun                      |      2   0   (0%)   0   (0%)   2 (100%)        0 |      2   0   (0%)   2 (100%)   0   (0%)        0
+no-nouns                        |      2   1  (50%)   1  (50%)   0   (0%)        0 |      0   0          0          0               0
+noun-and-the-nouns              |      4   0   (0%)   1  (25%)   3  (75%)        0 |      2   0   (0%)   0   (0%)   2 (100%)        0
+noun-nouns                      |      4   0   (0%)   1  (25%)   3  (75%)        0 |      2   0   (0%)   0   (0%)   2 (100%)        0
+nouns-in-mass                   |      5   0   (0%)   0   (0%)   5 (100%)        0 |      2   0   (0%)   0   (0%)   2 (100%)        0
+nouns-of-mass                   |      3   0   (0%)   0   (0%)   3 (100%)        0 |      9   0   (0%)   0   (0%)   9 (100%)        0
+nouns-of-the-noun               |      4   0   (0%)   0   (0%)   4 (100%)        0 |      3   0   (0%)   0   (0%)   3 (100%)        0
+nouns-verb-the-noun             |      2   0   (0%)   0   (0%)   2 (100%)        0 |      4   0   (0%)   0   (0%)   4 (100%)        0
+number-nouns                    |      3   0   (0%)   3 (100%)   0   (0%)        0 |      4   0   (0%)   2  (50%)   2  (50%)        0
+possessive-nouns                |      8   0   (0%)   0   (0%)   8 (100%)        0 |      7   0   (0%)   0   (0%)   7 (100%)        0
+single-noun                     |      0   0          0          0               0 |      1   1 (100%)   0   (0%)   0   (0%)        0
+the-adjective-nouns             |      7   0   (0%)   0   (0%)   7 (100%)        0 |      7   0   (0%)   2  (29%)   5  (71%)        0
+the-agents                      |      0   0          0          0               0 |      1   1 (100%)   0   (0%)   0   (0%)        0
+the-idiom-nouns                 |      4   0   (0%)   1  (25%)   3  (75%)        0 |      1   0   (0%)   0   (0%)   1 (100%)        0
+the-noun-agents                 |      4   0   (0%)   0   (0%)   4 (100%)        0 |      3   0   (0%)   0   (0%)   3 (100%)        0
+the-noun-is-adjective           |      3   0   (0%)   0   (0%)   3 (100%)        0 |      1   0   (0%)   0   (0%)   1 (100%)        0
+the-noun-nouns                  |      1   0   (0%)   0   (0%)   1 (100%)        0 |      7   0   (0%)   2  (29%)   5  (71%)        0
+the-ordinal-noun                |      1   0   (0%)   0   (0%)   1 (100%)        0 |      2   1  (50%)   0   (0%)   1  (50%)        0
+two-adjectives-nouns            |      2   0   (0%)   0   (0%)   2 (100%)        0 |      5   0   (0%)   0   (0%)   5 (100%)        0
+verb-me-the-noun                |      3   0   (0%)   1  (33%)   2  (67%)        0 |      2   0   (0%)   0   (0%)   2 (100%)        0
+verb-the-noun                   |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+verb-the-nouns                  |      1   0   (0%)   0   (0%)   1 (100%)        0 |      1   0   (0%)   1 (100%)   0   (0%)        0
+verbing-with-nouns              |      6   0   (0%)   1  (17%)   5  (83%)        0 |      1   0   (0%)   0   (0%)   1 (100%)        0
+we-verb-as-nouns                |      2   0   (0%)   0   (0%)   2 (100%)        0 |      3   0   (0%)   0   (0%)   3 (100%)        0
+while-pronoun-verb              |      1   0   (0%)   0   (0%)   1 (100%)        0 |      3   0   (0%)   0   (0%)   3 (100%)        0
+year-of-the-creature            |      0   0          0          0               0 |      1   0   (0%)   1 (100%)   0   (0%)        0
+By level
+one                             |      1   0   (0%)   1 (100%)   0   (0%)        0 |      2   1  (50%)   0   (0%)   1  (50%)        0
+short                           |     32   2   (6%)   6  (19%)  24  (75%)        0 |     34   2   (6%)   5  (15%)  27  (79%)        0
+phrase                          |     41   0   (0%)   2   (5%)  39  (95%)        0 |     49   1   (2%)   7  (14%)  41  (84%)        0
+sentence                        |     26   0   (0%)   2   (8%)  24  (92%)        0 |     15   0   (0%)   0   (0%)  15 (100%)        0
+By draw (how the name was asked for)
+default                         |    100   2   (2%)  11  (11%)  87  (87%)        0 |    100   4   (4%)  12  (12%)  84  (84%)        0
+```
+
 ## Baseline, after M8 (2026-12-22)
 
 200 names of the generator as of v0.7.0: 120 of the default draw and 20 of each level (seeds from 0).
