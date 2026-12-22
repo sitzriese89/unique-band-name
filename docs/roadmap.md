@@ -11,8 +11,8 @@ run locally in Docker, until M9 puts the site on a new host (ADR-40).
 ## Status
 
 The **Status** column of every table below says what is on `main`: **Done (#PR)**, **Partly
-done (#PR: what)** or **Open**. Work in review isn't listed here: `gh pr list` shows it, and
-each PR names its issue with `Fixes #n`.
+done (#PR: what)**, **Open** or **Dropped (why)**. Work in review isn't listed here: `gh pr list`
+shows it, and each PR names its issue with `Fixes #n`.
 
 - The PR that finishes an item sets its row to Done in the same PR, so the status is right the
   moment it merges. A PR that finishes part of an item says which part.
@@ -196,27 +196,29 @@ The site back online after the Fly.io free allowance ran out and Fly.io was remo
 
 ## M10 · Creative names
 
-Better verbs, nouns and adjectives, the shapes real bands use, invented words, and a style setting
-next to the length. Follows from the review of the generator after M8.
+Names from ideas instead of grammar patterns: invented words, hand-picked words for each idea, and
+found phrases. Follows from the review of the generator after M8 and two blind reviews
+([name-reviews.md](name-reviews.md)): stronger words in the old patterns did not make better names.
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
 | M10.1 Split `generator.rs` into modules | [#139][139] | M8.6 | Done (#151) |
-| M10.2 Blind review of generated names | [#140][140] | M8.6 | Done (#150; baseline in [name-reviews.md](name-reviews.md)) |
-| M10.3 Verbs and nouns that make names | [#141][141] | M10.1, M10.2 | Open |
-| M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Open |
-| M10.5 The shapes real names use most | [#143][143] | M10.3, M10.4 | Open |
-| M10.6 Word pairs in the score | [#144][144] | M10.2, M10.5 | Open |
-| M10.7 Invented words | [#145][145] | M10.1, M10.2, M10.3 | Open |
-| M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Open |
-| M10.9 A list of ideas without checks | [#147][147] | M8.6 | Open |
-| M10.10 Generator page: style, theme and ideas | [#148][148] | M10.8, M10.9 | Open |
+| M10.2 Blind review of generated names | [#140][140] | M8.6 | Done (#150; results in [name-reviews.md](name-reviews.md)) |
+| M10.3 Verbs and nouns that make names | [#141][141] | M10.1, M10.2 | Dropped (#153 missed its target) |
+| M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Dropped (for M10.5) |
+| M10.5 Ideas instead of patterns | [#143][143] | M10.7 | Open |
+| M10.6 Word pairs in the score | [#144][144] | M10.2, M10.5 | Dropped (for M10.5) |
+| M10.7 Invented words | [#145][145] | M10.1 | Open |
+| M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Dropped (no styles, themes or genres) |
+| M10.9 A list of names without checks | [#147][147] | M10.5 | Open |
+| M10.10 Generator page: a list of names | [#148][148] | M10.9 | Open |
+| M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Open |
+| M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Open |
 
-Suggested waves: (1) M10.1, M10.2 → (2) M10.3, M10.9 → (3) M10.7 → (4) M10.4 → (5) M10.5 → (6)
-M10.6 → (7) M10.8 → (8) M10.10. Each PR that changes words, patterns or the score shows the stats
-before and after, samples, and the result of a blind review (M10.2). The first review
-([name-reviews.md](name-reviews.md)) set this order: the words come first, and names of one word
-next.
+Suggested waves: (1) M10.7 → (2) M10.5 → (3) M10.11, M10.9 → (4) M10.12, M10.10. M10.5 starts with
+short lists, so names repeat until M10.11 and M10.12 are done: both come before the release. The
+maintainer approves the word lists of both. M10.5, M10.11 and M10.12 show samples and the number of
+distinct names, and M10.5 and M10.11 the result of a blind review (M10.2).
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -283,3 +285,5 @@ next.
 [146]: https://github.com/sitzriese89/unique-band-name/issues/146
 [147]: https://github.com/sitzriese89/unique-band-name/issues/147
 [148]: https://github.com/sitzriese89/unique-band-name/issues/148
+[154]: https://github.com/sitzriese89/unique-band-name/issues/154
+[155]: https://github.com/sitzriese89/unique-band-name/issues/155
