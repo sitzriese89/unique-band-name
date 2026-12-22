@@ -263,6 +263,53 @@ handle answers differently from its row (edit `PROBES` in the script). The searc
 recorded: Bandcamp's `robots.txt` disallows it (ADR-34). The error cases are built in
 `crates/sources/tests/bandcamp.rs`.
 
+## Blind review of generated names
+
+The stats say how names repeat and how long they are, not whether they are good. For that, a
+person marks a sheet of names that shows nothing about where they come from (SPEC §6.5). The
+commands run from the repository root and take paths relative to it; keep the files outside the
+repository (the examples use `../review/`; create it first). A file that exists is never
+overwritten, so use new names for each review.
+
+**Mark each name** by typing one letter at the start of its line:
+
+- `g` **good**: I'd consider it for a band.
+- `f` **fine**: a plausible name, but dull.
+- `b` **bad**: nonsense, broken, or silly in a way nobody would pick.
+
+Mark about **200 names** in one review. Lines without a letter are counted as unmarked. Don't
+open the key or a run file before you have marked the sheet.
+
+A **baseline** of one build, 120 names of the default draw and 20 of each level:
+
+```bash
+cargo run -q -p ubn-core --example generator_review -- sheet ../review/base-sheet.txt ../review/base-key.tsv --run baseline --count 120 --per-level 20
+# mark ../review/base-sheet.txt, then:
+cargo run -q -p ubn-core --example generator_review -- report ../review/base-sheet.txt ../review/base-key.tsv
+```
+
+**Before and after** a change: export half as many names from the build before it (here a
+second worktree of `main`), then mix them with as many of your build on one sheet.
+
+```bash
+git worktree add ../before origin/main
+(cd ../before && cargo run -q -p ubn-core --example generator_review -- export ../review/before.tsv --run before --count 60 --per-level 10)
+cargo run -q -p ubn-core --example generator_review -- sheet ../review/sheet.txt ../review/key.tsv --run after --mix ../review/before.tsv --count 60 --per-level 10
+# mark ../review/sheet.txt, then:
+cargo run -q -p ubn-core --example generator_review -- report ../review/sheet.txt ../review/key.tsv
+git worktree remove ../before
+```
+
+Use the same draw options for both runs, or their totals don't compare. A name both builds make
+is on the sheet once and counts for both. To look at one part of the generator, `--level LEVEL`,
+`--pattern ID` (several share the count, e.g. the patterns with a verb) and `--word WORD` narrow
+the draw; `--per-level` goes only with the default draw.
+
+The report counts good, fine, bad and unmarked names for each run: in all, by pattern, by
+level and by draw (the default draw is what users of the site get without a level). A pattern
+has only a few of the 200 names, so read its counts and not its percentages, and treat a
+difference of a few names between two runs as noise.
+
 ## Pull requests
 
 - One topic per PR, with a short description of what and why.
@@ -270,6 +317,7 @@ recorded: Bandcamp's `robots.txt` disallows it (ADR-34). The error cases are bui
 - User-facing behaviour changed? Update README or SPEC.md.
 - Finishes a roadmap item? Set its Status in [docs/roadmap.md](docs/roadmap.md) in the same PR.
 - Changes the word lists or the generator patterns? Paste the output of `cargo run -q -p ubn-core --example generator_stats -- 1000` before and after, next to the samples from `generator_samples` (SPEC §6.5).
+- Changes the word lists, the patterns or the score? Include a [blind review](#blind-review-of-generated-names): the report of a before/after sheet, marked by the maintainer.
 - By contributing you agree that your contribution is dual-licensed under the project's
   MIT and Apache-2.0 licenses.
 
