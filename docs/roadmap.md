@@ -201,7 +201,7 @@ the length. Follows from the review of the generator after M8.
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M10.1 Split `generator.rs` into modules | [#139][139] | M8.6 | Open |
+| M10.1 Split `generator.rs` into modules | [#139][139] | M8.6 | Done (#151) |
 | M10.2 Blind review of generated names | [#140][140] | M8.6 | Partly done (#150: the tool; baseline not marked yet) |
 | M10.3 Verbs that make names | [#141][141] | M10.1, M10.2 | Open |
 | M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Open |
