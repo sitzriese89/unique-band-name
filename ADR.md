@@ -2112,3 +2112,64 @@ the controls without generating.
 that a level and a pattern that don't fit are found out on Generate and not before; offering
 only fitting pairs would need the table of shapes in the API, which can come if visitors trip
 on it.
+
+---
+
+## ADR-46: Only hand-picked nouns and verbs are drawn, a transitive verb names what it takes, and every other word stays known
+
+**Context.** In the baseline of M10.1 the maintainer marked 140 of 200 names bad, 37 of 44 with
+a verb and 103 of 156 without one: the words are the problem. Every noun that passed the rules of
+ADR-28 could be drawn (`gerbil`, `hamster`, `terminus`, `bran`, `tux`), the score of ADR-37 knows
+frequency, length and kind but not tone, a verb's score was frequency and length only, and
+WordNet gives uses too freely ("Fall the Peony", "Wander the Angel").
+
+**Decision.**
+
+- **Two hand-written lists** in `crates/wordlist`, in the style of `boost.txt`:
+  `strong-nouns.txt` (a noun per line) and `strong-verbs.txt` (`verb | draws`), each sectioned
+  with the reason for the section. The tool marks every other noun `held` and gives every
+  other verb no draws. An entry that is in no list, a draw the dictionary's uses don't allow, and
+  a boosted word that is not listed stop the tool.
+- **Held back is not removed.** A held-back word is never drawn, including as a themed word or
+  in a compound, and stays in its list with its forms, kinds, uses and score, so that a word to
+  include is placed as before (a test compares every form of every word of the old lists against
+  a recorded snapshot, `crates/core/src/generator/testdata/words_before_m10_3.txt`).
+- **What a verb takes.** A verb's draws are `alone`, `giving` or the kinds of noun it takes as an
+  object (`creature`, `object`, `place`, `nature`, `abstract`, `time`; never persons or
+  materials, which no object slot takes). Like the classes of adjectives (ADR-30) the fit is
+  applied before the draw: a verb is drawn only if it takes a kind its object slot allows, and the
+  object is then drawn from the nouns of those kinds. The kinds are coarse ("object" holds a
+  bell and a cathedral), which leaves some odd pairs; the alternative, a list of objects per
+  verb, is far more hand work for names that are meant to be a little odd.
+- **Draws are separate from uses.** The `uses` field stays as the dictionary gives it and decides
+  where a word to include may go; only the draws are corrected by hand.
+- **The word score is unchanged** (ADR-37). A floor on the score of listed words was tried to
+  flatten the repeats (10,000 seeds: it moved the top word by little and raised the share of
+  names with a word of 10 or more letters from 3.8% to 7.0%) and was dropped.
+
+**Alternatives compared** (10,000 seeds, six candidates; the middle column is what ships):
+
+| | smaller lists: 655 nouns, 245 verbs | **listed only: 933 nouns, 342 verbs** | all words, unlisted score / 10 |
+|---|---|---|---|
+| distinct names | 9,731 | 9,810 | 9,723 |
+| most repeated word | fox 150 | wolf 118 | vampire 108 |
+| score per name | 79.74 | 77.83 | 78.01 |
+| themed names | 35.6% | 37.3% | 36.0% |
+
+Fewer words mean more repeats: two thirds of the lists put the top word at 150, past the limit
+of about 120. Scoring the unlisted far lower changes the numbers little (the weight is the square
+of the score, so a tenth of the score is a hundredth of the weight) but still draws "Poultry and
+the Zombies" and "Spaniels Smote the Beach", and needs a second rule to keep the unlisted out
+of the theme's share of a slot. Only listed words are drawn. The comparison is by numbers and
+reading; the blind review of the maintainer is of the chosen variant only.
+
+**Consequences.** Every name for a seed changes (the pinned names were repinned). The names use
+fewer words: of 10,000 names the drawn nouns are 933 of 1,755 and the verbs 342 of 1,698, the
+top word rises from 86 to 118 and the share of themed names falls from 38.6% to 37.3% (fewer
+patterns have a drawn word of a theme; the test's lower bound went from 38% to 35%). Adding a
+word to a list is now a decision, and a new WordNet release can add nouns that are never drawn
+until someone lists them. The two lists are what a reviewer of names should change first. A few
+themes were given to drawn words that had none (`themes.txt`). Adjectives and adverbs are as
+before. Supersedes in part ADR-28 and ADR-37 (every word of a list could be drawn), ADR-31 (a
+giving verb is also listed to be drawn) and ADR-41 (a theme's size counts drawn words).
+

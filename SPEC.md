@@ -549,7 +549,8 @@ Generation (`crates/core`):
   `adverbs.txt` (about 440), `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
   (`crates/wordlist/blocklist.txt`), a short list of pinned nouns (`keep.txt`) and the hand-set
   adjective classes (`adjective-classes.txt`, a reason on every line), the hand-set themes
-  (`themes.txt`, M8.4), the boost list (`boost.txt`, M8.2), the giving verbs and the
+  (`themes.txt`, M8.4), the boost list (`boost.txt`, M8.2), the lists of the words that are drawn
+  (`strong-nouns.txt` and `strong-verbs.txt`, M10.3, ADR-46), the giving verbs and the
   nouns with no plural (both short lists in `crates/wordlist/src/rules.rs`, ADR-31) are the only
   hand-made word data; do not edit the generated files by hand.
   One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
@@ -563,7 +564,8 @@ Generation (`crates/core`):
     profane: hallowed, blasphemous). An adjective with no class is not in the list;
   - adverbs: `word | score` (`gently | 100`): adverbs of manner ending in `ly`, with the filters of the
     adjectives (ADR-29);
-  - verbs: `forms | uses | score` (`sleep sleeps slept sleeping | intransitive | 100`).
+  - verbs: `forms | uses | score [| drawn as]` (`sleep sleeps slept sleeping | intransitive | 100 |
+    alone`).
     The four forms are the plain form, the third person singular, the past and the -ing
     form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
     object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
@@ -573,8 +575,9 @@ Generation (`crates/core`):
     because WordNet's frames alone gave "Beam Me the Coast" and "Relay Me the Hillside"; any other
     verb stays transitive or intransitive by its frames. A giving verb fills only the giving
     and intransitive slots, never a plain transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
-    there is no `die`;
-  - nouns: `forms | kinds | score [| themes]` (`wolf wolves | creature | 100 | forest`). The forms are the
+    there is no `die`. **Uses** are what the dictionary says and what the verb does as a word to
+    include; how the generator draws it is the optional last field (**drawn as**, below);
+  - nouns: `forms | kinds [held] | score [| themes]` (`wolf wolves | creature | 100 | forest`). The forms are the
     singular and the plural, so there are no spelling rules. A noun given **without a
     plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
     only such nouns follow "of". The tool also leaves a noun without a plural when SCOWL rates
@@ -589,7 +592,22 @@ Generation (`crates/core`):
     another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
     after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
     (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
-  - **Score** (every list, the last field; M8.2, ADR-37): a whole number from 1 to 100. Core draws a
+  - **Drawn words** (nouns and verbs; M10.3, ADR-46). Only the words of the two hand-written
+    lists of the tool are drawn: nouns that are plain, concrete and evocative
+    (`strong-nouns.txt`, about 930 of 1,750) and verbs that make a picture (`strong-verbs.txt`,
+    about 340 of 1,700). Every other noun carries the marker `held` in its kinds field, and every
+    other verb has no last field: the word is **held back**. It is never drawn (not on a theme
+    either, and not in a compound) but stays in its list, so that as a word to include it keeps
+    every form and fits every pattern it did before. The last field of a drawn verb says how it
+    is drawn, one or more of: `alone` (without an object: "While She Sleeps"), `giving` ("Send Me
+    the Mountain") and the kinds of noun it takes as its object (`creature`, `object`, `place`,
+    `nature`, `abstract`, `time`): a transitive verb is drawn only with a noun of one of these
+    kinds ("Drown the Harbor", never an object it doesn't take), and only a use written there is
+    drawn, so a wrong use of the dictionary is corrected by leaving it out ("Fall the Peony"). With
+    a noun to include, the verb is one that takes it; with a verb to include that has no object
+    of the kind the slot asks (a held-back one), the noun is free, as before. A theme's size
+    and the estimate of a pattern's pool count drawn words only.
+  - **Score** (every list, after the uses or classes; M8.2, ADR-37): a whole number from 1 to 100. Core draws a
     word with a weight made from it (its square), so a word of 100 comes up four times as often as
     one of 50 and a hundred times as often as one of 10, and a word of 1 still comes up. The tool
     computes it from the SCOWL level, the syllables, the length, a Latinate ending (`-ous`, `-ent`,
