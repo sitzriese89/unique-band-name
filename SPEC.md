@@ -922,6 +922,16 @@ Generation (`crates/core`):
   same for the same lists and patterns, so two runs can be diffed. A PR that changes the lists
   or the patterns pastes the stats before and after, next to its samples. The counting is in
   `crates/core/src/stats.rs` and unit-tested on a small fixed set of names.
+  `cargo run -q -p ubn-core --example generator_review -- …` (M10.2) is the **blind review**: the
+  stats cannot say whether a name is good, so a person marks names as good, fine or bad. It
+  writes a sheet of numbered names in a shuffled order, which can mix the names of two builds
+  (the other one exported to a file) and shows no run, pattern, level, theme or seed; those are
+  kept in a separate key, and a key of another sheet is refused. From the marked sheet and the
+  key it prints the good, fine, bad and unmarked names per run, pattern, level and draw, always
+  with the counts. The same names and shuffle seed give the same sheet. The logic is in
+  `crates/core/src/review.rs`; the commands and the meaning of the marks are in
+  [CONTRIBUTING.md](CONTRIBUTING.md#blind-review-of-generated-names). A PR that changes the
+  lists, the patterns or the score includes a blind review.
 - Generation is a pure function of the seed and options: `ubn_core::generate_name(seed)` is
   the case with no word. A small PRNG in the crate (SplitMix64) turns the seed into
   picks, so the same seed and options give the same name on every platform and release, until
