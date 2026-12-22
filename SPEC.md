@@ -944,12 +944,12 @@ Generation (`crates/core`):
     takes letters that keep the sound rules.
   - **Sound** (`crates/core/src/generator/invented/sound.rs`): 5 to 8 letters; no three
     consonants or three vowels in a row; only listed pairs of vowels, of consonants at the start
-    and of consonants inside a word (so no `db`, `tn` or `gn`); only listed endings; no two or
-    three letters said twice in a row (`Nanara`). `y` is a vowel, except as the first letter,
+    and of consonants inside a word (so no `db`, `tn` or `gn`); only listed endings, and none in
+    `che` or `she`; no two or three letters said twice in a row (`Nanara`). `y` is a vowel, except as the first letter,
     where a vowel must follow and it is a consonant.
   - **New:** not a form of a word of the word lists, not a source name, not within one letter of
-    one (one letter added, left out or replaced, or two neighbours swapped) and not a piece of
-    one (`Ersephon`). Other real words and names can still come up.
+    one (one letter added, left out or replaced, or two neighbours swapped), not a piece of one
+    (`Ersephon`) and without a whole source name of 5 letters or more in it (`Khonsusa`). Other real words and names can still come up.
   - **Safe:** not an entry of `crates/wordlist/blocklist.txt` as a whole, and none of the strings
     of `crates/core/invented/fragments.txt` (slurs, profanity, sexual and hate words) inside,
     as written or by ear (`kunt`).

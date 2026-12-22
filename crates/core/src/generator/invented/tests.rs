@@ -72,6 +72,13 @@ fn only_listed_endings() {
 }
 
 #[test]
+fn no_word_ends_in_che_or_she() {
+    // Is the last `e` spoken? The reader can't tell.
+    assert_unsound(&["tialoche", "shareshe"]);
+    assert_sound(&["moirathe", "moiraphe", "chenal", "shenor"]);
+}
+
+#[test]
 fn nothing_is_said_twice_in_a_row() {
     assert_sound(&["mummu", "lilan"]);
     assert_unsound(&["nanara", "apopo", "heshesh"]);
@@ -125,6 +132,17 @@ fn a_source_name_and_a_word_one_letter_from_it_are_not_new() {
 fn a_piece_of_a_source_name_is_not_new() {
     assert!(!is_new("ersephon"), "persephone");
     assert!(!is_new("gilgam"), "gilgamesh");
+}
+
+#[test]
+fn a_word_with_a_whole_source_name_of_five_letters_in_it_is_not_new() {
+    for word in ["khonsusa", "anzurvan", "yamasura"] {
+        assert!(!is_new(word), "{word}");
+    }
+    // Shorter names occur by chance in harmless words: `hel`, `yam`, `nabu`.
+    for word in ["helvaran", "yamorin", "nabutor"] {
+        assert!(is_new(word), "{word}");
+    }
 }
 
 #[test]
@@ -301,6 +319,10 @@ fn check_sound(word: &str) {
         }
     }
     assert!(ENDINGS.iter().any(|e| word.ends_with(e)), "{word}: ending");
+    assert!(
+        !word.ends_with("che") && !word.ends_with("she"),
+        "{word}: a last e that may be silent"
+    );
 }
 
 fn check_word(
@@ -315,6 +337,7 @@ fn check_word(
     for name in names {
         assert!(distance(word, name) > 1, "{word} is close to {name}");
         assert!(!name.contains(word), "{word} is a piece of {name}");
+        assert!(name.len() < 5 || !word.contains(name), "{word} has {name}");
     }
     assert!(!blocked.contains(word), "{word} is blocked");
     for fragment in fragments {

@@ -64,6 +64,11 @@ pub(super) const ENDINGS: [&str; 50] = [
     "uth", "yn", "yr", "ys",
 ];
 
+/// Endings refused although their last letter is listed: in `che` and `she` the reader can't
+/// tell whether the `e` is spoken. The maintainer stumbled on all three words of a sample of 40
+/// that ended so (`Tialoche`, `Shareshe`, `Jollache`).
+pub(super) const REFUSED_ENDINGS: [&str; 2] = ["che", "she"];
+
 /// Whether the letter at `index` of `word` (lowercase ASCII) is a vowel.
 fn is_vowel(word: &[u8], index: usize) -> bool {
     match word[index] {
@@ -123,4 +128,5 @@ pub(super) fn is_sound(word: &str) -> bool {
     LENGTH.contains(&word.len())
         && is_sound_start(word)
         && ENDINGS.iter().any(|ending| word.ends_with(ending))
+        && !REFUSED_ENDINGS.iter().any(|ending| word.ends_with(ending))
 }

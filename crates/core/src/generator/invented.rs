@@ -28,6 +28,11 @@ const EDGE: u8 = b'$';
 /// whatever the lists hold.
 const MAX_ATTEMPTS: u32 = 1_000;
 
+/// A word with a whole source name of at least this many letters in it reads as that name with
+/// letters added (`Khonsusa`, `Yamasura`). Not less: names like `hel`, `mot`, `yam` and `nabu`
+/// occur by chance in many words where nobody hears them.
+const HELD_NAME_LETTERS: usize = 5;
+
 /// The words used when every walk of a seed fails: kept by hand, and a test holds them to
 /// every rule a walked word keeps.
 const SPARES: [&str; 4] = ["velkaran", "othelan", "karumel", "zephalun"];
@@ -108,14 +113,15 @@ fn within_one_letter(a: &str, b: &str) -> bool {
     }
 }
 
-/// Whether `word` (lowercase) is neither a listed word nor a source name, close to one or a
-/// piece of one (`Ersephon` is read as `Persephone`).
+/// Whether `word` (lowercase) is neither a listed word nor a source name, close to one, a
+/// piece of one (`Ersephon` is read as `Persephone`) or one with letters added.
 fn is_new(word: &str) -> bool {
     !listed().contains(word)
-        && !model()
-            .names
-            .iter()
-            .any(|name| within_one_letter(word, name) || name.contains(word))
+        && !model().names.iter().any(|name| {
+            within_one_letter(word, name)
+                || name.contains(word)
+                || (name.len() >= HELD_NAME_LETTERS && word.contains(name))
+        })
 }
 
 /// Walks one word through the model, taking only letters that keep the sound rules. `None` when

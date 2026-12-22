@@ -2130,35 +2130,45 @@ words were planned earlier and are dropped.
   `SplitMix64(seed)` (the generator's stream), and at each step only the letters that keep the sound
   rules are offered. A dead end starts a new walk from the same stream. After 1,000 walks a seed
   takes one of four hand-written spare words, which a test holds to every rule. So the function
-  always returns. In 10,000 seeds no word took more than 9 walks.
+  always returns. In 10,000 seeds no word took more than 11 walks.
 - **Sound rules** are constants in `invented/sound.rs`, each with its reason: 5 to 8 letters; no
   three consonants or vowels in a row; listed vowel pairs, listed consonants and pairs at the
-  start, listed consonant pairs inside, listed endings; no two or three letters twice in a row
+  start, listed consonant pairs inside, listed endings, but none in `che` or `she` (the reader
+  can't tell whether the `e` is spoken); no two or three letters twice in a row
   (the samples had `Neimimim` and `Heshesh`). A pair is listed when an English speaker can say it
   at sight, not when a source name has it (`tn` is in `Utnapishtim`). `y` is a vowel, except as
   the first letter, where a vowel must follow and it is a consonant (the samples had `Ymiat`).
 - **New** means: no form of a word of the four lists; not a source name; not one letter from one
   (added, left out, replaced or swapped with its neighbour; `typo_distance` counts an unrelated
-  replacement as two, so it is not used); and not a piece of one (the samples had `Ersephon`).
+  replacement as two, so it is not used); not a piece of one (the samples had `Ersephon`); and
+  no whole source name of 5 letters or more in it (`Khonsusa`, `Anzurvan`, `Yamasura`: a known
+  name with letters added). Not from 4 letters: short names such as `hel`, `mot`, `yam` and `nabu`
+  occur by chance in many harmless words. Of the 6,708 distinct words before this rule, 381 (5.7%)
+  held a name of 5 letters or more, and 753 (11.2%) one of 4 or more.
 - **Safety** is two checks. The word as a whole is no entry of `crates/wordlist/blocklist.txt`,
   which core compiles in with `include_str!`: the same file, no copy. Inside, the word has no
   string of `crates/core/invented/fragments.txt`, a hand-written list of slurs, profanity, sexual,
   hate-group and gross words, also read by ear (`ph` as `f`, hard `c` as `k`, `y` as `i`).
 
+**The maintainer's reading.** The maintainer read the words of seeds 0 to 39 and found 3 hard to
+pronounce (`Tialoche`, `Shareshe`, `Jollache`), 7.5%, within the target of 10%. They were the only
+words of the 40 in `che` or `she`, hence that rule. `the` and `phe` stay: none was in the sample.
+The maintainer also accepted the blocklist decision below.
+
 **Entries of the blocklist are not all checked inside a word.** The issue asks for blocked words
-inside it. Measured on the 6,811 distinct words of 10,000 seeds that pass the sound and newness
+inside it. Measured on the 6,651 distinct words of 10,000 seeds that pass the sound and newness
 rules:
 
 | Checked inside a word | words rejected |
 |---|---|
-| every entry of the blocklist (1,953) | 947 (13.9%) |
-| entries of 4 letters and more | 314 (4.6%) |
-| entries of 5 letters and more | 8 (0.1%) |
-| the 155 fragments | 103 (1.5%) |
+| every entry of the blocklist (1,953) | 902 (13.6%) |
+| entries of 4 letters and more | 299 (4.5%) |
+| entries of 5 letters and more | 10 (0.2%) |
+| the 155 fragments | 74 (1.1%) |
 | (whole word on the blocklist) | 0 |
 
 Most of the file is dull or technical words, harmless inside a new word: `Abalenos` and
-`Allashum` would go. A length limit does not separate them: at 4 it still rejects 4.6%, at 5 it
+`Allashum` would go. A length limit does not separate them: at 4 it still rejects 4.5%, at 5 it
 misses the worst four-letter words. And the file lacks many slurs, which the import drops by
 dictionary label (`nigger`, `kike`, `cunt` are not in it). The fragment list is a second list
 with another rule, not a copy. So that the two don't drift, a test fails when a word of the
@@ -2167,14 +2177,14 @@ mild ones (`ape`, `fool`, `tramp`, …). Rejected: checking the whole file insid
 moving the fragments into the blocklist (the tool matches whole words only, and entries like
 `nig` or `kok` are not words).
 
-**Numbers** (10,000 seeds): 6,708 distinct words; 1.64 walks per word on average, 9 at most. Of
-16,432 walks, 4,586 (28%) ran into a dead end, 1,674 (10%) were not new and 172 (1%) were
+**Numbers** (10,000 seeds): 6,577 distinct words; 1.75 walks per word on average, 11 at most. Of
+17,483 walks, 5,001 (29%) ran into a dead end, 2,351 (13%) were not new and 131 (1%) were
 blocked.
 
 **Consequences.** About 3 in 1,000 distinct words are real words or names that are in no list
 (`legal`, `humus`, `marion`, `yamato` in `cracklib-small`): core has no larger dictionary. A word
-can also sound like a name outside the source list (`Athene`), or join two source names
-(`Yamasura`). Strictness by ear rejects some harmless words (`Alysis`, for the `isis` in it). What
-a seed gives changes with the names, their order, the rules, the word lists and the two safety
+can also sound like a name outside the source list (`Athene`), or hold a source name of 4 letters
+(5.9% of the distinct words). Strictness by ear rejects some harmless words (`Alysis`, for the
+`isis` in it). What a seed gives changes with the names, their order, the rules, the word lists and the two safety
 files. The API does not use the words yet; M10.5 makes them one of its ideas. The pattern
 generator is untouched.
