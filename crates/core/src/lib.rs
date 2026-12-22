@@ -8,6 +8,7 @@ mod availability;
 mod generator;
 mod matching;
 mod name;
+mod review;
 mod source;
 mod stats;
 mod verdict;
@@ -27,6 +28,9 @@ pub use matching::{
     summarize, typo_distance,
 };
 pub use name::{BandName, MAX_NAME_CHARS, NameError, NormalizedName, normalize};
+pub use review::{
+    DrawPlan, ReviewError, ReviewName, ReviewReport, ReviewRun, Sheet, Tally, draw_run, make_sheet,
+};
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
