@@ -2146,7 +2146,7 @@ words were planned earlier and are dropped.
   hate-group and gross words, also read by ear (`ph` as `f`, hard `c` as `k`, `y` as `i`).
 
 **Entries of the blocklist are not all checked inside a word.** The issue asks for blocked words
-inside it. Measured on the 6,808 distinct words of 10,000 seeds that pass the sound and newness
+inside it. Measured on the 6,811 distinct words of 10,000 seeds that pass the sound and newness
 rules:
 
 | Checked inside a word | words rejected |
@@ -2154,7 +2154,7 @@ rules:
 | every entry of the blocklist (1,953) | 947 (13.9%) |
 | entries of 4 letters and more | 314 (4.6%) |
 | entries of 5 letters and more | 8 (0.1%) |
-| the 154 fragments | 95 (1.4%) |
+| the 155 fragments | 103 (1.5%) |
 | (whole word on the blocklist) | 0 |
 
 Most of the file is dull or technical words, harmless inside a new word: `Abalenos` and
@@ -2167,8 +2167,8 @@ mild ones (`ape`, `fool`, `tramp`, …). Rejected: checking the whole file insid
 moving the fragments into the blocklist (the tool matches whole words only, and entries like
 `nig` or `kok` are not words).
 
-**Numbers** (10,000 seeds): 6,713 distinct words; 1.64 walks per word on average, 9 at most. Of
-16,420 walks, 4,584 (28%) ran into a dead end, 1,672 (10%) were not new and 164 (1%) were
+**Numbers** (10,000 seeds): 6,708 distinct words; 1.64 walks per word on average, 9 at most. Of
+16,432 walks, 4,586 (28%) ran into a dead end, 1,674 (10%) were not new and 172 (1%) were
 blocked.
 
 **Consequences.** About 3 in 1,000 distinct words are real words or names that are in no list

@@ -33,10 +33,13 @@ pub(super) const FIRST_PAIRS: [&str; 27] = [
 /// between two syllables, and a liquid, nasal or `s` closing one syllable before the next.
 /// Left out on purpose: two stops made in different places (`db`, `dg`, `pk`, `tb`), a stop
 /// before a nasal (`tn`, `gn`, `dm`, `km`), and `h` next to a consonant outside a digraph.
+#[rustfmt::skip] // One group per comment: rustfmt would move the comments to the group before.
 pub(super) const INNER_PAIRS: [&str; 70] = [
     // One sound.
-    "ch", "kh", "ph", "sh", "th", // Doubles that are read as one.
-    "ll", "mm", "nn", "rr", "ss", // A stop or `f` with `l` or `r`.
+    "ch", "kh", "ph", "sh", "th",
+    // Doubles that are read as one.
+    "ll", "mm", "nn", "rr", "ss",
+    // A stop or `f` with `l` or `r`.
     "bl", "br", "cl", "cr", "dr", "fl", "fr", "gl", "gr", "kl", "kr", "pl", "pr", "tr",
     // `l` closing a syllable.
     "lb", "lc", "ld", "lf", "lg", "lk", "lm", "lp", "ls", "lt", "lv",

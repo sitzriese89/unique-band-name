@@ -172,7 +172,7 @@ fn a_blocked_word_is_refused_whole() {
 #[test]
 fn a_blocked_word_inside_is_refused() {
     for word in [
-        "ashitan", "zorcunt", "niggara", "penisar", "azinazi", "torapen",
+        "ashitan", "zorcunt", "niggara", "penisar", "azinazi", "torapen", "reshamas",
     ] {
         assert!(is_blocked(word), "{word}");
     }
