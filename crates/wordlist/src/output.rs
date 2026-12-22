@@ -123,7 +123,9 @@ pub fn nouns(lists: &Lists) -> String {
 #          Large nature (moon, sea, river) is also a place. `plain` marks an everyday
 #          object, place or time (suitcase, street, weekend): it then only follows an
 #          adjective or stands in front of another noun (\"The Lonesome Envelopes\",
-#          \"Motel Ghosts\"), never heads a phrase.
+#          \"Motel Ghosts\"), never heads a phrase. `held` marks a noun that is not on
+#          crates/wordlist/strong-nouns.txt: it is known as a word to include, and never
+#          drawn (ADR-46).
 #
 ",
     );
@@ -140,7 +142,7 @@ pub fn verbs(lists: &Lists) -> String {
     text.push_str(
         "\
 #
-# One verb per line:   forms | uses | score
+# One verb per line:   forms | uses | score [| drawn as]
 #
 #   forms  four forms, written out (no spelling rules): the plain form, the third person
 #          singular, the past and the -ing form: `sleep sleeps slept sleeping`.
@@ -149,6 +151,15 @@ pub fn verbs(lists: &Lists) -> String {
 #            intransitive  takes none: \"While She Sleeps\", \"As They Wandered\"
 #            giving        reads well with \"me\" and a thing: \"Bring Me the Ocean\"
 #                          (only with transitive; from a short list written by hand, ADR-31)
+#            These are what the dictionary gives, and what the verb does as a word to include.
+#   drawn as  how the generator draws it, from crates/wordlist/strong-verbs.txt (ADR-46). A verb
+#          without this field is held back: known as a word to include, never drawn. One or more
+#          of:
+#            alone         without an object: \"While She Sleeps\"
+#            giving        with \"me\" and a place: \"Send Me the Mountain\"
+#            creature object place nature abstract time
+#                          with an object of one of these kinds: \"Drown the Harbor\"
+#                          (the noun has one of them)
 #
 ",
     );

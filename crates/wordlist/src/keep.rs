@@ -41,6 +41,7 @@ pub fn parse(text: &str) -> Result<Vec<Noun>, String> {
             plain: false,
             score: 0,
             themes: Vec::new(),
+            held: false,
         });
     }
     Ok(nouns)

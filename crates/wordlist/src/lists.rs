@@ -29,6 +29,8 @@ pub struct Noun {
     pub score: u8,
     /// The themes (ADR-41), in the order of `THEME_ORDER`.
     pub themes: Vec<&'static str>,
+    /// Known, but never drawn (ADR-46): not on `strong-nouns.txt`. Set by [`crate::strong`].
+    pub held: bool,
 }
 
 impl Noun {
@@ -41,6 +43,9 @@ impl Noun {
         let mut kinds = self.kinds.join(" ");
         if self.plain {
             kinds.push_str(" plain");
+        }
+        if self.held {
+            kinds.push_str(" held");
         }
         format!(
             "{forms} | {kinds} | {}{}",
@@ -59,6 +64,9 @@ pub struct Verb {
     pub giving: bool,
     /// 1 to 100 (ADR-37); 0 until the lists are scored.
     pub score: u8,
+    /// What the generator draws it as (ADR-46), of [`crate::strong::DRAWS`]; none for a verb
+    /// that is held back. Set by [`crate::strong`].
+    pub draws: Vec<&'static str>,
 }
 
 impl Verb {
@@ -73,12 +81,17 @@ impl Verb {
         if self.giving {
             uses.push("giving");
         }
-        format!(
+        let mut line = format!(
             "{} | {} | {}",
             self.forms.join(" "),
             uses.join(" "),
             self.score
-        )
+        );
+        if !self.draws.is_empty() {
+            line.push_str(" | ");
+            line.push_str(&self.draws.join(" "));
+        }
+        line
     }
 }
 
@@ -287,6 +300,7 @@ impl Context<'_> {
             plain,
             score: 0,
             themes: Vec::new(),
+            held: false,
         })
     }
 
@@ -356,6 +370,7 @@ impl Context<'_> {
             intransitive,
             giving,
             score: 0,
+            draws: Vec::new(),
         })
     }
 

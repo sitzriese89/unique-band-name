@@ -12,6 +12,25 @@
 # Themes: sea night forest fire winter decay sacred machine space desert.
 # Verbs and adverbs have no themes (ADR-41).
 
+# --- words added with the drawn lists (M10.3, ADR-46): drawn words that had no theme
+n:antelope | desert
+n:gazelle | desert
+n:blackbird | forest
+n:finch | forest
+n:robin | forest
+n:wren | forest
+n:magpie | forest
+n:brook | forest
+n:meadow | forest
+n:bluebell | forest
+n:clover | forest
+n:primrose | forest
+n:nightingale | night forest
+n:flood | sea
+n:chime | sacred
+n:gong | sacred
+n:rainstorm | forest
+
 # --- sea
 n:archipelago | sea
 n:bay | sea

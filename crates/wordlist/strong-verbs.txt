@@ -1,0 +1,377 @@
+# The verbs the generator draws, and what each takes (ADR-46). Hand-written, like boost.txt: a
+# verb of the generated list that is not here is held back, which means it is known as a word to
+# include and never drawn. `verb | draws`, where draws are one or more of:
+#
+#   alone    without an object ("While She Sleeps", "As They Wandered")
+#   giving   with "me" and a place ("Send Me the Mountain"); only the verbs of the giving list
+#   creature object place nature abstract time
+#            with an object of one of these kinds ("Drown the Harbor", "Haunt the Night")
+#
+# The dictionary gives transitive and intransitive uses too freely ("Fall the Peony", "Wander the
+# Angel"), so a verb is drawn with a use only if it is written here, and with an object only of
+# the kinds written. What makes a verb belong: it makes a picture ("Trail the Thorns", "An
+# Evening to Prophesy"); weak, comic, technical and office verbs, and verbs made from nouns
+# ("farce", "hymn", "suffix", "preamble"), are left out. Each entry must be a verb of the list
+# with that use, or the tool stops. Lines starting with `#` are ignored.
+
+# Motion: ways of coming, going and falling that make a picture.
+arrive | alone
+ascend | alone
+canter | alone
+cling | alone
+crawl | alone
+creep | alone
+dance | alone
+dart | alone
+depart | alone
+descend | alone
+dive | alone
+drift | alone
+elope | alone
+fall | alone
+flee | alone
+flit | alone
+float | alone
+flock | alone
+flow | alone
+flutter | alone
+fly | alone
+gallop | alone
+glide | alone
+lean | alone
+leap | alone
+lope | alone
+march | alone
+parade | alone
+plummet | alone
+plunge | alone
+prowl | alone place nature
+race | alone
+recede | alone
+retreat | alone
+return | alone
+roll | alone
+run | alone
+rush | alone
+sail | alone place nature
+slide | alone
+slip | alone
+slither | alone
+soar | alone
+spring | alone
+stagger | alone
+stray | alone
+stride | alone
+stumble | alone
+surge | alone
+swagger | alone
+sway | alone
+swim | alone place nature
+swing | alone
+tiptoe | alone
+travel | alone
+tumble | alone
+turn | alone
+twirl | alone
+vanish | alone
+wade | alone place
+walk | alone place
+waltz | alone
+wander | alone place nature
+withdraw | alone
+
+# Rest, waiting and the body at its end.
+ache | alone
+crouch | alone
+daydream | alone
+doze | alone
+faint | alone
+flinch | alone
+freeze | alone creature place nature
+huddle | alone
+hunger | alone
+idle | alone
+kneel | alone
+languish | alone
+nestle | alone
+perch | alone
+perish | alone
+quiver | alone
+shiver | alone
+shudder | alone
+sleep | alone
+slumber | alone
+stoop | alone
+thirst | alone
+throb | alone
+tremble | alone
+wake | alone creature place
+wane | alone
+writhe | alone
+yawn | alone
+
+# Voices and songs.
+bay | alone
+chant | alone
+chime | alone
+crow | alone
+drum | alone
+echo | alone abstract
+groan | alone
+growl | alone
+hiss | alone
+howl | alone
+hum | alone
+laugh | alone
+moan | alone
+murmur | alone
+peal | alone
+pray | alone
+preach | alone
+prophesy | alone abstract time
+purr | alone
+roar | alone
+rumble | alone
+rustle | alone
+scream | alone
+screech | alone
+shout | alone
+shriek | alone
+sigh | alone
+sing | alone giving
+snarl | alone
+sob | alone
+swear | alone
+trumpet | alone
+wail | alone
+weep | alone
+whisper | alone abstract
+whistle | alone
+
+# Light, fire, water and weather: what a thing does by itself.
+billow | alone
+bloom | alone
+blossom | alone
+blow | alone
+breathe | alone
+brighten | place nature
+burn | alone object place nature
+burst | alone
+chill | place nature
+coil | alone
+crash | alone
+creak | alone
+crumble | alone
+deepen | alone
+dim | alone place nature
+drip | alone
+ebb | alone
+erupt | alone
+explode | alone
+flicker | alone
+flood | place
+flourish | alone
+flower | alone
+glare | alone
+gleam | alone
+glimmer | alone
+glint | alone
+glisten | alone
+glitter | alone
+glow | alone
+glower | alone
+gush | alone
+melt | alone nature
+pulse | alone
+ripple | alone
+rot | alone
+scorch | alone place nature
+shatter | alone object nature abstract
+shrink | alone
+sink | alone
+smolder | alone
+spin | alone
+splash | alone
+sprout | alone
+streak | alone
+subside | alone
+swell | alone
+swirl | alone
+tingle | alone
+trickle | alone
+twinkle | alone
+twist | alone object
+unfold | alone object abstract
+unfurl | alone object
+unwind | alone
+whirl | alone
+wilt | alone
+wither | alone
+
+# Feeling: what is done in the heart. Most of these take a thing that can be felt for.
+adore | creature object place nature abstract time
+bewitch | creature place
+cherish | creature object place nature abstract time
+covet | object place nature abstract
+curse | creature object place nature abstract time
+dazzle | creature
+dread | creature place nature abstract time
+enchant | creature place
+envy | creature abstract
+exult | alone
+fear | creature place nature abstract time
+forgive | creature abstract
+gloat | alone
+grieve | alone
+grin | alone
+hope | alone
+kiss | creature object nature
+lament | creature place abstract time
+loathe | creature place abstract time
+love | creature object place nature abstract time
+mourn | alone
+rejoice | alone
+relish | abstract
+resent | creature abstract
+revile | creature abstract
+rue | abstract time
+savor | abstract time
+scorn | creature abstract
+shun | creature place abstract
+smile | alone
+soothe | creature abstract
+swoon | alone
+worship | creature object place nature abstract time
+
+# The band as hunter, thief and saboteur: pursuit and harm done to things that can take it.
+betray | creature abstract
+blind | creature
+chase | creature object nature abstract time
+conquer | creature place abstract
+defend | creature place abstract
+deluge | place
+devour | creature object place nature abstract
+doom | creature place
+elude | creature abstract
+evade | creature abstract
+follow | creature place nature
+halt | creature
+harrow | creature
+haunt | creature object place nature abstract time
+hound | creature
+overrun | place
+overwhelm | creature place
+quell | creature abstract
+ravage | creature place
+raze | place
+ruin | object place abstract time
+scar | creature place nature
+sear | place nature
+shackle | creature
+smite | creature place
+snare | creature
+snatch | creature object
+spurn | creature abstract
+stalk | creature place nature time
+tame | creature nature abstract
+trample | creature place nature
+wound | creature abstract
+wreck | object place
+
+# Magic and ritual: calling up, hiding and revealing.
+adorn | object place
+beckon | alone creature
+behold | creature object place nature
+cloak | creature object place nature
+conceal | object place nature
+conjure | creature object place nature abstract
+cradle | creature object nature
+enshrine | object abstract
+entwine | object nature
+envelop | creature object place nature
+evoke | abstract time
+exalt | abstract
+foretell | abstract time
+herald | abstract time
+invoke | creature abstract
+summon | creature place abstract time
+uncover | object place abstract
+unleash | creature nature abstract
+unlock | object place abstract
+unmask | creature abstract
+unveil | object place abstract
+vault | place
+veil | object place nature
+
+# Hands and craft: what can be done to a thing or a place.
+blacken | object place nature
+burnish | object
+caress | creature object nature
+cast | object
+circle | creature object place nature
+cleanse | object place nature
+drain | object place
+drape | object place
+erase | nature abstract time
+fetch | giving
+forge | object
+grasp | object nature abstract
+hammer | object place
+harbor | creature abstract
+harness | creature nature
+harvest | object nature abstract
+heal | alone
+hoist | object
+hollow | object place nature
+hurl | object
+loosen | object
+mend | object abstract
+mimic | creature object nature
+orbit | place nature
+overlook | place
+overturn | object
+paint | object place nature
+pierce | object nature
+pluck | object nature
+polish | object
+reach | place nature
+reap | nature abstract time
+rend | object nature abstract
+ride | creature object nature
+roam | alone place nature
+rock | alone creature place
+scatter | alone creature object nature
+shed | object nature abstract
+sow | nature abstract
+still | place nature abstract
+stir | alone nature abstract
+sweep | place nature
+topple | alone object place
+toss | object
+trail | creature object nature time
+traverse | place nature
+tread | place nature
+weave | object nature abstract
+
+# Said of a time or a feeling: these ask for something without a body.
+escape | alone place nature
+renew | abstract
+revisit | place abstract time
+stifle | abstract
+utter | abstract
+vow | abstract
+wrangle | alone
+
+# Given or told to "me" (Send Me the Mountain).
+bring | giving
+give | giving
+grant | giving
+hand | giving
+lend | giving
+offer | giving
+read | giving
+send | giving
+show | giving
+teach | giving
+tell | giving
+write | giving

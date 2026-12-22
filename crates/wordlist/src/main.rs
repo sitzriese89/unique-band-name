@@ -18,6 +18,7 @@ use wordlist::keep;
 use wordlist::lists::Context;
 use wordlist::output;
 use wordlist::scowl::Levels;
+use wordlist::strong::{self, Strong};
 use wordlist::themes;
 use wordlist::wordnet;
 
@@ -86,6 +87,7 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let hand_classes = classes::parse(classes::COMMITTED)?;
     let boost = Boost::parse(boost::COMMITTED)?;
     let hand_themes = themes::parse(themes::COMMITTED)?;
+    let strong = Strong::parse(strong::COMMITTED_NOUNS, strong::COMMITTED_VERBS)?;
     let context = Context {
         wordnet: &wordnet,
         levels: &levels,
@@ -103,7 +105,8 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         return Ok(());
     }
 
-    let lists = context.build()?;
+    let mut lists = context.build()?;
+    strong.mark(&mut lists)?;
     write(&out, "adjectives.txt", &output::adjectives(&lists))?;
     write(&out, "adverbs.txt", &output::adverbs(&lists))?;
     write(&out, "nouns.txt", &output::nouns(&lists))?;
@@ -116,14 +119,16 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             .count()
     };
     println!(
-        "{} adjectives ({} by attribute, {} by definition, {} by hand), {} adverbs, {} nouns, {} verbs",
+        "{} adjectives ({} by attribute, {} by definition, {} by hand), {} adverbs, {} nouns ({} drawn), {} verbs ({} drawn)",
         lists.adjectives.len(),
         from(Source::Attribute),
         from(Source::Definition),
         from(Source::Hand),
         lists.adverbs.len(),
         lists.nouns.len(),
-        lists.verbs.len()
+        lists.nouns.iter().filter(|n| !n.held).count(),
+        lists.verbs.len(),
+        lists.verbs.iter().filter(|v| !v.draws.is_empty()).count()
     );
     Ok(())
 }
