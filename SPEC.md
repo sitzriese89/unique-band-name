@@ -936,6 +936,26 @@ Generation (`crates/core`):
   the case with no word. A small PRNG in the crate (SplitMix64) turns the seed into
   picks, so the same seed and options give the same name on every platform and release, until
   the lists or patterns change. The server draws a new seed from the OS for every try.
+- **Invented words** (M10.7, ADR-46): `ubn_core::invented_word(seed)` makes a word with the
+  sound of an old myth (`Moitu`, `Orpazu`). They are **not reachable through the API** yet; no
+  generated name has one. M10.5 makes them one of its ideas.
+  - A letter model (which letter follows the last two) is learned from about 185 names of
+    mythology in `crates/core/invented/names.txt`. A word is walked letter by letter and only
+    takes letters that keep the sound rules.
+  - **Sound** (`crates/core/src/generator/invented/sound.rs`): 5 to 8 letters; no three
+    consonants or three vowels in a row; only listed pairs of vowels, of consonants at the start
+    and of consonants inside a word (so no `db`, `tn` or `gn`); only listed endings, and none in
+    `che` or `she`; no two or three letters said twice in a row (`Nanara`). `y` is a vowel, except as the first letter,
+    where a vowel must follow and it is a consonant.
+  - **New:** not a form of a word of the word lists, not a source name, not within one letter of
+    one (one letter added, left out or replaced, or two neighbours swapped), not a piece of one
+    (`Ersephon`) and without a whole source name of 5 letters or more in it (`Khonsusa`). Other real words and names can still come up.
+  - **Safe:** not an entry of `crates/wordlist/blocklist.txt` as a whole, and none of the strings
+    of `crates/core/invented/fragments.txt` (slurs, profanity, sexual and hate words) inside,
+    as written or by ear (`kunt`).
+  - The same seed gives the same word until the names, the rules or the lists change.
+    `cargo run -q -p ubn-core --example invented_samples -- 40` prints the words of seeds 0 to
+    39, and `-- 10000 --stats` the number of distinct words and of walks per word.
 
 A try counts as **green** only with a green verdict and a confidence other than `none` (§5.2):
 a name no source could answer is not offered. Each try counts against the per-IP limit like

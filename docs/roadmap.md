@@ -208,7 +208,7 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Dropped (for M10.5) |
 | M10.5 Ideas instead of patterns | [#143][143] | M10.7 | Open |
 | M10.6 Word pairs in the score | [#144][144] | M10.2, M10.5 | Dropped (for M10.5) |
-| M10.7 Invented words | [#145][145] | M10.1 | Open |
+| M10.7 Invented words | [#145][145] | M10.1 | Done (#157) |
 | M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Dropped (no styles, themes or genres) |
 | M10.9 A list of names without checks | [#147][147] | M10.5 | Open |
 | M10.10 Generator page: a list of names | [#148][148] | M10.9 | Open |
