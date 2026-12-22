@@ -14,7 +14,8 @@
 //!
 //! The modules: `lexicon` (the word lists), `fit` (which words go together), `slots` (the parts of a
 //! pattern), `patterns`, `draw` (the random picks), `generated` (the words of a name and how it is
-//! written), `include` (the word to include), `safety` (what never comes out), `score`, `theme`,
+//! written), `include` (the word to include), `invented` (new words with the sound of old names,
+//! not yet part of any name, ADR-46), `safety` (what never comes out), `score`, `theme`,
 //! `level` and `api` (the public types). This module has the flow from the options to a name.
 
 mod api;
@@ -22,6 +23,7 @@ mod draw;
 mod fit;
 mod generated;
 mod include;
+mod invented;
 mod level;
 mod lexicon;
 mod patterns;
@@ -46,6 +48,7 @@ pub use api::{
     PatternId, PatternInfo, Theme, patterns,
 };
 pub use include::{IncludedWord, MAX_WORD_CHARS, WordError};
+pub use invented::{InventedWord, invented_word};
 pub use level::{Level, LevelError, LevelInfo, levels};
 pub use lexicon::WordList;
 pub(crate) use lexicon::syllables;
