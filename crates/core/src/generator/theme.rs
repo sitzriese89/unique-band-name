@@ -6,7 +6,8 @@
 //! theme by a share of the weight ([`THEME_SHARE`]), which is not a filter, so a slot with few words of the
 //! theme still has the others. Now and then one slot is drawn off the theme ([`OFF_THEME_RATE`]).
 
-use super::{Tags, draw_weight};
+use super::draw::draw_weight;
+use super::fit::Tags;
 
 /// The themes of the word lists, in the order of the tool (`crates/wordlist/src/themes.rs`).
 pub(super) const THEME_NAMES: [&str; 10] = [
@@ -360,10 +361,7 @@ mod tests {
 mod generation_tests {
     use std::collections::HashSet;
 
-    use proptest::prelude::*;
-
-    use super::super::*;
-    use super::*;
+    use super::super::test_util::*;
 
     /// Options with one candidate, so that the rate of themes is the rate of the draw and not
     /// that of the pick among six.

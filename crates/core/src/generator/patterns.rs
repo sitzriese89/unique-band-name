@@ -7,10 +7,13 @@
 
 use std::sync::OnceLock;
 
-use super::{
-    ANY_KIND, BAND, DESCRIBED, Form, HEAD, KIND_NAMES, Level, Lexicon, MODIFIER, PRONOUNS, SEEN,
-    SENSORY, Slot, Tags, USE_NAMES, compound_first, compound_second, joins_well, lexicon,
+use super::fit::{
+    ANY_KIND, BAND, DESCRIBED, HEAD, KIND_NAMES, MODIFIER, SEEN, SENSORY, Tags, USE_NAMES,
+    compound_first, compound_second, joins_well,
 };
+use super::level::Level;
+use super::lexicon::{Lexicon, PRONOUNS, lexicon};
+use super::slots::{Form, Slot};
 
 /// The patterns, one per line: `id | label | example | weight | group | slots`.
 pub(super) const PATTERNS_TXT: &str = include_str!("../../patterns.txt");
@@ -341,7 +344,7 @@ pub(super) fn parse_pattern(line: &'static str) -> Result<Pattern, String> {
 
 /// One line, its rules expanded by `grammar`.
 fn parse_pattern_with(line: &'static str, grammar: &Grammar) -> Result<Pattern, String> {
-    let [id, label, example, weight, group, slots] = super::fields(line)[..] else {
+    let [id, label, example, weight, group, slots] = super::lexicon::fields(line)[..] else {
         return Err("expected `id | label | example | weight | group | slots`".into());
     };
     check_id(id)?;
@@ -603,8 +606,10 @@ fn word_list(list: &'static str, token: &str) -> Result<&'static [&'static str],
 }
 
 #[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod tests {
-    use super::super::{
+    use super::super::fit::{
         ABSTRACT, CREATURE, GIVING, INTRANSITIVE, MATERIAL, NATURE, OBJECT, PERSON, PLACE, PLAIN,
         TIME, TRANSITIVE,
     };
