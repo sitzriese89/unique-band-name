@@ -2112,3 +2112,69 @@ the controls without generating.
 that a level and a pattern that don't fit are found out on Generate and not before; offering
 only fitting pairs would need the table of shapes in the API, which can come if visitors trip
 on it.
+
+## ADR-46: Invented words come from a two-letter model, hand-set sound rules and a fragment list of their own
+
+**Context.** The names the maintainer liked best in the M10 trial were short words that sound like
+old myths (`Moirai`, `Irkalla`, `Namtar`). Real ones are few and often taken. A prototype made
+new ones with a letter model, and 12 of 14 were accepted; `Balduadb` and `Utnagnan` were too hard
+to say. The words also need a safety check: the word lists are filtered by dictionary labels
+before the blocklist sees them and patterns only draw listed words, so nothing stands in front of
+an invented word. Core has no blocklist at run time. Blends, respellings and compounds of listed
+words were planned earlier and are dropped.
+
+**Decision.**
+
+- **Model.** Core learns which letter follows the last two from the names of
+  `crates/core/invented/names.txt` (the 185 of the prototype), by count. A word is walked from
+  `SplitMix64(seed)` (the generator's stream), and at each step only the letters that keep the sound
+  rules are offered. A dead end starts a new walk from the same stream. After 1,000 walks a seed
+  takes one of four hand-written spare words, which a test holds to every rule. So the function
+  always returns. In 10,000 seeds no word took more than 9 walks.
+- **Sound rules** are constants in `invented/sound.rs`, each with its reason: 5 to 8 letters; no
+  three consonants or vowels in a row; listed vowel pairs, listed consonants and pairs at the
+  start, listed consonant pairs inside, listed endings; no two or three letters twice in a row
+  (the samples had `Neimimim` and `Heshesh`). A pair is listed when an English speaker can say it
+  at sight, not when a source name has it (`tn` is in `Utnapishtim`). `y` is a vowel, except as
+  the first letter, where a vowel must follow and it is a consonant (the samples had `Ymiat`).
+- **New** means: no form of a word of the four lists; not a source name; not one letter from one
+  (added, left out, replaced or swapped with its neighbour; `typo_distance` counts an unrelated
+  replacement as two, so it is not used); and not a piece of one (the samples had `Ersephon`).
+- **Safety** is two checks. The word as a whole is no entry of `crates/wordlist/blocklist.txt`,
+  which core compiles in with `include_str!`: the same file, no copy. Inside, the word has no
+  string of `crates/core/invented/fragments.txt`, a hand-written list of slurs, profanity, sexual,
+  hate-group and gross words, also read by ear (`ph` as `f`, hard `c` as `k`, `y` as `i`).
+
+**Entries of the blocklist are not all checked inside a word.** The issue asks for blocked words
+inside it. Measured on the 6,808 distinct words of 10,000 seeds that pass the sound and newness
+rules:
+
+| Checked inside a word | words rejected |
+|---|---|
+| every entry of the blocklist (1,953) | 947 (13.9%) |
+| entries of 4 letters and more | 314 (4.6%) |
+| entries of 5 letters and more | 8 (0.1%) |
+| the 154 fragments | 95 (1.4%) |
+| (whole word on the blocklist) | 0 |
+
+Most of the file is dull or technical words, harmless inside a new word: `Abalenos` and
+`Allashum` would go. A length limit does not separate them: at 4 it still rejects 4.6%, at 5 it
+misses the worst four-letter words. And the file lacks many slurs, which the import drops by
+dictionary label (`nigger`, `kike`, `cunt` are not in it). The fragment list is a second list
+with another rule, not a copy. So that the two don't drift, a test fails when a word of the
+blocklist's slur or profanity sections is caught by no fragment and is not in the test's list of
+mild ones (`ape`, `fool`, `tramp`, …). Rejected: checking the whole file inside (14% for no gain);
+moving the fragments into the blocklist (the tool matches whole words only, and entries like
+`nig` or `kok` are not words).
+
+**Numbers** (10,000 seeds): 6,713 distinct words; 1.64 walks per word on average, 9 at most. Of
+16,420 walks, 4,584 (28%) ran into a dead end, 1,672 (10%) were not new and 164 (1%) were
+blocked.
+
+**Consequences.** About 3 in 1,000 distinct words are real words or names that are in no list
+(`legal`, `humus`, `marion`, `yamato` in `cracklib-small`): core has no larger dictionary. A word
+can also sound like a name outside the source list (`Athene`), or join two source names
+(`Yamasura`). Strictness by ear rejects some harmless words (`Alysis`, for the `isis` in it). What
+a seed gives changes with the names, their order, the rules, the word lists and the two safety
+files. The API does not use the words yet; M10.5 makes them one of its ideas. The pattern
+generator is untouched.

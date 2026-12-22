@@ -3,7 +3,9 @@ use std::collections::HashSet;
 use proptest::prelude::*;
 
 use super::safety::{BLOCKLIST_TXT, FRAGMENTS_TXT, entries, has_fragment, is_blocked};
-use super::sound::{ENDINGS, FIRST_PAIRS, INNER_PAIRS, LENGTH, VOWEL_PAIRS, is_sound};
+use super::sound::{
+    ENDINGS, FIRST_PAIRS, INNER_PAIRS, LENGTH, VOWEL_PAIRS, is_sound, is_sound_start,
+};
 use super::*;
 
 fn assert_sound(words: &[&str]) {
@@ -24,6 +26,8 @@ fn assert_unsound(words: &[&str]) {
 fn a_word_has_five_to_eight_letters() {
     assert_sound(&["tiama", "tiamaran"]);
     assert_unsound(&["tiam", "tiamarana"]);
+    // The walk stops at the bound, so it can't go round the model for ever.
+    assert!(!is_sound_start("tiamarana"));
 }
 
 #[test]

@@ -96,18 +96,13 @@ pub(super) fn is_sound_start(word: &str) -> bool {
         return false;
     }
     // The start: a consonant, a listed pair of them, or a vowel.
-    match vowels.as_slice() {
-        [false, false, ..] => {
-            if !FIRST_PAIRS.contains(&&word[..2]) {
-                return false;
-            }
-        }
-        [false, ..] => {
-            if !FIRST_CONSONANTS.as_bytes().contains(&bytes[0]) {
-                return false;
-            }
-        }
-        _ => {}
+    let start_fits = match vowels.as_slice() {
+        [false, false, ..] => FIRST_PAIRS.contains(&&word[..2]),
+        [false, ..] => FIRST_CONSONANTS.as_bytes().contains(&bytes[0]),
+        _ => true,
+    };
+    if !start_fits {
+        return false;
     }
     // Every pair of vowels, and every pair of consonants after the start, is listed.
     (1..bytes.len()).all(|i| {
