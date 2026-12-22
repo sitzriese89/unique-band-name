@@ -31,7 +31,8 @@ each PR names its issue with `Fixes #n`.
 7. **M7**, then release **v0.6.0**. Released.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
 9. **M9**: the site back online, on a host and a domain to be chosen. **Now**
-10. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+10. **M10**, then a release. It doesn't depend on M9 and can start before it.
+11. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
    before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -193,6 +194,28 @@ The site back online after the Fly.io free allowance ran out and Fly.io was remo
 |---|---|---|---|
 | M9.1 Hosting and a domain | [#127][127] | | Open |
 
+## M10 · Creative names
+
+Better verbs and adjectives, the shapes real bands use, invented words, and a style setting next to
+the length. Follows from the review of the generator after M8.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M10.1 Split `generator.rs` into modules | [#139][139] | M8.6 | Open |
+| M10.2 Blind review of generated names | [#140][140] | M8.6 | Open |
+| M10.3 Verbs that make names | [#141][141] | M10.1, M10.2 | Open |
+| M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Open |
+| M10.5 The shapes real names use most | [#143][143] | M10.3, M10.4 | Open |
+| M10.6 Word pairs in the score | [#144][144] | M10.2, M10.5 | Open |
+| M10.7 Invented words | [#145][145] | M10.1, M10.2 | Open |
+| M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Open |
+| M10.9 A list of ideas without checks | [#147][147] | M8.6 | Open |
+| M10.10 Generator page: style, theme and ideas | [#148][148] | M10.8, M10.9 | Open |
+
+Suggested waves: (1) M10.1, M10.2 → (2) M10.3, M10.9 → (3) M10.4 → (4) M10.5 → (5) M10.6 → (6)
+M10.7 → (7) M10.8 → (8) M10.10. Each PR that changes words, patterns or the score shows the stats
+before and after, samples, and the result of a blind review (M10.2).
+
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
 [3]: https://github.com/sitzriese89/unique-band-name/issues/3
@@ -248,3 +271,13 @@ The site back online after the Fly.io free allowance ran out and Fly.io was remo
 [108]: https://github.com/sitzriese89/unique-band-name/issues/108
 [127]: https://github.com/sitzriese89/unique-band-name/issues/127
 [131]: https://github.com/sitzriese89/unique-band-name/issues/131
+[139]: https://github.com/sitzriese89/unique-band-name/issues/139
+[140]: https://github.com/sitzriese89/unique-band-name/issues/140
+[141]: https://github.com/sitzriese89/unique-band-name/issues/141
+[142]: https://github.com/sitzriese89/unique-band-name/issues/142
+[143]: https://github.com/sitzriese89/unique-band-name/issues/143
+[144]: https://github.com/sitzriese89/unique-band-name/issues/144
+[145]: https://github.com/sitzriese89/unique-band-name/issues/145
+[146]: https://github.com/sitzriese89/unique-band-name/issues/146
+[147]: https://github.com/sitzriese89/unique-band-name/issues/147
+[148]: https://github.com/sitzriese89/unique-band-name/issues/148
