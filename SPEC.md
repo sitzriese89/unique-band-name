@@ -527,8 +527,8 @@ lists its words, and a **Keep** button on every word the server marks `keepable`
 a word" with that word and generates again, with the idea unchanged. A `400` is shown in the
 server's words by its field: `empty_idea` and `unknown_idea` by the picker, `empty_level`,
 `unknown_level` and `level_does_not_fit` by the Length buttons (the page never decides whether
-anything fits), `word_does_not_fit` and the word errors by the word field (the message names both
-the word and the idea); `bad_query` is a general failure.
+anything fits), `word_does_not_fit` and the word errors by the word field (the message names the
+word, and the idea when it is the idea that cannot take it); `bad_query` is a general failure.
 
 The setup is in the URL, `/generate?idea=world&word=fox&level=short`, so it can be shared: the
 URL is updated when a generation starts, and opening one fills the controls without generating.
@@ -600,7 +600,11 @@ Generation (`crates/core`, ADR-47):
       is an adjective ("Black Cathedral"); any other word, an adverb too, is a singular noun, written with its first letter raised (`Zephyrine`,
       `McKay`). So a kept invented word works ("Collapse of Anaros").
     - The fixed words of a template (`of`, `We`, `Before`) are not keepable.
-  - **Never fails** without a chosen idea and level.
+  - **A word that names a group of people is refused** (ADR-48): a religious, ethnic or national
+    group, a sexual orientation, a gender identity or a disability, in the singular or plural,
+    whatever the case, and the slurs for them. The list is `crates/core/groups.txt`; its header
+    says what belongs in it. It is refused with every idea and level and without either.
+  - **Any other word never fails** without a chosen idea and level.
   - **A chosen idea** is used for every name, never another one. A level it has no template of
     is `level_does_not_fit`; a word that no slot of it can take is `word_does_not_fit` (the
     invented idea takes none). With a level and no idea, a level no name can have with the word
@@ -880,7 +884,7 @@ one is a `400` with the API error shape (`error` and `message`, as §7.1), and n
 | `unknown_idea` | Not the id of an idea in `GET /api/ideas`. |
 | `empty_level` | `level` is present but blank. |
 | `unknown_level` | Not one of `one`, `short`, `phrase`, `sentence` (case matters). |
-| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it. |
+| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it. With any `word` that names a group of people (§6.5, ADR-48), with or without `idea` and `level`. |
 | `level_does_not_fit` | With `level`: the chosen `idea` has no template of that level (`clash` is 2 words, so `short` only), or, without an idea, no name of the level can hold the `word`. |
 | `bad_query` | A query string that can't be read (e.g. `word` or `idea` twice). |
 
@@ -893,6 +897,9 @@ one, every try is of it. Example:
 ```text
 GET /api/generate?idea=invented-word&word=wolf
 400 {"error":"word_does_not_fit","message":"\"wolf\" does not fit the idea \"Invented word\""}
+
+GET /api/generate?word=jews
+400 {"error":"word_does_not_fit","message":"\"jews\" names a group of people and can't be used in a generated name"}
 
 GET /api/generate?idea=clash&level=sentence
 400 {"error":"level_does_not_fit","message":"the idea \"Clash\" makes no name of the level \"sentence\""}

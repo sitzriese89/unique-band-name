@@ -2283,7 +2283,8 @@ in more than about 120 of the 10,000, and no more bad names than before. Invente
 more than expected: at a share of 35 their 3,454 draws give 2,756 distinct words. So the other
 ideas need far more combinations than a first estimate of 10,000.
 
-**Supersedes.** ADR-47: the weights, and that they are not scaled by pool size. The rest stands.
+**Supersedes.** ADR-47: the weights, that they are not scaled by pool size, and that without a
+chosen idea and level a word to include never blocks a name. The rest stands.
 
 **Decision.**
 
@@ -2313,6 +2314,16 @@ ideas need far more combinations than a first estimate of 10,000.
   release, a call takes 32 µs without a word (15 µs before) and 0.6 ms with one (0.11 ms before);
   the names without a word are built once, in 22 ms (3 ms before). That is fast enough, so
   nothing is counted or indexed instead.
+- **A word that names a group of people is never included.** The word to include goes into any
+  slot of its kind, so the longer lists made "Vicious Jews", "Rabid Muslims" and "Extinction of
+  Jews". No list of avoided names can cover that. `crates/core/groups.txt` lists the words for
+  religious, ethnic and national groups, sexual orientations, gender identities and disabilities,
+  and the slurs for them; its header says what stays out (words with another common meaning,
+  historic peoples, general words, mental health, country names). Such a word is refused before
+  any try, with or without an idea and a level. The API answers `400 word_does_not_fit` with a
+  message of its own, so the page needs no change. Refusing the word whatever the template was
+  chosen over judging which names with it are harmless: "Collapse of Arabs" is no better than
+  "Vicious Arabs".
 - **Tests** hold the default draw of seeds 0 to 9,999 to at least 8,500 distinct names and no
   content word in more than 120.
 
@@ -2320,4 +2331,5 @@ ideas need far more combinations than a first estimate of 10,000.
 ten, and an unfinished scene or a saying 2 times in 100 each (before: 1 in 10 or more); both are
 still there on request. A word added to a long list adds many names at once, so a new word has
 to be read next to all its partners, and with the word to include a longer list costs time per
-request in proportion.
+request in proportion. A list of words is never complete: a group it lacks, a
+compound ("antisemite") or a look-alike spelling in another script still goes into a name.

@@ -649,6 +649,23 @@ async fn the_message_for_a_word_that_does_not_fit_names_both() {
     assert_eq!(message, "\"wolf\" does not fit the idea \"Invented word\"");
 }
 
+/// ADR-48: with or without an idea or a level, before any try.
+#[tokio::test]
+async fn a_word_that_names_a_group_of_people_is_a_400() {
+    for query in [
+        "?word=jews",
+        "?word=Muslims&idea=clash",
+        "?word=gay&level=short",
+        "?word=immigrants&idea=invented-word&level=one",
+    ] {
+        assert_refused(query, "word_does_not_fit").await;
+    }
+    assert_eq!(
+        assert_refused("?word=%20Jews%20", "word_does_not_fit").await,
+        "\"Jews\" names a group of people and can't be used in a generated name"
+    );
+}
+
 #[tokio::test]
 async fn ideas_lists_every_idea_in_order() {
     let h = Harness::new().await;

@@ -15,6 +15,10 @@ All notable changes to Unique Band Name are documented here. The format is based
 - Much longer word lists for the ideas, with 13 more scenes for the world, so names seldom
   repeat: about 8,500 distinct names in 10,000 seeds. Each idea's share now follows the number
   of names it can make (ADR-48).
+- A word to include that names a group of people (a religion, a people or nationality, a sexual
+  orientation, a gender identity, a disability, or a slur for one) is now refused with
+  `word_does_not_fit`: the longer lists could set it next to words like "Vicious" or
+  "Extinction of" (ADR-48).
 - **Breaking:** `GET /api/generate` takes `idea` instead of `pattern` (`empty_idea`,
   `unknown_idea`); `pattern` is now ignored. `GET /api/ideas` replaces `GET /api/patterns`.
 - The generator page's "Pattern" picker is "Idea", and its URL uses `idea`. A link with

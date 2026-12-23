@@ -8,7 +8,7 @@ use super::ideas::{Idea, Kind, Token, table};
 use super::include::Include;
 use super::lexicon::lexicon;
 use super::names::{Entry, is_person, names_of, plain_names};
-use super::safety::{is_avoided, is_skin_colour};
+use super::safety::{is_avoided, is_skin_colour, names_group};
 use super::*;
 
 fn word(word: &str) -> Option<IncludedWord> {
@@ -738,5 +738,87 @@ proptest! {
                 prop_assert!(options.idea.is_some() || options.level.is_some());
             }
         }
+    }
+}
+
+/// ADR-48: a word that names a group of people is refused, however the options ask for it.
+#[test]
+fn a_word_that_names_a_group_of_people_is_refused_for_every_seed() {
+    let ideas: Vec<Option<IdeaId>> = [None]
+        .into_iter()
+        .chain((0..table().len()).map(|i| Some(IdeaId(i))))
+        .collect();
+    let levels: Vec<Option<Level>> = [None].into_iter().chain(Level::ALL.map(Some)).collect();
+    for include in [
+        "jew",
+        "Jews",
+        "JEWISH",
+        "muslim",
+        "mUsLiMs",
+        "christian",
+        "Christians",
+        "arab",
+        "Arabs",
+        "mexican",
+        "Mexicans",
+        "immigrant",
+        "immigrants",
+        "refugee",
+        "Refugees",
+        "gay",
+        "gays",
+        "lesbian",
+        "lesbians",
+        "transgender",
+        "disabled",
+        "autistic",
+        "blacks",
+        "Māori",
+    ] {
+        for &idea in &ideas {
+            for &level in &levels {
+                let mut options = GenerateOptions {
+                    word: word(include),
+                    idea,
+                    level,
+                    ..options(0)
+                };
+                let refused = Err(GenerateError::WordNamesGroup);
+                assert_eq!(options.check(), refused, "{include}");
+                for seed in [0, 1, 99, u64::MAX] {
+                    options.seed = seed;
+                    let result = generate_with(&options).map(drop);
+                    assert_eq!(result, refused, "{options:?}");
+                }
+            }
+        }
+    }
+}
+
+/// Words with another common meaning, historic peoples and general words stay.
+#[test]
+fn a_word_that_names_no_group_still_gives_a_name() {
+    for include in [
+        "wolf", "Viking", "Romans", "Spartan", "women", "children", "king", "polish", "turkey",
+        "black", "white", "blind", "alien", "pagan",
+    ] {
+        let options = GenerateOptions {
+            word: word(include),
+            ..options(3)
+        };
+        assert_eq!(options.check(), Ok(()), "{include}");
+        assert!(make(&options).words().iter().any(|w| w.included));
+    }
+}
+
+/// Else the word of a name could not be kept.
+#[test]
+fn no_word_of_an_idea_names_a_group_of_people() {
+    let words = table()
+        .iter()
+        .flat_map(|idea| &idea.lists)
+        .flat_map(|list| &list.words);
+    for listed in words {
+        assert!(!names_group(listed.text), "{}", listed.text);
     }
 }

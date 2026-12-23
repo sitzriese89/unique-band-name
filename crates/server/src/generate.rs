@@ -10,7 +10,8 @@
 //!   that no name can hold the word of (`level_does_not_fit`, ADR-44). `GET /api/levels` lists
 //!   the levels.
 //! - The optional `idea` parameter is parsed the same way ([`IdeaId`]): an empty or unknown id
-//!   is a `400`, and so is a word that does not fit the idea (`word_does_not_fit`), judged by
+//!   is a `400`, and so is a word that does not fit the idea or that names a group of people
+//!   (`word_does_not_fit`), judged by
 //!   core ([`GenerateOptions::check`]) before any try (ADR-32, ADR-47). `GET /api/ideas` lists
 //!   the ideas.
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
@@ -272,7 +273,7 @@ fn parse_level(params: &GenerateParams) -> Result<Option<Level>, Response> {
 }
 
 /// `400` when core says the options cannot give a name, for any seed: `word_does_not_fit` when
-/// the chosen idea cannot take the word (ADR-32), `level_does_not_fit` when the level asks for
+/// the word names a group of people (ADR-48) or the chosen idea cannot take it (ADR-32), `level_does_not_fit` when the level asks for
 /// what the chosen idea cannot make or no name of the level can hold the word (ADR-44).
 fn check_fit(
     word: &Option<IncludedWord>,
@@ -287,6 +288,18 @@ fn check_fit(
         avoid: Vec::new(),
     };
     options.check().map_err(|error| match error {
+        GenerateError::WordNamesGroup => {
+            let Some(word) = word else {
+                unreachable!("only a word can name a group")
+            };
+            bad_request(
+                "word_does_not_fit",
+                format!(
+                    "\"{}\" names a group of people and can't be used in a generated name",
+                    word.as_str()
+                ),
+            )
+        }
         GenerateError::WordDoesNotFit => {
             let (Some(word), Some(idea)) = (word, idea) else {
                 unreachable!("only a chosen idea and a word can fail to fit")
