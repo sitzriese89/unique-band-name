@@ -19,24 +19,30 @@
 #       A noun phrase or a clause; with the word count this gives the level of the name. A list
 #       named twice in one template may give the same word twice, on purpose.
 #
+#   whole phrase <name>      whole clause <name>
+#       A whole name (ADR-49): a template without a slot, read and approved as it stands. Phrase
+#       or clause sets the level as above, so a name of six or more words is a clause. Its words
+#       may have an apostrophe inside (Don't, Wolf's), none of them can be kept, and it takes no
+#       word to include. It may repeat a word. The same whole name is there once in the file.
+#
 #   invented
 #       The name is one invented word (ADR-46), not made of lists.
 
-idea invented-word | Invented word | Moitu | 35
+idea invented-word | Invented word | Moitu | 45
 invented
 
-idea state-falling-apart | State falling apart | Collapse of Mercy | 15
+idea state-falling-apart | State falling apart | Collapse of Mercy | 4
 noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
 noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity
 phrase {fall} of {inner}
 
-idea clash | Clash | Pale Rust | 15
+idea clash | Clash | Pale Rust | 3
 adjective soft = Gentle Merciful Holy Paper Velvet Tender Sacred Quiet Hollow Faithful Pale Graceful Innocent Porcelain Golden
 noun hard = Ruin Machine Rust Cathedral Violence Hammer Wreckage Engine Verdict Collapse Tyrant* Plague Exile Fracture Wound
 phrase {soft} {hard}
 
 # A world is a small scene with its own two lists. A template never mixes two scenes.
-idea world | World | Drowned Bells | 13
+idea world | World | Drowned Bells | 5
 adjective flood = Drowned Sunken Silent Lower Last Forgotten
 noun town = Parish Harbor Choir* Bells Chapel Shoreline Levee Congregation*
 adjective closed = Last Cold Idle Night Burning Condemned
@@ -47,7 +53,7 @@ phrase {flood} {town}
 phrase {closed} {factory}
 phrase {night} {hospital}
 
-idea unfinished-scene | Unfinished scene | Before We Burn | 10
+idea unfinished-scene | Unfinished scene | Before We Burn | 5
 verb before = Burn Drown Fall Break Vanish Wake
 past after = Left Drowned Fell Burned Vanished Knelt
 clause Before We {before}
@@ -55,8 +61,7 @@ clause Before They {before}
 clause After We {after}
 clause After They {after}
 
-idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 12
-plural sleepers = Gods* Kings* Saints* Ghosts* Tyrants*
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 28
 plural under = Bridges Oceans Ashes Stone
 plural fearing = Kings* Wolves Saints*
 noun before = Calm Silence Ruin
@@ -65,7 +70,6 @@ plural roads = Roads Rivers Prayers
 plural slain = Kings* Saints* Wolves
 noun speak = Mercy Grief Truth
 noun house = Ash Salt Bone Glass
-clause Let Sleeping {sleepers} Lie
 phrase Blood Under {under}
 clause Where {fearing} Fear
 phrase Before the {before}
@@ -74,3 +78,164 @@ clause All {roads} Lead Under
 phrase Like {slain} to the Slaughter
 clause Speak No {speak}
 phrase A House of {house}
+# Whole sayings, each read and approved by the maintainer (ADR-49). The comments give the tone.
+# dark
+whole phrase Against All Gods
+whole clause All That Glitters Fades
+whole clause Every Cloud Burns
+whole phrase Blood Thinner Than Water
+whole phrase The Best Laid Fires
+whole phrase Calm Before the Fall
+whole clause Ignorance Was Bliss
+whole clause Still Waters Run Red
+whole clause What Goes Up Stays
+whole clause Rome Was Burned in a Day
+whole phrase Blood From the Stone
+whole clause All Roads Lead to Ruin
+whole clause Let Bygones Be Ghosts
+whole clause Fight Fire With Silence
+whole clause Let the Dead Sing
+whole phrase A Penny for Your Ghosts
+whole phrase Gone but Not Forgiven
+whole clause The Road to Hell Is Quiet
+whole clause Curse the Hand That Feeds
+whole clause Let Them Eat Ash
+whole phrase Happily Never After
+whole clause Not All Who Wander Return
+whole clause The Truth Will Haunt You
+whole phrase No Rest for the Living
+whole phrase A Wolf in Wolf's Clothing
+whole phrase The Deep Red Sea
+whole phrase The Devil You Loved
+whole clause Beware of Kings Bearing Gifts
+whole clause Bury the Crown
+whole phrase An Eye for a Lie
+whole phrase Skeletons in the Garden
+# neutral
+whole phrase The Bridges We Burned
+whole clause Love Thy Stranger
+whole phrase A Night to Forget
+whole phrase Once Bitten Never Shy
+whole clause The Grass Was Greener
+whole clause Easy Come Never Go
+whole clause Some Like It Cold
+whole phrase Water Over the Bridge
+whole clause Every Dog Has Its Night
+whole phrase Here Today Here Tomorrow
+whole clause Old Habits Die Young
+whole clause Never Say Always
+whole clause If These Walls Could Sing
+whole phrase Same Old Strangers
+whole phrase Nothing Ventured Nothing Lost
+whole phrase Lost in Good Company
+whole phrase No News From Home
+whole clause The Walls Have Eyes
+whole phrase Easier Said Than Sung
+whole clause Slow and Steady Loses
+whole clause Good Things Come and Go
+whole clause Absence Makes the Heart Wander
+whole phrase Better the Stranger You Know
+whole clause Look Before You Love
+whole clause Read Between the Lights
+whole phrase So Far So Long
+whole phrase What the Cat Left Behind
+whole phrase A Stitch Out of Time
+whole clause Seeing Is Leaving
+whole clause Out of Sight Out of Time
+whole clause It Takes Two to Leave
+whole clause Time Waits for No King
+# bright
+whole clause Leave No Star Unturned
+whole phrase Dust to Stardust
+whole clause Speak of the Angels
+whole clause When It Rains We Dance
+whole clause Fortune Favours the Quiet
+whole clause Long Live the Summer
+whole phrase Head in the Stars
+whole phrase Better Late Than Lonely
+whole phrase Two Birds One Sky
+whole clause Follow the Summer
+whole clause Money Grows on Trees
+whole phrase Over the Moon and Back
+whole clause Strike While the Night Is Young
+whole clause Seize the Weekend
+whole clause Good Things Come to Those Who Dance
+whole phrase Easy Like Monday Morning
+whole clause Home Is Where the Sun Is
+whole clause Don't Stop the Sunrise
+whole clause Stop and Smell the Rain
+whole clause Save the First Dance
+whole clause Life Is Short Dance Long
+whole clause The Sun Also Sleeps
+whole phrase The More the Sunnier
+whole phrase Birds of Another Feather
+whole phrase Once Upon a Summer
+whole clause Where the Grass Is Gold
+whole clause Wish You Were Near
+whole phrase An Apple a Night
+whole clause First Come First Loved
+whole clause Laughter Is the Best Revenge
+whole clause The Sky Has No Limit
+whole phrase Love at Second Sight
+whole clause Dance Like Everyone's Watching
+whole clause When Life Gives You Oranges
+whole clause Practice Makes Trouble
+whole phrase Too Good to Be Blue
+
+# Whole phrases, approved and grouped the same way (ADR-49).
+idea found-phrase | Found phrase | Lemon Zest | 10
+# dark
+whole phrase False Dawn
+whole phrase Dead Ground
+whole phrase False Memory
+whole phrase Dead Drop
+whole phrase Flesh Wound
+whole phrase Without a Trace
+whole phrase Burial at Sea
+whole phrase Open Casket
+# neutral
+whole phrase Left Luggage
+whole phrase Night Bus
+whole phrase Slip of the Tongue
+whole phrase Long Way Round
+whole phrase Missed Call
+whole phrase Side Street
+whole phrase Wrong Number
+whole phrase Rented Room
+whole phrase Empty Nest
+whole phrase Quiet Hours
+whole phrase Unwritten Rules
+whole phrase House Keys
+whole phrase Quarter Moon
+# bright
+whole phrase Fair Winds
+whole phrase Victory Lap
+whole phrase Slow Dance
+whole phrase Sun Shower
+whole phrase Open Water
+whole phrase Room for Dessert
+whole phrase Lemon Zest
+whole phrase Dancing Shoes
+whole phrase Sunday Best
+whole phrase Best Behaviour
+whole phrase Warm Welcome
+whole phrase School Night
+whole phrase Full Bloom
+whole phrase Birthday Money
+whole phrase Skipping Stones
+whole phrase Late Checkout
+whole phrase Saturday Morning
+whole phrase Safe Travels
+whole phrase Double or Nothing
+whole phrase Head Start
+whole phrase Dance Card
+whole phrase Two Left Feet
+whole phrase Guilty Pleasure
+whole phrase Pinky Promise
+whole phrase Puppy Love
+whole phrase Calm Waters
+whole phrase Something Borrowed
+whole phrase High Summer
+whole phrase Sugar Rush
+whole phrase Summer Job
+whole phrase Last Slice

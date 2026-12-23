@@ -75,7 +75,27 @@ pub(super) struct Idea {
     pub(super) templates: Vec<Template>,
 }
 
+impl Template {
+    /// Whether it is a whole name (ADR-49): no slot, only the words as they stand.
+    pub(super) fn is_whole(&self) -> bool {
+        self.tokens.iter().all(|t| matches!(t, Token::Fixed(_)))
+    }
+}
+
 impl Idea {
+    /// Whether the idea has the whole name `name`, whatever the case.
+    fn has_whole(&self, name: &str) -> bool {
+        self.templates.iter().filter(|t| t.is_whole()).any(|t| {
+            let words = t.tokens.iter().filter_map(|token| match token {
+                Token::Fixed(word) => Some(*word),
+                Token::Slot(_) => None,
+            });
+            words
+                .map(str::to_ascii_lowercase)
+                .eq(name.split_whitespace().map(str::to_ascii_lowercase))
+        })
+    }
+
     /// Whether the idea makes names of `level`, for some seed.
     pub(super) fn has_level(&self, level: Level) -> bool {
         if self.invented {
@@ -148,7 +168,22 @@ fn parse_line(line: &'static str, ideas: &mut Vec<Idea>) -> Result<(), String> {
         ideas.push(idea);
         return Ok(());
     }
-    let idea = ideas.last_mut().ok_or("expected `idea` first")?;
+    if ideas.is_empty() {
+        return Err("expected `idea` first".into());
+    }
+    if first == "whole" {
+        let (template, name) = parse_whole(rest)?;
+        if ideas.iter().any(|idea| idea.has_whole(name)) {
+            return Err(format!("the name {name:?} is there twice"));
+        }
+        ideas
+            .last_mut()
+            .expect("checked above")
+            .templates
+            .push(template);
+        return Ok(());
+    }
+    let idea = ideas.last_mut().expect("checked above");
     match first {
         "invented" if rest.is_empty() => idea.invented = true,
         "phrase" | "clause" => {
@@ -262,16 +297,54 @@ fn parse_template(text: &'static str, clause: bool, lists: &[List]) -> Result<Te
         })
         .collect::<Result<Vec<_>, _>>()?;
     if !tokens.iter().any(|token| matches!(token, Token::Slot(_))) {
-        return Err("a template needs a slot".into());
+        return Err("a template needs a slot; a whole name starts with `whole`".into());
     }
-    let level = match tokens.len() {
-        1 => Level::One,
-        2 => Level::Short,
-        3.. if clause => Level::Sentence,
-        3..=5 => Level::Phrase,
-        words => return Err(format!("a phrase of {words} words has no level")),
-    };
+    let level = level_of(tokens.len(), clause)?;
     Ok(Template { level, tokens })
+}
+
+/// A whole name, after `whole`: `phrase <name>` or `clause <name>`. Returns its template and
+/// the name.
+fn parse_whole(text: &'static str) -> Result<(Template, &'static str), String> {
+    let expected = "expected `whole phrase <name>` or `whole clause <name>`";
+    let (group, name) = text.split_once(' ').ok_or(expected)?;
+    let clause = match group {
+        "phrase" => false,
+        "clause" => true,
+        _ => return Err(expected.into()),
+    };
+    let name = name.trim();
+    let tokens = name
+        .split_whitespace()
+        .map(|word| check_whole_word(word).map(|()| Token::Fixed(word)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let level = level_of(tokens.len(), clause)?;
+    Ok((Template { level, tokens }, name))
+}
+
+/// A word of a whole name: ASCII letters, with apostrophes between them. It is never sent back
+/// as the word to include, so it may have what [`check_word`] refuses.
+fn check_whole_word(word: &str) -> Result<(), String> {
+    let letter = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphabetic());
+    if letter(word.chars().next())
+        && letter(word.chars().last())
+        && word.chars().all(|c| c.is_ascii_alphabetic() || c == '\'')
+    {
+        Ok(())
+    } else {
+        Err(format!("{word:?} is not a word of letters and apostrophes"))
+    }
+}
+
+/// The level of a template of `words` words (ADR-44).
+fn level_of(words: usize, clause: bool) -> Result<Level, String> {
+    match words {
+        1 => Ok(Level::One),
+        2 => Ok(Level::Short),
+        3.. if clause => Ok(Level::Sentence),
+        3..=5 => Ok(Level::Phrase),
+        words => Err(format!("a phrase of {words} words has no level")),
+    }
 }
 
 #[cfg(test)]
@@ -297,6 +370,7 @@ mod tests {
                 "world",
                 "unfinished-scene",
                 "shifted-saying",
+                "found-phrase",
             ]
         );
         assert_eq!(table().iter().map(|idea| idea.weight).sum::<u64>(), 100);
@@ -311,6 +385,70 @@ mod tests {
         let levels: Vec<Level> = ideas[0].templates.iter().map(|t| t.level).collect();
         assert_eq!(levels, [Level::Short, Level::Phrase, Level::Sentence]);
         assert!(ideas[0].lists[0].words[0].person);
+    }
+
+    #[test]
+    fn a_whole_name_is_a_template_without_a_slot() {
+        let ideas = parse(
+            "idea a | A | A | 1\nwhole phrase Lemon Zest\nwhole phrase A Wolf in Wolf's Clothing\n\
+             whole clause Don't Stop the Sunrise\nwhole clause Out of Sight Out of Time",
+        )
+        .unwrap();
+        let levels: Vec<Level> = ideas[0].templates.iter().map(|t| t.level).collect();
+        assert_eq!(
+            levels,
+            [
+                Level::Short,
+                Level::Phrase,
+                Level::Sentence,
+                Level::Sentence
+            ]
+        );
+        assert_eq!(
+            ideas[0].templates[0].tokens,
+            [Token::Fixed("Lemon"), Token::Fixed("Zest")]
+        );
+        assert_eq!(ideas[0].templates[1].tokens[3], Token::Fixed("Wolf's"));
+    }
+
+    #[test]
+    fn a_bad_whole_line_is_an_error_with_its_number() {
+        let cases: [(&str, usize); 11] = [
+            ("idea a | A | A | 1\nwhole Lemon Zest", 2),
+            ("idea a | A | A | 1\nwhole phrase", 2),
+            ("idea a | A | A | 1\nwhole verb Lemon Zest", 2),
+            (
+                "idea a | A | A | 1\nnoun x = Ash\nwhole phrase Lemon {x}",
+                3,
+            ),
+            ("idea a | A | A | 1\nwhole phrase Lemon-Zest Pie", 2),
+            ("idea a | A | A | 1\nwhole phrase 'Tis Zest", 2),
+            ("idea a | A | A | 1\nwhole phrase Kings' Zest", 2),
+            // Six words are a clause.
+            (
+                "idea a | A | A | 1\nwhole phrase Out of Sight Out of Time",
+                2,
+            ),
+            // The same whole name twice, in one idea or two, whatever the case.
+            (
+                "idea a | A | A | 1\nwhole phrase Lemon Zest\nwhole clause Lemon Zest",
+                3,
+            ),
+            (
+                "idea a | A | A | 1\nwhole phrase Lemon Zest\nidea b | B | B | 1\nwhole phrase lemon zest",
+                4,
+            ),
+            // A list or a template still takes no apostrophe.
+            ("idea a | A | A | 1\nnoun x = Ash\nphrase Wolf's {x}", 3),
+        ];
+        for (text, line) in cases {
+            let error = parse(text).expect_err(text);
+            assert!(
+                error.starts_with(&format!("line {line}: ")),
+                "{text:?}: {error}"
+            );
+        }
+        assert!(parse("idea a | A | A | 1\nnoun x = Wolf's\nphrase {x}").is_err());
     }
 
     #[test]

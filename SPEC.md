@@ -540,7 +540,7 @@ and "Generate a name" waits for it (a URL without one doesn't wait). If the list
 the picker has only "Any", says so, and the page works as before. Anything else in the URL is
 ignored, so an old link with a `mood` or a `pattern` still works.
 
-Generation (`crates/core`, ADR-47):
+Generation (`crates/core`, ADR-47, ADR-49):
 
 - **Ideas.** An idea is a way to make a name that means something. The ideas and their words are
   data, `crates/core/ideas.txt`, compiled into the crate and parsed once; its header explains the
@@ -548,29 +548,36 @@ Generation (`crates/core`, ADR-47):
   the API and of page URLs), a label, an example, a weight, its own word lists and its
   templates:
 
-  | Idea (`id`) | Weight | Example | Template |
+  | Idea (`id`) | Weight | Example | Names |
   |---|---|---|---|
-  | Invented word (`invented-word`) | 35 | Moitu | one invented word |
-  | State falling apart (`state-falling-apart`) | 15 | Collapse of Mercy | *state* of *inner thing* |
-  | Clash (`clash`) | 15 | Pale Rust | *soft word* *hard word* |
-  | World (`world`) | 13 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
-  | Unfinished scene (`unfinished-scene`) | 10 | Before We Burn | Before We/They *verb*, After We/They *past* |
-  | Shifted saying (`shifted-saying`) | 12 | Like Saints to the Slaughter | a known saying with a slot |
+  | Invented word (`invented-word`) | 45 | Moitu | one invented word |
+  | State falling apart (`state-falling-apart`) | 4 | Collapse of Mercy | *state* of *inner thing* |
+  | Clash (`clash`) | 3 | Pale Rust | *soft word* *hard word* |
+  | World (`world`) | 5 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
+  | Unfinished scene (`unfinished-scene`) | 5 | Before We Burn | Before We/They *verb*, After We/They *past* |
+  | Shifted saying (`shifted-saying`) | 28 | Like Saints to the Slaughter | a known saying with a slot, or a whole shifted saying ("Time Waits for No King") |
+  | Found phrase (`found-phrase`) | 10 | Lemon Zest | a whole phrase |
 
   A template is fixed words and slots, and each slot takes a word of one list of the idea. It is
   a phrase or a clause. A scene of the world idea has two lists of its own, never mixed with
   another scene's.
+- **Whole names** (ADR-49) are templates without a slot: each was read and approved by the
+  maintainer, and was not found taken when added. A word of one may have an apostrophe inside
+  ("Don't Stop the Sunrise"). None of its words can be kept, none counts as a content word, and
+  it takes no word to include.
 - **Drawing.** An idea by weight, then one of its templates, then one of the names the template
   can make. The templates are weighted by the square root of their number of names, so a
   template with three names is not repeated as often as its share of the templates would make
-  it, and one with two slots does not take over its idea.
+  it, and one with two slots does not take over its idea. A whole name weighs as much as a
+  template with one name, so the templates of the shifted saying get about 14 % of its draws.
 - **Safety**, for every name: a few names are never made (well-known names and titles the
   templates can spell, "Burning Cross" and "White Patient", and slogans and names of hate groups
   that a typed word would complete, such as "White Power" and "Final Solution"); `blood` and `soil` never meet
   ("Blood and Soil" is a Nazi slogan); a skin colour (black, white, grey, gray, red, yellow,
   brown) never comes directly before a person (marked in the idea data, or a person noun of the
   word lists); no word twice and none inside another (a word of under three letters only counts
-  when equal), except a saying that repeats a word on purpose ("Dust Before Dust"). Every word of
+  when equal), except a saying that repeats a word on purpose ("Dust Before Dust") and a whole
+  name ("Here Today Here Tomorrow"). Every word of
   the ideas is checked by a test against the blocklist of the word lists
   (`crates/wordlist/blocklist.txt`), with a short allow list that gives a reason per word.
 - **Levels** (ADR-44). A visitor may ask how long the name is. The level is the word count, a
@@ -597,6 +604,7 @@ Generation (`crates/core`, ADR-47):
     - A word the word lists lack takes the kind of the idea list that has it, and a skin colour
       is an adjective ("Black Cathedral"); any other word, an adverb too, is a singular noun, written with its first letter raised (`Zephyrine`,
       `McKay`). So a kept invented word works ("Collapse of Anaros").
+    - A whole name has no slot, so a shifted saying with a word is one of the templates.
     - The fixed words of a template (`of`, `We`, `Before`) are not keepable.
   - **A word that names a group of people is refused** (ADR-48): a religious, ethnic or national
     group, a sexual orientation, a gender identity or a disability, in the singular or plural,
@@ -605,7 +613,7 @@ Generation (`crates/core`, ADR-47):
   - **Any other word never fails** without a chosen idea and level.
   - **A chosen idea** is used for every name, never another one. A level it has no template of
     is `level_does_not_fit`; a word that no slot of it can take is `word_does_not_fit` (the
-    invented idea takes none). With a level and no idea, a level no name can have with the word
+    invented word and the found phrase take none). With a level and no idea, a level no name can have with the word
     is `level_does_not_fit` (`one` with any word). Core judges this from the names that can be
     made, never from a seed, so a request fits for every seed or for none (ADR-32).
   - **Ideas to avoid** apply only when the idea is drawn. If they would leave nothing, they are
@@ -882,7 +890,7 @@ one is a `400` with the API error shape (`error` and `message`, as §7.1), and n
 | `unknown_idea` | Not the id of an idea in `GET /api/ideas`. |
 | `empty_level` | `level` is present but blank. |
 | `unknown_level` | Not one of `one`, `short`, `phrase`, `sentence` (case matters). |
-| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it. With any `word` that names a group of people (§6.5, ADR-48), with or without `idea` and `level`. |
+| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it (`invented-word` and `found-phrase` take none). With any `word` that names a group of people (§6.5, ADR-48), with or without `idea` and `level`. |
 | `level_does_not_fit` | With `level`: the chosen `idea` has no template of that level (`clash` is 2 words, so `short` only), or, without an idea, no name of the level can hold the `word`. |
 | `bad_query` | A query string that can't be read (e.g. `word` or `idea` twice). |
 
@@ -958,7 +966,7 @@ The ideas of §6.5, for the generator page. No parameters, always `200`:
 The `id` is the value of `idea` in §7.3; ids are short, lowercase and kebab-case. The `label` is
 short English UI text and the `example` a name of the idea. The weights are not part of the API.
 The ids, in order: `invented-word`, `state-falling-apart`, `clash`,
-`world`, `unfinished-scene`, `shifted-saying`.
+`world`, `unfinished-scene`, `shifted-saying`, `found-phrase`.
 
 ### 7.5 `GET /api/levels`
 

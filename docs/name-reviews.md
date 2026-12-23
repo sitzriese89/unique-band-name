@@ -5,6 +5,63 @@ The results of the blind reviews (SPEC §6.5; how to run one is in
 marks each name as good, fine or bad without seeing where it comes from. Add a section for each
 review, newest first.
 
+## M10.12, found phrases and whole sayings (2026-12-23)
+
+197 names of the default draw, shuffled: 100 of `main` (seeds from 100000) and 100 of #164 (seeds from
+110000); three names were made by both. **Before: 39 good, 29 fine, 32 bad. After: 67 good, 18 fine,
+15 bad. The target, no larger share of bad names, is met**, and the difference of 17 points is beyond
+chance (95% interval: 5 to 29 points).
+
+- **Not fully blind:** the maintainer had approved the phrases and sayings one by one shortly before,
+  and could recognise them.
+- **Invented words** are 71 of 79 good here over both runs, none bad.
+- **Where the 15 bad names come from:** 6 are a state falling apart, 4 are "Let Sleeping {} Lie", 2
+  are clashes, 1 is a world, and 2 are approved sayings ("Actions Speak Softer", "Forever Hold Your
+  Fire").
+- **Changed after the review, before the merge:** "Let Sleeping {} Lie" is gone (3 of its 4 names on
+  the sheets before were bad too), and so are the two sayings. A state falling apart has a weight of 4
+  instead of 7 and the clash 3 instead of 5; sayings have 28 and found phrases 10. The numbers here are
+  of the build before these changes, which has not been reviewed again.
+- `main` had 15 and 18 bad names of 100 on the two sheets of M10.11 and has 32 here: the marks of two
+  sheets can't be compared, only two runs on one sheet.
+
+**The lists.** Before that the maintainer marked 393 hand-written names in three lists, all in the
+knowledge that they were candidates: 306 phrases and sayings of two lists, and 87 more sayings.
+
+| List | Good | Fine | Bad |
+|---|---|---|---|
+| 150 phrases, 50 each dark, neutral and bright | 56 | 52 | 42 |
+| 125 phrases and 31 sayings, after what did well | 148 | 8 | 0 |
+| 87 sayings | 74 | 11 | 2 |
+
+Images of everyday life, the body and danger did well in every tone. Technical and trade terms did not
+("Load Bearing", "Room Tone").
+
+```text
+Blind review: 197 names on the sheet, 197 marked, 0 unmarked, 3 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                    | before                                           | after
+                    | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names           |    100  39  (39%)  29  (29%)  32  (32%)        0 |    100  67  (67%)  18  (18%)  15  (15%)        0
+By idea (or pattern, of the old generator)
+clash               |     23   2   (9%)   4  (17%)  17  (74%)        0 |      3   1  (33%)   0   (0%)   2  (67%)        0
+found-phrase        |      0   0          0          0               0 |      4   3  (75%)   1  (25%)   0   (0%)        0
+invented-word       |     28  24  (86%)   4  (14%)   0   (0%)        0 |     51  47  (92%)   4   (8%)   0   (0%)        0
+shifted-saying      |      8   8 (100%)   0   (0%)   0   (0%)        0 |     29  15  (52%)   8  (28%)   6  (21%)        0
+state-falling-apart |     17   2  (12%)   7  (41%)   8  (47%)        0 |      7   0   (0%)   1  (14%)   6  (86%)        0
+unfinished-scene    |     11   1   (9%)   7  (64%)   3  (27%)        0 |      2   0   (0%)   2 (100%)   0   (0%)        0
+world               |     13   2  (15%)   7  (54%)   4  (31%)        0 |      4   1  (25%)   2  (50%)   1  (25%)        0
+By level
+one                 |     28  24  (86%)   4  (14%)   0   (0%)        0 |     51  47  (92%)   4   (8%)   0   (0%)        0
+short               |     36   4  (11%)  11  (31%)  21  (58%)        0 |     11   5  (45%)   3  (27%)   3  (27%)        0
+phrase              |     24   9  (38%)   7  (29%)   8  (33%)        0 |     15   6  (40%)   3  (20%)   6  (40%)        0
+sentence            |     12   2  (17%)   7  (58%)   3  (25%)        0 |     23   9  (39%)   8  (35%)   6  (26%)        0
+By draw (how the name was asked for)
+default             |    100  39  (39%)  29  (29%)  32  (32%)        0 |    100  67  (67%)  18  (18%)  15  (15%)        0
+```
+
 ## M10.11, longer word lists (two reviews, 2026-12-23)
 
 The same generator with much longer lists for its ideas (#159, closed without merging), each time 100
