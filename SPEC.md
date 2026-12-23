@@ -550,18 +550,18 @@ Generation (`crates/core`, ADR-47):
 
   | Idea (`id`) | Weight | Example | Template |
   |---|---|---|---|
-  | Invented word (`invented-word`) | 30 | Moitu | one invented word |
-  | State falling apart (`state-falling-apart`) | 40 | Collapse of Mercy | *state* of *inner thing* |
-  | Clash (`clash`) | 19 | Pale Rust | two words that pull apart: a gentle quality and a harm, a frail look and something mighty, a wild quality and something sacred |
-  | World (`world`) | 7 | Drowned Bells | a scene's *adjective* *noun*, from 16 scenes: a flooded town, a closed factory, a hospital at night, a ship, a mine, a courtroom, a monastery and more |
+  | Invented word (`invented-word`) | 45 | Moitu | one invented word |
+  | State falling apart (`state-falling-apart`) | 30 | Collapse of Mercy | *state* of *inner thing* |
+  | Clash (`clash`) | 16 | Pale Rust | two words that pull apart: a gentle quality and a harm, a frail look and something mighty, an empty or breakable look and a hurt |
+  | World (`world`) | 5 | Drowned Bells | a scene's *adjective* *noun*, from 16 scenes: a flooded town, a closed factory, a hospital at night, a ship, a mine, a courtroom, a monastery and more |
   | Unfinished scene (`unfinished-scene`) | 2 | Before We Burn | Before We/They *verb*, After We/They *past* |
   | Shifted saying (`shifted-saying`) | 2 | Like Saints to the Slaughter | a known saying with a slot |
 
   A template is fixed words and slots, and each slot takes a word of one list of the idea. It is
   a phrase or a clause. A scene of the world idea has two lists of its own, never mixed with
   another scene's; a word that works with some partners only goes into lists of its own, as in
-  the clash. The invented word's weight is set by hand; the others follow the number of names
-  each idea can make (ADR-48).
+  the clash. The invented word's weight is set by hand, as the idea that reads best; a
+  state falling apart has at most 30, and the rest is shared so that few names repeat (ADR-48).
 - **Drawing.** An idea by weight, then one of its templates, then one of the names the template
   can make. The templates are weighted by the square root of their number of names, so a
   template with three names is not repeated as often as its share of the templates would make

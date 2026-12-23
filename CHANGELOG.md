@@ -13,8 +13,8 @@ All notable changes to Unique Band Name are documented here. The format is based
   (an invented word, a state falling apart, a clash, a world, an
   unfinished scene, a saying slightly shifted) instead of grammar patterns (ADR-47).
 - Much longer word lists for the ideas, with 13 more scenes for the world, so names seldom
-  repeat: about 8,500 distinct names in 10,000 seeds. Each idea's share now follows the number
-  of names it can make (ADR-48).
+  repeat: about 8,000 distinct names in 10,000 seeds. An invented word now comes up nearly half
+  the time, and an unfinished scene or a saying seldom (ADR-48).
 - A word to include that names a group of people (a religion, a people or nationality, a sexual
   orientation, a gender identity, a disability, or a slur for one) is now refused with
   `word_does_not_fit`: the longer lists could set it next to words like "Vicious" or

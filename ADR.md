@@ -2279,9 +2279,11 @@ names were bad and 38 of 50 old ones ([name-reviews.md](docs/name-reviews.md)).
 
 **Context.** With the short lists of ADR-47, 10,000 seeds gave about 3,500 distinct names, and a
 state falling apart had 400 combinations. M10.11 (#154) asks for at least 8,500, no content word
-in more than about 120 of the 10,000, and no more bad names than before. Invented words repeat
-more than expected: at a share of 35 their 3,454 draws give 2,756 distinct words. So the other
-ideas need far more combinations than a first estimate of 10,000.
+in more than about 120 of the 10,000, and no more bad names than before. The first blind review
+of the longer lists missed that last aim: 23 of 100 new names were bad, against 15 of 100 from
+main. Invented words were 25 of 25 good, a state falling apart 13 good, 20 fine and 13 bad. So
+the lists were cut again and the shares changed, and the target of distinct names went down to
+8,000. A second blind review is still to come.
 
 **Supersedes.** ADR-47: the weights, that they are not scaled by pool size, and that without a
 chosen idea and level a word to include never blocks a name. The rest stands.
@@ -2293,26 +2295,32 @@ chosen idea and level a word to include never blocks a name. The rest stands.
   their templates keep them small.
 - **Partners are separate lists with a template of their own**, with no new file format. The clash
   is three pairs: a gentle quality with a harm ("Merciful Attrition"), a frail look with
-  something mighty ("Paper Hydra"), a wild quality with something sacred ("Feral Devotion").
-  So "Patient Wreckage" can be made and "Patient Hammer" cannot.
-- **Weights.** The invented word is set by hand at 30, down from 35. The other 70 are shared in
-  proportion to the number of names each idea can make **to the power 3/4**, rounded, with at
-  least 2 for each. Plainly proportional would give the state falling apart 47 and the two small
-  ideas less than 1. The power 3/4 keeps a big idea from swallowing the rest and still moves the
-  draws to where names don't repeat.
+  something mighty ("Paper Hydra"), and a few empty or breakable looks with a hurt
+  ("Porcelain Wound"). So "Patient Wreckage" can be made and "Patient Hammer" cannot. A pair of
+  wild qualities and sacred things was tried and removed: the review marked all five of its
+  names bad.
+- **Cut to what reads well.** A third of the words of a state falling apart are gone again,
+  among them the buildings and dull texts among the falls ("Temple of", "Grammar of") and the
+  mild inner things ("Kindness", "Clemency"). Lists were not filled up to reach a number.
+- **Weights.** The invented word is set by hand at **45**, up from 35, because it reads best:
+  the blind reviews so far marked 60 of 62 invented words good and none bad. A state falling
+  apart is at 30, never more, since it reads less well and seeing it more often than that tires.
+  Unfinished scenes and sayings have the least, 2 each, and the clash and the world share the
+  rest so that few names repeat. ADR-47 did not scale a weight by the size of its lists; the
+  three middle ideas now roughly follow theirs.
 
 | Idea | Names it can make | Weight | Draws in 10,000 | Distinct | Repeats |
 |---|---|---|---|---|---|
-| Invented word | open | 30 (was 35) | 2,958 | 2,406 | 552 |
-| State falling apart | 21,440 | 40 (was 15) | 4,019 | 3,672 | 347 |
-| Clash | 7,890 | 19 (was 15) | 1,921 | 1,678 | 243 |
-| World | 2,260 | 7 (was 13) | 713 | 611 | 102 |
-| Unfinished scene | 102 | 2 (was 10) | 178 | 93 | 85 |
-| Shifted saying | 235 | 2 (was 12) | 211 | 127 | 84 |
+| Invented word | open | 45 (was 35) | 4,452 | 3,430 | 1,022 |
+| State falling apart | 9,100 | 30 (was 15) | 3,041 | 2,592 | 449 |
+| Clash | 4,620 | 16 (was 15) | 1,597 | 1,287 | 310 |
+| World | 1,834 | 5 (was 13) | 521 | 453 | 68 |
+| Unfinished scene | 99 | 2 (was 10) | 178 | 89 | 89 |
+| Shifted saying | 233 | 2 (was 12) | 211 | 127 | 84 |
 
 - **The draw is unchanged.** Core still lists every name of a template and picks one. Measured in
-  release, a call takes 32 µs without a word (15 µs before) and 0.6 ms with one (0.11 ms before);
-  the names without a word are built once, in 22 ms (3 ms before). That is fast enough, so
+  release, a call takes 25 µs without a word (15 µs before) and 0.4 ms with one (0.11 ms before);
+  the names without a word are built once, in 12 ms (3 ms before). That is fast enough, so
   nothing is counted or indexed instead.
 - **A word that names a group of people is never included.** The word to include goes into any
   slot of its kind, so the longer lists made "Vicious Jews", "Rabid Muslims" and "Extinction of
@@ -2324,12 +2332,13 @@ chosen idea and level a word to include never blocks a name. The rest stands.
   message of its own, so the page needs no change. Refusing the word whatever the template was
   chosen over judging which names with it are harmless: "Collapse of Arabs" is no better than
   "Vicious Arabs".
-- **Tests** hold the default draw of seeds 0 to 9,999 to at least 8,500 distinct names and no
-  content word in more than 120.
+- **Tests** hold the default draw of seeds 0 to 9,999 to at least 7,950 distinct names and no
+  content word in more than 120. The draw gives 7,978: short of the 8,000 aimed for, and left
+  there rather than padding a list or showing still more invented words.
 
-**Consequences.** Names for a seed all change. A visitor sees a state falling apart four times in
-ten, and an unfinished scene or a saying 2 times in 100 each (before: 1 in 10 or more); both are
-still there on request. A word added to a long list adds many names at once, so a new word has
+**Consequences.** Names for a seed all change. A visitor sees an invented word nearly half the
+time, a state falling apart three times in ten, and an unfinished scene or a saying 2 times in
+100 each (before: 1 in 10 or more); both are still there on request. A word added to a long list adds many names at once, so a new word has
 to be read next to all its partners, and with the word to include a longer list costs time per
 request in proportion. A list of words is never complete: a group it lacks, a
 compound ("antisemite") or a look-alike spelling in another script still goes into a name.

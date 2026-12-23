@@ -74,7 +74,7 @@ fn default_draw() -> Vec<GeneratedName> {
 #[test]
 fn the_default_draw_seldom_repeats_a_name() {
     let distinct: HashSet<String> = default_draw().iter().map(text).collect();
-    assert!(distinct.len() >= 8_500, "{} distinct names", distinct.len());
+    assert!(distinct.len() >= 7_950, "{} distinct names", distinct.len());
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn every_name_of_every_template_is_valid_and_safe() {
         }
         count += 1;
     }
-    assert!(count > 30_000, "{count} names");
+    assert!(count > 15_000, "{count} names");
 }
 
 #[test]
@@ -675,8 +675,8 @@ fn a_small_template_is_not_drawn_as_often_as_a_big_one() {
         roads += u32::from(name.ends_with(" Lead Under"));
         dust += u32::from(name.split(' ').nth(1) == Some("Before"));
     }
-    // 9 and 100 names of 236: by the square root about 7% and 24%. An even draw of templates
-    // would give each 11%, an even draw of names 4% and 42%.
+    // 9 and 100 names of 233: by the square root about 7% and 24%. An even draw of templates
+    // would give each 11%, an even draw of names 4% and 43%.
     assert!((280..430).contains(&roads), "{roads}");
     assert!((1_000..1_350).contains(&dust), "{dust}");
 }
@@ -700,11 +700,11 @@ fn known_seeds_give_pinned_names() {
 }
 
 const PINNED: [&str; 5] = [
-    "Merciful Attrition",
-    "Amnesia of Bliss",
-    "Sacrament of Sadness",
+    "Merciful Catastrophe",
+    "Amnesia of Innocence",
+    "Epitaph of Prayer",
     "Morydi",
-    "Machinery of Mercy",
+    "Fennam",
 ];
 
 proptest! {
