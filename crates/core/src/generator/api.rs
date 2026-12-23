@@ -99,11 +99,11 @@ pub struct GenerateOptions {
 }
 
 impl GenerateOptions {
-    /// Whether these options can give a name, whatever the seed: `Err` only for a chosen idea
-    /// that cannot hold the word, or a level that no name can have with the idea or the word
-    /// (see [`GenerateError`]). [`generate_with`](super::generate_with) gives an error for
-    /// exactly these options and for no others, so a caller can refuse a request before it
-    /// starts.
+    /// Whether these options can give a name, whatever the seed: `Err` only for a word that
+    /// names a group of people, a chosen idea that cannot hold the word, or a level that no name
+    /// can have with the idea or the word (see [`GenerateError`]).
+    /// [`generate_with`](super::generate_with) gives an error for exactly these options and for
+    /// no others, so a caller can refuse a request before it starts.
     pub fn check(&self) -> Result<(), GenerateError> {
         offers(self).map(drop)
     }
@@ -118,6 +118,9 @@ pub enum GenerateError {
     /// The chosen idea makes no name of the level, or no name of the level can hold the word.
     /// Never given without a level.
     LevelDoesNotFit,
+    /// The word names a group of people (ADR-48), so no name is made with it, whatever the idea
+    /// and the level.
+    WordNamesGroup,
 }
 
 impl std::fmt::Display for GenerateError {
@@ -125,6 +128,9 @@ impl std::fmt::Display for GenerateError {
         f.write_str(match self {
             GenerateError::WordDoesNotFit => "the word does not fit the idea",
             GenerateError::LevelDoesNotFit => "no name of that level fits",
+            GenerateError::WordNamesGroup => {
+                "the word names a group of people and can't be used in a generated name"
+            }
         })
     }
 }

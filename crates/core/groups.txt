@@ -1,0 +1,101 @@
+# Words that name a group of people. None of them can be the word to include (SPEC §6.5,
+# ADR-48): the lists would set it next to "Burning", "Quarantine" or "Undoing of".
+#
+# In: a word that names a religious, ethnic or national group, a sexual orientation, a gender
+# identity or a disability, in its usual singular and plural forms and its adjective, religions
+# themselves, and the slurs for these groups.
+#
+# Not in:
+# - a word whose common meaning is something else (polish, turkey, pole, black, white, brown,
+#   blind, deaf, dumb, lame, straight, alien, orthodox);
+# - historic peoples and old beliefs that bands use freely (viking, roman, spartan, norse, celt,
+#   saxon, goth, aztec, hun, pagan, heathen, heretic);
+# - general words (women, men, children, king, priest, monk, people);
+# - words about mental health, which band names use freely (ADR-28): lunatic, psycho, maniac;
+# - country names.
+#
+# Words are lowercase letters, any number on a line, each once. A line starting with # is a
+# comment.
+
+# Religions and religious groups, their followers and their adjectives.
+jew jews jewish jewess jewesses jewry judaism hebrew hebrews israelite israelites semite
+semites semitic gentile gentiles hasid hasids hasidim hasidic zionist zionists zionism muslim
+muslims moslem moslems islam islamic islamist islamists mohammedan mohammedans shia shias
+shiite shiites sunni sunnis sufi sufis ahmadi ahmadis alawite alawites christian christians
+christianity catholic catholics catholicism protestant protestants baptist baptists methodist
+methodists lutheran lutherans anglican anglicans evangelical evangelicals pentecostal
+pentecostals adventist adventists calvinist calvinists presbyterian presbyterians mormon
+mormons quaker quakers amish mennonite mennonites copt copts coptic hindu hindus hinduism sikh
+sikhs sikhism buddhist buddhists buddhism jain jains zoroastrian zoroastrians parsi parsis
+druze yazidi yazidis yezidi yezidis bahai bahais rastafarian rastafarians rasta rastas
+scientologist scientologists wiccan wiccans atheist atheists satanist satanists
+
+# Ethnic and racial groups, and peoples living today.
+arab arabs arabian arabians arabic asian asians african africans european europeans caucasian
+caucasians latino latinos latina latinas latinx hispanic hispanics chicano chicanos slav slavs
+slavic aryan aryans blacks whites coloured coloureds colored coloreds biracial multiracial
+aboriginal aboriginals aborigine aborigines indigenous inuit eskimo eskimos apache apaches
+navajo navajos cherokee cherokees sioux comanche comanches maori maoris māori sami samoan
+samoans kurd kurds kurdish berber berbers bedouin bedouins pashtun pashtuns uyghur uyghurs
+uighur uighurs tibetan tibetans tamil tamils punjabi punjabis bengali bengalis assyrian
+assyrians armenian armenians zulu zulus xhosa igbo igbos yoruba yorubas hausa somali somalis
+bantu bantus hutu hutus tutsi tutsis romani romany roma sinti gypsy gypsies gipsy gipsies
+basque basques catalan catalans flemish walloon walloons creole creoles cajun cajuns
+
+# Nationalities and the adjectives of countries.
+afghan afghans albanian albanians algerian algerians american americans andorran andorrans
+angolan angolans argentine argentines argentinian argentinians australian australians aussie
+aussies austrian austrians azerbaijani azerbaijanis azeri azeris bahamian bahamians bahraini
+bahrainis bangladeshi bangladeshis barbadian barbadians belarusian belarusians belgian belgians
+belizean belizeans beninese bhutanese bolivian bolivians bosnian bosnians brazilian brazilians
+brit brits british briton britons bruneian bruneians bulgarian bulgarians burmese burundian
+burundians cambodian cambodians cameroonian cameroonians canadian canadians chadian chadians
+chilean chileans chinese colombian colombians comorian comorians congolese croat croats
+croatian croatians cuban cubans cypriot cypriots czech czechs dane danes danish djiboutian
+djiboutians dominican dominicans dutch dutchman dutchmen ecuadorian ecuadorians egyptian
+egyptians emirati emiratis english englishman englishmen eritrean eritreans estonian estonians
+ethiopian ethiopians fijian fijians filipino filipinos filipina filipinas finn finns finnish
+french frenchman frenchmen gabonese gambian gambians georgian georgians german germans ghanaian
+ghanaians greek greeks grenadian grenadians guatemalan guatemalans guinean guineans guyanese
+haitian haitians hawaiian hawaiians honduran hondurans hungarian hungarians magyar magyars
+icelander icelanders icelandic indian indians indonesian indonesians iranian iranians iraqi
+iraqis irish irishman irishmen israeli israelis italian italians ivorian ivorians jamaican
+jamaicans japanese jordanian jordanians kazakh kazakhs kenyan kenyans korean koreans kosovar
+kosovars kuwaiti kuwaitis kyrgyz lao laotian laotians latvian latvians lebanese liberian
+liberians libyan libyans lithuanian lithuanians luxembourger luxembourgers macedonian
+macedonians malagasy malawian malawians malay malays malaysian malaysians maldivian maldivians
+malian malians maltese mauritanian mauritanians mauritian mauritians mexican mexicans moldovan
+moldovans mongolian mongolians montenegrin montenegrins moroccan moroccans mozambican
+mozambicans namibian namibians nepalese nepali nepalis nicaraguan nicaraguans nigerian
+nigerians nigerien nigeriens norwegian norwegians omani omanis pakistani pakistanis palestinian
+palestinians panamanian panamanians papuan papuans paraguayan paraguayans persian persians
+peruvian peruvians portuguese qatari qataris romanian romanians russian russians rwandan
+rwandans salvadoran salvadorans saudi saudis scot scots scottish senegalese serb serbs serbian
+serbians singaporean singaporeans slovak slovaks slovene slovenes slovenian slovenians spaniard
+spaniards spanish sudanese surinamese swede swedes swedish swiss syrian syrians taiwanese tajik
+tajiks tanzanian tanzanians thai thais togolese tongan tongans trinidadian trinidadians
+tunisian tunisians turk turks turkish turkmen ugandan ugandans ukrainian ukrainians uruguayan
+uruguayans uzbek uzbeks venezuelan venezuelans vietnamese welsh welshman welshmen yemeni
+yemenis zambian zambians zimbabwean zimbabweans
+
+# People who moved or fled.
+immigrant immigrants migrant migrants emigrant emigrants refugee refugees foreigner foreigners
+illegals
+
+# Sexual orientations and gender identities.
+gay gays lesbian lesbians bisexual bisexuals homosexual homosexuals heterosexual heterosexuals
+asexual asexuals pansexual pansexuals queer queers trans transgender transgenders transsexual
+transsexuals transvestite transvestites nonbinary intersex enby enbies lgbt lgbtq
+
+# Disabilities.
+disabled handicapped autistic autistics dyslexic dyslexics epileptic epileptics amputee
+amputees paraplegic paraplegics quadriplegic quadriplegics invalids
+
+# Slurs for any of these groups.
+nigger niggers nigga niggas negro negroes negros darkie darkies mulatto mulattoes mulattos
+halfbreed halfbreeds kike kikes yid yids heeb heebs spic spics wetback wetbacks beaner beaners
+chink chinks gook gooks jap japs wog wogs paki pakis raghead ragheads towelhead towelheads coon
+coons spook spooks kraut krauts polack polacks dago dagos wop wops gringo gringos honky honkies
+redskin redskins squaw squaws injun injuns kaffir kaffirs kafir kafirs faggot faggots fag fags
+dyke dykes homo homos tranny trannies shemale shemales retard retards retarded cripple cripples
+midget midgets mongoloid mongoloids spastic spastics spaz

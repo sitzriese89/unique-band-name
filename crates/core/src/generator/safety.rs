@@ -1,4 +1,8 @@
-//! Names that never come out (SPEC §6.5, ADR-28, ADR-47).
+//! Names that never come out (SPEC §6.5, ADR-28, ADR-47) and words that are never included
+//! (ADR-48).
+
+use std::collections::HashSet;
+use std::sync::OnceLock;
 
 /// Well-known band names and titles the templates can spell word for word, some only with a word
 /// to include, and names that read as a symbol of hate (`Burning Cross`). A name that matches
@@ -44,6 +48,24 @@ const HATE_SLOGANS: [&str; 12] = [
 /// else (ADR-28).
 const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yellow", "brown"];
 
+/// Words that name a group of people (`groups.txt`, ADR-48), never a word to include.
+const GROUPS_TXT: &str = include_str!("../../groups.txt");
+
+/// Whether `word` names a religious, ethnic or national group, a sexual orientation, a gender
+/// identity or a disability, whatever the case.
+pub(super) fn names_group(word: &str) -> bool {
+    static GROUPS: OnceLock<HashSet<&str>> = OnceLock::new();
+    GROUPS
+        .get_or_init(|| {
+            GROUPS_TXT
+                .lines()
+                .filter(|line| !line.starts_with('#'))
+                .flat_map(str::split_whitespace)
+                .collect()
+        })
+        .contains(word.to_lowercase().as_str())
+}
+
 pub(super) fn is_skin_colour(word: &str) -> bool {
     SKIN_COLOURS.iter().any(|c| c.eq_ignore_ascii_case(word))
 }
@@ -60,6 +82,21 @@ pub(super) fn is_avoided(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_group_words_are_lowercase_words_listed_once() {
+        let words: Vec<&str> = GROUPS_TXT
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .flat_map(str::split_whitespace)
+            .collect();
+        let mut seen = HashSet::new();
+        for word in words {
+            assert!(seen.insert(word), "{word:?} is there twice");
+            assert!(word.chars().all(char::is_alphabetic), "{word:?}");
+            assert_eq!(word.to_lowercase(), word, "{word:?}");
+        }
+    }
 
     #[test]
     fn avoided_names_and_blood_with_soil_are_refused_whatever_the_case() {

@@ -30,6 +30,7 @@ use ideas::{Idea, table};
 use include::Include;
 use names::{Entry, names_of, plain_names};
 use random::SplitMix64;
+use safety::names_group;
 
 pub use api::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, NameWord, ideas,
@@ -59,6 +60,10 @@ struct Offer {
 /// What can be drawn under `options`, never empty. It does not depend on the seed, so
 /// [`GenerateOptions::check`] and [`generate_with`] agree.
 fn offers(options: &GenerateOptions) -> Result<Vec<Offer>, GenerateError> {
+    let group = |word: &IncludedWord| names_group(word.as_str());
+    if options.word.as_ref().is_some_and(group) {
+        return Err(GenerateError::WordNamesGroup);
+    }
     let include = options.word.as_ref().map(Include::new);
     let offer = |index: usize, idea: &'static Idea| {
         if options.level.is_some_and(|level| !idea.has_level(level)) {
@@ -119,7 +124,8 @@ fn offers(options: &GenerateOptions) -> Result<Vec<Offer>, GenerateError> {
 ///
 /// With a word, the name contains it, in a slot its part of speech fits and the form that slot
 /// takes (the typed one preferred); a word of a list always fits its slot, and an unknown word
-/// is a noun. Without a chosen idea and level, this never fails. With them it may:
+/// is a noun. A word that names a group of people is always refused (ADR-48). Any other word
+/// never fails without a chosen idea and level. With them it may:
 /// see [`GenerateError`], which is the same for every seed (ADR-32).
 pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, GenerateError> {
     let mut offers = offers(options)?;
@@ -187,7 +193,7 @@ fn invented(idea: IdeaId, options: &GenerateOptions, seed: u64) -> GeneratedName
         content_words: vec![word.to_lowercase()],
         words: vec![NameWord {
             // With the idea or the level of one word, the word could not be sent back.
-            keepable: options.idea.is_none() && options.level.is_none(),
+            keepable: options.idea.is_none() && options.level.is_none() && !names_group(&word),
             text: word,
             included: false,
         }],

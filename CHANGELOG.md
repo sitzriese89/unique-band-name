@@ -16,6 +16,9 @@ All notable changes to Unique Band Name are documented here. The format is based
   `unknown_idea`); `pattern` is now ignored. `GET /api/ideas` replaces `GET /api/patterns`.
 - The generator page's "Pattern" picker is "Idea", and its URL uses `idea`. A link with
   `pattern` opens with Any.
+- A word to include that names a group of people (a religion, a people or nationality, a sexual
+  orientation, a gender identity, a disability, or a slur for one) is now refused with
+  `word_does_not_fit`, so it can't end up in a name like "Undoing of ..." (ADR-48).
 
 ### Removed
 
