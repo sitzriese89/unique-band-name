@@ -15,6 +15,7 @@
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { tick } from 'svelte';
   import {
     ApiError,
     getLevels,
@@ -71,7 +72,7 @@
 
   // The list of ideas comes from the API (ADR-27). While it loads, an idea from the URL is
   // held; once it has, an id the list doesn't have, and every id after a failed load, is Any.
-  let ideas = $state<Idea[]>([]);
+  let ideas = $state.raw<Idea[]>([]);
   let ideasStatus = $state<'loading' | 'ready' | 'failed'>('loading');
   const chosenIdea = $derived(ideas.find((p) => p.id === idea));
   const chosen = $derived(chosenIdea?.id ?? '');
@@ -87,7 +88,7 @@
         ideasStatus = 'ready';
       },
       () => {
-        if (current) ideasStatus = 'failed';
+        if (current && ideas.length === 0) ideasStatus = 'failed';
       },
     );
     return () => {
@@ -96,7 +97,7 @@
   });
 
   // The same for the levels (ADR-44): held while the list loads, then an unknown id is Any.
-  let levels = $state<Level[]>([]);
+  let levels = $state.raw<Level[]>([]);
   let levelsStatus = $state<'loading' | 'ready' | 'failed'>('loading');
   const chosenLevel = $derived(levels.some((l) => l.id === level) ? level : '');
   const holdingLevel = $derived(levelsStatus === 'loading' && level.trim() !== '');
@@ -110,7 +111,7 @@
         levelsStatus = 'ready';
       },
       () => {
-        if (current) levelsStatus = 'failed';
+        if (current && levels.length === 0) levelsStatus = 'failed';
       },
     );
     return () => {
@@ -128,6 +129,7 @@
   // The list of names, which stays until another one or a generation replaces it.
   let names = $state.raw<ListedName[] | null>(null);
   let listStatus = $state<'idle' | 'loading' | 'failed'>('idle');
+  let nameList = $state<ReturnType<typeof NameList>>();
   let request: AbortController | null = null;
 
   // Why the latest request failed, of either kind.
@@ -207,7 +209,7 @@
    * Asks for a list. It costs no checks, so a rate-limit wait doesn't hold it back. A newer
    * request replaces one that has not answered. What the page shows stays until the list is there.
    */
-  function showNames() {
+  function showNames({ toList = false } = {}) {
     if (listHeld) return;
     request?.abort();
     const current = (request = new AbortController());
@@ -221,6 +223,8 @@
         listStatus = 'idle';
         clearTries();
         status = 'idle';
+        // Keep's button left with the old list: go to the start of the new one.
+        if (toList) tick().then(() => nameList?.focusHeading());
       },
       (e) => {
         if (request !== current) return;
@@ -234,12 +238,12 @@
   function keepInList(text: string) {
     if (listHeld) return;
     word = text;
-    showNames();
+    showNames({ toList: true });
   }
 
   /** What Back brings back (ADR-51). The route keeps it in the history entry. */
   export function capture(): PageSnapshot {
-    return { idea, level, word, names };
+    return { idea, level, word, names, ideas, levels, scrollY: window.scrollY };
   }
 
   /** Stops the stream and the request for a list. */
@@ -258,6 +262,26 @@
     listStatus = 'idle';
     error = null;
     ({ idea, level, word, names } = taken);
+    // The controls take room above the list, so they come back with it and not when loaded.
+    if (taken.ideas.length > 0) {
+      ideas = taken.ideas;
+      ideasStatus = 'ready';
+    }
+    if (taken.levels.length > 0) {
+      levels = taken.levels;
+      levelsStatus = 'ready';
+    }
+    if (taken.names) scrollBack(taken.scrollY);
+  }
+
+  /** SvelteKit scrolls before it restores, while the page is still short (ADR-51). */
+  async function scrollBack(y: number) {
+    await tick();
+    // After a reload the names are first laid out in a fallback font, which wraps them
+    // differently. Reading the height starts the layout, and with it the loading of the fonts.
+    void document.body.offsetHeight;
+    await document.fonts?.ready; // jsdom has no `fonts`
+    window.scrollTo(0, y);
   }
 
   // Leaving the page stops them too.
@@ -513,7 +537,7 @@
       </button>
       <button
         type="button"
-        onclick={showNames}
+        onclick={() => showNames()}
         aria-disabled={listHeld ? 'true' : undefined}
         class="rounded-sm border-2 border-line-strong px-4 py-3 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
       >
@@ -595,7 +619,7 @@
   {/if}
 
   {#if names}
-    <NameList {names} held={listHeld} onkeep={keepInList} />
+    <NameList bind:this={nameList} {names} held={listHeld} onkeep={keepInList} />
   {/if}
 
   {#if attempts.length > 0 || status === 'running'}

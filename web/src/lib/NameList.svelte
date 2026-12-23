@@ -1,7 +1,7 @@
 <!--
   A list of generated names that no source was asked about (SPEC §6.5, ADR-51). It says so on
   every entry and gives no verdict. "Check" leads to the name's result page, "Keep" hands a word
-  the server marks `keepable` to the page.
+  the server marks `keepable` to the page, unless it is `included`: that one was asked for.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
@@ -18,10 +18,26 @@
     held: boolean;
     onkeep: (word: string) => void;
   } = $props();
+
+  let heading: HTMLHeadingElement;
+
+  /** Puts the focus and the view at the start of the list. */
+  export function focusHeading() {
+    heading.focus({ preventScroll: true });
+    // jsdom has no `scrollIntoView`.
+    heading.scrollIntoView?.({ block: 'start' });
+  }
+
+  const offered = (entry: ListedName) => entry.words.filter((w) => w.keepable && !w.included);
 </script>
 
 <section aria-labelledby="names-heading" class="mt-12" data-testid="names">
-  <h2 id="names-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
+  <h2
+    bind:this={heading}
+    id="names-heading"
+    tabindex="-1"
+    class="scroll-mt-4 font-display text-3xl tracking-wide text-paper uppercase"
+  >
     {names.length}
     {names.length === 1 ? 'name' : 'names'}, not checked yet
   </h2>
@@ -42,9 +58,9 @@
           >
             Check
           </a>
-          {#if entry.words.some((w) => w.keepable)}
+          {#if offered(entry).length > 0}
             <ul class="flex max-w-full flex-wrap gap-1.5" aria-label="Keep a word of {entry.name}">
-              {#each entry.words.filter((w) => w.keepable) as w, i (i)}
+              {#each offered(entry) as w, i (i)}
                 <li class="max-w-full">
                   <button
                     type="button"

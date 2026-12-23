@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
   type CheckResult,
@@ -49,7 +49,7 @@ function fakeLists() {
   const requests: {
     options: GenerateOptions;
     signal: AbortSignal;
-    answer: (names: string[]) => Promise<void>;
+    answer: (names: string[], entries?: ListedName[]) => Promise<void>;
     fail: (error: unknown) => Promise<void>;
   }[] = [];
   const load = vi.fn((options: GenerateOptions, signal: AbortSignal) => {
@@ -62,8 +62,8 @@ function fakeLists() {
     requests.push({
       options,
       signal,
-      async answer(names) {
-        resolve(names.map((name) => ({ name, words: wordsOf(name) })));
+      async answer(names, entries) {
+        resolve(entries ?? names.map((name) => ({ name, words: wordsOf(name) })));
         await tick();
       },
       async fail(error) {
@@ -147,8 +147,14 @@ async function generate(stream: ReturnType<typeof fakeStream>, label = 'Generate
   expect(stream.open).toHaveBeenCalled();
 }
 
+beforeEach(() => {
+  // jsdom has no scrolling.
+  vi.stubGlobal('scrollTo', vi.fn());
+});
+
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('GeneratePage', () => {
@@ -900,6 +906,84 @@ describe('GeneratePage', () => {
       expect(names()).toEqual(['Pale Rust']);
       expect(screen.queryByTestId('tries')).not.toBeInTheDocument();
       expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('offers no Keep for the word that is already in the name because it was asked for', async () => {
+      const { lists } = renderPage();
+      await fireEvent.click(showButton());
+      const words = [
+        { text: 'Quiet', keepable: true, included: false },
+        { text: 'Wolves', keepable: true, included: true },
+      ];
+      await lists.last().answer([], [{ name: 'Quiet Wolves', words }]);
+      expect(
+        within(entries()[0])
+          .getAllByRole('button')
+          .map((b) => b.textContent?.trim()),
+      ).toEqual(['Keep Quiet']);
+    });
+
+    it('moves the focus to the heading when the list asked for by Keep arrives', async () => {
+      const { lists } = renderPage();
+      await show(lists, ['Pale Rust']);
+      const keep = button('Keep Rust');
+      keep.focus();
+      await fireEvent.click(keep);
+      expect(keep).toHaveFocus();
+
+      await lists.last().answer(['Quiet Rust']);
+      const heading = within(list()).getByRole('heading', { level: 2 });
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(heading).toHaveAttribute('tabindex', '-1');
+      expect(announcement()).toHaveTextContent('1 name, not checked yet.');
+    });
+
+    it('leaves the focus on "Show many names", and on Keep when the request fails', async () => {
+      const { lists } = renderPage();
+      showButton().focus();
+      await show(lists, ['Pale Rust']);
+      expect(showButton()).toHaveFocus();
+
+      const keep = button('Keep Rust');
+      keep.focus();
+      await fireEvent.click(keep);
+      await lists.last().fail(new TypeError('failed'));
+      await tick();
+      expect(keep).toHaveFocus();
+    });
+
+    it('scrolls back to where the page was, once the list is there again', async () => {
+      const first = renderPage();
+      await show(first.lists, ['Pale Rust']);
+      vi.stubGlobal('scrollY', 1635);
+      const taken = structuredClone(first.component.capture());
+      first.unmount();
+
+      let namesThen = 0;
+      const scrollTo = vi.fn(() => {
+        namesThen = screen.queryAllByTestId('name').length;
+      });
+      vi.stubGlobal('scrollTo', scrollTo);
+      const { component } = renderPage();
+      component.restore(taken);
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 1635));
+      expect(namesThen).toBe(1);
+    });
+
+    it('brings the ideas and lengths back with the list, so that the page is as high', async () => {
+      const first = renderPage();
+      await screen.findByRole('radio', { name: 'Short' });
+      await show(first.lists, ['Pale Rust']);
+      const taken = structuredClone(first.component.capture());
+      first.unmount();
+
+      const never = () => new Promise<never>(() => {});
+      const { component } = renderPage({ loadIdeas: never, loadLevels: never });
+      component.restore(taken);
+      await tick();
+      expect(screen.getByRole('option', { name: /Clash/ })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Short' })).toBeEnabled();
+      expect(picker()).toBeEnabled();
     });
   });
 });

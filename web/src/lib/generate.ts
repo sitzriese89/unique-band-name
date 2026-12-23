@@ -1,7 +1,14 @@
 // ---- GET /api/generate (SPEC §7.3, ADR-19) ----------------------------------------------
 // The stream of tries, read with `fetch` like compare's (`./sse`, ADR-13): a stream that breaks
 // is not reconnected, since a new request generates and checks new names.
-import { apiError, type GenerateAttempt, type GenerateDone, type ListedName } from './api';
+import {
+  apiError,
+  type GenerateAttempt,
+  type GenerateDone,
+  type Idea,
+  type Level,
+  type ListedName,
+} from './api';
 import { openEventStream } from './sse';
 
 /** What the stream reports, in the order it happens. */
@@ -99,10 +106,14 @@ export async function getNames(
   return ((await response.json()) as { names: ListedName[] }).names;
 }
 
-/** What the generator page brings back on Back: its controls, and the list it showed. */
+/** What the generator page brings back on Back: its controls, the list it showed and the place. */
 export interface PageSnapshot {
   idea: string;
   level: string;
   word: string;
   names: ListedName[] | null;
+  /** The loaded choices of the controls, empty while loading. */
+  ideas: Idea[];
+  levels: Level[];
+  scrollY: number;
 }
