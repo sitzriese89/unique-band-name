@@ -5,6 +5,81 @@ The results of the blind reviews (SPEC §6.5; how to run one is in
 marks each name as good, fine or bad without seeing where it comes from. Add a section for each
 review, newest first.
 
+## M10.11, longer word lists (two reviews, 2026-12-23)
+
+The same generator with much longer lists for its ideas (#159, closed without merging), each time 100
+names of the default draw from `main` and 100 from #159, shuffled. **The target, no larger share of
+bad names than `main`, is missed twice.**
+
+| Review | `main`: good, fine, bad | #159: good, fine, bad | Difference in bad names (95% interval) |
+|---|---|---|---|
+| First (seeds from 60000 and 70000) | 57, 28, 15 | 47, 30, 23 | 8 points (-3 to 19) |
+| Second, after cuts (seeds from 80000 and 90000) | 61, 21, 18 | 49, 18, 33 | 15 points (3 to 27) |
+
+Before the second review the words and pairs that failed were cut, about a third of the words of a
+state falling apart among them, and the share of invented words went from 30 to 45.
+
+- **Long lists make weak names, however the words are picked.** Of the new clashes 23 of 34 are bad,
+  of the new states falling apart 27 of 76. The short lists of `main` have 10 of 31 and 8 of 30.
+  Cutting the words that failed didn't help: other pairs failed instead. This is the finding of M10.3
+  again, on a smaller scale.
+- **Invented words are good:** 138 of 141 over both runs and both reviews, none bad.
+- **The number of distinct names was the wrong target.** 8,500 in 10,000 seeds needs tens of thousands
+  of combinations, and nobody reads them all. So M10.12 collects whole names, judged one by one.
+- **All names seem a little dark** to the maintainer and fit metal bands best (M10.14).
+
+First review:
+
+```text
+Blind review: 199 names on the sheet, 199 marked, 0 unmarked, 1 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                    | before                                           | after
+                    | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names           |    100  57  (57%)  28  (28%)  15  (15%)        0 |    100  47  (47%)  30  (30%)  23  (23%)        0
+By idea (or pattern, of the old generator)
+clash               |     17   6  (35%)   7  (41%)   4  (24%)        0 |     14   3  (21%)   3  (21%)   8  (57%)        0
+invented-word       |     37  35  (95%)   2   (5%)   0   (0%)        0 |     25  25 (100%)   0   (0%)   0   (0%)        0
+shifted-saying      |     11   6  (55%)   5  (45%)   0   (0%)        0 |      3   2  (67%)   0   (0%)   1  (33%)        0
+state-falling-apart |     14   3  (21%)   8  (57%)   3  (21%)        0 |     46  13  (28%)  20  (43%)  13  (28%)        0
+unfinished-scene    |     10   3  (30%)   4  (40%)   3  (30%)        0 |      5   1  (20%)   3  (60%)   1  (20%)        0
+world               |     11   4  (36%)   2  (18%)   5  (45%)        0 |      7   3  (43%)   4  (57%)   0   (0%)        0
+By level
+one                 |     37  35  (95%)   2   (5%)   0   (0%)        0 |     25  25 (100%)   0   (0%)   0   (0%)        0
+short               |     28  10  (36%)   9  (32%)   9  (32%)        0 |     21   6  (29%)   7  (33%)   8  (38%)        0
+phrase              |     22   7  (32%)  12  (55%)   3  (14%)        0 |     48  15  (31%)  20  (42%)  13  (27%)        0
+sentence            |     13   5  (38%)   5  (38%)   3  (23%)        0 |      6   1  (17%)   3  (50%)   2  (33%)        0
+By draw (how the name was asked for)
+default             |    100  57  (57%)  28  (28%)  15  (15%)        0 |    100  47  (47%)  30  (30%)  23  (23%)        0
+```
+
+Second review:
+
+```text
+Blind review: 197 names on the sheet, 197 marked, 0 unmarked, 3 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                    | before                                           | after
+                    | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names           |    100  61  (61%)  21  (21%)  18  (18%)        0 |    100  49  (49%)  18  (18%)  33  (33%)        0
+By idea (or pattern, of the old generator)
+clash               |     14   4  (29%)   4  (29%)   6  (43%)        0 |     20   1   (5%)   4  (20%)  15  (75%)        0
+invented-word       |     38  37  (97%)   1   (3%)   0   (0%)        0 |     41  41 (100%)   0   (0%)   0   (0%)        0
+shifted-saying      |      8   5  (63%)   2  (25%)   1  (13%)        0 |      2   1  (50%)   1  (50%)   0   (0%)        0
+state-falling-apart |     16   4  (25%)   7  (44%)   5  (31%)        0 |     30   5  (17%)  11  (37%)  14  (47%)        0
+unfinished-scene    |      8   5  (63%)   2  (25%)   1  (13%)        0 |      4   1  (25%)   0   (0%)   3  (75%)        0
+world               |     16   6  (38%)   5  (31%)   5  (31%)        0 |      3   0   (0%)   2  (67%)   1  (33%)        0
+By level
+one                 |     38  37  (97%)   1   (3%)   0   (0%)        0 |     41  41 (100%)   0   (0%)   0   (0%)        0
+short               |     30  10  (33%)   9  (30%)  11  (37%)        0 |     23   1   (4%)   6  (26%)  16  (70%)        0
+phrase              |     21   9  (43%)   7  (33%)   5  (24%)        0 |     32   6  (19%)  12  (38%)  14  (44%)        0
+sentence            |     11   5  (45%)   4  (36%)   2  (18%)        0 |      4   1  (25%)   0   (0%)   3  (75%)        0
+By draw (how the name was asked for)
+default             |    100  61  (61%)  21  (21%)  18  (18%)        0 |    100  49  (49%)  18  (18%)  33  (33%)        0
+```
+
 ## M10.5, ideas instead of patterns (2026-12-23)
 
 150 names of the default draw, shuffled: 50 of the generator before M10.5 (seeds from 40000) and 100
