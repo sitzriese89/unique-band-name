@@ -293,7 +293,6 @@ mod tests {
             [
                 "invented-word",
                 "state-falling-apart",
-                "device-and-command",
                 "clash",
                 "world",
                 "unfinished-scene",

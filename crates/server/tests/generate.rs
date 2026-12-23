@@ -637,7 +637,7 @@ async fn a_bad_idea_is_a_400_before_the_stream() {
         ("?idea=nope&word=wolf", "unknown_idea"),
         ("?word=&idea=clash", "empty_word"),
         ("?idea=invented-word&word=wolf", "word_does_not_fit"),
-        ("?idea=device-and-command&word=gentle", "word_does_not_fit"),
+        ("?idea=state-falling-apart&word=gentle", "word_does_not_fit"),
     ] {
         assert!(!assert_refused(query, code).await.is_empty());
     }
@@ -657,7 +657,7 @@ async fn ideas_lists_every_idea_in_order() {
     assert_eq!(content_type.as_deref(), Some("application/json"));
     assert_eq!(sorted_keys(&body), ["ideas"]);
     let listed = body["ideas"].as_array().unwrap();
-    assert_eq!(listed.len(), 7);
+    assert_eq!(listed.len(), ideas().len());
     for (listed, info) in listed.iter().zip(ideas()) {
         assert_eq!(sorted_keys(listed), ["example", "id", "label"]);
         assert_eq!(listed["id"], info.id);

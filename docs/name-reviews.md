@@ -18,6 +18,7 @@ is far beyond chance (95% interval: 47 to 75 points).
 - **Invented words do best:** 46 of 48 good, none bad (fine: Kadaerbe, Lilgal).
 - **"Device and command" fails:** 10 of 13 bad, none good, its example "Tripwire Retreat" among the
   bad ones. It makes 10 of the 15 bad names. The other six ideas have 5 bad names of 87.
+  So it was dropped before the merge, with the maintainer; the numbers here still include it.
 - The other bad names: Tender Wreckage, Let Sleeping Ghosts Lie, After They Left, Burning Furnace,
   Last Furnace.
 - The other ideas have 6 to 9 names each here, so their shares say little.

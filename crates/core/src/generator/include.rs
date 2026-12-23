@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn a_word_the_lists_lack_has_the_kind_of_its_idea_list() {
-        // `blackbox` is in the device list and in no word list.
-        assert_eq!(forms("blackbox", Kind::Noun), ["Blackbox"]);
+        // `wreckage` is in a list of the clash and in no word list.
+        assert_eq!(forms("wreckage", Kind::Noun), ["Wreckage"]);
     }
 }

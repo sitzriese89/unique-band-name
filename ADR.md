@@ -2218,16 +2218,18 @@ words, the maintainer rejected 5.
 
 **Decision.**
 
-- **Seven ideas**, in `crates/core/ideas.txt`, compiled in and parsed once: invented word
-  (ADR-46), state falling apart, device and command, clash, world, unfinished scene, shifted
+- **Six ideas**, in `crates/core/ideas.txt`, compiled in and parsed once: invented word
+  (ADR-46), state falling apart, clash, world, unfinished scene, shifted
   saying. An idea has an id, a label, an example, a weight, its own word lists and its
   templates. A template is fixed words and slots, each naming a list of the idea, and is a
   phrase or a clause. A list has a kind (noun, plural, adjective, verb, past), which says what
   word to include fits its slots. A world is a scene with its own two lists, and no template
   takes from two scenes. A bad line fails the tests with its number. No slot grammar, syllable
   limits or classes: the words are few and picked to go together.
-- **Weights** are the prototype's shares, rescaled to 100: invented 31, state 14, clash 13,
-  device 11, world 11, saying 11, scene 9. They are not scaled by pool size: the lists are short
+- **"Device and command" was dropped.** The prototype's seventh idea ("Tripwire Retreat") had 10 of
+  13 names marked bad in the blind review and none good; the other six had 5 of 87.
+- **Weights** are the prototype's shares, rescaled to 100: invented 35, state 15, clash 15,
+  world 13, saying 12, scene 10. They are not scaled by pool size: the lists are short
   on purpose, and it would push nearly everything to invented words.
 - **A draw** takes an idea by weight, then a template of it, then one of the names the template
   can make, all with the seed's stream. The templates are weighted by the **square root** of how

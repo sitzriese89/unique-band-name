@@ -120,7 +120,7 @@ fn every_name_of_every_template_is_valid_and_safe() {
         }
         count += 1;
     }
-    assert!(count > 900, "{count} names");
+    assert!(count > 700, "{count} names");
 }
 
 #[test]
@@ -228,7 +228,7 @@ fn every_word_of_every_list_is_in_a_name() {
 #[test]
 fn no_word_of_an_idea_is_on_the_blocklist() {
     // Why each of these is fine in a band name.
-    const ALLOWED: [(&str, &str); 6] = [
+    const ALLOWED: [(&str, &str); 5] = [
         (
             "architecture",
             "blocked as a dull word for the lists; here it falls apart",
@@ -246,7 +246,6 @@ fn no_word_of_an_idea_is_on_the_blocklist() {
             "blocked among the person nouns; here it is the factory's alarm",
         ),
         ("slaughter", "only in the saying about lambs, shifted"),
-        ("warhead", "weapons are allowed words"),
     ];
     // An entry may be tagged with a part of speech (`v:desire` keeps out the bland verb, not the
     // noun); a fixed word of a template is checked against every entry.
@@ -486,9 +485,9 @@ fn refusals_name_what_does_not_fit() {
         check(None, Some("invented-word"), Some(Level::Short)),
         Err(Level_)
     );
-    // An adjective has no slot in a device and a command, and none in a sentence.
+    // An adjective has no slot in a state falling apart, and none in a sentence.
     assert_eq!(
-        check(Some("gentle"), Some("device-and-command"), None),
+        check(Some("gentle"), Some("state-falling-apart"), None),
         Err(Word_)
     );
     assert_eq!(
@@ -672,7 +671,7 @@ fn known_seeds_give_pinned_names() {
 }
 
 const PINNED: [&str; 5] = [
-    "Before They Burn",
+    "Dust Before Dust",
     "Golden Verdict",
     "Hollow Wound",
     "Morydi",
@@ -686,7 +685,7 @@ proptest! {
     fn any_options_give_a_valid_name_with_the_word_or_a_refusal(
         seed in any::<u64>(),
         include in "\\PL{1,20}|wolf|Dust|a",
-        idea in proptest::option::of(0..7_usize),
+        idea in proptest::option::of(0..ideas().len()),
         level in proptest::option::of(0..4_usize),
     ) {
         let options = GenerateOptions {

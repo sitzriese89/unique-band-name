@@ -22,26 +22,21 @@
 #   invented
 #       The name is one invented word (ADR-46), not made of lists.
 
-idea invented-word | Invented word | Moitu | 31
+idea invented-word | Invented word | Moitu | 35
 invented
 
-idea state-falling-apart | State falling apart | Collapse of Mercy | 14
+idea state-falling-apart | State falling apart | Collapse of Mercy | 15
 noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
 noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity
 phrase {fall} of {inner}
 
-idea device-and-command | Device and command | Tripwire Retreat | 11
-noun device = Failsafe Floodgate Tripwire Deadbolt Blackbox Killzone Overdrive Warhead Sentinel Payload Faultline Circuit Gridlock Beacon Detonator Signal Reactor
-verb command = Disarm Release Descend Surrender Recover Ignite Collapse Divide Awaken Sever Retreat Ascend Override Burn Return Fail
-phrase {device} {command}
-
-idea clash | Clash | Pale Rust | 13
+idea clash | Clash | Pale Rust | 15
 adjective soft = Gentle Merciful Holy Paper Velvet Tender Sacred Quiet Hollow Faithful Pale Graceful Innocent Porcelain Golden
 noun hard = Ruin Machine Rust Cathedral Violence Hammer Wreckage Engine Verdict Collapse Tyrant* Plague Exile Fracture Wound
 phrase {soft} {hard}
 
 # A world is a small scene with its own two lists. A template never mixes two scenes.
-idea world | World | Drowned Bells | 11
+idea world | World | Drowned Bells | 13
 adjective flood = Drowned Sunken Silent Lower Last Forgotten
 noun town = Parish Harbor Choir* Bells Chapel Shoreline Levee Congregation*
 adjective closed = Last Cold Idle Night Burning Condemned
@@ -52,7 +47,7 @@ phrase {flood} {town}
 phrase {closed} {factory}
 phrase {night} {hospital}
 
-idea unfinished-scene | Unfinished scene | Before We Burn | 9
+idea unfinished-scene | Unfinished scene | Before We Burn | 10
 verb before = Burn Drown Fall Break Vanish Wake
 past after = Left Drowned Fell Burned Vanished Knelt
 clause Before We {before}
@@ -60,7 +55,7 @@ clause Before They {before}
 clause After We {after}
 clause After They {after}
 
-idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 11
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 12
 plural sleepers = Gods* Kings* Saints* Ghosts* Tyrants*
 plural under = Bridges Oceans Ashes Stone
 plural fearing = Kings* Wolves Saints*

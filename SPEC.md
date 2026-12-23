@@ -550,13 +550,12 @@ Generation (`crates/core`, ADR-47):
 
   | Idea (`id`) | Weight | Example | Template |
   |---|---|---|---|
-  | Invented word (`invented-word`) | 31 | Moitu | one invented word |
-  | State falling apart (`state-falling-apart`) | 14 | Collapse of Mercy | *state* of *inner thing* |
-  | Device and command (`device-and-command`) | 11 | Tripwire Retreat | *device* *command* |
-  | Clash (`clash`) | 13 | Pale Rust | *soft word* *hard word* |
-  | World (`world`) | 11 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
-  | Unfinished scene (`unfinished-scene`) | 9 | Before We Burn | Before We/They *verb*, After We/They *past* |
-  | Shifted saying (`shifted-saying`) | 11 | Like Saints to the Slaughter | a known saying with a slot |
+  | Invented word (`invented-word`) | 35 | Moitu | one invented word |
+  | State falling apart (`state-falling-apart`) | 15 | Collapse of Mercy | *state* of *inner thing* |
+  | Clash (`clash`) | 15 | Pale Rust | *soft word* *hard word* |
+  | World (`world`) | 13 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
+  | Unfinished scene (`unfinished-scene`) | 10 | Before We Burn | Before We/They *verb*, After We/They *past* |
+  | Shifted saying (`shifted-saying`) | 12 | Like Saints to the Slaughter | a known saying with a slot |
 
   A template is fixed words and slots, and each slot takes a word of one list of the idea. It is
   a phrase or a clause. A scene of the world idea has two lists of its own, never mixed with
@@ -948,14 +947,13 @@ The ideas of §6.5, for the generator page. No parameters, always `200`:
 {"ideas":[
   {"id":"invented-word","label":"Invented word","example":"Moitu"},
   {"id":"state-falling-apart","label":"State falling apart","example":"Collapse of Mercy"},
-  {"id":"device-and-command","label":"Device and command","example":"Tripwire Retreat"},
   …
 ]}
 ```
 
 The `id` is the value of `idea` in §7.3; ids are short, lowercase and kebab-case. The `label` is
 short English UI text and the `example` a name of the idea. The weights are not part of the API.
-The ids, in order: `invented-word`, `state-falling-apart`, `device-and-command`, `clash`,
+The ids, in order: `invented-word`, `state-falling-apart`, `clash`,
 `world`, `unfinished-scene`, `shifted-saying`.
 
 ### 7.5 `GET /api/levels`
