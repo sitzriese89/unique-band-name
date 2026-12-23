@@ -2,6 +2,7 @@
 
 use super::ideas::{Kind, List, table};
 use super::lexicon::lexicon;
+use super::safety::is_skin_colour;
 
 /// The most letters a word to include may have.
 pub const MAX_WORD_CHARS: usize = 20;
@@ -59,9 +60,9 @@ impl std::error::Error for WordError {}
 pub(super) struct Include {
     /// As typed, in lowercase.
     pub(super) typed: String,
-    /// The forms of its parts of speech, as written in a name: from the word lists; for a word
-    /// they don't have (or only as an adverb), from the idea lists that hold it; for any other,
-    /// a noun as typed.
+    /// The forms of its parts of speech, as written in a name: from the word lists, with a skin
+    /// colour, which they leave out, as an adjective; for a word they don't have (or only as an
+    /// adverb), from the idea lists that hold it; for any other, a noun as typed.
     forms: Vec<(Kind, String)>,
 }
 
@@ -71,6 +72,10 @@ impl Include {
         let lexicon = lexicon();
         let mut forms: Vec<(Kind, String)> = Vec::new();
         let mut add = |kind, form: &str| forms.push((kind, title_case(form)));
+        // The word lists leave these colours out; without this they would be nouns.
+        if is_skin_colour(&typed) {
+            add(Kind::Adjective, &typed);
+        }
         for adjective in &lexicon.adjectives {
             if *adjective == typed {
                 add(Kind::Adjective, adjective);

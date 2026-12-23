@@ -63,7 +63,7 @@ clause After They {after}
 idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 11
 plural sleepers = Gods* Kings* Saints* Ghosts* Tyrants*
 plural under = Bridges Oceans Ashes Stone
-plural fearing = Angels* Kings* Wolves Saints*
+plural fearing = Kings* Wolves Saints*
 noun before = Calm Silence Ruin
 noun dust = Dust Ash Bone Salt
 plural roads = Roads Rivers Prayers

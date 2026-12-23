@@ -566,7 +566,8 @@ Generation (`crates/core`, ADR-47):
   template with three names is not repeated as often as its share of the templates would make
   it, and one with two slots does not take over its idea.
 - **Safety**, for every name: a few names are never made (well-known names and titles the
-  templates can spell, and "Burning Cross" and "White Patient"); `blood` and `soil` never meet
+  templates can spell, "Burning Cross" and "White Patient", and slogans and names of hate groups
+  that a typed word would complete, such as "White Power" and "Final Solution"); `blood` and `soil` never meet
   ("Blood and Soil" is a Nazi slogan); a skin colour (black, white, grey, gray, red, yellow,
   brown) never comes directly before a person (marked in the idea data, or a person noun of the
   word lists); no word twice and none inside another (a word of under three letters only counts
@@ -594,8 +595,8 @@ Generation (`crates/core`, ADR-47):
       draws take it.
     - A word in a slot's own list always fits that slot, as the list writes it, so every
       `keepable` word can be used again.
-    - A word the word lists lack takes the kind of the idea list that has it; any other word, an
-      adverb too, is a singular noun, written with its first letter raised (`Zephyrine`,
+    - A word the word lists lack takes the kind of the idea list that has it, and a skin colour
+      is an adjective ("Black Cathedral"); any other word, an adverb too, is a singular noun, written with its first letter raised (`Zephyrine`,
       `McKay`). So a kept invented word works ("Collapse of Anaros").
     - The fixed words of a template (`of`, `We`, `Before`) are not keepable.
   - **Never fails** without a chosen idea and level.

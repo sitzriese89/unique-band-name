@@ -165,6 +165,64 @@ fn burning_cross_never_comes_out() {
     }
 }
 
+/// Every name of every template that holds `include`.
+fn every_name_with(include: &str) -> Vec<String> {
+    let include = Include::new(&word(include).unwrap());
+    table()
+        .iter()
+        .flat_map(|idea| idea.templates.iter().map(move |t| (idea, t)))
+        .flat_map(|(idea, template)| names_of(idea, template, Some(&include)))
+        .map(|entry| entry.text())
+        .collect()
+}
+
+#[test]
+fn no_word_to_include_completes_a_hate_slogan() {
+    for (include, slogan) in [
+        ("power", "White Power"),
+        ("pride", "White Pride"),
+        ("supremacy", "White Supremacy"),
+        ("nation", "White Nation"),
+        ("genocide", "White Genocide"),
+        ("solution", "Final Solution"),
+        ("dawn", "Golden Dawn"),
+        ("white", "White Power"),
+    ] {
+        let names = every_name_with(include);
+        assert!(!names.is_empty(), "{include} still gives names");
+        assert!(!names.iter().any(|name| name == slogan), "{slogan}");
+    }
+}
+
+#[test]
+fn a_colour_is_an_adjective_and_never_comes_before_a_person() {
+    for colour in ["black", "white", "grey", "red", "yellow", "brown"] {
+        let names = every_name_with(colour);
+        assert!(names.iter().any(|name| name.ends_with(" Cathedral")));
+        for name in names {
+            let lower = name.to_lowercase();
+            let (first, second) = lower.split_once(' ').expect("two words");
+            assert_eq!(first, colour, "a noun: {name}");
+            assert!(!is_person(second), "{name}");
+        }
+    }
+}
+
+#[test]
+fn every_word_of_every_list_is_in_a_name() {
+    for (index, idea) in table().iter().enumerate() {
+        let used: HashSet<&str> = plain_names(index)
+            .iter()
+            .flatten()
+            .flat_map(|entry| &entry.words)
+            .map(|word| word.text.as_str())
+            .collect();
+        for word in idea.lists.iter().flat_map(|list| &list.words) {
+            assert!(used.contains(word.text), "{}: {}", idea.id, word.text);
+        }
+    }
+}
+
 /// The words of the ideas are hand-picked and go in no tool filter, so each is checked against
 /// the blocklist of the word lists (`crates/wordlist/blocklist.txt`), with its base forms.
 #[test]

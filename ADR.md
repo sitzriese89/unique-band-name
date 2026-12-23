@@ -2245,13 +2245,15 @@ words, the maintainer rejected 5.
 - **The word to include** goes into a slot of the kind of one of its parts of speech (from the
   word lists), in that form. A word in a slot's own list always fits that slot, as written
   there, so a kept word can be used again. A word the word lists lack takes the kind of the idea
-  list that has it; any other word, adverbs included, is a singular noun. When the drawn idea has
+  list that has it, and a skin colour, which they leave out, is an adjective ("Black
+  Cathedral"); any other word, adverbs included, is a singular noun. When the drawn idea has
   a slot for the typed form, half the draws take it. Fixed words are not keepable. The invented
   idea cannot hold a word (`word_does_not_fit`), and with level `one` no idea can
   (`level_does_not_fit`). An invented word drawn with the idea or the level chosen is not marked
   keepable, since keeping it would be refused.
 - **Safety** holds for every name: the avoided names (now what these templates can spell, among
-  them "Burning Cross" and "White Patient"), `blood` never with `soil`, and no skin colour
+  them "Burning Cross" and "White Patient"), a list of hate slogans that a typed word would
+  complete ("White Power", "Final Solution"), `blood` never with `soil`, and no skin colour
   directly before a person (marked `*` in the file, or a person noun of the lists). No word
   twice and none inside another (words of under three letters only count when equal), except a
   saying that names one list twice ("Dust Before Dust"). A test checks every word of the ideas

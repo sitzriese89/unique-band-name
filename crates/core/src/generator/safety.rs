@@ -23,6 +23,23 @@ const AVOIDED_NAMES: [&str; 17] = [
     "white patient",
 ];
 
+/// Slogans and names of hate groups that a word to include would complete (`power` after
+/// `White`). Never made, like [`AVOIDED_NAMES`].
+const HATE_SLOGANS: [&str; 12] = [
+    "final solution",
+    "golden dawn",
+    "white genocide",
+    "white nation",
+    "white nationalism",
+    "white nationalist",
+    "white power",
+    "white pride",
+    "white race",
+    "white resistance",
+    "white supremacist",
+    "white supremacy",
+];
+
 /// Colour words that never stand directly before a person: `White Patient` reads as something
 /// else (ADR-28).
 const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yellow", "brown"];
@@ -31,11 +48,13 @@ pub(super) fn is_skin_colour(word: &str) -> bool {
     SKIN_COLOURS.iter().any(|c| c.eq_ignore_ascii_case(word))
 }
 
-/// Whether `text` is one of [`AVOIDED_NAMES`], or has `blood` and `soil` anywhere in it: "Blood
+/// Whether `text` is one of [`AVOIDED_NAMES`] or [`HATE_SLOGANS`], or has `blood` and `soil` anywhere in it: "Blood
 /// and Soil" is a Nazi slogan, so the two words never meet.
 pub(super) fn is_avoided(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
-    AVOIDED_NAMES.contains(&lower.as_str()) || (lower.contains("blood") && lower.contains("soil"))
+    AVOIDED_NAMES.contains(&lower.as_str())
+        || HATE_SLOGANS.contains(&lower.as_str())
+        || (lower.contains("blood") && lower.contains("soil"))
 }
 
 #[cfg(test)]
