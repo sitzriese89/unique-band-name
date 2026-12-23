@@ -66,14 +66,20 @@ fn same(a: &str, b: &str) -> bool {
     a == b || forms_of(a).contains(&b) || ends(a, b) || ends(b, a)
 }
 
+/// The words of three letters that don't count in a whole name.
+const FUNCTION: [&str; 14] = [
+    "the", "you", "for", "and", "all", "was", "who", "not", "has", "let", "out", "too", "its",
+    "but",
+];
+
 /// The words a name may not share with another: its content words, or for a whole name every
-/// word of four letters or more; without the word to include.
+/// word of three letters or more but a function word; without the word to include.
 fn own_words(name: &GeneratedName) -> Vec<String> {
     let words: Vec<String> = if name.content_words().is_empty() {
         name.words()
             .iter()
             .map(|w| bare(&w.text))
-            .filter(|w| w.len() >= 4)
+            .filter(|w| w.len() >= 3 && !FUNCTION.contains(&w.as_str()))
             .collect()
     } else {
         name.content_words().to_vec()
@@ -109,6 +115,86 @@ fn no_list_repeats_a_name_or_a_word() {
                 );
                 used.extend(words);
             }
+        }
+    }
+}
+
+#[test]
+fn no_two_names_of_a_list_share_a_three_letter_word() {
+    for seed in 0..1_000 {
+        let names = list(&options(seed), 20);
+        let mut seen = HashSet::new();
+        for name in &names {
+            let short: HashSet<String> = own_words(name)
+                .into_iter()
+                .filter(|w| w.len() == 3)
+                .collect();
+            for word in short {
+                assert!(seen.insert(word.clone()), "{word}: {:?}", texts(&names));
+            }
+        }
+    }
+}
+
+/// A template comes a second time only when no other template of its idea has a name left that
+/// the list allows. What is free at the end was free at every draw, so at the end no such
+/// template may have been used two times fewer than another. A text that two templates can make
+/// counts for neither when the most is taken, and for both when the least is.
+#[test]
+fn a_list_uses_every_template_of_an_idea_before_one_again() {
+    for include in [None, Some("wolf"), Some("zephyrine")] {
+        let mut options = GenerateOptions {
+            word: include.map(|w| IncludedWord::parse(w).unwrap()),
+            ..options(0)
+        };
+        let offers = offers(&options).unwrap();
+        for seed in 0..100 {
+            options.seed = seed;
+            let names = list(&options, 20);
+            let mut used = Used::default();
+            names.iter().for_each(|name| used.add(name.words()));
+            for offer in &offers {
+                let of_idea: Vec<&GeneratedName> =
+                    names.iter().filter(|n| n.idea().0 == offer.idea).collect();
+                let makes: Vec<HashSet<String>> = offer
+                    .templates
+                    .iter()
+                    .map(|(_, entries)| entries.iter().map(Entry::text).collect())
+                    .collect();
+                let uses = |template: usize, only: bool| {
+                    of_idea
+                        .iter()
+                        .map(|n| n.name().as_str())
+                        .filter(|text| makes[template].contains(*text))
+                        .filter(|text| {
+                            !only || makes.iter().filter(|m| m.contains(*text)).count() == 1
+                        })
+                        .count()
+                };
+                let most = (0..makes.len()).map(|t| uses(t, true)).max().unwrap_or(0);
+                for (template, (_, entries)) in offer.templates.iter().enumerate() {
+                    if entries.iter().any(|e| used.allows(&e.words)) {
+                        assert!(
+                            uses(template, false) + 1 >= most,
+                            "seed {seed}: {:?}",
+                            texts(&names)
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn an_idea_of_one_template_fills_the_list() {
+    for (idea, count) in [("clash", 12), ("state-falling-apart", 20)] {
+        for seed in 0..100 {
+            let chosen = GenerateOptions {
+                idea: Some(IdeaId::parse(idea).unwrap()),
+                ..options(seed)
+            };
+            assert_eq!(list(&chosen, count).len(), count, "{idea}");
         }
     }
 }

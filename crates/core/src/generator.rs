@@ -6,9 +6,10 @@
 //! can make. The caller (the server) draws the seed; nothing here touches the OS.
 //!
 //! The modules: `ideas` (the data file and its parser), `names` (what a template can make),
-//! `list` (a list of names, ADR-50), `include` (the word to include), `invented` (new words with the sound of old names,
-//! ADR-46), `safety` (what never comes out), `lexicon` (the word lists), `random`, `level` and
-//! `api` (the public types). This module has the flow from the options to a name.
+//! `list` (a list of names, ADR-50), `include` (the word to include), `invented` (new words with
+//! the sound of old names, ADR-46), `safety` (what never comes out), `lexicon` (the word lists),
+//! `random`, `level` and `api` (the public types). This module has the flow from the options to a
+//! name.
 
 mod api;
 mod ideas;
@@ -139,9 +140,9 @@ pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, Generat
     if table()[offer.idea].invented {
         return Ok(invented(idea, options, rng.next_u64()));
     }
-    let (level, entry) =
-        draw_entry(&mut rng, options, &offer, |_| true).expect("an offer has a name");
-    Ok(named(idea, level, entry))
+    let (template, entry) =
+        draw_entry(&mut rng, options, &offer, |_| 0, |_| true).expect("an offer has a name");
+    Ok(named(idea, offer.templates[template].0, entry))
 }
 
 /// Leaves out the avoided ideas, when the idea is drawn and others are left.
@@ -154,38 +155,46 @@ fn drop_avoided(offers: &mut Vec<Offer>, options: &GenerateOptions) {
     }
 }
 
-/// Draws one of the names of `offer` that are `free`: a template, then one of its names. `None`
-/// when none is free. Not for the invented idea, which has no templates.
+/// Draws one of the names of `offer` that are `free`: a template, then one of its names. Only
+/// the templates with a free name that have the fewest `uses` are drawn from. Returns the index
+/// of the template and the name; `None` when none is free. Not for the invented idea, which has
+/// no templates.
 fn draw_entry<'a>(
     rng: &mut SplitMix64,
     options: &GenerateOptions,
     offer: &'a Offer,
+    uses: impl Fn(usize) -> usize,
     free: impl Fn(&Entry) -> bool,
-) -> Option<(level::Level, &'a Entry)> {
+) -> Option<(usize, &'a Entry)> {
+    // One pass over the names: asking whether a name is free is the costly part.
+    let mut due: Vec<(usize, Vec<&Entry>)> = offer
+        .templates
+        .iter()
+        .enumerate()
+        .map(|(at, (_, names))| (at, names.iter().filter(|e| free(e)).collect()))
+        .filter(|(_, names): &(_, Vec<&Entry>)| !names.is_empty())
+        .collect();
+    let least = due.iter().map(|&(at, _)| uses(at)).min()?;
+    due.retain(|&(at, _)| uses(at) == least);
     // Half the draws take the typed form of the word, when the idea has a slot for it.
     let typed = options.word.is_some()
         && rng.below(2) == 0
-        && offer
-            .templates
-            .iter()
-            .any(|(_, n)| n.iter().any(|e| e.typed && free(e)));
-    // A template weighs the same whether or not some of its names are taken.
-    let pools: Vec<(level::Level, u64, Vec<&Entry>)> = offer
-        .templates
-        .iter()
-        .map(|(level, names)| {
-            let fitting = || names.iter().filter(|e| !typed || e.typed);
-            let weight = template_weight(fitting().count());
-            (*level, weight, fitting().filter(|e| free(e)).collect())
-        })
-        .filter(|(_, _, names): &(_, _, Vec<&Entry>)| !names.is_empty())
-        .collect();
-    if pools.is_empty() {
-        return None;
+        && due.iter().any(|(_, names)| names.iter().any(|e| e.typed));
+    if typed {
+        due.iter_mut()
+            .for_each(|(_, names)| names.retain(|e| e.typed));
+        due.retain(|(_, names)| !names.is_empty());
     }
-    let weights: Vec<u64> = pools.iter().map(|(_, weight, _)| *weight).collect();
-    let (level, _, names) = &pools[rng.weighted(&weights)];
-    Some((*level, *rng.pick(names)))
+    // A template weighs the same whether or not some of its names are taken.
+    let weights: Vec<u64> = due
+        .iter()
+        .map(|&(at, _)| {
+            let names = &offer.templates[at].1;
+            template_weight(names.iter().filter(|e| !typed || e.typed).count())
+        })
+        .collect();
+    let (at, names) = &due[rng.weighted(&weights)];
+    Some((*at, *rng.pick(names)))
 }
 
 /// The name of an entry.

@@ -2379,11 +2379,18 @@ these names are not checked, and the response says so.
   the summed weights. Over many seeds the average is the weight, so an idea with a small weight
   is in some lists and not in others. The names are then shuffled. With a chosen idea every name
   is of it.
+- **No template twice over.** Names of one template look alike without sharing a word ("Where
+  Kings Fear", "Where Saints Fear"). Within an idea a name is drawn from the templates the list
+  has used least that still have a free name, among those by weight as for a single name. So a
+  template comes again only after every other one with a free name. A whole name is a template of
+  its own. An idea with one template is not affected, and `generate_with` is not changed.
 - **No repeats.** No two names of a list are the same or share a content word, the word to
-  include excepted. A whole name has no content words (ADR-49), so its words of four letters or
-  more are compared instead, with other whole names and with content words. Two words are the
-  same if they are forms of a listed word, or one is the other with a regular ending (`s`, `es`,
-  `d`, `ed`, `ing`): the word lists lack many words of the ideas (`king`, `drown`).
+  include excepted. A whole name has no content words (ADR-49), so its words of three letters or
+  more are compared instead, with other whole names and with content words, but for the function
+  words of three letters the whole names use (the, you, for, and, all, was, who, not, has, let,
+  out, too, its, but). Two words are the same if they are forms of a listed word, or one is the
+  other with a regular ending (`s`, `es`, `d`, `ed`, `ing`): the word lists lack many words of
+  the ideas (`king`, `drown`).
 - **When an idea runs out**, its places go to the others that are left, again by weight. When
   none is left, the list is shorter than asked for; that is not an error. Names are drawn from
   what is left, so nothing is drawn again until it fits. Only invented words, which are not
@@ -2397,13 +2404,13 @@ these names are not checked, and the response says so.
 
   | Options | Median | Slowest |
   |---|---|---|
-  | none | 2.9 ms | 8.4 ms |
-  | `word=wolf` | 0.6 ms | 1.2 ms |
-  | `word=zephyrine` | 0.6 ms | 1.2 ms |
-  | `idea=shifted-saying` | 3.8 ms | 7.3 ms |
-  | `idea=invented-word` | 0.9 ms | 1.5 ms |
+  | none | 2.4 ms | 4.7 ms |
+  | `word=wolf` | 0.7 ms | 1.9 ms |
+  | `word=zephyrine` | 0.6 ms | 1.5 ms |
+  | `idea=shifted-saying` | 4.7 ms | 8.3 ms |
+  | `idea=invented-word` | 1.0 ms | 2.3 ms |
 
-  The first call of a process, which also reads the word lists and ideas, took 12 ms.
+  The first call of a process, which also reads the word lists and ideas, took 9 ms.
 - `/api/generate` does not change: the same seed and options give the same name.
 
 **Consequences.** A visitor sees many names at once, some of them taken: a name of the list is

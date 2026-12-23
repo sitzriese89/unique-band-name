@@ -2,7 +2,8 @@
 //! a count and the seed.
 //!
 //! The ideas share the list by their weights. Each place is then drawn from the names of its
-//! idea that are left, so nothing is drawn again until it fits.
+//! idea that are left, of the templates the list has used least, so nothing is drawn again until
+//! it fits.
 
 use std::collections::HashSet;
 
@@ -18,8 +19,16 @@ use super::{
 #[cfg(test)]
 mod tests;
 
-/// A whole name has no content words: its words of this many letters or more stand for them.
-const WHOLE_WORD_LETTERS: usize = 4;
+/// A whole name has no content words: its words of this many letters or more stand for them,
+/// without the [`FUNCTION_WORDS`].
+const WHOLE_WORD_LETTERS: usize = 3;
+
+/// The words of three letters in whole names that say nothing about them: two names may both
+/// have one.
+const FUNCTION_WORDS: [&str; 14] = [
+    "the", "you", "for", "and", "all", "was", "who", "not", "has", "let", "out", "too", "its",
+    "but",
+];
 
 /// The invented words drawn for one place before the idea counts as run out. There are
 /// thousands of them, so one that the list already has is rare.
@@ -100,7 +109,8 @@ fn compared(words: &[NameWord]) -> Vec<String> {
         .iter()
         .filter(|w| {
             if whole {
-                plain(&w.text).len() >= WHOLE_WORD_LETTERS
+                let word = plain(&w.text);
+                word.len() >= WHOLE_WORD_LETTERS && !FUNCTION_WORDS.contains(&word.as_str())
             } else {
                 w.keepable
             }
@@ -130,12 +140,14 @@ fn share(rng: &mut SplitMix64, weights: &[u64], places: usize) -> Vec<usize> {
     items
 }
 
-/// One name of `offer` that the list allows; `None` when it has none left.
+/// One name of `offer` that the list allows, of a template with the fewest `uses`, which it
+/// counts; `None` when it has none left.
 fn draw(
     rng: &mut SplitMix64,
     options: &GenerateOptions,
     offer: &Offer,
     used: &Used,
+    uses: &mut [usize],
 ) -> Option<GeneratedName> {
     let idea = IdeaId(offer.idea);
     if table()[offer.idea].invented {
@@ -144,8 +156,9 @@ fn draw(
             .find(|name| used.allows(name.words()));
     }
     let free = |entry: &Entry| used.allows(&entry.words);
-    let (level, entry) = draw_entry(rng, options, offer, free)?;
-    Some(named(idea, level, entry))
+    let (template, entry) = draw_entry(rng, options, offer, |at| uses[at], free)?;
+    uses[template] += 1;
+    Some(named(idea, offer.templates[template].0, entry))
 }
 
 /// Makes up to `count` names from `options`, no two the same or with a content word in common
@@ -168,6 +181,8 @@ pub fn generate_list(
     let mut places = share(&mut rng, &weights, count);
     let mut run_out = vec![false; offers.len()];
     let mut used = Used::default();
+    // How often each template of each offer is in the list.
+    let mut uses: Vec<Vec<usize>> = offers.iter().map(|o| vec![0; o.templates.len()]).collect();
     let mut names = Vec::with_capacity(count);
     let mut at = 0;
     while let Some(&offer) = places.get(at) {
@@ -175,7 +190,7 @@ pub fn generate_list(
         if run_out[offer] {
             continue;
         }
-        if let Some(name) = draw(&mut rng, options, &offers[offer], &used) {
+        if let Some(name) = draw(&mut rng, options, &offers[offer], &used, &mut uses[offer]) {
             used.add(name.words());
             names.push(name);
             continue;

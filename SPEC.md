@@ -626,9 +626,14 @@ Generation (`crates/core`, ADR-47, ADR-49):
   names are unchecked (§7.6).
   - The ideas that fit the options share the list by their weights: each gets its weight's
     share, rounded down or up, and over many seeds exactly its weight. The order is shuffled.
+  - Within an idea, a name comes from the templates the list has used least that still have a
+    free name, so no template comes twice while another of its idea has one. A whole name is a
+    template of its own.
   - No two names are the same or share a content word, the word to include excepted. A whole
-    name has no content words, so its words of four or more letters are compared instead. Words
-    are compared by their forms: those of the word lists, and regular endings (`king`, `kings`).
+    name has no content words, so its words of three or more letters are compared instead,
+    without the function words the, you, for, and, all, was, who, not, has, let, out, too, its
+    and but. Words are compared by their forms: those of the word lists, and regular endings
+    (`king`, `kings`).
   - When an idea runs out of such names, its places go to the others by weight. When all have,
     the list is shorter.
   - It is refused exactly when a single name would be, and otherwise has at least one name.
