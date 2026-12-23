@@ -923,6 +923,22 @@ describe('GeneratePage', () => {
       ).toEqual(['Keep Quiet']);
     });
 
+    it('says what Keep does, only when a name has it', async () => {
+      const { lists } = renderPage();
+      const hint = 'Keep makes a new list with that word.';
+      await show(lists, ['Pale Rust']);
+      expect(list()).toHaveTextContent(hint);
+
+      await fireEvent.click(showButton());
+      const words = [
+        { text: 'Sugar', keepable: false, included: false },
+        { text: 'Rush', keepable: false, included: false },
+      ];
+      await lists.last().answer([], [{ name: 'Sugar Rush', words }]);
+      expect(list()).toHaveTextContent('Some may be taken already: Check finds out.');
+      expect(list()).not.toHaveTextContent(hint);
+    });
+
     it('moves the focus to the heading when the list asked for by Keep arrives', async () => {
       const { lists } = renderPage();
       await show(lists, ['Pale Rust']);

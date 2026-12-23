@@ -41,7 +41,12 @@
     {names.length}
     {names.length === 1 ? 'name' : 'names'}, not checked yet
   </h2>
-  <p class="mt-2 text-muted">Some may be taken already: Check finds out.</p>
+  <p class="mt-2 text-muted">
+    Some may be taken already: Check finds out.
+    {#if names.some((entry) => offered(entry).length > 0)}
+      Keep makes a new list with that word.
+    {/if}
+  </p>
   <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
     {#each names as entry (entry.name)}
       <li

@@ -543,7 +543,8 @@ ignored, so an old link with a `mood` or a `pattern` still works.
 **Show many names**, a second button, asks `GET /api/names` (§7.6) for a list with the same
 idea, length and word, without `count`, and puts them in the URL like "Generate a name"
 (ADR-51). The list is headed with how many names it has and that they are not checked (fewer
-than 20 is normal), and says that some may be taken. Each name is marked "Not checked", with a
+than 20 is normal), and says that some may be taken and, if a name has a Keep button, what Keep
+does. Each name is marked "Not checked", with a
 "Check" link to its result page and a Keep button on every `keepable` word that is not
 `included`; there is no verdict. Keep fills "Include a word" and asks for a new list, and the
 focus moves to the new list's heading when it arrives. The list replaces the tries and the found
