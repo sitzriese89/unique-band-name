@@ -12,6 +12,9 @@ All notable changes to Unique Band Name are documented here. The format is based
 - **Breaking:** the name generator makes names from six ideas with their own hand-picked words
   (an invented word, a state falling apart, a clash, a world, an
   unfinished scene, a saying slightly shifted) instead of grammar patterns (ADR-47).
+- Much longer word lists for the ideas, with 13 more scenes for the world, so names seldom
+  repeat: about 8,500 distinct names in 10,000 seeds. Each idea's share now follows the number
+  of names it can make (ADR-48).
 - **Breaking:** `GET /api/generate` takes `idea` instead of `pattern` (`empty_idea`,
   `unknown_idea`); `pattern` is now ignored. `GET /api/ideas` replaces `GET /api/patterns`.
 - The generator page's "Pattern" picker is "Idea", and its URL uses `idea`. A link with

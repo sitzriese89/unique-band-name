@@ -2274,3 +2274,50 @@ the release. Adding a word is adding it to a line; adding an idea is a few lines
 list would make listing every name per request with a word too slow, and then it needs a
 different draw. In the blind review 15 of 100 new
 names were bad and 38 of 50 old ones ([name-reviews.md](docs/name-reviews.md)).
+
+## ADR-48: Each idea's share follows the number of names it can make, and partners are separate lists
+
+**Context.** With the short lists of ADR-47, 10,000 seeds gave about 3,500 distinct names, and a
+state falling apart had 400 combinations. M10.11 (#154) asks for at least 8,500, no content word
+in more than about 120 of the 10,000, and no more bad names than before. Invented words repeat
+more than expected: at a share of 35 their 3,454 draws give 2,756 distinct words. So the other
+ideas need far more combinations than a first estimate of 10,000.
+
+**Supersedes.** ADR-47: the weights, and that they are not scaled by pool size. The rest stands.
+
+**Decision.**
+
+- **Longer lists.** State falling apart, clash and world carry the variety. The world has 16
+  scenes, each with its own two lists. Unfinished scenes and sayings got longer lists too, but
+  their templates keep them small.
+- **Partners are separate lists with a template of their own**, with no new file format. The clash
+  is three pairs: a gentle quality with a harm ("Merciful Attrition"), a frail look with
+  something mighty ("Paper Hydra"), a wild quality with something sacred ("Feral Devotion").
+  So "Patient Wreckage" can be made and "Patient Hammer" cannot.
+- **Weights.** The invented word is set by hand at 30, down from 35. The other 70 are shared in
+  proportion to the number of names each idea can make **to the power 3/4**, rounded, with at
+  least 2 for each. Plainly proportional would give the state falling apart 47 and the two small
+  ideas less than 1. The power 3/4 keeps a big idea from swallowing the rest and still moves the
+  draws to where names don't repeat.
+
+| Idea | Names it can make | Weight | Draws in 10,000 | Distinct | Repeats |
+|---|---|---|---|---|---|
+| Invented word | open | 30 (was 35) | 2,958 | 2,406 | 552 |
+| State falling apart | 21,589 | 40 (was 15) | 4,019 | 3,641 | 378 |
+| Clash | 7,890 | 19 (was 15) | 1,921 | 1,678 | 243 |
+| World | 2,293 | 7 (was 13) | 713 | 614 | 99 |
+| Unfinished scene | 102 | 2 (was 10) | 178 | 93 | 85 |
+| Shifted saying | 235 | 2 (was 12) | 211 | 127 | 84 |
+
+- **The draw is unchanged.** Core still lists every name of a template and picks one. Measured in
+  release, a call takes 31 µs without a word (15 µs before) and 0.6 ms with one (0.11 ms before);
+  the names without a word are built once, in 23 ms (3 ms before). That is fast enough, so
+  nothing is counted or indexed instead.
+- **Tests** hold the default draw of seeds 0 to 9,999 to at least 8,500 distinct names and no
+  content word in more than 120.
+
+**Consequences.** Names for a seed all change. A visitor sees a state falling apart four times in
+ten, and an unfinished scene or a saying 2 times in 100 each (before: 1 in 10 or more); both are
+still there on request. A word added to a long list adds many names at once, so a new word has
+to be read next to all its partners, and with the word to include a longer list costs time per
+request in proportion.

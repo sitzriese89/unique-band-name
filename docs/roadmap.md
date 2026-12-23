@@ -216,7 +216,7 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Open |
 
 Suggested waves: (1) M10.7 → (2) M10.5 → (3) M10.11, M10.9 → (4) M10.12, M10.10. M10.5 starts with
-short lists, so names repeat until M10.11 and M10.12 are done: both come before the release. The
+short lists, which M10.11 lengthened; M10.12 adds more sayings. Both come before the release. The
 maintainer approves the word lists of both. M10.5, M10.11 and M10.12 show samples and the number of
 distinct names, and M10.5 and M10.11 the result of a blind review (M10.2).
 
