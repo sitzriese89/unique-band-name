@@ -31,12 +31,12 @@
 idea invented-word | Invented word | Moitu | 45
 invented
 
-idea state-falling-apart | State falling apart | Collapse of Mercy | 7
+idea state-falling-apart | State falling apart | Collapse of Mercy | 4
 noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
 noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity
 phrase {fall} of {inner}
 
-idea clash | Clash | Pale Rust | 5
+idea clash | Clash | Pale Rust | 3
 adjective soft = Gentle Merciful Holy Paper Velvet Tender Sacred Quiet Hollow Faithful Pale Graceful Innocent Porcelain Golden
 noun hard = Ruin Machine Rust Cathedral Violence Hammer Wreckage Engine Verdict Collapse Tyrant* Plague Exile Fracture Wound
 phrase {soft} {hard}
@@ -61,8 +61,7 @@ clause Before They {before}
 clause After We {after}
 clause After They {after}
 
-idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 25
-plural sleepers = Gods* Kings* Saints* Ghosts* Tyrants*
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 28
 plural under = Bridges Oceans Ashes Stone
 plural fearing = Kings* Wolves Saints*
 noun before = Calm Silence Ruin
@@ -71,7 +70,6 @@ plural roads = Roads Rivers Prayers
 plural slain = Kings* Saints* Wolves
 noun speak = Mercy Grief Truth
 noun house = Ash Salt Bone Glass
-clause Let Sleeping {sleepers} Lie
 phrase Blood Under {under}
 clause Where {fearing} Fear
 phrase Before the {before}
@@ -97,7 +95,6 @@ whole clause All Roads Lead to Ruin
 whole clause Let Bygones Be Ghosts
 whole clause Fight Fire With Silence
 whole clause Let the Dead Sing
-whole clause Forever Hold Your Fire
 whole phrase A Penny for Your Ghosts
 whole phrase Gone but Not Forgiven
 whole clause The Road to Hell Is Quiet
@@ -116,7 +113,6 @@ whole phrase An Eye for a Lie
 whole phrase Skeletons in the Garden
 # neutral
 whole phrase The Bridges We Burned
-whole clause Actions Speak Softer
 whole clause Love Thy Stranger
 whole phrase A Night to Forget
 whole phrase Once Bitten Never Shy
@@ -187,7 +183,7 @@ whole clause Practice Makes Trouble
 whole phrase Too Good to Be Blue
 
 # Whole phrases, approved and grouped the same way (ADR-49).
-idea found-phrase | Found phrase | Lemon Zest | 8
+idea found-phrase | Found phrase | Lemon Zest | 10
 # dark
 whole phrase False Dawn
 whole phrase Dead Ground

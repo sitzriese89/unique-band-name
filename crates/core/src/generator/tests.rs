@@ -143,8 +143,8 @@ fn whole_names() -> Vec<(&'static str, &'static str)> {
 fn every_whole_name_comes_out_as_written() {
     let listed = whole_names();
     let count = |id| listed.iter().filter(|(idea, _)| *idea == id).count();
-    assert_eq!((count("found-phrase"), count("shifted-saying")), (52, 101));
-    assert_eq!(listed.len(), 153);
+    assert_eq!((count("found-phrase"), count("shifted-saying")), (52, 99));
+    assert_eq!(listed.len(), 151);
     for chosen in ["found-phrase", "shifted-saying"] {
         let mut made = HashSet::new();
         for seed in 0..5_000 {
@@ -821,9 +821,9 @@ fn a_small_template_is_not_drawn_as_often_as_a_big_one() {
         calm += u32::from(name.starts_with("Before the "));
         dust += u32::from(name.split(' ').nth(1) == Some("Before"));
     }
-    // The templates weigh 18.9 and the 101 whole names 101: the templates get about 16% of
+    // The templates weigh 16.7 and the 99 whole names 99: the templates get about 14% of
     // 20,000. "Before the {before}" (3 names) weighs 1.7 and "{dust} Before {dust}" (16) 4.
-    assert!((2_900..3_400).contains(&templated), "{templated}");
+    assert!((2_650..3_100).contains(&templated), "{templated}");
     assert!((230..350).contains(&calm), "{calm}");
     assert!((590..750).contains(&dust), "{dust}");
 }
@@ -847,9 +847,9 @@ fn known_seeds_give_pinned_names() {
 }
 
 const PINNED: [&str; 5] = [
-    "The Bridges We Burned",
-    "Golden Verdict",
-    "Empty Ward",
+    "A Night to Forget",
+    "Final Diagnosis",
+    "After They Burned",
     "Morydi",
     "Fennam",
 ];

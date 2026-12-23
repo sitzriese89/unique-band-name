@@ -551,12 +551,12 @@ Generation (`crates/core`, ADR-47, ADR-49):
   | Idea (`id`) | Weight | Example | Names |
   |---|---|---|---|
   | Invented word (`invented-word`) | 45 | Moitu | one invented word |
-  | State falling apart (`state-falling-apart`) | 7 | Collapse of Mercy | *state* of *inner thing* |
-  | Clash (`clash`) | 5 | Pale Rust | *soft word* *hard word* |
+  | State falling apart (`state-falling-apart`) | 4 | Collapse of Mercy | *state* of *inner thing* |
+  | Clash (`clash`) | 3 | Pale Rust | *soft word* *hard word* |
   | World (`world`) | 5 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
   | Unfinished scene (`unfinished-scene`) | 5 | Before We Burn | Before We/They *verb*, After We/They *past* |
-  | Shifted saying (`shifted-saying`) | 25 | Like Saints to the Slaughter | a known saying with a slot, or a whole shifted saying ("Time Waits for No King") |
-  | Found phrase (`found-phrase`) | 8 | Lemon Zest | a whole phrase |
+  | Shifted saying (`shifted-saying`) | 28 | Like Saints to the Slaughter | a known saying with a slot, or a whole shifted saying ("Time Waits for No King") |
+  | Found phrase (`found-phrase`) | 10 | Lemon Zest | a whole phrase |
 
   A template is fixed words and slots, and each slot takes a word of one list of the idea. It is
   a phrase or a clause. A scene of the world idea has two lists of its own, never mixed with
@@ -569,7 +569,7 @@ Generation (`crates/core`, ADR-47, ADR-49):
   can make. The templates are weighted by the square root of their number of names, so a
   template with three names is not repeated as often as its share of the templates would make
   it, and one with two slots does not take over its idea. A whole name weighs as much as a
-  template with one name, so the templates of the shifted saying get about 16 % of its draws.
+  template with one name, so the templates of the shifted saying get about 14 % of its draws.
 - **Safety**, for every name: a few names are never made (well-known names and titles the
   templates can spell, "Burning Cross" and "White Patient", and slogans and names of hate groups
   that a typed word would complete, such as "White Power" and "Final Solution"); `blood` and `soil` never meet
