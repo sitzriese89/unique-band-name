@@ -2270,4 +2270,5 @@ of `/api/patterns` break (the site is offline, M9). There are far fewer distinct
 3,500 in 10,000 seeds, most of them invented words): M10.11 and M10.12 lengthen the lists before
 the release. Adding a word is adding it to a line; adding an idea is a few lines. A much longer
 list would make listing every name per request with a word too slow, and then it needs a
-different draw. The blind review of the new names against the old is still to be done (M10.5).
+different draw. In the blind review 15 of 100 new
+names were bad and 38 of 50 old ones ([name-reviews.md](docs/name-reviews.md)).

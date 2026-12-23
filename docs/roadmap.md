@@ -206,7 +206,7 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.2 Blind review of generated names | [#140][140] | M8.6 | Done (#150; results in [name-reviews.md](name-reviews.md)) |
 | M10.3 Verbs and nouns that make names | [#141][141] | M10.1, M10.2 | Dropped (#153 missed its target) |
 | M10.4 Strong adjectives and participles | [#142][142] | M10.3 | Dropped (for M10.5) |
-| M10.5 Ideas instead of patterns | [#143][143] | M10.7 | Done (#158) |
+| M10.5 Ideas instead of patterns | [#143][143] | M10.7 | Done (#158; review in [name-reviews.md](name-reviews.md)) |
 | M10.6 Word pairs in the score | [#144][144] | M10.2, M10.5 | Dropped (for M10.5) |
 | M10.7 Invented words | [#145][145] | M10.1 | Done (#157) |
 | M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Dropped (no styles, themes or genres) |
