@@ -212,7 +212,7 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Dropped (no styles, themes or genres) |
 | M10.9 A list of names without checks | [#147][147] | M10.5 | Open |
 | M10.10 Generator page: a list of names | [#148][148] | M10.9 | Open |
-| M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Open |
+| M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Done (#159) |
 | M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Open |
 
 Suggested waves: (1) M10.7 → (2) M10.5 → (3) M10.11, M10.9 → (4) M10.12, M10.10. M10.5 starts with
