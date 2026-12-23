@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: new URL('http://localhost/generate') }));
 const goto = vi.hoisted(() => vi.fn());
+const snapshot = vi.hoisted(() => vi.fn());
 vi.mock('$app/state', () => ({ page }));
-vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('$app/navigation', () => ({ goto, snapshot }));
 
 import Page from './+page.svelte';
 
@@ -17,14 +18,17 @@ describe('/generate', () => {
     { id: 'short', label: 'Short', example: 'Pale Rust', words: '2' },
     { id: 'phrase', label: 'Phrase', example: 'Collapse of Mercy', words: '3 to 5' },
   ];
+  const names = [{ name: 'Pale Rust', words: [] }];
+  const answers: Record<string, unknown> = {
+    '/api/ideas': { ideas },
+    '/api/levels': { levels },
+    '/api/names': { checked: false, names },
+  };
   // The lists answer; the generate stream never does.
-  const fetchFn = vi.fn((url: string) =>
-    url === '/api/ideas'
-      ? Promise.resolve(Response.json({ ideas }))
-      : url === '/api/levels'
-        ? Promise.resolve(Response.json({ levels }))
-        : new Promise<Response>(() => {}),
-  );
+  const fetchFn = vi.fn((url: string) => {
+    const answer = answers[url.split('?')[0]];
+    return answer ? Promise.resolve(Response.json(answer)) : new Promise<Response>(() => {});
+  });
   const generateCalls = () => fetchFn.mock.calls.filter(([url]) => url.startsWith('/api/generate'));
 
   beforeEach(() => {
@@ -35,6 +39,7 @@ describe('/generate', () => {
     vi.unstubAllGlobals();
     fetchFn.mockClear();
     goto.mockClear();
+    snapshot.mockClear();
   });
 
   it('fills the controls from the URL and waits for the button', async () => {
@@ -102,5 +107,22 @@ describe('/generate', () => {
     page.url = new URL('http://localhost/generate');
     render(Page);
     expect(screen.getByLabelText(/Include a word/)).toHaveValue('');
+  });
+
+  it('hands its list and controls to the snapshot, which brings them back', async () => {
+    page.url = new URL('http://localhost/generate?word=rust');
+    const first = render(Page);
+    await fireEvent.click(screen.getByRole('button', { name: 'Show many names' }));
+    expect(await screen.findByRole('heading', { name: 'Pale Rust' })).toBeInTheDocument();
+    expect(snapshot).toHaveBeenCalledOnce();
+    const taken = snapshot.mock.calls[0][0].capture();
+    first.unmount();
+    snapshot.mockClear();
+    fetchFn.mockClear();
+
+    render(Page);
+    snapshot.mock.calls[0][0].restore(taken);
+    expect(await screen.findByRole('heading', { name: 'Pale Rust' })).toBeInTheDocument();
+    expect(fetchFn.mock.calls.filter(([url]) => url.startsWith('/api/names'))).toHaveLength(0);
   });
 });

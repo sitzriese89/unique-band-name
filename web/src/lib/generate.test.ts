@@ -6,6 +6,7 @@ import {
   generateOptions,
   generatePath,
   generateQuery,
+  getNames,
   openGenerate,
   type GenerateHandlers,
   type GenerateOptions,
@@ -158,5 +159,34 @@ describe('openGenerate', () => {
     const error = h.onerror.mock.calls[0][0];
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 502 });
+  });
+});
+
+describe('getNames', () => {
+  const names = [{ name: 'Pale Rust', words: [] }];
+  const signal = new AbortController().signal;
+
+  it('asks with the options and hands over the names', async () => {
+    const fetchFn = vi.fn(async () => Response.json({ checked: false, names }));
+    await expect(
+      getNames({ idea: 'clash', word: ' rust ', level: '' }, signal, fetchFn),
+    ).resolves.toEqual(names);
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/names?idea=clash&word=rust', { signal });
+  });
+
+  it('sends nothing blank, and no count', async () => {
+    const fetchFn = vi.fn(async () => Response.json({ checked: false, names }));
+    await getNames(none, signal, fetchFn);
+    expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/names', { signal });
+  });
+
+  it('reports an error status as an ApiError', async () => {
+    const fetchFn = vi.fn(async () =>
+      Response.json({ error: 'unknown_idea', message: 'there is no idea "x"' }, { status: 400 }),
+    );
+    await expect(getNames(none, signal, fetchFn)).rejects.toMatchObject({
+      status: 400,
+      code: 'unknown_idea',
+    });
   });
 });

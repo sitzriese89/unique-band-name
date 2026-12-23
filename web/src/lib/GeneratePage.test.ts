@@ -7,6 +7,7 @@ import {
   type GenerateAttempt,
   type GenerateWord,
   type Level,
+  type ListedName,
   type Idea,
 } from './api';
 import { fixtures } from './fixtures';
@@ -43,6 +44,38 @@ function fakeStream() {
   return stream;
 }
 
+/** A stand-in for `GET /api/names`: the test answers each request. */
+function fakeLists() {
+  const requests: {
+    options: GenerateOptions;
+    signal: AbortSignal;
+    answer: (names: string[]) => Promise<void>;
+    fail: (error: unknown) => Promise<void>;
+  }[] = [];
+  const load = vi.fn((options: GenerateOptions, signal: AbortSignal) => {
+    let resolve!: (names: ListedName[]) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<ListedName[]>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    requests.push({
+      options,
+      signal,
+      async answer(names) {
+        resolve(names.map((name) => ({ name, words: wordsOf(name) })));
+        await tick();
+      },
+      async fail(error) {
+        reject(error);
+        await tick();
+      },
+    });
+    return promise;
+  });
+  return { load, requests, last: () => requests.at(-1)! };
+}
+
 /** A few ideas, as `GET /api/ideas` lists them. */
 const ideaList: Idea[] = [
   { id: 'invented-word', label: 'Invented word', example: 'Moitu' },
@@ -68,17 +101,19 @@ function renderPage(
   } = {},
 ) {
   const stream = fakeStream();
+  const lists = fakeLists();
   const navigate = vi.fn();
   const loadIdeas = props.loadIdeas ?? vi.fn(async () => ideaList);
   const loadLevels = props.loadLevels ?? vi.fn(async () => levelList);
-  const { unmount } = render(GeneratePage, {
+  const { component, unmount } = render(GeneratePage, {
     open: stream.open,
+    loadNames: lists.load,
     navigate,
     loadIdeas,
     loadLevels,
     ...props,
   });
-  return { stream, navigate, unmount, loadIdeas };
+  return { stream, lists, component, navigate, unmount, loadIdeas };
 }
 
 /** Words of a name: every one keepable unless it is "The". */
@@ -402,6 +437,16 @@ describe('GeneratePage', () => {
       expect(picker()).toBeEnabled();
     });
 
+    it('shows the chosen option in full beside the select, which cannot wrap it', async () => {
+      renderPage();
+      await screen.findByRole('option', { name: /Clash/ });
+      expect(screen.getByTestId('chosen-idea')).toHaveTextContent('Any');
+      await choose('state-falling-apart');
+      expect(screen.getByTestId('chosen-idea')).toHaveTextContent(
+        'State falling apart — Collapse of Mercy',
+      );
+    });
+
     it('sends no idea for Any, and the chosen one with the word', async () => {
       const { stream, navigate } = renderPage();
       await screen.findByRole('option', { name: /State falling apart/ });
@@ -615,6 +660,246 @@ describe('GeneratePage', () => {
       await choose('Short');
       await fireEvent.click(button('Try again'));
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('list of names', () => {
+    const word = () => screen.getByLabelText(/Include a word/);
+    const picker = () => screen.getByLabelText('Idea');
+    const list = () => screen.getByTestId('names');
+    const entries = () => within(list()).queryAllByTestId('name');
+    const names = () =>
+      entries().map((e) => within(e).getByRole('heading', { level: 3 }).textContent?.trim());
+    const showButton = () => button('Show many names');
+
+    async function show(lists: ReturnType<typeof fakeLists>, answer: string[]) {
+      await fireEvent.click(showButton());
+      await lists.last().answer(answer);
+    }
+
+    it('asks for a list with the chosen idea, length and word, and puts them in the URL', async () => {
+      const { stream, lists, navigate } = renderPage({ idea: 'clash', level: 'short' });
+      await waitFor(() => expect(picker()).toHaveValue('clash'));
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Short' })).toBeChecked());
+      await fireEvent.input(word(), { target: { value: 'fox' } });
+      expect(lists.load).not.toHaveBeenCalled();
+
+      await fireEvent.click(showButton());
+      expect(lists.last().options).toEqual({ idea: 'clash', level: 'short', word: 'fox' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?idea=clash&word=fox&level=short');
+      expect(announcement()).toHaveTextContent('Making a list of names…');
+      expect(stream.open).not.toHaveBeenCalled();
+    });
+
+    it('shows the names in order as not checked, with no verdict', async () => {
+      const { lists } = renderPage();
+      await show(lists, ['Pale Rust', "The Wolf's Last Winter"]);
+
+      expect(within(list()).getByRole('heading', { level: 2 })).toHaveTextContent(
+        '2 names, not checked yet',
+      );
+      expect(list()).toHaveTextContent('Some may be taken already: Check finds out.');
+      expect(names()).toEqual(['Pale Rust', "The Wolf's Last Winter"]);
+      for (const entry of entries()) {
+        expect(entry).toHaveTextContent('Not checked');
+      }
+      expect(list().textContent).not.toMatch(/free|available/i);
+      expect(within(list()).getByRole('link', { name: 'Check Pale Rust' })).toHaveAttribute(
+        'href',
+        '/check/Pale%20Rust',
+      );
+      expect(
+        within(list()).getByRole('link', { name: "Check The Wolf's Last Winter" }),
+      ).toHaveAttribute('href', "/check/The%20Wolf's%20Last%20Winter");
+      expect(
+        within(entries()[0])
+          .getAllByRole('button')
+          .map((b) => b.textContent?.trim()),
+      ).toEqual(['Keep Pale', 'Keep Rust']);
+      expect(within(list()).queryByRole('button', { name: 'Keep The' })).toBeNull();
+      expect(announcement()).toHaveTextContent('2 names, not checked yet.');
+    });
+
+    it('says one name in the singular', async () => {
+      const { lists } = renderPage();
+      await show(lists, ['Pale Rust']);
+      expect(within(list()).getByRole('heading', { level: 2 })).toHaveTextContent(
+        '1 name, not checked yet',
+      );
+    });
+
+    it('keeps the word and the old list until the new one arrives', async () => {
+      const { stream, lists, navigate } = renderPage();
+      await show(lists, ['Pale Rust']);
+
+      await fireEvent.click(button('Keep Rust'));
+      expect(word()).toHaveValue('Rust');
+      expect(lists.last().options).toEqual({ idea: '', level: '', word: 'Rust' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?word=Rust');
+      expect(names()).toEqual(['Pale Rust']);
+      expect(stream.open).not.toHaveBeenCalled();
+
+      await lists.last().answer(['Quiet Rust']);
+      expect(names()).toEqual(['Quiet Rust']);
+    });
+
+    it.each([
+      ['no connection', new TypeError('failed'), 'Lost the connection to the server.'],
+      ['a server error', new ApiError(500, null, 'x', null), 'The server had a problem (500).'],
+      [
+        'a bad query',
+        new ApiError(400, 'bad_query', 'the query could not be read', null),
+        'The query could not be read.',
+      ],
+    ])('keeps the old list after %s, and says so', async (_, error, text) => {
+      const { lists } = renderPage();
+      await show(lists, ['Pale Rust']);
+      await fireEvent.click(button('Keep Rust'));
+      await lists.last().fail(error);
+
+      expect(names()).toEqual(['Pale Rust']);
+      expect(screen.getByTestId('generate-failed')).toHaveTextContent(text);
+      expect(announcement()).toHaveTextContent("Couldn't make a list of names.");
+
+      await fireEvent.click(showButton());
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['unknown_idea', () => picker()],
+      ['level_does_not_fit', () => screen.getByRole('group', { name: 'Length' })],
+      ['word_does_not_fit', () => word()],
+    ])('shows a %s 400 by its control, and keeps the old list', async (code, control) => {
+      const { lists } = renderPage();
+      await show(lists, ['Pale Rust']);
+      await fireEvent.click(showButton());
+      await lists.last().fail(new ApiError(400, code, 'that does not fit', null));
+
+      expect(screen.getByRole('alert')).toHaveTextContent('That does not fit.');
+      expect(control()).toHaveAccessibleDescription('That does not fit.');
+      expect(names()).toEqual(['Pale Rust']);
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+      expect(announcement()).toHaveTextContent("Can't generate with these options.");
+    });
+
+    it('replaces the tries and the found name, and generating replaces the list', async () => {
+      const { stream, lists } = renderPage();
+      await generate(stream);
+      await stream.attempt(tried(0, fixtures.greenFull));
+      await stream.done(fixtures.greenFull.query);
+
+      await fireEvent.click(showButton());
+      // They stay until the list is there.
+      expect(screen.getByTestId('found')).toBeInTheDocument();
+      await lists.last().answer(['Pale Rust']);
+      expect(screen.queryByTestId('found')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tries')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('no-name')).not.toBeInTheDocument();
+
+      await generate(stream);
+      expect(screen.queryByTestId('names')).not.toBeInTheDocument();
+      expect(screen.getByTestId('tries')).toBeInTheDocument();
+    });
+
+    it('waits while a generation runs, and the other way round', async () => {
+      const { stream, lists } = renderPage();
+      await generate(stream);
+      expect(showButton()).toHaveAttribute('aria-disabled', 'true');
+      await fireEvent.click(showButton());
+      expect(lists.load).not.toHaveBeenCalled();
+      await stream.done(null);
+
+      expect(showButton()).not.toHaveAttribute('aria-disabled');
+      await fireEvent.click(showButton());
+      expect(button('Try again')).toHaveAttribute('aria-disabled', 'true');
+      await fireEvent.click(button('Try again'));
+      expect(stream.open).toHaveBeenCalledOnce();
+      await lists.last().answer(['Pale Rust']);
+      expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('works during a rate-limit wait, which goes on', async () => {
+      vi.useFakeTimers();
+      const { stream, lists } = renderPage();
+      await generate(stream);
+      await stream.attempt(refused(0, 'Velvet Harbor'));
+      await stream.done(null);
+
+      expect(showButton()).not.toHaveAttribute('aria-disabled');
+      await show(lists, ['Pale Rust']);
+      await fireEvent.click(button('Keep Rust'));
+      await lists.last().answer(['Quiet Rust']);
+      expect(names()).toEqual(['Quiet Rust']);
+
+      const generateButton = button('Generate a name');
+      expect(generateButton).toHaveAttribute('aria-disabled', 'true');
+      expect(generateButton).toHaveAccessibleDescription(
+        'Too many new checks — try again in 42 s.',
+      );
+      await fireEvent.click(generateButton);
+      expect(stream.open).toHaveBeenCalledOnce();
+
+      await vi.advanceTimersByTimeAsync(42_000);
+      expect(generateButton).not.toHaveAttribute('aria-disabled');
+      expect(screen.queryByText(/Too many new checks/)).not.toBeInTheDocument();
+    });
+
+    it('ignores the answer of an older request', async () => {
+      const { lists } = renderPage();
+      await show(lists, ['Pale Rust']);
+      await fireEvent.click(button('Keep Pale'));
+      await fireEvent.click(button('Keep Rust'));
+      const [, older, newer] = lists.requests;
+      expect(older.signal.aborted).toBe(true);
+
+      await newer.answer(['Quiet Rust']);
+      await older.answer(['Pale Moon']);
+      expect(names()).toEqual(['Quiet Rust']);
+      await older.fail(new Error('aborted'));
+      expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
+    });
+
+    it('stops the request when the page is left', async () => {
+      const { lists, unmount } = renderPage();
+      await fireEvent.click(showButton());
+      unmount();
+      expect(lists.last().signal.aborted).toBe(true);
+    });
+
+    it('brings back the list and the controls from a snapshot, without a request', async () => {
+      const first = renderPage();
+      await screen.findByRole('radio', { name: 'Short' });
+      await fireEvent.change(picker(), { target: { value: 'clash' } });
+      await fireEvent.click(screen.getByRole('radio', { name: 'Short' }));
+      await fireEvent.input(word(), { target: { value: 'rust' } });
+      await show(first.lists, ['Pale Rust', 'Quiet Rust']);
+      const taken = structuredClone(first.component.capture());
+      first.unmount();
+
+      const { stream, lists, component } = renderPage();
+      component.restore(taken);
+      await tick();
+      expect(names()).toEqual(['Pale Rust', 'Quiet Rust']);
+      expect(word()).toHaveValue('rust');
+      await waitFor(() => expect(picker()).toHaveValue('clash'));
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Short' })).toBeChecked());
+      expect(lists.load).not.toHaveBeenCalled();
+      expect(stream.open).not.toHaveBeenCalled();
+    });
+
+    it('puts a snapshot in place of what the page shows, and stops what it asked for', async () => {
+      const { stream, lists, component } = renderPage();
+      await show(lists, ['Pale Rust']);
+      const taken = component.capture();
+      await generate(stream);
+      await stream.attempt(tried(0, fixtures.redFull));
+
+      component.restore(taken);
+      await tick();
+      expect(stream.closed).toBe(true);
+      expect(names()).toEqual(['Pale Rust']);
+      expect(screen.queryByTestId('tries')).not.toBeInTheDocument();
+      expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
     });
   });
 });
