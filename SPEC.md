@@ -621,6 +621,22 @@ Generation (`crates/core`, ADR-47, ADR-49):
   - The result is the name, its idea and its **words** in order, each with its text, whether the
     page may offer to keep it, and whether it is the included word. An invented word is not
     keepable when the idea or the level was chosen, since keeping it would be refused.
+- **A list of names** (M10.9, ADR-50): `ubn_core::generate_list` takes the same options and a
+  count and makes up to that many names, a pure function of them. No source is asked, so the
+  names are unchecked (§7.6).
+  - The ideas that fit the options share the list by their weights: each gets its weight's
+    share, rounded down or up, and over many seeds exactly its weight. The order is shuffled.
+  - Within an idea, a name comes from the templates the list has used least that still have a
+    free name, so no template comes twice while another of its idea has one. A whole name is a
+    template of its own.
+  - No two names are the same or share a content word, the word to include excepted. A whole
+    name has no content words, so its words of three or more letters are compared instead,
+    without the function words the, you, for, and, all, was, who, not, has, let, out, too, its
+    and but. Words are compared by their forms: those of the word lists, and regular endings
+    (`king`, `kings`).
+  - When an idea runs out of such names, its places go to the others by weight. When all have,
+    the list is shorter.
+  - It is refused exactly when a single name would be, and otherwise has at least one name.
 - **Word lists** are generated from Open English WordNet and SCOWL by `cargo run -p wordlist`
   (ADR-28) into `crates/core/words`; do not edit them by hand. The generator takes no names from
   them: core reads the words, their forms and which nouns name a person, for the word to include
@@ -679,6 +695,7 @@ a check of that name (§8.2).
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, availability included, or an error), then `done`. Max 5 names (§7.2). |
 | `GET /api/ideas` | The ideas the generator can be told to use: `id`, `label` and `example` of each (§7.3). |
 | `GET /api/levels` | The levels of a generated name: `id`, `label`, `example` and `words` of each, shortest first (§7.5). |
+| `GET /api/names?count=&word=&idea=&level=` | Up to 20 generated names with their words, not checked (all four parameters are optional, `400` as for `generate` or for a bad count). No source is asked (§7.6). |
 | `GET /api/generate?word=&idea=&level=` | SSE stream (all three parameters are optional, `400` if invalid or if the word or the level does not fit the idea): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
@@ -985,6 +1002,33 @@ parameters, always `200`; a list of its own:
 The `id` is the value of `level` in §7.3 and never changes. The `label` is short English UI text,
 the `example` a name of the level and `words` its word count as text.
 
+### 7.6 `GET /api/names`
+
+A list of generated names (§6.5) that no source was asked about (ADR-50).
+
+| Parameter | Meaning |
+|---|---|
+| `count` | Optional: how many names, 1 to 20, default 20. Anything else, a blank one too, is `400 invalid_count`. |
+| `word`, `idea`, `level` | Optional, as in §7.3, with the same `400`s. |
+
+The answer is `200` with `Cache-Control: no-store`:
+
+```text
+GET /api/names?count=2&word=wolf&idea=clash
+200 {"checked":false,"names":[
+  {"name":"Quiet Wolf","words":[{"text":"Quiet","keepable":true,"included":false},{"text":"Wolf","keepable":true,"included":true}]},
+  {"name":"Graceful Wolf","words":[{"text":"Graceful","keepable":true,"included":false},{"text":"Wolf","keepable":true,"included":true}]}
+]}
+```
+
+- `checked` is always `false`: it says no source was asked. There is no verdict, no source data
+  and no idea id. A name is only known to be free after `GET /api/check`.
+- `words` is as in the `attempt` events of §7.3.
+- The list may be shorter than `count` when the options leave too few different names (§6.5).
+  It is never empty.
+- One seed is drawn for the whole list. The request never counts against the limit of §8.2 and
+  is never `429`.
+
 ---
 
 ## 8. Operations
@@ -1026,6 +1070,8 @@ the `example` a name of the level and `words` its word count as text.
   itself (`Source::is_configured`). A source that is configured but was unavailable last time
   is asked again, so that check counts. The slot is taken before any search; a refused check
   searches nothing.
+- `GET /api/names` sends nothing upstream, so it takes no slot and has no limit of its own: a
+  list takes a few milliseconds to make (ADR-50).
 - The window slides: a client may make at most 20 uncached checks in any 60 seconds, and
   `Retry-After` is the time until its oldest one leaves the window. The counts are kept in
   memory in the one server process (ADR-6) and lost on restart; clients idle for a minute are

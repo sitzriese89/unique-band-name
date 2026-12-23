@@ -51,7 +51,7 @@ use crate::rate_limit::client_key;
 /// The most names one generate request tries (SPEC §6.5).
 pub const MAX_TRIES: usize = 3;
 
-/// The query string of `GET /api/generate`.
+/// The options in the query string of `GET /api/generate` and `GET /api/names`.
 #[derive(Debug, Deserialize)]
 pub(crate) struct GenerateParams {
     word: Option<String>,
@@ -134,7 +134,7 @@ struct Attempt {
 
 /// One word of a generated name, as core returns it ([`NameWord`]).
 #[derive(Debug, Serialize)]
-struct WordJson {
+pub(crate) struct WordJson {
     text: String,
     keepable: bool,
     included: bool,
@@ -177,22 +177,14 @@ pub(crate) async fn generate(
         Ok(params) => params,
         Err(rejection) => return bad_request("bad_query", rejection.body_text()),
     };
-    let word = match parse_word(&params) {
+    let options = match parse_options(&params) {
         Ok(options) => options,
-        Err(response) => return response,
-    };
-    let idea = match parse_idea(&params) {
-        Ok(idea) => idea,
-        Err(response) => return response,
-    };
-    let level = match parse_level(&params) {
-        Ok(level) => level,
         Err(response) => return response,
     };
     // The word and the level have to fit the idea, for every seed: judged once, before the
     // stream.
-    if let Err(response) = check_fit(&word, idea, level) {
-        return response;
+    if let Err(error) = options.check() {
+        return refusal(error, &options);
     }
     let client = client_key(peer);
     let events = stream::unfold(
@@ -202,12 +194,11 @@ pub(crate) async fn generate(
         },
         move |step| {
             let state = state.clone();
-            let word = word.clone();
+            let options = options.clone();
             async move {
                 match step {
                     Step::Try { index, tried } => {
-                        let (attempt, next) =
-                            attempt(&state, client, index, tried, word, idea, level).await;
+                        let (attempt, next) = attempt(&state, client, index, tried, options).await;
                         Some((Event::default().event("attempt").json_data(attempt), next))
                     }
                     Step::Done(name) => Some((
@@ -223,6 +214,17 @@ pub(crate) async fn generate(
     Sse::new(events)
         .keep_alive(KeepAlive::default())
         .into_response()
+}
+
+/// The options of the query, without a seed: each parameter validated by core, a `400`
+/// response for the first invalid one. [`GenerateOptions::check`] is left to the caller.
+pub(crate) fn parse_options(params: &GenerateParams) -> Result<GenerateOptions, Response> {
+    Ok(GenerateOptions {
+        word: parse_word(params)?,
+        idea: parse_idea(params)?,
+        level: parse_level(params)?,
+        ..GenerateOptions::default()
+    })
 }
 
 /// The word of the query, validated by core; a `400` response if it is invalid. A missing
@@ -271,23 +273,16 @@ fn parse_level(params: &GenerateParams) -> Result<Option<Level>, Response> {
     })
 }
 
-/// `400` when core says the options cannot give a name, for any seed: `word_does_not_fit` when
-/// the word names a group of people (ADR-48) or the chosen idea cannot take it (ADR-32),
+/// The `400` for options that core says cannot give a name, for any seed: `word_does_not_fit`
+/// when the word names a group of people (ADR-48) or the chosen idea cannot take it (ADR-32),
 /// `level_does_not_fit` when the level asks for what the chosen idea cannot make or no name of
 /// the level can hold the word (ADR-44).
-fn check_fit(
-    word: &Option<IncludedWord>,
-    idea: Option<IdeaId>,
-    level: Option<Level>,
-) -> Result<(), Response> {
-    let options = GenerateOptions {
-        seed: 0,
-        word: word.clone(),
-        idea,
-        level,
-        avoid: Vec::new(),
-    };
-    options.check().map_err(|error| match error {
+pub(crate) fn refusal(error: GenerateError, options: &GenerateOptions) -> Response {
+    let GenerateOptions {
+        word, idea, level, ..
+    } = options;
+    let (idea, level) = (*idea, *level);
+    match error {
         GenerateError::WordNamesGroup => {
             let Some(word) = word else {
                 unreachable!("only a word can name a group")
@@ -332,7 +327,7 @@ fn check_fit(
             };
             bad_request("level_does_not_fit", message)
         }
-    })
+    }
 }
 
 /// Try number `index`: a new name and its check, and what comes after it.
@@ -341,20 +336,16 @@ async fn attempt(
     client: IpAddr,
     index: usize,
     mut tried: Vec<IdeaId>,
-    word: Option<IncludedWord>,
-    idea: Option<IdeaId>,
-    level: Option<Level>,
+    options: GenerateOptions,
 ) -> (Attempt, Step) {
     // The options were checked before the stream: the same word, idea and level fit for any
     // seed.
     let generated = generate_with(&GenerateOptions {
         seed: state.seed(),
-        word,
-        idea,
-        level,
         // With no chosen idea, the tries differ: core leaves out the ideas of the earlier ones.
         // With a chosen one, every try is of it.
         avoid: tried.clone(),
+        ..options
     })
     .expect("the word and the level were checked against the idea");
     tried.push(generated.idea());

@@ -14,6 +14,7 @@ pub mod cache;
 pub mod check;
 pub mod compare;
 pub mod generate;
+pub mod names;
 pub mod rate_limit;
 
 use std::fmt;
@@ -277,7 +278,7 @@ pub struct AppState {
     pub clock: Clock,
     /// Each client's uncached checks in the last minute (SPEC §8.2).
     pub rate_limiter: Arc<RateLimiter>,
-    /// The seed of each generated name (`/api/generate`).
+    /// The seed of each generated name (`/api/generate`) and list (`/api/names`).
     pub seeds: Seeds,
     /// The searches running right now, so one name isn't searched twice at once.
     in_flight: Arc<InFlight>,
@@ -468,6 +469,7 @@ pub fn app(config: &Config, state: AppState) -> Router {
         .route("/generate", get(generate::generate))
         .route("/ideas", get(generate::list_ideas))
         .route("/levels", get(generate::list_levels))
+        .route("/names", get(names::names))
         .fallback(api_not_found)
         .with_state(state);
 

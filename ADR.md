@@ -2356,3 +2356,64 @@ still there on request, and they and the saying templates are where a word to in
 that was free on 2026-12-23 may be taken later: the site checks every name live. Adding a name is
 adding a line, after a person has judged it and checked it is free. In the blind review 15 of 100
 new names were bad and 32 of 100 old ones ([name-reviews.md](docs/name-reviews.md)).
+
+## ADR-50: A list of names without checks, made in core and shared out by the weights
+
+**Context.** The page shows one name after up to three full checks, and MusicBrainz allows one
+request a second (SPEC §3). Finding a name means looking at many. Making a name is cheap; only
+the check is slow (#147).
+
+**Supersedes.** Nothing. It adds to ADR-19, whose generator offers only names that check green:
+these names are not checked, and the response says so.
+
+**Decision.**
+
+- `GET /api/names` answers with up to 20 names and their words, `"checked": false`, and no
+  verdict, source data or idea id. No source is asked.
+- **The list is made in core** (`generate_list`), a pure function of the options, a count and a
+  seed; the server draws one seed per request and has no rule about which names go together.
+  What can be drawn is built once per list.
+- **The weights share the list, not an even split.** An even split over the ideas would fill it
+  with the ones the blind reviews marked worst. Each idea that fits gets its weight's share of
+  the count, rounded down or up, by systematic sampling: one random start, then equal steps over
+  the summed weights. Over many seeds the average is the weight, so an idea with a small weight
+  is in some lists and not in others. The names are then shuffled. With a chosen idea every name
+  is of it.
+- **No template twice over.** Names of one template look alike without sharing a word ("Where
+  Kings Fear", "Where Saints Fear"). Within an idea a name is drawn from the templates the list
+  has used least that still have a free name, among those by weight as for a single name. So a
+  template comes again only after every other one with a free name. A whole name is a template of
+  its own. An idea with one template is not affected, and `generate_with` is not changed.
+- **No repeats.** No two names of a list are the same or share a content word, the word to
+  include excepted. A whole name has no content words (ADR-49), so its words of three letters or
+  more are compared instead, with other whole names and with content words, but for the function
+  words of three letters the whole names use (the, you, for, and, all, was, who, not, has, let,
+  out, too, its, but). Two words are the same if they are forms of a listed word, or one is the
+  other with a regular ending (`s`, `es`, `d`, `ed`, `ing`): the word lists lack many words of
+  the ideas (`king`, `drown`).
+- **When an idea runs out**, its places go to the others that are left, again by weight. When
+  none is left, the list is shorter than asked for; that is not an error. Names are drawn from
+  what is left, so nothing is drawn again until it fits. Only invented words, which are not
+  listed in advance, get a bounded number of draws per place.
+- **Refusals** are those of `GenerateOptions::check`, for every seed, before anything is made
+  (ADR-32). Options it accepts give at least one name. The server shares the parsing of `word`,
+  `idea` and `level` and their `400`s with `/api/generate`.
+- **No rate limit.** A list sends nothing upstream, so it does not count against the limit for
+  uncached checks, and it is cheap enough to need none of its own. Core made 20 names, in
+  release on an 8-core desktop (2,000 seeds each), in:
+
+  | Options | Median | Slowest |
+  |---|---|---|
+  | none | 2.4 ms | 4.7 ms |
+  | `word=wolf` | 0.7 ms | 1.9 ms |
+  | `word=zephyrine` | 0.6 ms | 1.5 ms |
+  | `idea=shifted-saying` | 4.7 ms | 8.3 ms |
+  | `idea=invented-word` | 1.0 ms | 2.3 ms |
+
+  The first call of a process, which also reads the word lists and ideas, took 9 ms.
+- `/api/generate` does not change: the same seed and options give the same name.
+
+**Consequences.** A visitor sees many names at once, some of them taken: a name of the list is
+never free until it is checked, which the page has to say (M10.10). Lists with a chosen idea of
+few words are short (an unfinished scene: 8 names). A much longer list of words, or many more
+whole names, would make each list slower, and then a limit or a different draw is due.

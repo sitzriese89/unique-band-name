@@ -7,6 +7,11 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/names`: up to 20 generated names at once, with their words, not checked against any
+  source (ADR-50).
+
 ### Changed
 
 - **Breaking:** the name generator makes names from six ideas with their own hand-picked words

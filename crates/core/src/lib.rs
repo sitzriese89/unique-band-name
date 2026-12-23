@@ -19,8 +19,8 @@ pub use availability::{
 };
 pub use generator::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, IncludedWord,
-    InventedWord, Level, LevelError, LevelInfo, MAX_WORD_CHARS, NameWord, WordError, generate_name,
-    generate_with, ideas, invented_word, levels,
+    InventedWord, Level, LevelError, LevelInfo, MAX_WORD_CHARS, NameWord, WordError, generate_list,
+    generate_name, generate_with, ideas, invented_word, levels,
 };
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,
