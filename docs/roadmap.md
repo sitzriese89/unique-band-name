@@ -212,13 +212,15 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.8 Style and theme options | [#146][146] | M10.6, M10.7 | Dropped (no styles, themes or genres) |
 | M10.9 A list of names without checks | [#147][147] | M10.5 | Open |
 | M10.10 Generator page: a list of names | [#148][148] | M10.9 | Open |
-| M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Open |
+| M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Dropped (#159 missed two blind reviews) |
 | M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Open |
+| M10.13 Refuse a word that names a group of people | [#160][160] | M10.5 | Open |
+| M10.14 Ideas for bright and neutral names | [#161][161] | M10.12 | Open |
 
-Suggested waves: (1) M10.7 → (2) M10.5 → (3) M10.11, M10.9 → (4) M10.12, M10.10. M10.5 starts with
-short lists, so names repeat until M10.11 and M10.12 are done: both come before the release. The
-maintainer approves the word lists of both. M10.5, M10.11 and M10.12 show samples and the number of
-distinct names, and M10.5 and M10.11 the result of a blind review (M10.2).
+Suggested waves: (1) M10.7 → (2) M10.5 → (3) M10.13, M10.9 → (4) M10.12, M10.10 → (5) M10.14. The
+short lists of M10.5 repeat names, and longer ones made worse names (M10.11), so M10.12 adds whole
+names, judged one by one by the maintainer. M10.12 and M10.13 come before the release. M10.12 and
+M10.14 show samples and the result of a blind review (M10.2).
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -287,3 +289,5 @@ distinct names, and M10.5 and M10.11 the result of a blind review (M10.2).
 [148]: https://github.com/sitzriese89/unique-band-name/issues/148
 [154]: https://github.com/sitzriese89/unique-band-name/issues/154
 [155]: https://github.com/sitzriese89/unique-band-name/issues/155
+[160]: https://github.com/sitzriese89/unique-band-name/issues/160
+[161]: https://github.com/sitzriese89/unique-band-name/issues/161
