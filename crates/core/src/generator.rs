@@ -6,7 +6,7 @@
 //! can make. The caller (the server) draws the seed; nothing here touches the OS.
 //!
 //! The modules: `ideas` (the data file and its parser), `names` (what a template can make),
-//! `include` (the word to include), `invented` (new words with the sound of old names,
+//! `list` (a list of names, ADR-50), `include` (the word to include), `invented` (new words with the sound of old names,
 //! ADR-46), `safety` (what never comes out), `lexicon` (the word lists), `random`, `level` and
 //! `api` (the public types). This module has the flow from the options to a name.
 
@@ -16,6 +16,7 @@ mod include;
 mod invented;
 mod level;
 mod lexicon;
+mod list;
 mod names;
 mod random;
 mod safety;
@@ -38,6 +39,7 @@ pub use api::{
 pub use include::{IncludedWord, MAX_WORD_CHARS, WordError};
 pub use invented::{InventedWord, invented_word};
 pub use level::{Level, LevelError, LevelInfo, levels};
+pub use list::generate_list;
 
 /// Makes a random band name from `seed`, with no word to include: the same seed always gives
 /// the same name. See [`generate_with`].
@@ -130,42 +132,68 @@ fn offers(options: &GenerateOptions) -> Result<Vec<Offer>, GenerateError> {
 pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, GenerateError> {
     let mut offers = offers(options)?;
     let mut rng = SplitMix64(options.seed);
-    if options.idea.is_none() {
-        let avoided = |offer: &Offer| options.avoid.contains(&IdeaId(offer.idea));
-        if !offers.iter().all(&avoided) {
-            offers.retain(|offer| !avoided(offer));
-        }
-    }
+    drop_avoided(&mut offers, options);
     let weights: Vec<u64> = offers.iter().map(|o| table()[o.idea].weight).collect();
     let offer = offers.swap_remove(rng.weighted(&weights));
     let idea = IdeaId(offer.idea);
     if table()[offer.idea].invented {
         return Ok(invented(idea, options, rng.next_u64()));
     }
+    let (level, entry) =
+        draw_entry(&mut rng, options, &offer, |_| true).expect("an offer has a name");
+    Ok(named(idea, level, entry))
+}
 
+/// Leaves out the avoided ideas, when the idea is drawn and others are left.
+fn drop_avoided(offers: &mut Vec<Offer>, options: &GenerateOptions) {
+    if options.idea.is_none() {
+        let avoided = |offer: &Offer| options.avoid.contains(&IdeaId(offer.idea));
+        if !offers.iter().all(&avoided) {
+            offers.retain(|offer| !avoided(offer));
+        }
+    }
+}
+
+/// Draws one of the names of `offer` that are `free`: a template, then one of its names. `None`
+/// when none is free. Not for the invented idea, which has no templates.
+fn draw_entry<'a>(
+    rng: &mut SplitMix64,
+    options: &GenerateOptions,
+    offer: &'a Offer,
+    free: impl Fn(&Entry) -> bool,
+) -> Option<(level::Level, &'a Entry)> {
     // Half the draws take the typed form of the word, when the idea has a slot for it.
     let typed = options.word.is_some()
         && rng.below(2) == 0
         && offer
             .templates
             .iter()
-            .any(|(_, n)| n.iter().any(|e| e.typed));
-    let pools: Vec<(level::Level, Vec<&Entry>)> = offer
+            .any(|(_, n)| n.iter().any(|e| e.typed && free(e)));
+    // A template weighs the same whether or not some of its names are taken.
+    let pools: Vec<(level::Level, u64, Vec<&Entry>)> = offer
         .templates
         .iter()
-        .map(|(level, names)| (*level, names.iter().filter(|e| !typed || e.typed).collect()))
-        .filter(|(_, names): &(_, Vec<&Entry>)| !names.is_empty())
+        .map(|(level, names)| {
+            let fitting = || names.iter().filter(|e| !typed || e.typed);
+            let weight = template_weight(fitting().count());
+            (*level, weight, fitting().filter(|e| free(e)).collect())
+        })
+        .filter(|(_, _, names): &(_, _, Vec<&Entry>)| !names.is_empty())
         .collect();
-    let weights: Vec<u64> = pools
-        .iter()
-        .map(|(_, names)| template_weight(names.len()))
-        .collect();
-    let (level, names) = &pools[rng.weighted(&weights)];
-    let entry = rng.pick(names);
-    Ok(GeneratedName {
+    if pools.is_empty() {
+        return None;
+    }
+    let weights: Vec<u64> = pools.iter().map(|(_, weight, _)| *weight).collect();
+    let (level, _, names) = &pools[rng.weighted(&weights)];
+    Some((*level, *rng.pick(names)))
+}
+
+/// The name of an entry.
+fn named(idea: IdeaId, level: level::Level, entry: &Entry) -> GeneratedName {
+    GeneratedName {
         name: BandName::parse(&entry.text()).expect("a name made of words is valid"),
         idea,
-        level: *level,
+        level,
         words: entry.words.clone(),
         content_words: entry
             .words
@@ -173,7 +201,7 @@ pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, Generat
             .filter(|word| word.keepable)
             .map(|word| word.text.to_lowercase())
             .collect(),
-    })
+    }
 }
 
 /// How often a template of an idea is drawn, by the number of names it can make: the square

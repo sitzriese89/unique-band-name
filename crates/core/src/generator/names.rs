@@ -32,7 +32,7 @@ impl Entry {
 const CONTAINED_MIN_LETTERS: usize = 3;
 
 /// Every form of the listed words, by form, in lowercase: `wolves` → `wolf`, `wolves`.
-fn forms_of(word: &str) -> &'static [&'static str] {
+pub(super) fn forms_of(word: &str) -> &'static [&'static str] {
     static FORMS: OnceLock<HashMap<&str, Vec<&str>>> = OnceLock::new();
     let forms = FORMS.get_or_init(|| {
         let lexicon = lexicon();

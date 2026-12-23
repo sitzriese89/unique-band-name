@@ -23,6 +23,13 @@ impl SplitMix64 {
         &items[self.below(items.len())]
     }
 
+    /// Puts `items` in a random order (Fisher-Yates).
+    pub(super) fn shuffle<T>(&mut self, items: &mut [T]) {
+        for last in (1..items.len()).rev() {
+            items.swap(last, self.below(last + 1));
+        }
+    }
+
     /// The index of one of `weights`, by weight. At least one is above 0.
     pub(super) fn weighted(&mut self, weights: &[u64]) -> usize {
         let total: u64 = weights.iter().sum();

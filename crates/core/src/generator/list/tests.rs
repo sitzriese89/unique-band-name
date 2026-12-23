@@ -1,0 +1,311 @@
+//! Tests of the list of names (SPEC §6.5, ADR-50).
+
+use std::collections::{HashMap, HashSet};
+
+use proptest::prelude::*;
+
+use super::super::ideas::table;
+use super::super::names::forms_of;
+use super::*;
+use crate::generator::{IdeaId, IncludedWord, Level, ideas};
+
+fn options(seed: u64) -> GenerateOptions {
+    GenerateOptions {
+        seed,
+        ..GenerateOptions::default()
+    }
+}
+
+fn list(options: &GenerateOptions, count: usize) -> Vec<GeneratedName> {
+    generate_list(options, count).unwrap_or_else(|e| panic!("{options:?}: {e}"))
+}
+
+fn texts(names: &[GeneratedName]) -> Vec<String> {
+    names.iter().map(|n| n.name().as_str().to_owned()).collect()
+}
+
+/// The options of every kind: none, each idea, each level, a word of the lists and one that is
+/// not.
+fn every_kind() -> Vec<GenerateOptions> {
+    let ideas = (0..table().len()).map(|i| GenerateOptions {
+        idea: Some(IdeaId(i)),
+        ..options(0)
+    });
+    let levels = Level::ALL.map(|level| GenerateOptions {
+        level: Some(level),
+        ..options(0)
+    });
+    let words = ["wolf", "dust", "burn", "zephyrine"].map(|word| GenerateOptions {
+        word: Some(IncludedWord::parse(word).unwrap()),
+        ..options(0)
+    });
+    [options(0)]
+        .into_iter()
+        .chain(ideas)
+        .chain(levels)
+        .chain(words)
+        .collect()
+}
+
+/// `Wolf's` → `wolf`.
+fn bare(word: &str) -> String {
+    let lower = word.to_lowercase();
+    lower.strip_suffix("'s").unwrap_or(&lower).to_owned()
+}
+
+/// Whether two words (bare) are one: the same, two forms of a listed word, or one with a regular
+/// ending on the other.
+fn same(a: &str, b: &str) -> bool {
+    let ends = |a: &str, b: &str| {
+        a.len() >= 3
+            && (["s", "es", "d", "ed", "ing"]
+                .iter()
+                .any(|ending| format!("{a}{ending}") == b)
+                || a.strip_suffix('e').is_some_and(|a| format!("{a}ing") == b))
+    };
+    a == b || forms_of(a).contains(&b) || ends(a, b) || ends(b, a)
+}
+
+/// The words a name may not share with another: its content words, or for a whole name every
+/// word of four letters or more; without the word to include.
+fn own_words(name: &GeneratedName) -> Vec<String> {
+    let words: Vec<String> = if name.content_words().is_empty() {
+        name.words()
+            .iter()
+            .map(|w| bare(&w.text))
+            .filter(|w| w.len() >= 4)
+            .collect()
+    } else {
+        name.content_words().to_vec()
+    };
+    let included: Vec<String> = name
+        .words()
+        .iter()
+        .filter(|w| w.included)
+        .map(|w| bare(&w.text))
+        .collect();
+    words
+        .into_iter()
+        .filter(|w| !included.iter().any(|i| same(i, w)))
+        .collect()
+}
+
+#[test]
+fn no_list_repeats_a_name_or_a_word() {
+    for mut options in every_kind() {
+        for seed in 0..100 {
+            options.seed = seed;
+            let names = list(&options, 20);
+            let mut seen = HashSet::new();
+            let mut used: Vec<String> = Vec::new();
+            for name in &names {
+                let text = name.name().as_str().to_lowercase();
+                assert!(seen.insert(text), "{:?}", texts(&names));
+                let words = own_words(name);
+                assert!(
+                    !words.iter().any(|w| used.iter().any(|u| same(u, w))),
+                    "{options:?}: {:?}",
+                    texts(&names)
+                );
+                used.extend(words);
+            }
+        }
+    }
+}
+
+/// Pairs from the words of the ideas, most of which the word lists lack in one form.
+#[test]
+fn two_forms_of_a_word_are_one() {
+    let shares = |a: &str, b: &str| {
+        let b = forms(b);
+        forms(a).iter().any(|form| b.contains(form))
+    };
+    for (a, b) in [
+        ("wolf", "wolves"),
+        ("king", "kings"),
+        ("road", "roads"),
+        ("drown", "drowned"),
+        ("burn", "burned"),
+        ("fall", "fell"),
+        ("ash", "ashes"),
+        ("live", "living"),
+        ("rain", "rains"),
+    ] {
+        assert!(shares(a, b), "{a} {b}");
+    }
+    for (a, b) in [("star", "stay"), ("gold", "golden"), ("rest", "red")] {
+        assert!(!shares(a, b), "{a} {b}");
+    }
+}
+
+#[test]
+fn every_name_of_a_list_fits_the_options() {
+    for mut options in every_kind() {
+        for seed in 0..50 {
+            options.seed = seed;
+            let names = list(&options, 20);
+            assert!((1..=20).contains(&names.len()), "{options:?}");
+            for name in names {
+                assert!(options.idea.is_none_or(|idea| name.idea() == idea));
+                assert!(options.level.is_none_or(|level| name.level() == level));
+                let words: Vec<&str> = name.words().iter().map(|w| w.text.as_str()).collect();
+                assert_eq!(words.join(" "), name.name().as_str());
+                let included = name.words().iter().filter(|w| w.included).count();
+                assert_eq!(included, usize::from(options.word.is_some()));
+            }
+        }
+    }
+}
+
+#[test]
+fn the_same_seed_and_options_give_the_same_list() {
+    for mut options in every_kind() {
+        options.seed = 7;
+        assert_eq!(texts(&list(&options, 20)), texts(&list(&options, 20)));
+    }
+    assert_ne!(texts(&list(&options(1), 20)), texts(&list(&options(2), 20)));
+}
+
+/// Every idea has its weight's share of a list, rounded down or up, and over many lists its
+/// weight.
+#[test]
+fn a_list_is_shared_out_by_the_weights() {
+    const SEEDS: u64 = 1_000;
+    let mut totals: HashMap<&str, u64> = HashMap::new();
+    for seed in 0..SEEDS {
+        let names = list(&options(seed), 20);
+        assert_eq!(names.len(), 20, "seed {seed}");
+        for info in ideas() {
+            let weight = IdeaId::parse(info.id).unwrap().weight();
+            let count = names
+                .iter()
+                .filter(|n| n.idea().as_str() == info.id)
+                .count() as u64;
+            assert!(
+                (20 * weight / 100..=(20 * weight).div_ceil(100)).contains(&count),
+                "seed {seed}: {count} of {}",
+                info.id
+            );
+            *totals.entry(info.id).or_default() += count;
+        }
+    }
+    for info in ideas() {
+        let weight = IdeaId::parse(info.id).unwrap().weight();
+        // In hundredths of a name.
+        let mean = totals[info.id] * 100 / SEEDS;
+        assert!(mean.abs_diff(20 * weight) <= 5, "{}: {mean}", info.id);
+    }
+}
+
+#[test]
+fn the_ideas_of_a_list_are_in_a_shuffled_order() {
+    let firsts: HashSet<&str> = (0..50)
+        .map(|seed| list(&options(seed), 20)[0].idea().as_str())
+        .collect();
+    assert!(firsts.len() > 2, "{firsts:?}");
+}
+
+/// An unfinished scene has about eight different verbs: the list is shorter than asked for.
+#[test]
+fn an_idea_that_runs_out_gives_a_shorter_list() {
+    for seed in 0..100 {
+        let names = list(
+            &GenerateOptions {
+                idea: Some(IdeaId::parse("unfinished-scene").unwrap()),
+                ..options(seed)
+            },
+            20,
+        );
+        assert!((6..=8).contains(&names.len()), "{:?}", texts(&names));
+    }
+}
+
+/// In a list of 200 an unfinished scene would have 10 names: the rest go to other ideas.
+#[test]
+fn the_places_of_an_idea_that_runs_out_go_to_the_others() {
+    for seed in 0..20 {
+        let names = list(&options(seed), 200);
+        assert_eq!(names.len(), 200);
+        let scenes = names
+            .iter()
+            .filter(|n| n.idea().as_str() == "unfinished-scene")
+            .count();
+        assert!((6..=8).contains(&scenes), "{scenes}");
+    }
+}
+
+/// ADR-32: a list is refused exactly when `check` refuses the options, for every seed, and
+/// otherwise has a name.
+#[test]
+fn a_list_is_refused_as_check_refuses() {
+    let words = [
+        None,
+        Some("wolf"),
+        Some("hollow"),
+        Some("burn"),
+        Some("a"),
+        Some("soil"),
+        Some("Cross"),
+        Some("jews"),
+    ];
+    let levels = [None].into_iter().chain(Level::ALL.map(Some));
+    let ideas: Vec<Option<IdeaId>> = [None]
+        .into_iter()
+        .chain((0..table().len()).map(|i| Some(IdeaId(i))))
+        .collect();
+    for include in words {
+        for level in levels.clone() {
+            for &idea in &ideas {
+                let mut options = GenerateOptions {
+                    word: include.map(|w| IncludedWord::parse(w).unwrap()),
+                    idea,
+                    level,
+                    ..options(0)
+                };
+                let checked = options.check();
+                for seed in [0, 1, u64::MAX] {
+                    options.seed = seed;
+                    let result = generate_list(&options, 1).map(|names| names.len());
+                    assert_eq!(result, checked.map(|()| 1), "{options:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_list_leaves_out_the_avoided_ideas() {
+    let avoided = GenerateOptions {
+        avoid: vec![IdeaId(0)],
+        ..options(3)
+    };
+    assert!(list(&avoided, 20).iter().all(|n| n.idea() != IdeaId(0)));
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    #[test]
+    fn any_options_give_a_list_or_a_refusal(
+        seed in any::<u64>(),
+        include in "\\PL{1,20}|wolf|Dust|a",
+        idea in proptest::option::of(0..ideas().len()),
+        level in proptest::option::of(0..4_usize),
+        count in 1..=20_usize,
+    ) {
+        let options = GenerateOptions {
+            seed,
+            word: IncludedWord::parse(&include).ok(),
+            idea: idea.map(IdeaId),
+            level: level.map(|i| Level::ALL[i]),
+            avoid: vec![],
+        };
+        match generate_list(&options, count) {
+            Ok(names) => {
+                prop_assert_eq!(options.check(), Ok(()));
+                prop_assert!((1..=count).contains(&names.len()));
+            }
+            Err(error) => prop_assert_eq!(options.check(), Err(error)),
+        }
+    }
+}
