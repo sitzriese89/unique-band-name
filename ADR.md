@@ -2274,3 +2274,32 @@ the release. Adding a word is adding it to a line; adding an idea is a few lines
 list would make listing every name per request with a word too slow, and then it needs a
 different draw. In the blind review 15 of 100 new
 names were bad and 38 of 50 old ones ([name-reviews.md](docs/name-reviews.md)).
+
+## ADR-48: A word that names a group of people is never put into a name
+
+**Context.** A word to include goes into any slot of its kind (ADR-47). Typing a group of people
+therefore gave names such as "Undoing of Jews", "Burning Jews" or "Quarantine Muslims". No list
+of avoided names can cover that: any group goes with any template and any word of a list, and
+later ideas add more of them.
+
+**Supersedes.** ADR-47: only that without a chosen idea and level a word to include never blocks
+a name. The rest stands.
+
+**Decision.**
+
+- `crates/core/groups.txt` lists the words for religious, ethnic and national groups, sexual
+  orientations, gender identities and disabilities, and the slurs for them. Its header says what
+  stays out: words with another common meaning, historic peoples, general words, mental health
+  and country names.
+- Such a word is refused before any try, with or without an idea and a level, for every seed
+  (ADR-32). Whatever its case, the whole word must match.
+- The API answers `400 word_does_not_fit` with a message of its own, so the page needs no change.
+- An invented word that happens to be on the list is not marked keepable.
+- Refusing the word whatever the template was chosen over judging which names with it are
+  harmless: "Collapse of Arabs" is no better than "Burning Arabs".
+
+**Consequences.** Names without a typed word do not change. A harmless name with such a word, say
+"Gentle Jews", cannot be had either. A list of words is never complete: a group it lacks, a
+compound ("antisemite") or a look-alike spelling in another script still goes into a name. A new
+idea word must not be on the list, which a test checks, since a kept word would then be refused.
+
