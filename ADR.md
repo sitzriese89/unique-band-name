@@ -2417,3 +2417,33 @@ these names are not checked, and the response says so.
 never free until it is checked, which the page has to say (M10.10). Lists with a chosen idea of
 few words are short (an unfinished scene: 8 names). A much longer list of words, or many more
 whole names, would make each list slower, and then a limit or a different draw is due.
+
+## ADR-51: The generator page shows a list of unchecked names in the place of the tries
+
+**Context.** `GET /api/names` (ADR-50) gives up to 20 names that no source was asked about. The
+generator page needs a place for them (M10.10) that never lets a name pass as free.
+
+**Decision.**
+
+- **A second, quieter button**, "Show many names", next to "Generate a name". It sends the same
+  idea, length and word, no `count`, and puts the setup in the URL in the same way. Opening a
+  URL still asks for nothing.
+- **Not checked, and no verdict.** The heading and every entry say "not checked". An entry has
+  no badge or verdict colour: the name, "Check" (its result page) and Keep on its `keepable`
+  words.
+- **One result area.** A list replaces the tries and the found name, and generating replaces the
+  list. What is shown stays until a new list arrives, so a refused or failed request never
+  loses names. A newer request for a list stops the older one. "Generate a name" waits for a
+  list, and "Show many names" for a generation.
+- **No wait for lists.** A list costs no checks, so the countdown after a refused try holds back
+  only Generate and Keep on tries, and goes on when a list has replaced the try.
+- **Back brings the list back.** The route keeps the list and the controls in SvelteKit's
+  `snapshot` (`$app/navigation`), so checking one name doesn't lose the others and nothing is
+  asked again. The tries are not kept, as before.
+- **The idea picker** draws its chosen option in a box of its own, which can wrap it: a native
+  `select` cuts a long label off. The `select` lies unseen on top of that box, so the keyboard,
+  screen readers and the list of options are those of the browser.
+
+**Consequences.** A list is lost with the tab, or by leaving the page other than by history.
+"Keep" in a list replaces the entry that held the button, so the keyboard focus is lost there.
+The picker's box and its focus ring are the page's to style.
