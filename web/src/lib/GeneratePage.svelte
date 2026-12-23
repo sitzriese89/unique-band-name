@@ -1,14 +1,21 @@
 <!--
-  The generator page (`/generate`, SPEC §6.5): one button starts a `GET /api/generate` stream,
-  each try is listed as its `attempt` event arrives, and the `done` event says which name, if
-  any, is offered. The page decides nothing: the name comes from `done.name`, and "Keep" is offered
-  on the words the server marks `keepable`. The idea (a picker, from `GET /api/ideas`, no copy here), the level (segmented buttons from `GET /api/levels`, no copy here, ADR-45) and the
-  word go to every request and into the URL (`/generate?idea=state-falling-apart&word=fox&level=short`),
-  which fills the controls but doesn't generate. The route passes the URL's idea, level and word
-  and `navigate`; tests pass their own `open` (the stream), `loadIdeas` and `loadLevels`.
+  The generator page (`/generate`, SPEC §6.5). "Generate a name" starts a `GET /api/generate`
+  stream: each try is listed as its `attempt` event arrives, and the `done` event says which
+  name, if any, is offered. "Show many names" asks `GET /api/names` for a list of names that
+  were not checked (`NameList`, ADR-51). The page shows the tries or a list, never both.
+
+  The page decides nothing: the name comes from `done.name`, and "Keep" is offered on the words
+  the server marks `keepable`. The idea (a picker, from `GET /api/ideas`, no copy here), the
+  level (segmented buttons from `GET /api/levels`, no copy here, ADR-45) and the word go to
+  every request and into the URL (`/generate?idea=state-falling-apart&word=fox&level=short`),
+  which fills the controls but asks for nothing.
+
+  The route passes the URL's idea, level and word and `navigate`, and keeps `capture()` for
+  Back; tests pass their own `open` (the stream), `loadNames`, `loadIdeas` and `loadLevels`.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { tick } from 'svelte';
   import {
     ApiError,
     getLevels,
@@ -18,9 +25,18 @@
     type GenerateFailed,
     type Level,
     type Idea,
+    type ListedName,
   } from './api';
   import { partialNote, rateLimitMessage, sentence } from './format';
-  import { generatePath, openGenerate, type OpenGenerate } from './generate';
+  import {
+    generatePath,
+    getNames,
+    openGenerate,
+    type LoadNames,
+    type OpenGenerate,
+    type PageSnapshot,
+  } from './generate';
+  import NameList from './NameList.svelte';
   import { checkSlug } from './paths';
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
@@ -31,6 +47,7 @@
     word: urlWord = '',
     navigate = () => {},
     open = openGenerate,
+    loadNames = getNames,
     loadIdeas = getIdeas,
     loadLevels = getLevels,
   }: {
@@ -40,9 +57,10 @@
     level?: string;
     /** The word of the URL, which fills the field. */
     word?: string;
-    /** Puts the setup in the URL (replacing the entry) when generating. */
+    /** Puts the setup in the URL (replacing the entry) when generating or asking for a list. */
     navigate?: (path: string) => unknown;
     open?: OpenGenerate;
+    loadNames?: LoadNames;
     loadIdeas?: () => Promise<Idea[]>;
     loadLevels?: () => Promise<Level[]>;
   } = $props();
@@ -54,9 +72,11 @@
 
   // The list of ideas comes from the API (ADR-27). While it loads, an idea from the URL is
   // held; once it has, an id the list doesn't have, and every id after a failed load, is Any.
-  let ideas = $state<Idea[]>([]);
+  let ideas = $state.raw<Idea[]>([]);
   let ideasStatus = $state<'loading' | 'ready' | 'failed'>('loading');
-  const chosen = $derived(ideas.some((p) => p.id === idea) ? idea : '');
+  const chosenIdea = $derived(ideas.find((p) => p.id === idea));
+  const chosen = $derived(chosenIdea?.id ?? '');
+  const optionText = (p: Idea) => `${p.label} — ${p.example}`;
   const holding = $derived(ideasStatus === 'loading' && idea.trim() !== '');
 
   $effect(() => {
@@ -68,7 +88,7 @@
         ideasStatus = 'ready';
       },
       () => {
-        if (current) ideasStatus = 'failed';
+        if (current && ideas.length === 0) ideasStatus = 'failed';
       },
     );
     return () => {
@@ -77,7 +97,7 @@
   });
 
   // The same for the levels (ADR-44): held while the list loads, then an unknown id is Any.
-  let levels = $state<Level[]>([]);
+  let levels = $state.raw<Level[]>([]);
   let levelsStatus = $state<'loading' | 'ready' | 'failed'>('loading');
   const chosenLevel = $derived(levels.some((l) => l.id === level) ? level : '');
   const holdingLevel = $derived(levelsStatus === 'loading' && level.trim() !== '');
@@ -91,7 +111,7 @@
         levelsStatus = 'ready';
       },
       () => {
-        if (current) levelsStatus = 'failed';
+        if (current && levels.length === 0) levelsStatus = 'failed';
       },
     );
     return () => {
@@ -104,8 +124,16 @@
   let status = $state<Status>('idle');
   let attempts = $state<GenerateAttempt[]>([]);
   let name = $state<string | null>(null);
-  let error = $state<unknown>(null);
   let close: (() => void) | null = null;
+
+  // The list of names, which stays until another one or a generation replaces it.
+  let names = $state.raw<ListedName[] | null>(null);
+  let listStatus = $state<'idle' | 'loading' | 'failed'>('idle');
+  let nameList = $state<ReturnType<typeof NameList>>();
+  let request: AbortController | null = null;
+
+  // Why the latest request failed, of either kind.
+  let error = $state<unknown>(null);
 
   // The server's message for a bad setup (a `400`), shown by its field: a bad idea by the
   // picker, a bad level or a level that doesn't fit by the level buttons, anything else,
@@ -129,44 +157,135 @@
     rejected && !ideaRejected && !levelRejected ? sentence(rejected.message) : '',
   );
 
+  /** The setup to ask with, which also goes into the URL. */
+  function ask() {
+    const options = { idea: chosen, level: chosenLevel, word };
+    navigate(generatePath(options));
+    error = null;
+    return options;
+  }
+
+  function clearTries() {
+    attempts = [];
+    name = null;
+  }
+
   function start() {
     if (busy) return;
     close?.();
-    navigate(generatePath({ idea: chosen, level: chosenLevel, word }));
-    attempts = [];
-    name = null;
-    error = null;
+    const options = ask();
+    clearTries();
+    names = null;
+    listStatus = 'idle';
+    waitLeft = null;
     status = 'running';
-    close = open(
-      { idea: chosen, level: chosenLevel, word },
-      {
-        onattempt(attempt) {
-          attempts.push(attempt);
-        },
-        ondone(done) {
-          name = done.name;
-          status = 'done';
-          close = null;
-        },
-        onerror(e) {
-          // The tries that came stay.
-          error = e;
-          status = 'failed';
-          close = null;
-        },
+    close = open(options, {
+      onattempt(attempt) {
+        attempts.push(attempt);
       },
-    );
+      ondone(done) {
+        name = done.name;
+        status = 'done';
+        waitLeft = limited?.retry_after ?? null;
+        close = null;
+      },
+      onerror(e) {
+        // The tries that came stay.
+        error = e;
+        status = 'failed';
+        close = null;
+      },
+    });
   }
 
-  /** "Keep" on a word: ask for it and generate again, whatever the page is doing. */
+  /** "Keep" on a word of a try: ask for it and generate again, unless the page is busy. */
   function keep(text: string) {
     if (busy) return;
     word = text;
     start();
   }
 
-  // Leaving the page stops the stream.
-  $effect(() => () => close?.());
+  /**
+   * Asks for a list. It costs no checks, so a rate-limit wait doesn't hold it back. A newer
+   * request replaces one that has not answered. What the page shows stays until the list is there.
+   */
+  function showNames({ toList = false } = {}) {
+    if (listHeld) return;
+    request?.abort();
+    const current = (request = new AbortController());
+    const options = ask();
+    listStatus = 'loading';
+    loadNames(options, current.signal).then(
+      (list) => {
+        if (request !== current) return;
+        request = null;
+        names = list;
+        listStatus = 'idle';
+        clearTries();
+        status = 'idle';
+        // Keep's button left with the old list: go to the start of the new one.
+        if (toList) tick().then(() => nameList?.focusHeading());
+      },
+      (e) => {
+        if (request !== current) return;
+        request = null;
+        error = e;
+        listStatus = 'failed';
+      },
+    );
+  }
+
+  function keepInList(text: string) {
+    if (listHeld) return;
+    word = text;
+    showNames({ toList: true });
+  }
+
+  /** What Back brings back (ADR-51). The route keeps it in the history entry. */
+  export function capture(): PageSnapshot {
+    return { idea, level, word, names, ideas, levels, scrollY: window.scrollY };
+  }
+
+  /** Stops the stream and the request for a list. */
+  function stop() {
+    close?.();
+    close = null;
+    request?.abort();
+    request = null;
+  }
+
+  /** Puts a captured page back in place of what it shows, without asking for anything. */
+  export function restore(taken: PageSnapshot) {
+    stop();
+    clearTries();
+    status = 'idle';
+    listStatus = 'idle';
+    error = null;
+    ({ idea, level, word, names } = taken);
+    // The controls take room above the list, so they come back with it and not when loaded.
+    if (taken.ideas.length > 0) {
+      ideas = taken.ideas;
+      ideasStatus = 'ready';
+    }
+    if (taken.levels.length > 0) {
+      levels = taken.levels;
+      levelsStatus = 'ready';
+    }
+    if (taken.names) scrollBack(taken.scrollY);
+  }
+
+  /** SvelteKit scrolls before it restores, while the page is still short (ADR-51). */
+  async function scrollBack(y: number) {
+    await tick();
+    // After a reload the names are first laid out in a fallback font, which wraps them
+    // differently. Reading the height starts the layout, and with it the loading of the fonts.
+    void document.body.offsetHeight;
+    await document.fonts?.ready; // jsdom has no `fonts`
+    window.scrollTo(0, y);
+  }
+
+  // Leaving the page stops them too.
+  $effect(() => stop);
 
   const checked = (attempt: GenerateAttempt): attempt is GenerateChecked => 'result' in attempt;
 
@@ -181,23 +300,22 @@
     attempts.find((a): a is GenerateFailed => !checked(a) && a.error === 'rate_limited'),
   );
 
-  // Seconds until a new request may go through, counting down.
+  // Seconds until a new generation may start, counting down. It goes on when a list has
+  // replaced the refused try.
   let waitLeft = $state<number | null>(null);
+  const waiting = $derived(waitLeft !== null && waitLeft > 0);
   $effect(() => {
-    const seconds = limited?.retry_after;
-    if (status !== 'done' || seconds == null) {
-      waitLeft = null;
-      return;
-    }
-    waitLeft = seconds;
+    if (!waiting) return;
     const timer = setInterval(() => {
-      if (waitLeft !== null && waitLeft > 0) waitLeft -= 1;
+      if (waitLeft !== null) waitLeft -= 1;
     }, 1000);
     return () => clearInterval(timer);
   });
-  const waiting = $derived(limited !== undefined && waitLeft !== null && waitLeft > 0);
-  // Not now: a generation is running, a wait is on, or an idea or level from the URL is still loading.
-  const busy = $derived(status === 'running' || waiting || holding || holdingLevel);
+  // A list is not to be had now: a generation is running, or an idea or level from the URL is
+  // still loading.
+  const listHeld = $derived(status === 'running' || holding || holdingLevel);
+  // Not now to generate: the same, a list is loading, or a wait is on.
+  const busy = $derived(listHeld || listStatus === 'loading' || waiting);
 
   /** One try's outcome in words, for the announcement. */
   function outcome(attempt: GenerateAttempt): string {
@@ -209,6 +327,13 @@
   }
 
   const announcement = $derived.by(() => {
+    if (listStatus === 'loading') return 'Making a list of names…';
+    if (listStatus === 'failed') {
+      return rejected ? "Can't generate with these options." : "Couldn't make a list of names.";
+    }
+    if (names) {
+      return `${names.length} ${names.length === 1 ? 'name' : 'names'}, not checked yet.`;
+    }
     switch (status) {
       case 'idle':
         return '';
@@ -267,28 +392,46 @@
     novalidate
     class="mt-8 flex flex-col items-start gap-4"
   >
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <div>
+    <div class="grid w-full gap-4 sm:grid-cols-[3fr_2fr] sm:items-start">
+      <div class="min-w-0">
         <label for="generate-idea" class="block text-sm font-semibold text-muted"> Idea </label>
-        <select
-          id="generate-idea"
-          value={chosen}
-          onchange={(e) => (idea = e.currentTarget.value)}
-          disabled={ideasStatus === 'loading'}
-          aria-invalid={ideaError ? 'true' : undefined}
-          aria-describedby={[
-            ideaError ? 'generate-idea-error' : '',
-            ideasStatus === 'failed' ? 'generate-idea-note' : '',
-          ]
-            .filter(Boolean)
-            .join(' ') || undefined}
-          class="mt-1 w-full rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper focus:border-accent focus-visible:outline-offset-2"
-        >
-          <option value="">Any</option>
-          {#each ideas as p (p.id)}
-            <option value={p.id}>{p.label} — {p.example}</option>
-          {/each}
-        </select>
+        <!--
+          A select can't wrap its text, so long labels were cut off. The select stays, unseen,
+          on top of a box that shows the chosen option and can wrap it.
+        -->
+        <div class="relative mt-1">
+          <select
+            id="generate-idea"
+            value={chosen}
+            onchange={(e) => (idea = e.currentTarget.value)}
+            disabled={ideasStatus === 'loading'}
+            aria-invalid={ideaError ? 'true' : undefined}
+            aria-describedby={[
+              ideaError ? 'generate-idea-error' : '',
+              ideasStatus === 'failed' ? 'generate-idea-note' : '',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined}
+            class="peer absolute inset-0 z-10 w-full cursor-pointer bg-surface text-xl text-paper opacity-0 disabled:cursor-not-allowed"
+          >
+            <option value="">Any</option>
+            {#each ideas as p (p.id)}
+              <option value={p.id}>{optionText(p)}</option>
+            {/each}
+          </select>
+          <div
+            aria-hidden="true"
+            class="flex min-h-[calc(var(--text-input)*1.1+1.5rem+4px)] items-center gap-3 rounded-sm border-2 border-line-strong bg-surface px-4 py-2 text-xl font-semibold text-paper peer-focus:border-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60 sm:text-2xl"
+            data-testid="chosen-idea"
+          >
+            <span class="min-w-0 flex-1 break-words">
+              {chosenIdea ? optionText(chosenIdea) : 'Any'}
+            </span>
+            <svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none">
+              <path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="2" />
+            </svg>
+          </div>
+        </div>
         {#if ideaError}
           <p
             id="generate-idea-error"
@@ -304,7 +447,7 @@
           </p>
         {/if}
       </div>
-      <div>
+      <div class="min-w-0">
         <label for="generate-word" class="block text-sm font-semibold text-muted">
           Include a word (optional)
         </label>
@@ -378,15 +521,33 @@
       {/if}
     </fieldset>
 
-    <!-- One button throughout, so keyboard focus stays on it from one name to the next. -->
-    <button
-      type="submit"
-      aria-disabled={busy ? 'true' : undefined}
-      aria-describedby={waiting ? 'generate-none-text' : undefined}
-      class="rounded-sm bg-accent px-6 py-3 font-display text-input tracking-wide text-ink uppercase hover:bg-paper aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-accent"
-    >
-      {label}
-    </button>
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- One button throughout, so keyboard focus stays on it from one name to the next. -->
+      <button
+        type="submit"
+        aria-disabled={busy ? 'true' : undefined}
+        aria-describedby={waiting
+          ? status === 'done'
+            ? 'generate-none-text'
+            : 'generate-wait'
+          : undefined}
+        class="rounded-sm bg-accent px-6 py-3 font-display text-input tracking-wide text-ink uppercase hover:bg-paper aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-accent"
+      >
+        {label}
+      </button>
+      <button
+        type="button"
+        onclick={() => showNames()}
+        aria-disabled={listHeld ? 'true' : undefined}
+        class="rounded-sm border-2 border-line-strong px-4 py-3 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+      >
+        Show many names
+      </button>
+    </div>
+    {#if waiting && status !== 'done'}
+      <!-- A list has replaced the refused try, which said how long to wait. -->
+      <p id="generate-wait" class="text-paper">{rateLimitMessage(waitLeft)}</p>
+    {/if}
   </form>
 
   {#if status === 'done' && name !== null}
@@ -439,7 +600,9 @@
         {/if}
       </p>
     </section>
-  {:else if status === 'failed' && !rejected}
+  {/if}
+
+  {#if error !== null && !rejected}
     <section
       aria-labelledby="generate-failed"
       class="mt-10 flex flex-col items-start gap-3"
@@ -453,6 +616,10 @@
       </h2>
       <p class="text-xl text-paper">{failureText}</p>
     </section>
+  {/if}
+
+  {#if names}
+    <NameList bind:this={nameList} {names} held={listHeld} onkeep={keepInList} />
   {/if}
 
   {#if attempts.length > 0 || status === 'running'}

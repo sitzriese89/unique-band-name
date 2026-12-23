@@ -509,9 +509,9 @@ its own (ADR-13).
 
 ### 6.5 Name generator
 
-For a band without a name yet (ADR-19). `/generate` has one button, "Generate a name". The
-server makes a random name, checks it like any name, and tries again until one is green, at
-most **3 tries**. The page shows each try as its check finishes: the name, its verdict badge
+For a band without a name yet (ADR-19). On `/generate`, the button "Generate a name" has the
+server make a random name, check it like any name, and try again until one is green, at most
+**3 tries**. The page shows each try as its check finishes: the name, its verdict badge
 and a link to its result page. The first green name is shown large, with a link to its full
 result (`/check/<slug>`) and "Another one". When no try is green, the page lists the tries
 with their verdicts and offers "Try again". A rate-limited try says how long to wait.
@@ -539,6 +539,19 @@ link without `level` opens with Any. While the list is loading, an `idea` from t
 and "Generate a name" waits for it (a URL without one doesn't wait). If the list fails to load,
 the picker has only "Any", says so, and the page works as before. Anything else in the URL is
 ignored, so an old link with a `mood` or a `pattern` still works.
+
+**Show many names**, a second button, asks `GET /api/names` (§7.6) for a list with the same
+idea, length and word, without `count`, and puts them in the URL like "Generate a name"
+(ADR-51). The list is headed with how many names it has and that they are not checked (fewer
+than 20 is normal), and says that some may be taken and, if a name has a Keep button, what Keep
+does. Each name is marked "Not checked", with a
+"Check" link to its result page and a Keep button on every `keepable` word that is not
+`included`; there is no verdict. Keep fills "Include a word" and asks for a new list, and the
+focus moves to the new list's heading when it arrives. The list replaces the tries and the found
+name, and generating replaces the list; what is shown stays until a new list arrives, also when
+the request fails. A `400` is shown by its field as above. A rate-limit wait does not hold back
+lists, and goes on while one is shown. Going back to the page from a result page brings the
+list and the controls back without a request for names, at the same scroll position.
 
 Generation (`crates/core`, ADR-47, ADR-49):
 

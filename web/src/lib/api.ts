@@ -277,6 +277,15 @@ export interface GenerateDone {
   name: string | null;
 }
 
+// ---- GET /api/names (SPEC §7.6, ADR-50) -----------------------------------------------
+
+/** One name of a list. No source was asked about it, so it has no verdict. */
+export interface ListedName {
+  name: string;
+  /** The name's words, in order. */
+  words: GenerateWord[];
+}
+
 // ---- GET /api/ideas (SPEC §7.4) ------------------------------------------------------
 // The ideas a generated name can come from, for the generator page's picker. The list lives in
 // core; the page keeps no copy (ADR-27, ADR-47).

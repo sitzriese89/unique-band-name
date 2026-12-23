@@ -11,6 +11,8 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 - `GET /api/names`: up to 20 generated names at once, with their words, not checked against any
   source (ADR-50).
+- "Show many names" on the generator page: a list of names marked as not checked, each with
+  "Check" and Keep, which Back brings back (ADR-51).
 
 ### Changed
 
@@ -32,6 +34,10 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 - The patterns and grammar, themes, word scores in the draw, best of six candidates and the
   compounds (ADR-47).
+
+### Fixed
+
+- The idea picker no longer cuts off long labels.
 
 ## [0.7.0] - 2026-12-18
 

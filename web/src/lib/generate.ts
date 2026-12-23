@@ -1,7 +1,14 @@
 // ---- GET /api/generate (SPEC §7.3, ADR-19) ----------------------------------------------
 // The stream of tries, read with `fetch` like compare's (`./sse`, ADR-13): a stream that breaks
 // is not reconnected, since a new request generates and checks new names.
-import type { GenerateAttempt, GenerateDone } from './api';
+import {
+  apiError,
+  type GenerateAttempt,
+  type GenerateDone,
+  type Idea,
+  type Level,
+  type ListedName,
+} from './api';
 import { openEventStream } from './sse';
 
 /** What the stream reports, in the order it happens. */
@@ -78,4 +85,35 @@ export function openGenerate(
     },
     fetchFn,
   );
+}
+
+/** Asks for a list of names; `signal` stops the request. */
+export type LoadNames = (options: GenerateOptions, signal: AbortSignal) => Promise<ListedName[]>;
+
+/**
+ * The names of `GET /api/names` (SPEC §7.6): generated, not checked, and as many as the server
+ * gives without `count`. Throws an `ApiError` for an error status.
+ */
+export async function getNames(
+  options: GenerateOptions,
+  signal: AbortSignal,
+  fetchFn: typeof fetch = fetch,
+): Promise<ListedName[]> {
+  const response = await fetchFn(`/api/names${generateQuery(options)}`, { signal });
+  if (!response.ok) {
+    throw await apiError(response, 'GET /api/names');
+  }
+  return ((await response.json()) as { names: ListedName[] }).names;
+}
+
+/** What the generator page brings back on Back: its controls, the list it showed and the place. */
+export interface PageSnapshot {
+  idea: string;
+  level: string;
+  word: string;
+  names: ListedName[] | null;
+  /** The loaded choices of the controls, empty while loading. */
+  ideas: Idea[];
+  levels: Level[];
+  scrollY: number;
 }
