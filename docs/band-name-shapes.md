@@ -1,3 +1,4 @@
+> The patterns this report mentions were removed in M10.5 (ADR-47); it is kept as a record.
 # The shapes of real band names
 
 Written by `cargo run -p nameshapes` (M8.5, ADR-43); do not edit by hand. It counts how the

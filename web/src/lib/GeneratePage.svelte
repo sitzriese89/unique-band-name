@@ -2,23 +2,22 @@
   The generator page (`/generate`, SPEC §6.5): one button starts a `GET /api/generate` stream,
   each try is listed as its `attempt` event arrives, and the `done` event says which name, if
   any, is offered. The page decides nothing: the name comes from `done.name`, and "Keep" is offered
-  on the words the server marks `keepable`. The pattern (from `GET /api/patterns`, no copy here)
-  (a picker), the level (segmented buttons from `GET /api/levels`, no copy here, ADR-45) and the
-  word go to every request and into the URL (`/generate?pattern=nouns-of-mass&word=fox&level=short`),
-  which fills the controls but doesn't generate. The route passes the URL's pattern, level and word
-  and `navigate`; tests pass their own `open` (the stream), `loadPatterns` and `loadLevels`.
+  on the words the server marks `keepable`. The idea (a picker, from `GET /api/ideas`, no copy here), the level (segmented buttons from `GET /api/levels`, no copy here, ADR-45) and the
+  word go to every request and into the URL (`/generate?idea=state-falling-apart&word=fox&level=short`),
+  which fills the controls but doesn't generate. The route passes the URL's idea, level and word
+  and `navigate`; tests pass their own `open` (the stream), `loadIdeas` and `loadLevels`.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
   import {
     ApiError,
     getLevels,
-    getPatterns,
+    getIdeas,
     type GenerateAttempt,
     type GenerateChecked,
     type GenerateFailed,
     type Level,
-    type Pattern,
+    type Idea,
   } from './api';
   import { partialNote, rateLimitMessage, sentence } from './format';
   import { generatePath, openGenerate, type OpenGenerate } from './generate';
@@ -27,16 +26,16 @@
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
-    pattern: urlPattern = '',
+    idea: urlIdea = '',
     level: urlLevel = '',
     word: urlWord = '',
     navigate = () => {},
     open = openGenerate,
-    loadPatterns = getPatterns,
+    loadIdeas = getIdeas,
     loadLevels = getLevels,
   }: {
-    /** The pattern id of the URL, which fills the picker once the list has loaded. */
-    pattern?: string;
+    /** The idea id of the URL, which fills the picker once the list has loaded. */
+    idea?: string;
     /** The level id of the URL, which fills the level buttons once the list has loaded. */
     level?: string;
     /** The word of the URL, which fills the field. */
@@ -44,32 +43,32 @@
     /** Puts the setup in the URL (replacing the entry) when generating. */
     navigate?: (path: string) => unknown;
     open?: OpenGenerate;
-    loadPatterns?: () => Promise<Pattern[]>;
+    loadIdeas?: () => Promise<Idea[]>;
     loadLevels?: () => Promise<Level[]>;
   } = $props();
 
   // Typing overrides it; going back or forward to another setup refills the field.
   let word = $derived(urlWord);
-  let pattern = $derived(urlPattern);
+  let idea = $derived(urlIdea);
   let level = $derived(urlLevel);
 
-  // The pattern table comes from the API (ADR-27). While it loads, a pattern from the URL is
+  // The list of ideas comes from the API (ADR-27). While it loads, an idea from the URL is
   // held; once it has, an id the list doesn't have, and every id after a failed load, is Any.
-  let patterns = $state<Pattern[]>([]);
-  let patternsStatus = $state<'loading' | 'ready' | 'failed'>('loading');
-  const chosen = $derived(patterns.some((p) => p.id === pattern) ? pattern : '');
-  const holding = $derived(patternsStatus === 'loading' && pattern.trim() !== '');
+  let ideas = $state<Idea[]>([]);
+  let ideasStatus = $state<'loading' | 'ready' | 'failed'>('loading');
+  const chosen = $derived(ideas.some((p) => p.id === idea) ? idea : '');
+  const holding = $derived(ideasStatus === 'loading' && idea.trim() !== '');
 
   $effect(() => {
     let current = true;
-    loadPatterns().then(
+    loadIdeas().then(
       (list) => {
         if (!current) return;
-        patterns = list;
-        patternsStatus = 'ready';
+        ideas = list;
+        ideasStatus = 'ready';
       },
       () => {
-        if (current) patternsStatus = 'failed';
+        if (current) ideasStatus = 'failed';
       },
     );
     return () => {
@@ -108,17 +107,17 @@
   let error = $state<unknown>(null);
   let close: (() => void) | null = null;
 
-  // The server's message for a bad setup (a `400`), shown by its field: a bad pattern by the
+  // The server's message for a bad setup (a `400`), shown by its field: a bad idea by the
   // picker, a bad level or a level that doesn't fit by the level buttons, anything else,
   // `word_does_not_fit` included, by the word field. `bad_query` can't
   // come from the page and stays a general failure.
   const rejected = $derived(
     error instanceof ApiError && error.status === 400 && error.code !== 'bad_query' ? error : null,
   );
-  const patternRejected = $derived(
-    rejected && (rejected.code === 'empty_pattern' || rejected.code === 'unknown_pattern'),
+  const ideaRejected = $derived(
+    rejected && (rejected.code === 'empty_idea' || rejected.code === 'unknown_idea'),
   );
-  const patternError = $derived(rejected && patternRejected ? sentence(rejected.message) : '');
+  const ideaError = $derived(rejected && ideaRejected ? sentence(rejected.message) : '');
   const levelRejected = $derived(
     rejected &&
       (rejected.code === 'empty_level' ||
@@ -127,19 +126,19 @@
   );
   const levelError = $derived(rejected && levelRejected ? sentence(rejected.message) : '');
   const wordError = $derived(
-    rejected && !patternRejected && !levelRejected ? sentence(rejected.message) : '',
+    rejected && !ideaRejected && !levelRejected ? sentence(rejected.message) : '',
   );
 
   function start() {
     if (busy) return;
     close?.();
-    navigate(generatePath({ pattern: chosen, level: chosenLevel, word }));
+    navigate(generatePath({ idea: chosen, level: chosenLevel, word }));
     attempts = [];
     name = null;
     error = null;
     status = 'running';
     close = open(
-      { pattern: chosen, level: chosenLevel, word },
+      { idea: chosen, level: chosenLevel, word },
       {
         onattempt(attempt) {
           attempts.push(attempt);
@@ -197,7 +196,7 @@
     return () => clearInterval(timer);
   });
   const waiting = $derived(limited !== undefined && waitLeft !== null && waitLeft > 0);
-  // Not now: a generation is running, a wait is on, or a pattern or level from the URL is still loading.
+  // Not now: a generation is running, a wait is on, or an idea or level from the URL is still loading.
   const busy = $derived(status === 'running' || waiting || holding || holdingLevel);
 
   /** One try's outcome in words, for the announcement. */
@@ -270,44 +269,38 @@
   >
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div>
-        <label for="generate-pattern" class="block text-sm font-semibold text-muted">
-          Pattern
-        </label>
+        <label for="generate-idea" class="block text-sm font-semibold text-muted"> Idea </label>
         <select
-          id="generate-pattern"
+          id="generate-idea"
           value={chosen}
-          onchange={(e) => (pattern = e.currentTarget.value)}
-          disabled={patternsStatus === 'loading'}
-          aria-invalid={patternError ? 'true' : undefined}
+          onchange={(e) => (idea = e.currentTarget.value)}
+          disabled={ideasStatus === 'loading'}
+          aria-invalid={ideaError ? 'true' : undefined}
           aria-describedby={[
-            patternError ? 'generate-pattern-error' : '',
-            patternsStatus === 'failed' ? 'generate-pattern-note' : '',
+            ideaError ? 'generate-idea-error' : '',
+            ideasStatus === 'failed' ? 'generate-idea-note' : '',
           ]
             .filter(Boolean)
             .join(' ') || undefined}
           class="mt-1 w-full rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper focus:border-accent focus-visible:outline-offset-2"
         >
           <option value="">Any</option>
-          {#each patterns as p (p.id)}
+          {#each ideas as p (p.id)}
             <option value={p.id}>{p.label} — {p.example}</option>
           {/each}
         </select>
-        {#if patternError}
+        {#if ideaError}
           <p
-            id="generate-pattern-error"
+            id="generate-idea-error"
             role="alert"
             class="mt-2 text-base font-medium text-verdict-red"
           >
-            {patternError}
+            {ideaError}
           </p>
         {/if}
-        {#if patternsStatus === 'failed'}
-          <p
-            id="generate-pattern-note"
-            class="mt-2 text-sm text-muted"
-            data-testid="patterns-failed"
-          >
-            The patterns couldn't be loaded, so the pattern is Any.
+        {#if ideasStatus === 'failed'}
+          <p id="generate-idea-note" class="mt-2 text-sm text-muted" data-testid="ideas-failed">
+            The ideas couldn't be loaded, so the idea is Any.
           </p>
         {/if}
       </div>

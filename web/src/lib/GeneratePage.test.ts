@@ -7,7 +7,7 @@ import {
   type GenerateAttempt,
   type GenerateWord,
   type Level,
-  type Pattern,
+  type Idea,
 } from './api';
 import { fixtures } from './fixtures';
 import type { GenerateHandlers, GenerateOptions } from './generate';
@@ -43,42 +43,42 @@ function fakeStream() {
   return stream;
 }
 
-/** A few patterns, as `GET /api/patterns` lists them. */
-const patternList: Pattern[] = [
-  { id: 'adjective-noun', label: 'Adjective Noun', example: 'Scarlet Town' },
-  { id: 'nouns-of-mass', label: 'Nouns of Mass', example: 'Oars of Eventide' },
-  { id: 'compound', label: 'Compound', example: 'Moonlight' },
+/** A few ideas, as `GET /api/ideas` lists them. */
+const ideaList: Idea[] = [
+  { id: 'invented-word', label: 'Invented word', example: 'Moitu' },
+  { id: 'state-falling-apart', label: 'State falling apart', example: 'Collapse of Mercy' },
+  { id: 'clash', label: 'Clash', example: 'Pale Rust' },
 ];
 
 /** The levels, as `GET /api/levels` lists them. */
 const levelList: Level[] = [
-  { id: 'one', label: 'One word', example: 'Moonlight', words: '1' },
-  { id: 'short', label: 'Short', example: 'Scarlet Town', words: '2' },
-  { id: 'phrase', label: 'Phrase', example: 'Oars of Eventide', words: '3 to 5' },
-  { id: 'sentence', label: 'Sentence', example: 'Wolves Chase the Moon', words: '3 or more' },
+  { id: 'one', label: 'One word', example: 'Moitu', words: '1' },
+  { id: 'short', label: 'Short', example: 'Pale Rust', words: '2' },
+  { id: 'phrase', label: 'Phrase', example: 'Collapse of Mercy', words: '3 to 5' },
+  { id: 'sentence', label: 'Sentence', example: 'Before We Burn', words: '3 or more' },
 ];
 
 function renderPage(
   props: {
-    pattern?: string;
+    idea?: string;
     level?: string;
     word?: string;
-    loadPatterns?: () => Promise<Pattern[]>;
+    loadIdeas?: () => Promise<Idea[]>;
     loadLevels?: () => Promise<Level[]>;
   } = {},
 ) {
   const stream = fakeStream();
   const navigate = vi.fn();
-  const loadPatterns = props.loadPatterns ?? vi.fn(async () => patternList);
+  const loadIdeas = props.loadIdeas ?? vi.fn(async () => ideaList);
   const loadLevels = props.loadLevels ?? vi.fn(async () => levelList);
   const { unmount } = render(GeneratePage, {
     open: stream.open,
     navigate,
-    loadPatterns,
+    loadIdeas,
     loadLevels,
     ...props,
   });
-  return { stream, navigate, unmount, loadPatterns };
+  return { stream, navigate, unmount, loadIdeas };
 }
 
 /** Words of a name: every one keepable unless it is "The". */
@@ -280,14 +280,14 @@ describe('GeneratePage', () => {
       const { stream, navigate } = renderPage();
       await fireEvent.input(word(), { target: { value: ' fox ' } });
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: ' fox ', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: ' fox ', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
     });
 
     it('sends nothing for an empty word', async () => {
       const { stream, navigate } = renderPage();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
@@ -297,7 +297,7 @@ describe('GeneratePage', () => {
       await tick();
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: 'fox', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: 'fox', level: '' });
     });
 
     it('generates when Enter is pressed in the word field', async () => {
@@ -338,7 +338,7 @@ describe('GeneratePage', () => {
       await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
       expect(word()).toHaveValue('Blackbird');
       expect(stream.open).toHaveBeenCalledTimes(2);
-      expect(stream.options).toEqual({ pattern: '', word: 'Blackbird', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: 'Blackbird', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=Blackbird');
       expect(tries()).toHaveLength(0);
     });
@@ -381,111 +381,111 @@ describe('GeneratePage', () => {
     });
   });
 
-  describe('pattern picker', () => {
-    const picker = () => screen.getByLabelText('Pattern') as HTMLSelectElement;
+  describe('idea picker', () => {
+    const picker = () => screen.getByLabelText('Idea') as HTMLSelectElement;
     const optionNames = () =>
       within(picker())
         .getAllByRole('option')
         .map((o) => o.textContent);
     const choose = (id: string) => fireEvent.change(picker(), { target: { value: id } });
 
-    it('offers Any and every pattern from the API, with label and example', async () => {
+    it('offers Any and every idea from the API, with label and example', async () => {
       renderPage();
-      expect(await screen.findByRole('option', { name: /Nouns of Mass/ })).toBeVisible();
+      expect(await screen.findByRole('option', { name: /State falling apart/ })).toBeVisible();
       expect(optionNames()).toEqual([
         'Any',
-        'Adjective Noun — Scarlet Town',
-        'Nouns of Mass — Oars of Eventide',
-        'Compound — Moonlight',
+        'Invented word — Moitu',
+        'State falling apart — Collapse of Mercy',
+        'Clash — Pale Rust',
       ]);
       expect(picker()).toHaveValue('');
       expect(picker()).toBeEnabled();
     });
 
-    it('sends no pattern for Any, and the chosen one with the word', async () => {
+    it('sends no idea for Any, and the chosen one with the word', async () => {
       const { stream, navigate } = renderPage();
-      await screen.findByRole('option', { name: /Nouns of Mass/ });
+      await screen.findByRole('option', { name: /State falling apart/ });
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
 
       await stream.done(null);
-      await choose('nouns-of-mass');
+      await choose('state-falling-apart');
       await fireEvent.input(screen.getByLabelText(/Include a word/), { target: { value: 'fox' } });
       await fireEvent.click(button('Try again'));
-      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox', level: '' });
-      expect(navigate).toHaveBeenLastCalledWith('/generate?pattern=nouns-of-mass&word=fox');
+      expect(stream.options).toEqual({ idea: 'state-falling-apart', word: 'fox', level: '' });
+      expect(navigate).toHaveBeenLastCalledWith('/generate?idea=state-falling-apart&word=fox');
 
       // Back to Any: the parameter is left out again.
       await stream.done(null);
       await choose('');
       await fireEvent.click(button('Try again'));
-      expect(stream.options).toEqual({ pattern: '', word: 'fox', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: 'fox', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
     });
 
     it('fills the picker from the URL without generating', async () => {
-      const { stream } = renderPage({ pattern: 'nouns-of-mass', word: 'fox', level: '' });
-      await waitFor(() => expect(picker()).toHaveValue('nouns-of-mass'));
+      const { stream } = renderPage({ idea: 'state-falling-apart', word: 'fox', level: '' });
+      await waitFor(() => expect(picker()).toHaveValue('state-falling-apart'));
       expect(screen.getByLabelText(/Include a word/)).toHaveValue('fox');
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: 'nouns-of-mass', word: 'fox', level: '' });
+      expect(stream.options).toEqual({ idea: 'state-falling-apart', word: 'fox', level: '' });
     });
 
     it('falls back to Any for an id the list does not have, and the URL drops it', async () => {
-      const { stream, navigate } = renderPage({ pattern: 'no-such-pattern' });
+      const { stream, navigate } = renderPage({ idea: 'no-such-idea' });
       await waitFor(() => expect(picker()).toBeEnabled());
       expect(picker()).toHaveValue('');
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
-    it('holds a pattern from the URL while the list loads, and waits to generate', async () => {
-      let resolve!: (list: Pattern[]) => void;
-      const loadPatterns = () => new Promise<Pattern[]>((r) => (resolve = r));
-      const { stream } = renderPage({ pattern: 'compound', loadPatterns });
+    it('holds an idea from the URL while the list loads, and waits to generate', async () => {
+      let resolve!: (list: Idea[]) => void;
+      const loadIdeas = () => new Promise<Idea[]>((r) => (resolve = r));
+      const { stream } = renderPage({ idea: 'clash', loadIdeas });
       expect(picker()).toBeDisabled();
       expect(button('Generate a name')).toHaveAttribute('aria-disabled', 'true');
       await fireEvent.click(button('Generate a name'));
       expect(stream.open).not.toHaveBeenCalled();
 
-      resolve(patternList);
-      await waitFor(() => expect(picker()).toHaveValue('compound'));
+      resolve(ideaList);
+      await waitFor(() => expect(picker()).toHaveValue('clash'));
       expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: 'compound', word: '', level: '' });
+      expect(stream.options).toEqual({ idea: 'clash', word: '', level: '' });
     });
 
-    it('does not wait for the list when the URL has no pattern', async () => {
-      const { stream } = renderPage({ loadPatterns: () => new Promise<Pattern[]>(() => {}) });
+    it('does not wait for the list when the URL has no idea', async () => {
+      const { stream } = renderPage({ loadIdeas: () => new Promise<Idea[]>(() => {}) });
       expect(button('Generate a name')).not.toHaveAttribute('aria-disabled');
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: '', level: '' });
     });
 
     it('still works with Any when the list fails to load, and says so', async () => {
-      const loadPatterns = vi.fn(async () => {
-        throw new ApiError(500, null, 'GET /api/patterns failed with status 500', null);
+      const loadIdeas = vi.fn(async () => {
+        throw new ApiError(500, null, 'GET /api/ideas failed with status 500', null);
       });
-      const { stream, navigate } = renderPage({ pattern: 'compound', loadPatterns });
-      expect(await screen.findByTestId('patterns-failed')).toHaveTextContent(
-        "The patterns couldn't be loaded, so the pattern is Any.",
+      const { stream, navigate } = renderPage({ idea: 'clash', loadIdeas });
+      expect(await screen.findByTestId('ideas-failed')).toHaveTextContent(
+        "The ideas couldn't be loaded, so the idea is Any.",
       );
       expect(optionNames()).toEqual(['Any']);
       expect(picker()).toBeEnabled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', word: '', level: '' });
+      expect(stream.options).toEqual({ idea: '', word: '', level: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
     it.each([
-      ['empty_pattern', 'the pattern is empty'],
-      ['unknown_pattern', 'there is no pattern "x"'],
+      ['empty_idea', 'the idea is empty'],
+      ['unknown_idea', 'there is no idea "x"'],
     ])('shows a %s 400 by the picker', async (code, message) => {
       const { stream } = renderPage();
-      await screen.findByRole('option', { name: /Compound/ });
+      await screen.findByRole('option', { name: /Clash/ });
       await generate(stream);
       await stream.fail(new ApiError(400, code, message, null));
       const text = message[0].toUpperCase() + message.slice(1) + '.';
@@ -499,25 +499,25 @@ describe('GeneratePage', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('shows word_does_not_fit by the word field, and Keep keeps the pattern', async () => {
-      const { stream } = renderPage({ pattern: 'compound', word: 'fox', level: '' });
-      await waitFor(() => expect(picker()).toHaveValue('compound'));
+    it('shows word_does_not_fit by the word field, and Keep keeps the idea', async () => {
+      const { stream } = renderPage({ idea: 'clash', word: 'fox', level: '' });
+      await waitFor(() => expect(picker()).toHaveValue('clash'));
       await generate(stream);
-      const message = 'the word "fox" does not fit the pattern "Compound"';
+      const message = 'the word "fox" does not fit the idea "Clash"';
       await stream.fail(new ApiError(400, 'word_does_not_fit', message, null));
-      const text = 'The word "fox" does not fit the pattern "Compound".';
+      const text = 'The word "fox" does not fit the idea "Clash".';
       expect(screen.getByRole('alert')).toHaveTextContent(text);
       expect(screen.getByLabelText(/Include a word/)).toHaveAttribute('aria-invalid', 'true');
       expect(picker()).not.toHaveAttribute('aria-invalid');
       expect(screen.queryByTestId('generate-failed')).not.toBeInTheDocument();
 
-      // A word kept from an earlier name goes out with the same pattern.
+      // A word kept from an earlier name goes out with the same idea.
       await fireEvent.click(button('Try again'));
       await stream.attempt(tried(0, fixtures.redFull));
       await stream.done(null);
       await fireEvent.click(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' }));
-      expect(stream.options).toEqual({ pattern: 'compound', word: 'Blackbird', level: '' });
-      expect(picker()).toHaveValue('compound');
+      expect(stream.options).toEqual({ idea: 'clash', word: 'Blackbird', level: '' });
+      expect(picker()).toHaveValue('clash');
     });
   });
 
@@ -545,22 +545,22 @@ describe('GeneratePage', () => {
       await choose('Short');
       await fireEvent.input(screen.getByLabelText(/Include a word/), { target: { value: 'fox' } });
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', level: 'short', word: 'fox' });
+      expect(stream.options).toEqual({ idea: '', level: 'short', word: 'fox' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox&level=short');
 
       await stream.done(null);
       await choose('Any');
       await fireEvent.click(button('Try again'));
-      expect(stream.options).toEqual({ pattern: '', level: '', word: 'fox' });
+      expect(stream.options).toEqual({ idea: '', level: '', word: 'fox' });
       expect(navigate).toHaveBeenLastCalledWith('/generate?word=fox');
     });
 
     it('fills the control from the URL without generating', async () => {
-      const { stream } = renderPage({ level: 'sentence', pattern: 'compound' });
+      const { stream } = renderPage({ level: 'sentence', idea: 'clash' });
       await waitFor(() => expect(radio('Sentence')).toBeChecked());
       expect(stream.open).not.toHaveBeenCalled();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: 'compound', level: 'sentence', word: '' });
+      expect(stream.options).toEqual({ idea: 'clash', level: 'sentence', word: '' });
     });
 
     it('treats a level the list does not have as Any, and the URL drops it', async () => {
@@ -568,7 +568,7 @@ describe('GeneratePage', () => {
       await waitFor(() => expect(radio('Any')).toBeEnabled());
       expect(radio('Any')).toBeChecked();
       await generate(stream);
-      expect(stream.options).toEqual({ pattern: '', level: '', word: '' });
+      expect(stream.options).toEqual({ idea: '', level: '', word: '' });
       expect(navigate).toHaveBeenLastCalledWith('/generate');
     });
 
@@ -600,9 +600,9 @@ describe('GeneratePage', () => {
 
     it.each([
       ['unknown_level', 'there is no level "epic"'],
-      ['level_does_not_fit', 'the pattern "Compound" makes no name of the level "sentence"'],
+      ['level_does_not_fit', 'the idea "Clash" makes no name of the level "sentence"'],
     ])("shows a %s 400 by the control, in the server's words", async (code, message) => {
-      const { stream } = renderPage({ level: 'sentence', pattern: 'compound' });
+      const { stream } = renderPage({ level: 'sentence', idea: 'clash' });
       await waitFor(() => expect(radio('Sentence')).toBeChecked());
       await generate(stream);
       await stream.fail(new ApiError(400, code, message, null));

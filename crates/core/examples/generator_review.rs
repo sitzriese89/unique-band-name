@@ -15,7 +15,7 @@
 //! ```
 //!
 //! The options of a draw are `--count N` (default 200), `--per-level N`, `--from SEED`,
-//! `--level LEVEL`, `--pattern ID` (several share the count) and `--word WORD`. A file that
+//! `--level LEVEL`, `--idea ID` (several share the count) and `--word WORD`. A file that
 //! exists is never overwritten, so a marked sheet is safe.
 
 use std::fs;
@@ -24,14 +24,14 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use ubn_core::{
-    DrawPlan, IncludedWord, Level, PatternId, ReviewReport, ReviewRun, draw_run, make_sheet,
+    DrawPlan, IdeaId, IncludedWord, Level, ReviewReport, ReviewRun, draw_run, make_sheet,
 };
 
 const USAGE: &str = "\
 usage: generator_review export RUN_FILE --run LABEL [DRAW]
        generator_review sheet SHEET KEY [--run LABEL] [--mix RUN_FILE]... [--shuffle N] [DRAW]
        generator_review report SHEET KEY
-DRAW:  [--count N] [--per-level N] [--from SEED] [--level LEVEL] [--pattern ID]... [--word WORD]
+DRAW:  [--count N] [--per-level N] [--from SEED] [--level LEVEL] [--idea ID]... [--word WORD]
 paths are relative to the directory cargo is run from";
 
 /// The names of a draw without `--count`: about what one sitting can mark.
@@ -83,9 +83,9 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--level" => {
                 parsed.plan.level = Some(Level::parse(&value).map_err(|e| e.to_string())?);
             }
-            "--pattern" => {
-                let id = PatternId::parse(&value).map_err(|e| e.to_string())?;
-                parsed.plan.patterns.push(id);
+            "--idea" => {
+                let id = IdeaId::parse(&value).map_err(|e| e.to_string())?;
+                parsed.plan.ideas.push(id);
             }
             "--word" => {
                 let word = IncludedWord::parse(&value).map_err(|e| e.to_string())?;

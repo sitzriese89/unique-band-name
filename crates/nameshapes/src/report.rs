@@ -1,5 +1,4 @@
-//! The report: a short markdown file with the top templates, the share the patterns cover, and
-//! the words behind the shapes.
+//! The report: a short markdown file with the top templates and the words behind the shapes.
 
 use std::fmt::Write;
 
@@ -8,7 +7,6 @@ use crate::shapes::{Counts, Survey, TARGETS};
 
 /// How many templates the tables list.
 const TOP_TEMPLATES: usize = 40;
-const TOP_UNCOVERED: usize = 25;
 /// How many words of each class are listed.
 const TOP_WORDS: usize = 30;
 const TOP_UNKNOWN: usize = 60;
@@ -60,7 +58,7 @@ pub fn render(survey: &Survey, rows: &Rows) -> String {
         "# The shapes of real band names\n\n\
          Written by `cargo run -p nameshapes` (M8.5, ADR-43); do not edit by hand. It counts how the\n\
          names of groups in a MusicBrainz data dump are built, word by word, with the generator's own\n\
-         word lists, to choose the shapes the generator should make and how often (SPEC §6.5).\n"
+         word lists.\n"
     );
     let _ = writeln!(
         out,
@@ -72,7 +70,7 @@ pub fn render(survey: &Survey, rows: &Rows) -> String {
            \x20\x20apostrophe at most: no accents, digits, punctuation or acronyms. **{} names** are left.\n\
          - The sample dump holds only a part of MusicBrainz, and many of its names are not English, so\n\
            \x20\x20the counts are small and the shares are for the shape of a name, not for how often a\n\
-           \x20\x20shape is used in the world. The share the patterns cover is for the patterns of this commit.\n",
+           \x20\x20shape is used in the world.\n",
         rows.artists, rows.groups, survey.names
     );
     let _ = writeln!(
@@ -91,20 +89,12 @@ pub fn render(survey: &Survey, rows: &Rows) -> String {
     );
     let _ = writeln!(
         out,
-        "## What the patterns cover\n\n\
+        "## How many names are tagged\n\n\
          - Names with every word tagged (no `?`): **{}** of {} ({}).\n\
-         - Names that have the shape of at least one pattern of the generator: **{}** ({}); among the\n\
-           \x20\x20tagged names **{}** of {} ({}). A shape means the same words in the same order and forms;\n\
-           \x20\x20the kinds of noun and the uses of verb are not checked, so this is an upper bound.\n\
          - Different templates: {}.\n",
         survey.known,
         survey.names,
         percent(survey.known, survey.names),
-        survey.covered,
-        percent(survey.covered, survey.names),
-        survey.covered_known,
-        survey.known,
-        percent(survey.covered_known, survey.known),
         survey.templates.len()
     );
     let _ = writeln!(out, "## The shapes M8.5 considers\n");
@@ -137,26 +127,9 @@ pub fn render(survey: &Survey, rows: &Rows) -> String {
     );
     let _ = writeln!(
         out,
-        "## The top templates no pattern covers (every word tagged)\n"
-    );
-    template_table(&mut out, &survey.uncovered, TOP_UNCOVERED, survey.known);
-    let _ = writeln!(
-        out,
         "## The shapes with a noun kind: the top of the fine view\n"
     );
     template_table(&mut out, &survey.fine, TOP_TEMPLATES, survey.names);
-    let _ = writeln!(out, "## How many names have the shape of each pattern\n");
-    out.push_str("| Pattern | Names | Share |\n|---|---:|---:|\n");
-    let mut per_pattern: Vec<_> = survey.per_pattern.iter().collect();
-    per_pattern.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
-    for (id, count) in per_pattern {
-        let _ = writeln!(
-            out,
-            "| `{id}` | {count} | {} |",
-            percent(*count, survey.names)
-        );
-    }
-    out.push('\n');
     let _ = writeln!(out, "## The most common words by class\n");
     for (class, what) in WORD_CLASSES {
         let Some(counts) = survey.words.get(class) else {

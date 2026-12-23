@@ -6,13 +6,13 @@
 //!   (ADR-21, ADR-25). Other parameters are ignored, so an old `mood` in a shared link does
 //!   nothing (ADR-27).
 //! - The optional `level` (`one`, `short`, `phrase`, `sentence`) is parsed by core ([`Level`]):
-//!   an empty or unknown one is a `400`, and so is one that conflicts with the chosen pattern or
+//!   an empty or unknown one is a `400`, and so is one that conflicts with the chosen idea or
 //!   that no name can hold the word of (`level_does_not_fit`, ADR-44). `GET /api/levels` lists
 //!   the levels.
-//! - The optional `pattern` parameter is parsed the same way ([`PatternId`]): an empty or
-//!   unknown id is a `400`, and so is a word that does not fit the pattern
-//!   (`word_does_not_fit`), judged by core ([`GenerateOptions::check`]) before any try
-//!   (ADR-32). `GET /api/patterns` lists the patterns.
+//! - The optional `idea` parameter is parsed the same way ([`IdeaId`]): an empty or unknown id
+//!   is a `400`, and so is a word that does not fit the idea (`word_does_not_fit`), judged by
+//!   core ([`GenerateOptions::check`]) before any try (ADR-32, ADR-47). `GET /api/ideas` lists
+//!   the ideas.
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
 //!   a name with [`ubn_core::generate_with`] and runs the same check as
 //!   `/api/check` ([`check::run_without_availability`]: no availability lookup, to keep tries
@@ -39,9 +39,8 @@ use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 use serde::{Deserialize, Serialize};
 use ubn_core::{
-    Confidence, GenerateError, GenerateOptions, IncludedWord, Level, LevelError, LevelInfo,
-    NameWord, PatternError, PatternId, PatternInfo, VerdictLevel, WordError, generate_with, levels,
-    patterns,
+    Confidence, GenerateError, GenerateOptions, IdeaError, IdeaId, IdeaInfo, IncludedWord, Level,
+    LevelError, LevelInfo, NameWord, VerdictLevel, WordError, generate_with, ideas, levels,
 };
 
 use crate::AppState;
@@ -56,20 +55,20 @@ pub const MAX_TRIES: usize = 3;
 #[derive(Debug, Deserialize)]
 pub(crate) struct GenerateParams {
     word: Option<String>,
-    pattern: Option<String>,
+    idea: Option<String>,
     level: Option<String>,
 }
 
-/// One pattern of `GET /api/patterns`.
+/// One idea of `GET /api/ideas`.
 #[derive(Debug, Serialize)]
-pub(crate) struct PatternJson {
+pub(crate) struct IdeaJson {
     id: &'static str,
     label: &'static str,
     example: &'static str,
 }
 
-impl From<PatternInfo> for PatternJson {
-    fn from(info: PatternInfo) -> Self {
+impl From<IdeaInfo> for IdeaJson {
+    fn from(info: IdeaInfo) -> Self {
         Self {
             id: info.id,
             label: info.label,
@@ -78,16 +77,16 @@ impl From<PatternInfo> for PatternJson {
     }
 }
 
-/// The body of `GET /api/patterns`.
+/// The body of `GET /api/ideas`.
 #[derive(Debug, Serialize)]
-pub(crate) struct Patterns {
-    patterns: Vec<PatternJson>,
+pub(crate) struct Ideas {
+    ideas: Vec<IdeaJson>,
 }
 
-/// `GET /api/patterns`: every pattern the generator can be told to use, in table order.
-pub(crate) async fn list_patterns() -> Json<Patterns> {
-    Json(Patterns {
-        patterns: patterns().into_iter().map(PatternJson::from).collect(),
+/// `GET /api/ideas`: every idea the generator can be told to use, in the order of core's list.
+pub(crate) async fn list_ideas() -> Json<Ideas> {
+    Json(Ideas {
+        ideas: ideas().into_iter().map(IdeaJson::from).collect(),
     })
 }
 
@@ -118,7 +117,7 @@ pub(crate) struct Levels {
 }
 
 /// `GET /api/levels`: the levels `level` of `GET /api/generate` takes (ADR-44), shortest first.
-/// A list of its own, so `/api/patterns` keeps its shape.
+/// A list of its own, so `/api/ideas` keeps its shape.
 pub(crate) async fn list_levels() -> Json<Levels> {
     Json(Levels {
         levels: levels().into_iter().map(LevelJson::from).collect(),
@@ -159,16 +158,16 @@ pub struct Done {
 }
 
 /// Where the stream is: the next try to make, or the `done` event still to send. A try knows the
-/// patterns of the tries before it, which it avoids (ADR-36).
+/// ideas of the tries before it, which it avoids (ADR-36, ADR-47).
 enum Step {
-    Try { index: usize, tried: Vec<PatternId> },
+    Try { index: usize, tried: Vec<IdeaId> },
     Done(Option<String>),
     End,
 }
 
-/// `GET /api/generate?word=<word>&pattern=<id>&level=<level>`: an SSE stream of `attempt` events, one per
-/// try, then `done`; or `400` with an `ApiError` before any stream when `word` or `pattern` is
-/// invalid or the word or level does not fit the pattern. All three are optional.
+/// `GET /api/generate?word=<word>&idea=<id>&level=<level>`: an SSE stream of `attempt` events, one per
+/// try, then `done`; or `400` with an `ApiError` before any stream when `word` or `idea` is
+/// invalid or the word or level does not fit the idea. All three are optional.
 pub(crate) async fn generate(
     State(state): State<AppState>,
     Peer(peer): Peer,
@@ -182,17 +181,17 @@ pub(crate) async fn generate(
         Ok(options) => options,
         Err(response) => return response,
     };
-    let pattern = match parse_pattern(&params) {
-        Ok(pattern) => pattern,
+    let idea = match parse_idea(&params) {
+        Ok(idea) => idea,
         Err(response) => return response,
     };
     let level = match parse_level(&params) {
         Ok(level) => level,
         Err(response) => return response,
     };
-    // The word and the level have to fit the pattern, for every seed: judged once, before the
+    // The word and the level have to fit the idea, for every seed: judged once, before the
     // stream.
-    if let Err(response) = check_fit(&word, pattern, level) {
+    if let Err(response) = check_fit(&word, idea, level) {
         return response;
     }
     let client = client_key(peer);
@@ -208,7 +207,7 @@ pub(crate) async fn generate(
                 match step {
                     Step::Try { index, tried } => {
                         let (attempt, next) =
-                            attempt(&state, client, index, tried, word, pattern, level).await;
+                            attempt(&state, client, index, tried, word, idea, level).await;
                         Some((Event::default().event("attempt").json_data(attempt), next))
                     }
                     Step::Done(name) => Some((
@@ -242,14 +241,14 @@ fn parse_word(params: &GenerateParams) -> Result<Option<IncludedWord>, Response>
     })
 }
 
-/// The pattern of the query, validated by core; a `400` response if it is empty or unknown. A
-/// missing parameter means no pattern, a present but empty one is an error, as for `word`.
-fn parse_pattern(params: &GenerateParams) -> Result<Option<PatternId>, Response> {
-    Ok(match &params.pattern {
-        Some(input) => Some(PatternId::parse(input).map_err(|error| {
+/// The idea of the query, validated by core; a `400` response if it is empty or unknown. A
+/// missing parameter means no idea, a present but empty one is an error, as for `word`.
+fn parse_idea(params: &GenerateParams) -> Result<Option<IdeaId>, Response> {
+    Ok(match &params.idea {
+        Some(input) => Some(IdeaId::parse(input).map_err(|error| {
             let code = match error {
-                PatternError::Empty => "empty_pattern",
-                PatternError::Unknown => "unknown_pattern",
+                IdeaError::Empty => "empty_idea",
+                IdeaError::Unknown => "unknown_idea",
             };
             bad_request(code, format!("{error}"))
         })?),
@@ -273,32 +272,31 @@ fn parse_level(params: &GenerateParams) -> Result<Option<Level>, Response> {
 }
 
 /// `400` when core says the options cannot give a name, for any seed: `word_does_not_fit` when
-/// the chosen pattern cannot take the word (ADR-32), `level_does_not_fit` when the level asks for
-/// what the chosen pattern cannot make or no name of the level can hold the word (ADR-44).
+/// the chosen idea cannot take the word (ADR-32), `level_does_not_fit` when the level asks for
+/// what the chosen idea cannot make or no name of the level can hold the word (ADR-44).
 fn check_fit(
     word: &Option<IncludedWord>,
-    pattern: Option<PatternId>,
+    idea: Option<IdeaId>,
     level: Option<Level>,
 ) -> Result<(), Response> {
     let options = GenerateOptions {
         seed: 0,
         word: word.clone(),
-        pattern,
+        idea,
         level,
         avoid: Vec::new(),
-        candidates: None,
     };
     options.check().map_err(|error| match error {
         GenerateError::WordDoesNotFit => {
-            let (Some(word), Some(pattern)) = (word, pattern) else {
-                unreachable!("only a chosen pattern and a word can fail to fit")
+            let (Some(word), Some(idea)) = (word, idea) else {
+                unreachable!("only a chosen idea and a word can fail to fit")
             };
             bad_request(
                 "word_does_not_fit",
                 format!(
-                    "\"{}\" does not fit the pattern \"{}\"",
+                    "\"{}\" does not fit the idea \"{}\"",
                     word.as_str(),
-                    pattern.label()
+                    idea.label()
                 ),
             )
         }
@@ -306,10 +304,10 @@ fn check_fit(
             let Some(level) = level else {
                 unreachable!("only a level can fail to fit")
             };
-            let message = match (pattern, word) {
-                (Some(pattern), _) => format!(
-                    "the pattern \"{}\" makes no name of the level \"{}\"",
-                    pattern.label(),
+            let message = match (idea, word) {
+                (Some(idea), _) => format!(
+                    "the idea \"{}\" makes no name of the level \"{}\"",
+                    idea.label(),
                     level.as_str()
                 ),
                 (None, Some(word)) => format!(
@@ -329,26 +327,24 @@ async fn attempt(
     state: &AppState,
     client: IpAddr,
     index: usize,
-    mut tried: Vec<PatternId>,
+    mut tried: Vec<IdeaId>,
     word: Option<IncludedWord>,
-    pattern: Option<PatternId>,
+    idea: Option<IdeaId>,
     level: Option<Level>,
 ) -> (Attempt, Step) {
-    // The options were checked before the stream: the same word, pattern and level fit for any
+    // The options were checked before the stream: the same word, idea and level fit for any
     // seed.
     let generated = generate_with(&GenerateOptions {
         seed: state.seed(),
         word,
-        pattern,
+        idea,
         level,
-        // With no chosen pattern, the tries differ in shape: core leaves out the patterns of
-        // the earlier ones. With a chosen one, every try has it.
-        // Each try is the best of the default number of candidates (ADR-38), the same rules.
+        // With no chosen idea, the tries differ: core leaves out the ideas of the earlier ones.
+        // With a chosen one, every try is of it.
         avoid: tried.clone(),
-        candidates: None,
     })
-    .expect("the word and the level were checked against the pattern");
-    tried.push(generated.pattern());
+    .expect("the word and the level were checked against the idea");
+    tried.push(generated.idea());
     let words: Vec<WordJson> = generated.words().iter().map(WordJson::from).collect();
     let name = generated.into_name();
     let query = name.as_str().to_owned();

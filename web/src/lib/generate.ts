@@ -16,8 +16,8 @@ export interface GenerateHandlers {
 
 /** What the visitor asked for. */
 export interface GenerateOptions {
-  /** A pattern id from `GET /api/patterns`; blank means Any (no `pattern` parameter). */
-  pattern: string;
+  /** An idea id from `GET /api/ideas`; blank means Any (no `idea` parameter). */
+  idea: string;
   /** As typed; blank means no word. */
   word: string;
   /** A level id from `GET /api/levels` (`one`, `short`, `phrase`, `sentence`); blank means Any. */
@@ -28,32 +28,32 @@ export interface GenerateOptions {
 export type OpenGenerate = (options: GenerateOptions, handlers: GenerateHandlers) => () => void;
 
 /**
- * The query string of a setup: `?pattern=nouns-of-mass&word=fox&level=short`, with a blank pattern
+ * The query string of a setup: `?idea=state-falling-apart&word=fox&level=short`, with a blank idea
  * (Any), word or level (Any) left out, since the API refuses an empty value (SPEC §7.3). Empty when nothing is
  * asked for. Used for the API request and for the page's own URL.
  */
-export function generateQuery({ pattern, word, level }: GenerateOptions): string {
+export function generateQuery({ idea, word, level }: GenerateOptions): string {
   const parts: string[] = [];
-  if (pattern.trim() !== '') parts.push(`pattern=${encodeURIComponent(pattern.trim())}`);
+  if (idea.trim() !== '') parts.push(`idea=${encodeURIComponent(idea.trim())}`);
   if (word.trim() !== '') parts.push(`word=${encodeURIComponent(word.trim())}`);
   if (level.trim() !== '') parts.push(`level=${encodeURIComponent(level.trim())}`);
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
-/** The shareable URL of a setup: `/generate?pattern=nouns-of-mass&word=fox&level=short`. */
+/** The shareable URL of a setup: `/generate?idea=state-falling-apart&word=fox&level=short`. */
 export function generatePath(options: GenerateOptions): string {
   return `/generate${generateQuery(options)}`;
 }
 
 /**
- * The options of a page URL's query. The pattern, the word and the level are passed on as they
- * are: the page checks the pattern and the level against the loaded lists, and the server judges the word when the
+ * The options of a page URL's query. The idea, the word and the level are passed on as they
+ * are: the page checks the idea and the level against the loaded lists, and the server judges the word when the
  * visitor generates. Anything else, such as the `mood` of an old link, is ignored
  * (ADR-27).
  */
 export function generateOptions(params: Pick<URLSearchParams, 'get'>): GenerateOptions {
   return {
-    pattern: params.get('pattern') ?? '',
+    idea: params.get('idea') ?? '',
     word: params.get('word') ?? '',
     level: params.get('level') ?? '',
   };

@@ -1,600 +1,655 @@
-//! Tests of the flow from the options to a name.
+//! Tests of the ideas and of the flow from the options to a name (SPEC §6.5, ADR-47).
 
-use crate::generator::test_util::*;
+use std::collections::{HashMap, HashSet};
 
-// Generation.
+use proptest::prelude::*;
+
+use super::ideas::{Idea, Kind, Token, table};
+use super::include::Include;
+use super::lexicon::lexicon;
+use super::names::{Entry, is_person, names_of, plain_names};
+use super::safety::{is_avoided, is_skin_colour};
+use super::*;
+
+fn word(word: &str) -> Option<IncludedWord> {
+    Some(IncludedWord::parse(word).unwrap())
+}
+
+fn id(id: &str) -> Option<IdeaId> {
+    Some(IdeaId::parse(id).unwrap())
+}
+
+fn options(seed: u64) -> GenerateOptions {
+    GenerateOptions {
+        seed,
+        ..GenerateOptions::default()
+    }
+}
+
+fn make(options: &GenerateOptions) -> GeneratedName {
+    generate_with(options).unwrap_or_else(|e| panic!("{options:?}: {e}"))
+}
+
+fn text(generated: &GeneratedName) -> String {
+    generated.name().as_str().to_owned()
+}
+
+/// Every name of every template, without a word.
+fn every_plain_name() -> impl Iterator<Item = (&'static Idea, &'static Entry)> {
+    table().iter().enumerate().flat_map(|(index, idea)| {
+        plain_names(index)
+            .iter()
+            .flatten()
+            .map(move |entry| (idea, entry))
+    })
+}
+
+/// Whether `name` is a template of `idea` with words of its own lists, `include` standing in for
+/// one of them.
+fn is_of(idea: &Idea, generated: &GeneratedName) -> bool {
+    let words = generated.words();
+    idea.templates.iter().any(|template| {
+        template.tokens.len() == words.len()
+            && template.level == generated.level()
+            && template
+                .tokens
+                .iter()
+                .zip(words)
+                .all(|(token, word)| match *token {
+                    Token::Fixed(fixed) => word.text == fixed && !word.keepable,
+                    Token::Slot(list) => {
+                        word.keepable
+                            && (word.included
+                                || idea.lists[list].words.iter().any(|w| w.text == word.text))
+                    }
+                })
+    })
+}
 
 #[test]
-fn the_same_seed_gives_the_same_name() {
+fn every_idea_occurs_about_as_often_as_its_weight() {
+    let mut counts: HashMap<&str, u64> = HashMap::new();
+    for seed in 0..5_000 {
+        *counts
+            .entry(make(&options(seed)).idea().as_str())
+            .or_default() += 1;
+    }
+    for info in ideas() {
+        let weight = IdeaId::parse(info.id).unwrap().weight();
+        let share = counts[info.id] / 50;
+        assert!(
+            share.abs_diff(weight) <= 2,
+            "{}: {share}% of {weight}",
+            info.id
+        );
+    }
+}
+
+#[test]
+fn the_words_of_a_name_come_from_the_lists_of_its_idea() {
+    for seed in 0..3_000 {
+        let generated = make(&options(seed));
+        let idea = &table()[generated.idea().0];
+        if idea.invented {
+            assert_eq!(generated.words().len(), 1);
+            assert_eq!(generated.level(), Level::One);
+        } else {
+            assert!(is_of(idea, &generated), "{}", text(&generated));
+        }
+    }
+}
+
+#[test]
+fn every_name_of_every_template_is_valid_and_safe() {
+    let mut count = 0;
+    for (idea, entry) in every_plain_name() {
+        let text = entry.text();
+        let name = BandName::parse(&text).unwrap_or_else(|e| panic!("{text}: {e}"));
+        assert_eq!(name.as_str(), text);
+        assert!(!name.normalized().key().is_empty());
+        assert!(!is_avoided(&text), "{text}");
+        let lower = text.to_lowercase();
+        let words: Vec<&str> = lower.split(' ').collect();
+        for pair in words.windows(2) {
+            assert!(!(is_skin_colour(pair[0]) && is_person(pair[1])), "{text}");
+        }
+        // Only a saying that names a list twice repeats a word.
+        if words.iter().collect::<HashSet<_>>().len() != words.len() {
+            assert_eq!(idea.id, "shifted-saying", "{text}");
+            assert_eq!(words[1], "before", "{text}");
+        }
+        count += 1;
+    }
+    assert!(count > 900, "{count} names");
+}
+
+#[test]
+fn sayings_may_repeat_a_word_on_purpose() {
+    assert!(every_plain_name().any(|(_, e)| e.text() == "Dust Before Dust"));
+    assert!(!every_plain_name().any(|(_, e)| e.text() == "Collapse of Collapse"));
+}
+
+#[test]
+fn white_patient_never_comes_out() {
+    for (_, entry) in every_plain_name() {
+        assert_ne!(entry.text(), "White Patient");
+    }
+    // Nor with a word that is a colour or a person.
+    for include in ["white", "patient", "sailor"] {
+        for seed in 0..2_000 {
+            let name = text(&make(&GenerateOptions {
+                word: word(include),
+                idea: id("world"),
+                ..options(seed)
+            }));
+            assert_ne!(name, "White Patient");
+            assert_ne!(name, "White Sailor");
+        }
+    }
+}
+
+#[test]
+fn burning_cross_never_comes_out() {
+    for include in ["cross", "Cross", "crosses"] {
+        for idea in [None, id("world")] {
+            for seed in 0..3_000 {
+                let options = GenerateOptions {
+                    word: word(include),
+                    idea,
+                    ..options(seed)
+                };
+                let name = text(&make(&options));
+                assert!(!name.starts_with("Burning Cross"), "{name}");
+            }
+        }
+    }
+}
+
+/// The words of the ideas are hand-picked and go in no tool filter, so each is checked against
+/// the blocklist of the word lists (`crates/wordlist/blocklist.txt`), with its base forms.
+#[test]
+fn no_word_of_an_idea_is_on_the_blocklist() {
+    // Why each of these is fine in a band name.
+    const ALLOWED: [(&str, &str); 6] = [
+        (
+            "architecture",
+            "blocked as a dull word for the lists; here it falls apart",
+        ),
+        (
+            "corridor",
+            "blocked as a dull place for the lists; here it is in a hospital at night",
+        ),
+        (
+            "foundry",
+            "blocked as a dull place for the lists; here it is in a closed factory",
+        ),
+        (
+            "siren",
+            "blocked among the person nouns; here it is the factory's alarm",
+        ),
+        ("slaughter", "only in the saying about lambs, shifted"),
+        ("warhead", "weapons are allowed words"),
+    ];
+    // An entry may be tagged with a part of speech (`v:desire` keeps out the bland verb, not the
+    // noun); a fixed word of a template is checked against every entry.
+    let blocked: HashSet<(Option<&str>, &str)> = include_str!("../../../wordlist/blocklist.txt")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(|line| {
+            line.split_once(':')
+                .map_or((None, line), |(pos, word)| (Some(pos), word))
+        })
+        .collect();
+    let words = table().iter().flat_map(|idea| {
+        let listed = idea.lists.iter().flat_map(|list| {
+            let pos = match list.kind {
+                Kind::Noun | Kind::Plural => "n",
+                Kind::Adjective => "a",
+                Kind::Verb | Kind::Past => "v",
+            };
+            list.words.iter().map(move |w| (Some(pos), w.text))
+        });
+        let fixed = idea.templates.iter().flat_map(|t| {
+            t.tokens.iter().filter_map(|token| match token {
+                Token::Fixed(word) => Some((None, *word)),
+                Token::Slot(_) => None,
+            })
+        });
+        listed.chain(fixed)
+    });
+    let mut found = HashSet::new();
+    for (pos, word) in words {
+        let word = word.to_lowercase();
+        let singulars = lexicon()
+            .nouns
+            .iter()
+            .filter(|n| n.plural == Some(word.as_str()))
+            .map(|n| n.singular);
+        let bases = lexicon()
+            .verbs
+            .iter()
+            .filter(|v| [v.third, v.past, v.ing].contains(&word.as_str()))
+            .map(|v| v.base);
+        for form in singulars.chain(bases).chain([word.as_str()]) {
+            let is_blocked = blocked
+                .iter()
+                .any(|&(tag, b)| b == form && (tag.is_none() || pos.is_none() || tag == pos));
+            if is_blocked {
+                assert!(
+                    ALLOWED.iter().any(|(w, _)| *w == form),
+                    "{word:?}: {form:?}"
+                );
+                found.insert(form.to_owned());
+            }
+        }
+    }
+    assert_eq!(
+        found.len(),
+        ALLOWED.len(),
+        "an allowed word is unused: {found:?}"
+    );
+}
+
+#[test]
+fn a_word_to_include_is_in_the_name_of_every_idea_that_takes_it() {
+    let mut taken = HashSet::new();
+    for include in [
+        "winter",
+        "wolves",
+        "hollow",
+        "burn",
+        "slept",
+        "zephyrine",
+        "gently",
+    ] {
+        for info in ideas() {
+            let mut options = GenerateOptions {
+                word: word(include),
+                idea: id(info.id),
+                ..options(0)
+            };
+            if options.check().is_err() {
+                continue;
+            }
+            taken.insert(info.id);
+            for seed in 0..100 {
+                options.seed = seed;
+                let generated = make(&options);
+                assert_eq!(generated.idea().as_str(), info.id);
+                let included: Vec<&NameWord> =
+                    generated.words().iter().filter(|w| w.included).collect();
+                assert_eq!(included.len(), 1, "{}", text(&generated));
+                assert!(included[0].keepable);
+                assert!(is_of(&table()[generated.idea().0], &generated));
+            }
+        }
+    }
+    assert_eq!(
+        taken.len(),
+        ideas().len() - 1,
+        "all but the invented word: {taken:?}"
+    );
+}
+
+#[test]
+fn a_word_takes_a_fitting_form_and_the_typed_one_is_preferred() {
+    let name = |include: &str, idea: &str, seed| {
+        text(&make(&GenerateOptions {
+            word: word(include),
+            idea: id(idea),
+            ..options(seed)
+        }))
+    };
+    assert!(name("winter", "state-falling-apart", 1).contains("Winter"));
+    assert!(name("winter", "clash", 1).ends_with(" Winter"));
+    assert!(name("silent", "clash", 1).starts_with("Silent "));
+    assert!(name("sleeping", "unfinished-scene", 1).contains("Sle"));
+    let typed = |include: &str, form: &str| {
+        (0..400)
+            .filter(|&seed| {
+                name(include, "shifted-saying", seed)
+                    .split(' ')
+                    .any(|w| w == form)
+            })
+            .count()
+    };
+    assert!(typed("wolves", "Wolves") > 200);
+    assert!(typed("wolf", "Wolf") > 200);
+}
+
+/// What the page's Keep button does: the word of a name goes back as the word to include.
+#[test]
+fn every_word_of_every_list_can_be_kept() {
+    for (index, idea) in table().iter().enumerate() {
+        for list in &idea.lists {
+            for listed in &list.words {
+                for level in idea.templates.iter().map(|t| Some(t.level)).chain([None]) {
+                    for chosen in [None, Some(IdeaId(index))] {
+                        let include = word(listed.text);
+                        let options = GenerateOptions {
+                            word: include,
+                            idea: chosen,
+                            level: chosen.and(level),
+                            ..options(7)
+                        };
+                        // A level the list is not used at can only refuse the chosen idea.
+                        let at_level = idea.templates.iter().any(|t| {
+                            Some(t.level) == options.level
+                                && t.tokens.iter().any(|token| {
+                                    matches!(*token, Token::Slot(at) if idea.lists[at].name == list.name)
+                                })
+                        });
+                        if options.level.is_some() && !at_level {
+                            continue;
+                        }
+                        let generated = make(&options);
+                        let kept = generated.words().iter().filter(|w| w.included);
+                        assert_eq!(kept.count(), 1, "{}: {}", listed.text, text(&generated));
+                    }
+                }
+                // In its own slot the word fits as the list has it.
+                let include = Include::new(&IncludedWord::parse(listed.text).unwrap());
+                assert!(
+                    idea.templates.iter().any(|template| {
+                        names_of(idea, template, Some(&include))
+                            .iter()
+                            .any(|e| e.words.iter().any(|w| w.included && w.text == listed.text))
+                    }),
+                    "{}",
+                    listed.text
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_kept_invented_word_takes_a_slot() {
+    let kept = make(&GenerateOptions {
+        word: word("Anaros"),
+        idea: id("state-falling-apart"),
+        ..options(0)
+    });
+    assert!(text(&kept).ends_with("of Anaros"), "{}", text(&kept));
+    let found = (0..200).any(|seed| {
+        let name = make(&GenerateOptions {
+            word: word("Anaros"),
+            ..options(seed)
+        });
+        text(&name) == "Collapse of Anaros"
+    });
+    assert!(found);
+}
+
+#[test]
+fn an_invented_word_is_keepable_only_when_keeping_it_would_work() {
+    let invented = |options: GenerateOptions| make(&options).words()[0].clone();
+    let free = (0..100)
+        .map(|seed| make(&options(seed)))
+        .find(|g| g.idea().as_str() == "invented-word")
+        .unwrap();
+    assert!(free.words()[0].keepable);
+    let chosen = invented(GenerateOptions {
+        idea: id("invented-word"),
+        ..options(1)
+    });
+    let one = invented(GenerateOptions {
+        level: Some(Level::One),
+        ..options(1)
+    });
+    assert!(!chosen.keepable && !one.keepable);
+}
+
+#[test]
+fn refusals_name_what_does_not_fit() {
+    let check = |include: Option<&str>, idea: Option<&str>, level: Option<Level>| {
+        GenerateOptions {
+            word: include.and_then(word),
+            idea: idea.and_then(id),
+            level,
+            ..options(0)
+        }
+        .check()
+    };
+    use GenerateError::{LevelDoesNotFit as Level_, WordDoesNotFit as Word_};
+    assert_eq!(check(Some("wolf"), Some("invented-word"), None), Err(Word_));
+    assert_eq!(check(Some("wolf"), None, Some(Level::One)), Err(Level_));
+    // The idea's levels are judged first.
+    assert_eq!(
+        check(Some("wolf"), Some("invented-word"), Some(Level::One)),
+        Err(Word_)
+    );
+    assert_eq!(
+        check(None, Some("clash"), Some(Level::Sentence)),
+        Err(Level_)
+    );
+    assert_eq!(
+        check(None, Some("invented-word"), Some(Level::Short)),
+        Err(Level_)
+    );
+    // An adjective has no slot in a device and a command, and none in a sentence.
+    assert_eq!(
+        check(Some("gentle"), Some("device-and-command"), None),
+        Err(Word_)
+    );
+    assert_eq!(
+        check(Some("gentle"), None, Some(Level::Sentence)),
+        Err(Level_)
+    );
+    assert_eq!(
+        check(Some("zephyrine"), None, Some(Level::Sentence)),
+        Ok(())
+    );
+    assert_eq!(
+        check(Some("zephyrine"), Some("clash"), Some(Level::Short)),
+        Ok(())
+    );
+}
+
+/// ADR-32: whether options are refused does not depend on the seed, and `check` says so.
+#[test]
+fn check_agrees_with_generate_with_for_every_seed() {
+    let words = [
+        None,
+        Some("wolf"),
+        Some("hollow"),
+        Some("burn"),
+        Some("gently"),
+        Some("a"),
+        Some("of"),
+        Some("soil"),
+        Some("Cross"),
+        Some("no"),
+    ];
+    let levels = [None].into_iter().chain(Level::ALL.map(Some));
+    let ideas: Vec<Option<IdeaId>> = [None]
+        .into_iter()
+        .chain((0..table().len()).map(|i| Some(IdeaId(i))))
+        .collect();
+    for include in words {
+        for level in levels.clone() {
+            for &idea in &ideas {
+                let mut options = GenerateOptions {
+                    word: include.and_then(word),
+                    idea,
+                    level,
+                    ..options(0)
+                };
+                let checked = options.check();
+                for seed in [0, 1, 2, 99, u64::MAX] {
+                    options.seed = seed;
+                    let result = generate_with(&options).map(drop);
+                    assert_eq!(result, checked, "{options:?}");
+                }
+                if idea.is_none() && level.is_none() {
+                    assert_eq!(checked, Ok(()), "{include:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn every_level_gives_names_of_its_length() {
+    for level in Level::ALL {
+        for seed in 0..500 {
+            let generated = make(&GenerateOptions {
+                level: Some(level),
+                ..options(seed)
+            });
+            let words = text(&generated).split(' ').count();
+            let fits = match level {
+                Level::One => words == 1,
+                Level::Short => words == 2,
+                Level::Phrase => (3..=5).contains(&words),
+                Level::Sentence => words >= 3,
+            };
+            assert!(fits && generated.level() == level, "{}", text(&generated));
+        }
+    }
+}
+
+/// The page shows these: each must be a name the generator can make.
+#[test]
+fn the_examples_of_the_ideas_and_levels_can_be_made() {
+    let invented: HashSet<String> = (0..20_000).map(|seed| invented_word(seed).word).collect();
+    for (index, idea) in table().iter().enumerate() {
+        let made = if idea.invented {
+            invented.contains(idea.example)
+        } else {
+            plain_names(index)
+                .iter()
+                .flatten()
+                .any(|e| e.text() == idea.example)
+        };
+        assert!(made, "{}: {}", idea.id, idea.example);
+    }
+    for level in levels() {
+        let made = match level.id {
+            "one" => invented.contains(level.example),
+            _ => every_plain_name().any(|(index, e)| {
+                let level_of = |e: &Entry| {
+                    index
+                        .templates
+                        .iter()
+                        .any(|t| t.level.as_str() == level.id && t.tokens.len() == e.words.len())
+                };
+                e.text() == level.example && level_of(e)
+            }),
+        };
+        assert!(made, "{}: {}", level.id, level.example);
+    }
+}
+
+#[test]
+fn the_tries_of_a_request_avoid_earlier_ideas() {
+    let avoid = vec![IdeaId(0), IdeaId(1)];
+    for seed in 0..500 {
+        let generated = make(&GenerateOptions {
+            avoid: avoid.clone(),
+            ..options(seed)
+        });
+        assert!(!avoid.contains(&generated.idea()));
+    }
+    // Dropped when nothing else is left, and ignored with a chosen idea.
+    let all: Vec<IdeaId> = (0..table().len()).map(IdeaId).collect();
+    for seed in 0..50 {
+        let avoiding = GenerateOptions {
+            avoid: all.clone(),
+            ..options(seed)
+        };
+        assert_eq!(make(&avoiding).name(), make(&options(seed)).name());
+        let chosen = GenerateOptions {
+            idea: id("clash"),
+            avoid: all.clone(),
+            ..options(seed)
+        };
+        assert_eq!(make(&chosen).idea().as_str(), "clash");
+    }
+    // Only invented words have one word: avoiding them leaves nothing.
+    let one = GenerateOptions {
+        level: Some(Level::One),
+        avoid: vec![IdeaId(0)],
+        ..options(1)
+    };
+    assert_eq!(make(&one).idea(), IdeaId(0));
+}
+
+/// A template with few names is drawn less than its share of the templates, and more often
+/// per name than a template with many.
+#[test]
+fn a_small_template_is_not_drawn_as_often_as_a_big_one() {
+    let mut calm = 0;
+    let mut dust = 0;
+    for seed in 0..5_000 {
+        let name = text(&make(&GenerateOptions {
+            idea: id("shifted-saying"),
+            ..options(seed)
+        }));
+        calm += u32::from(name.starts_with("Before the "));
+        dust += u32::from(name.split(' ').nth(1) == Some("Before"));
+    }
+    // 3 and 16 names of 46: by the square root about 9% and 21%.
+    assert!((300..600).contains(&calm), "{calm}");
+    assert!((800..1_300).contains(&dust), "{dust}");
+}
+
+#[test]
+fn the_same_seed_and_options_give_the_same_name() {
     for seed in [0, 1, 42, u64::MAX] {
         assert_eq!(generate_name(seed), generate_name(seed));
+        assert_eq!(text(&make(&options(seed))), generate_name(seed).as_str());
     }
 }
 
 #[test]
 fn known_seeds_give_pinned_names() {
-    // Pins the PRNG, the pattern table and the lists together: a change to any of them
-    // changes these names, and should be deliberate.
+    // Pins the PRNG, the ideas and their words together: a change to any of them changes these
+    // names, and should be deliberate.
     let names: Vec<String> = (0..5)
         .map(|s| generate_name(s).as_str().to_owned())
         .collect();
     assert_eq!(names, PINNED);
 }
 
-// Repinned by M8.4: every candidate draws a theme and prefers its words (ADR-41), and by M8.8
-// (ADR-42): the share of a theme in a slot, the cap, and the lists of the themes, and by M8.5
-// (ADR-43): eight more patterns, and the weights of the others.
 const PINNED: [&str; 5] = [
-    "The Glen Is Smoky",
-    "Worm's Quagmires",
-    "The Survivors",
-    "Forges of Soot",
-    "Iron as Crepe",
+    "Before They Burn",
+    "Golden Verdict",
+    "Hollow Wound",
+    "Morydi",
+    "Surrender of Grief",
 ];
 
-#[test]
-fn ten_thousand_seeds_give_valid_and_mostly_different_names() {
-    let mut distinct = HashSet::new();
-    for seed in 0..10_000 {
-        let name = generate_name(seed);
-        // `BandName` is valid by construction; parsing the text again checks that the
-        // name round-trips and keeps a non-empty key.
-        let reparsed = BandName::parse(name.as_str())
-            .unwrap_or_else(|e| panic!("seed {seed}: {:?} is invalid: {e}", name.as_str()));
-        assert_eq!(reparsed, name);
-        assert!(!name.normalized().key().is_empty());
-        distinct.insert(name.as_str().to_owned());
-    }
-    // Small pools are drawn less (ADR-36), so a name rarely comes up twice (M8.1).
-    assert!(
-        distinct.len() >= 9_000,
-        "{} distinct names in 10,000",
-        distinct.len()
-    );
-}
-
-// Patterns to avoid (M8.1, ADR-36).
-
-fn avoiding(seed: u64, avoid: &[usize]) -> GenerateOptions {
-    GenerateOptions {
-        avoid: avoid.iter().map(|&p| PatternId(p)).collect(),
-        ..options(seed, None)
-    }
-}
-
-#[test]
-fn an_avoided_pattern_is_never_drawn() {
-    let avoid = [0, 1, 2, 3, 12, 20];
-    for seed in 0..3_000 {
-        let generated = generate_with(&avoiding(seed, &avoid));
-        assert!(
-            !avoid.contains(&generated.pattern().0),
-            "seed {seed}: {}",
-            generated.pattern().as_str()
-        );
-    }
-}
-
-#[test]
-fn avoiding_every_pattern_but_one_always_draws_that_one() {
-    let avoid: Vec<usize> = (0..table().len()).filter(|&p| p != 8).collect();
-    for seed in 0..50 {
-        let generated = generate_with(&avoiding(seed, &avoid));
-        assert_eq!(generated.pattern().as_str(), "compound");
-    }
-}
-
-#[test]
-fn avoiding_every_pattern_changes_nothing() {
-    let all: Vec<usize> = (0..table().len()).collect();
-    for seed in 0..50 {
-        assert_eq!(
-            generate_with(&avoiding(seed, &all)).name(),
-            generate_with(&options(seed, None)).name()
-        );
-    }
-}
-
-#[test]
-fn avoiding_nothing_changes_nothing_and_a_chosen_pattern_beats_avoiding() {
-    for seed in 0..50 {
-        assert_eq!(
-            generate_with(&avoiding(seed, &[])).name(),
-            generate_with(&options(seed, None)).name()
-        );
-        let chosen = GenerateOptions {
-            pattern: Some(PatternId(3)),
-            ..avoiding(seed, &[3])
-        };
-        assert_eq!(generate_with(&chosen).pattern().as_str(), "nouns-of-mass");
-    }
-}
-
-#[test]
-fn avoiding_works_with_a_word_and_never_picks_a_pattern_that_cannot_take_it() {
-    let word = Some("wolf");
-    for seed in 0..300 {
-        let generated = generate_with(&GenerateOptions {
-            avoid: vec![PatternId(0), PatternId(1), PatternId(3)],
-            ..options(seed, word)
-        });
-        assert!(![0, 1, 3].contains(&generated.pattern().0), "seed {seed}");
-        assert!(
-            generated.words().iter().any(|w| w.included),
-            "seed {seed}: {}",
-            generated.name().as_str()
-        );
-    }
-}
-
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
     #[test]
-    fn any_seed_gives_a_valid_deterministic_name(seed in any::<u64>()) {
-        let name = generate_name(seed);
-        prop_assert_eq!(&name, &generate_name(seed));
-        prop_assert_eq!(BandName::parse(name.as_str()), Ok(name.clone()));
-        prop_assert!(!name.normalized().key().is_empty());
-    }
-}
-
-/// Options with the default number of candidates.
-fn best_of(seed: u64, word: Option<&str>) -> GenerateOptions {
-    GenerateOptions {
-        candidates: None,
-        ..options(seed, word)
-    }
-}
-
-#[test]
-fn the_default_options_give_the_plain_names() {
-    for seed in 0..200 {
-        let name = generate_with(&best_of(seed, None));
-        assert_eq!(name.name(), &generate_name(seed));
-        assert!(name.words().iter().all(|w| !w.included));
-    }
-}
-
-#[test]
-fn options_are_deterministic() {
-    for seed in 0..100 {
-        for word in [None, Some("wolf"), Some("Zephyrine")] {
-            let a = generate_with(&options(seed, word));
-            let b = generate_with(&options(seed, word));
-            assert_eq!(a.name(), b.name());
-            assert_eq!(a.words(), b.words());
-        }
-    }
-    // A word in one form fits a few shapes, with one or two other words to draw, so there
-    // are hundreds of names rather than thousands.
-    let names: HashSet<String> = (0..1_000)
-        .map(|seed| {
-            let name = generate_with(&options(seed, Some("wolf")));
-            name.into_name().as_str().to_owned()
-        })
-        .collect();
-    assert!(names.len() >= 500, "{} wolf names", names.len());
-}
-
-#[test]
-fn the_fallback_always_fits() {
-    let lexicon = lexicon();
-    for word in [None, Some("wolf"), Some("Zephyrine")] {
-        for seed in 0..200 {
-            let options = options(seed, word);
-            let generated = fallback(&options, lexicon, &mut SplitMix64(seed));
-            let text = generated.text();
-            assert!(BandName::parse(&text).is_ok(), "{text}");
-            assert_eq!(generated.pattern, FALLBACK_PATTERN);
-            let Part::Nouns(noun) = generated.parts[1] else {
-                panic!("{text}")
-            };
-            if let Some(word) = word {
-                assert!(text.starts_with(&word_case(word)), "{text}");
-                assert_ne!(noun.singular, word, "{text}");
-            }
-        }
-    }
-    assert!(
-        matches!(
-            table()[FALLBACK_PATTERN].slots,
-            [Adjective, Ns(kinds)] if *kinds == DESCRIBED
-        ),
-        "the fallback is <Adjective> <Nouns>"
-    );
-}
-
-#[test]
-fn the_fallback_respects_fit_for_listed_words() {
-    let lexicon = lexicon();
-    // Without a word: a random adjective and a noun that goes with it.
-    for seed in 0..500 {
-        let generated = fallback(&options(seed, None), lexicon, &mut SplitMix64(seed));
-        let (Part::Adjective(adjective), Part::Nouns(noun)) =
-            (generated.parts[0], generated.parts[1])
-        else {
-            panic!("{}", generated.text())
-        };
-        assert!(
-            fits_noun(adjective.classes, noun.kinds),
-            "{}",
-            generated.text()
-        );
-    }
-    // With a listed adjective as the word: its classes decide the noun.
-    for word in ["loud", "holy", "rocky", "lonely"] {
-        let adjective = lexicon.adjectives.iter().find(|a| a.word == word).unwrap();
-        for seed in 0..200 {
-            let generated = fallback(&options(seed, Some(word)), lexicon, &mut SplitMix64(seed));
-            let Part::Nouns(noun) = generated.parts[1] else {
-                panic!("{}", generated.text())
-            };
-            assert!(
-                fits_noun(adjective.classes, noun.kinds),
-                "{}",
-                generated.text()
-            );
-        }
-    }
-}
-
-#[test]
-fn the_fallback_holds_the_limits_of_its_pattern_for_the_words_it_draws() {
-    let lexicon = lexicon();
-    let limits = table()[FALLBACK_PATTERN].limits;
-    assert_eq!(
-        limits,
-        [Some(3), Some(3)],
-        "the fallback is a limited pattern"
-    );
-    let over = |word: Option<&str>| {
-        (0..300)
-            .filter(|&seed| {
-                let generated = fallback(&options(seed, word), lexicon, &mut SplitMix64(seed));
-                generated.parts.iter().any(|part| match part {
-                    Part::Adjective(adjective) => syllables(adjective.word) > 3,
-                    Part::Nouns(noun) => syllables(noun.plural.unwrap()) > 3,
-                    _ => false,
-                })
-            })
-            .count()
-    };
-    // With a word the noun is drawn, with none the adjective too; the word itself is not.
-    assert_eq!(over(None), 0);
-    assert_eq!(over(Some("zephyrine")), 0);
-    // A word over the limit is kept as it is.
-    let generated = fallback(&options(1, Some("inveterate")), lexicon, &mut SplitMix64(1));
-    assert!(
-        generated.text().starts_with("Inveterate "),
-        "{}",
-        generated.text()
-    );
-}
-
-proptest! {
-    #[test]
-    fn any_options_give_a_valid_name_with_the_word(
+    fn any_options_give_a_valid_name_with_the_word_or_a_refusal(
         seed in any::<u64>(),
-
-        word in prop_oneof![
-            Just(None),
-            proptest::sample::select(&LISTED_WORDS[..]).prop_map(|w| Some(w.to_owned())),
-            "\\p{L}{1,20}".prop_map(Some),
-        ],
+        include in "\\PL{1,20}|wolf|Dust|a",
+        idea in proptest::option::of(0..7_usize),
+        level in proptest::option::of(0..4_usize),
     ) {
-        let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-        let options = GenerateOptions { seed, word: word.clone(), pattern: None, avoid: vec![], candidates: None, level: None };
-        let name = generate_with(&options);
-        prop_assert!(BandName::parse(name.name().as_str()).is_ok());
-        if let Some(word) = word {
-            let included = name.words().iter().find(|w| w.included);
-            prop_assert!(included.is_some());
-            let text = included.unwrap().text.to_lowercase();
-            prop_assert!(forms_of(word.as_str()).contains(&text), "{}", text);
-        }
-    }
-}
-
-#[test]
-fn without_a_pattern_the_names_are_those_of_before() {
-    // Pins the names without a pattern: a choice of pattern (M6.4) must not move any other name.
-    // Repinned by M8.2, which draws words by their score, by M8.4 (themes, ADR-41), by M8.8
-    // (ADR-42) and by M8.5 (ADR-43). With one candidate (`options`), as since M8.3 (best of N)
-    // the default picks among several.
-    let names = |word: Option<&str>| -> Vec<String> {
-        (0..6)
-            .map(|seed| {
-                generate_with(&options(seed, word))
-                    .name()
-                    .as_str()
-                    .to_owned()
-            })
-            .collect()
-    };
-    assert_eq!(
-        names(None),
-        [
-            "Briskly Floating",
-            "Hug the Buds",
-            "While We Freak",
-            "Faint Quagmire",
-            "Iron as Crepe",
-            "The Droll Goldfishes",
-        ]
-    );
-    assert_eq!(
-        names(Some("wolf")),
-        [
-            "Floating with Wolves",
-            "The Clay Wolves",
-            "Glossy, Sage Wolves",
-            "Dank Wolf",
-            "Wolf and the Mariners",
-            "Willful Wolf",
-        ]
-    );
-    assert_eq!(
-        names(Some("zephyrine")),
-        [
-            "Furry, Zephyrine Halls",
-            "The Zephyrine Ridges",
-            "Zephyrine Owls",
-            "Zephyrine Quagmire",
-            "The Zephyrine Rockets",
-            "Zephyrine Grove",
-        ]
-    );
-    assert_eq!(
-        names(Some("slept")),
-        [
-            "Fiercely Sleeping",
-            "As I Lay Sleeping",
-            "A Midnight to Sleep",
-            "While You Sleep",
-            "Sleeping with Piglets",
-            "While We Sleep",
-        ]
-    );
-}
-
-#[test]
-fn a_chosen_pattern_is_always_used() {
-    for (index, id) in PATTERN_IDS.iter().enumerate() {
-        for seed in 0..60 {
-            let generated = try_build(&chosen(seed, None, id)).unwrap();
-            assert_eq!(generated.pattern, index, "{id} seed {seed}");
-        }
-    }
-}
-
-#[test]
-fn a_chosen_pattern_gives_the_same_name_for_the_same_seed() {
-    for id in PATTERN_IDS {
-        let a = crate::generator::generate_with(&chosen(7, Some("wolf"), id));
-        let b = crate::generator::generate_with(&chosen(7, Some("wolf"), id));
-        assert_eq!(a.map(|n| n.name().clone()), b.map(|n| n.name().clone()));
-    }
-}
-
-#[test]
-fn a_pattern_without_a_word_always_gives_a_name() {
-    for id in PATTERN_IDS {
-        assert!(chosen(0, None, id).check().is_ok(), "{id}");
-    }
-}
-
-// Best of N candidates (M8.3, ADR-38).
-
-fn candidates_for(options: &GenerateOptions) -> Vec<Generated> {
-    candidates(options, &mut SplitMix64(options.seed)).expect("options that fit")
-}
-
-/// The mean score of the names of `seeds` with this many candidates, through the public path.
-fn mean_score(seeds: u64, candidates: Option<usize>) -> f64 {
-    let total: u64 = (0..seeds)
-        .map(|seed| {
-            let options = GenerateOptions {
-                seed,
-                candidates,
-                ..GenerateOptions::default()
-            };
-            u64::from(generate_with(&options).score())
-        })
-        .sum();
-    total as f64 / seeds as f64
-}
-
-#[test]
-fn six_candidates_by_default_and_the_option_sets_the_number() {
-    let made = |candidates| {
-        candidates_for(&GenerateOptions {
-            candidates,
-            ..best_of(1, None)
-        })
-        .len()
-    };
-    assert_eq!(made(None), 6);
-    assert_eq!(made(Some(3)), 3);
-    assert_eq!(made(Some(1)), 1);
-    assert_eq!(made(Some(0)), 1, "0 counts as 1");
-}
-
-#[test]
-fn the_first_candidate_is_the_name_one_candidate_would_be() {
-    // The candidates share the seed's stream, the first one first: best of N adds names after
-    // the old one and never changes it.
-    for seed in 0..200 {
-        let all = candidates_for(&best_of(seed, None));
-        assert_eq!(all[0].text(), generate(seed).text(), "seed {seed}");
-    }
-}
-
-#[test]
-fn the_name_is_one_of_the_candidates_and_the_same_every_time() {
-    let words = [None, Some("wolf"), Some("sleeps"), Some("zephyrine")];
-    for seed in 0..150 {
-        for word in words {
-            let options = best_of(seed, word);
-            let texts: Vec<String> = candidates_for(&options).iter().map(|c| c.text()).collect();
-            let name = generate_with(&options);
-            assert!(
-                texts.contains(&name.name().as_str().to_owned()),
-                "seed {seed} {word:?}: {} is not in {texts:?}",
-                name.name().as_str()
-            );
-            assert_eq!(name.name(), generate_with(&options).name());
-        }
-    }
-}
-
-#[test]
-fn the_name_is_picked_by_weight_and_not_always_the_top() {
-    // Measured over 3,000 seeds (1,500 here): the top candidate is kept in 36% (a tie counts as the top),
-    // another one in 64%.
-    let (mut top, mut other) = (0, 0);
-    for seed in 0..1_500 {
-        let all = candidates_for(&best_of(seed, None));
-        let best = all.iter().map(Generated::score).max().unwrap();
-        let kept = try_build(&best_of(seed, None)).unwrap();
-        if kept.score() == best {
-            top += 1;
-        } else {
-            other += 1;
-        }
-    }
-    assert!(top > 450, "the top is kept in {top} of 1,500");
-    assert!(other > 750, "another one is kept in {other} of 1,500");
-}
-
-#[test]
-fn six_candidates_score_clearly_higher_than_one() {
-    // Measured over 10,000 seeds: 69.2 with one candidate and 75.5 with six (ADR-38); since the
-    // themes (ADR-41) 67.2 and 75.2: a theme that did not take costs a name 20 points, and
-    // the pick among six removes most of those. A name that did not take costs all its points
-    // since ADR-42, so the figure for one candidate is 60.1 (and for six, 75.5).
-    let (one, six) = (mean_score(2_500, Some(1)), mean_score(2_500, None));
-    assert!((one - 60.1).abs() < 1.5, "one candidate: {one}");
-    assert!(six > one + 4.0, "one candidate {one}, six {six}");
-}
-
-#[test]
-fn every_candidate_has_the_word_the_pattern_and_avoids_the_avoided() {
-    let adjective_noun = PatternId::parse("adjective-noun").unwrap();
-    let only_two: Vec<PatternId> = table()
-        .iter()
-        .enumerate()
-        .filter(|&(_, p)| p.id != "nouns-of-mass" && p.id != "number-nouns")
-        .map(|(index, _)| PatternId(index))
-        .collect();
-    let holds_word = |word: &str, all: &[Generated]| {
-        assert_eq!(all.len(), 6);
-        for candidate in all {
-            let at = candidate.included.expect("the word is in the name");
-            assert!(
-                forms_of(word).contains(&candidate.word_text(at).to_lowercase()),
-                "{word}: {}",
-                candidate.text()
-            );
-        }
-    };
-    for seed in 0..60 {
-        for word in ["wolf", "sleeps", "zephyrine"] {
-            holds_word(word, &candidates_for(&best_of(seed, Some(word))));
-        }
-        // A chosen pattern holds for each of the six, with the word in it ("sleeps", a verb,
-        // does not fit "Adjective Noun").
-        for word in ["wolf", "zephyrine"] {
-            let chosen = GenerateOptions {
-                pattern: Some(adjective_noun),
-                ..best_of(seed, Some(word))
-            };
-            let all = candidates_for(&chosen);
-            holds_word(word, &all);
-            assert!(all.iter().all(|c| c.pattern == adjective_noun.0));
-        }
-        // Avoided patterns are not drawn for any candidate: only these two are left.
-        let avoiding = GenerateOptions {
-            avoid: only_two.clone(),
-            ..best_of(seed, None)
+        let options = GenerateOptions {
+            seed,
+            word: IncludedWord::parse(&include).ok(),
+            idea: idea.map(IdeaId),
+            level: level.map(|i| Level::ALL[i]),
+            avoid: vec![],
         };
-        for candidate in candidates_for(&avoiding) {
-            let id = table()[candidate.pattern].id;
-            assert!(id == "nouns-of-mass" || id == "number-nouns", "{id}");
-        }
-    }
-}
-
-#[test]
-fn the_witness_is_used_when_the_random_draws_all_fail() {
-    let lexicon = lexicon();
-    let options = options(5, Some("wolf"));
-    let include = include_for(&options, lexicon);
-    for index in 0..table().len() {
-        if include.as_ref().unwrap().placements(index).is_empty() {
-            continue;
-        }
-        // No random draw at all: the name is the witness, the same for every seed.
-        let a = in_pattern(index, include.as_ref(), lexicon, &mut SplitMix64(1), 0).unwrap();
-        let b = in_pattern(index, include.as_ref(), lexicon, &mut SplitMix64(2), 0).unwrap();
-        assert_eq!(a.text(), b.text());
-        assert_eq!(a.pattern, index);
-        assert!(forms_of("wolf").contains(&a.word_text(a.included.unwrap()).to_lowercase()));
-    }
-}
-
-proptest! {
-    #[test]
-    fn a_drawn_pattern_is_never_an_avoided_one_unless_all_are_avoided(
-        seed in any::<u64>(),
-        avoid in proptest::collection::vec(0..table().len(), 0..table().len()),
-    ) {
-        let all_avoided = (0..table().len()).all(|p| avoid.contains(&p));
-        let generated = generate_with(&GenerateOptions {
-            avoid: avoid.iter().map(|&p| PatternId(p)).collect(),
-            ..GenerateOptions { seed, ..GenerateOptions::default() }
-        });
-        prop_assert!(all_avoided || !avoid.contains(&generated.pattern().0));
-        prop_assert!(BandName::parse(generated.name().as_str()).is_ok());
-    }
-}
-
-proptest! {
-    #[test]
-    fn any_seed_and_pattern_give_a_name_of_that_pattern_with_the_word_or_a_refusal(
-        seed in any::<u64>(),
-        pattern in 0..table().len(),
-        word in prop_oneof![
-            Just(None),
-            proptest::sample::select(&LISTED_WORDS[..]).prop_map(|w| Some(w.to_owned())),
-            "\\p{L}{1,20}".prop_map(Some),
-        ],
-    ) {
-        let word = word.and_then(|w| IncludedWord::parse(&w).ok());
-        let options = GenerateOptions { seed, word: word.clone(), pattern: Some(PatternId(pattern)), avoid: vec![], candidates: None, level: None };
-        // The answer is the one of seed 0: the word fits the pattern or it does not.
-        let expected = GenerateOptions { seed: 0, ..options.clone() }.check();
-        prop_assert_eq!(options.check(), expected);
-        match (crate::generator::generate_with(&options), word) {
-            (Ok(name), word) => {
-                prop_assert_eq!(expected, Ok(()));
-                prop_assert!(BandName::parse(name.name().as_str()).is_ok());
-                let generated = try_build(&options).unwrap();
-                prop_assert_eq!(generated.pattern, pattern);
-                prop_assert_eq!(generated.text(), name.name().as_str());
-                if let Some(word) = word {
-                    let included = name.words().iter().find(|w| w.included);
-                    prop_assert!(included.is_some());
-                    let text = included.unwrap().text.to_lowercase();
-                    prop_assert!(
-                        forms_of(word.as_str()).contains(&text)
-                            || text == word.as_str().to_lowercase(),
-                        "{}", text
-                    );
+        match generate_with(&options) {
+            Ok(generated) => {
+                prop_assert_eq!(options.check(), Ok(()));
+                let name = generated.name();
+                prop_assert_eq!(&BandName::parse(name.as_str()).unwrap(), name);
+                if options.word.is_some() {
+                    prop_assert_eq!(generated.words().iter().filter(|w| w.included).count(), 1);
                 }
             }
-            (Err(error), word) => {
-                prop_assert!(word.is_some());
-                prop_assert_eq!(error, GenerateError::WordDoesNotFit);
-                prop_assert_eq!(expected, Err(GenerateError::WordDoesNotFit));
+            Err(error) => {
+                prop_assert_eq!(options.check(), Err(error));
+                prop_assert!(options.idea.is_some() || options.level.is_some());
             }
         }
     }

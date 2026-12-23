@@ -14,8 +14,8 @@ mod tests;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use super::draw::{SplitMix64, pick};
 use super::lexicon::lexicon;
+use super::random::SplitMix64;
 
 /// The names the model learns from.
 const NAMES_TXT: &str = include_str!("../../invented/names.txt");
@@ -74,8 +74,8 @@ fn listed() -> &'static HashSet<&'static str> {
     static LISTED: OnceLock<HashSet<&str>> = OnceLock::new();
     LISTED.get_or_init(|| {
         let lexicon = lexicon();
-        let adjectives = lexicon.adjectives.iter().map(|a| a.word);
-        let adverbs = lexicon.adverbs.iter().map(|a| a.word);
+        let adjectives = lexicon.adjectives.iter().copied();
+        let adverbs = lexicon.adverbs.iter().copied();
         let nouns = lexicon
             .nouns
             .iter()
@@ -145,7 +145,7 @@ fn walk(rng: &mut SplitMix64) -> Option<String> {
         if fitting.is_empty() {
             return None;
         }
-        let letter = pick(rng, fitting.iter().copied());
+        let letter = *rng.pick(&fitting);
         if letter == EDGE {
             return Some(word);
         }
@@ -183,7 +183,7 @@ fn make(seed: u64, max_attempts: u32) -> InventedWord {
         }
     }
     InventedWord {
-        word: title(pick(&mut rng, SPARES.iter())),
+        word: title(rng.pick(&SPARES)),
         attempts: max_attempts,
     }
 }

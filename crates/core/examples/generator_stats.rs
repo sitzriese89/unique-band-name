@@ -1,23 +1,26 @@
 //! Prints numbers about the names the generator makes (SPEC §6.5, M6.8): for seeds `0..N`, how
-//! many names are distinct, how often each pattern comes up, how long the words are, which
-//! words repeat and how much of each word list is used. Optionally only names with a word.
+//! many names are distinct, how often each idea comes up and how many distinct names it gives,
+//! how long the words are and which words repeat. Optionally only names with a word, of an idea
+//! or of a level.
 //!
 //! ```text
 //! cargo run -q -p ubn-core --example generator_stats -- 1000
 //! cargo run -q -p ubn-core --example generator_stats -- 1000 --word wolf
 //! cargo run -q -p ubn-core --example generator_stats -- 1000 --level sentence
-//! cargo run -q -p ubn-core --example generator_stats -- 1000 --candidates 1
+//! cargo run -q -p ubn-core --example generator_stats -- 1000 --idea world
 //! ```
 //!
-//! The output is the same for the same lists and patterns, so two runs can be diffed. Each PR
-//! that changes the word lists or the patterns pastes it before and after, next to its
-//! samples (`generator_samples`).
+//! The output is the same for the same ideas, so two runs can be diffed. Each PR that changes
+//! the ideas or their words pastes it before and after, next to its samples
+//! (`generator_samples`).
 
 use std::process::ExitCode;
 
-use ubn_core::{GenerateOptions, GeneratorStats, IncludedWord, Level, Sample, generate_with};
+use ubn_core::{
+    GenerateOptions, GeneratorStats, IdeaId, IncludedWord, Level, Sample, generate_with,
+};
 
-const USAGE: &str = "usage: generator_stats [COUNT] [--word WORD] [--level LEVEL] [--candidates N]";
+const USAGE: &str = "usage: generator_stats [COUNT] [--word WORD] [--idea ID] [--level LEVEL]";
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1)) {
@@ -34,13 +37,9 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut options = GenerateOptions::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--candidates" => {
-                let count = args.next().ok_or("--candidates needs a value")?;
-                options.candidates = Some(
-                    count
-                        .parse()
-                        .map_err(|_| format!("not a count: {count:?}"))?,
-                );
+            "--idea" => {
+                let id = args.next().ok_or("--idea needs a value")?;
+                options.idea = Some(IdeaId::parse(&id).map_err(|e| e.to_string())?);
             }
             "--level" => {
                 let level = args.next().ok_or("--level needs a value")?;
@@ -62,12 +61,15 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let level = options
         .level
         .map_or(String::new(), |level| format!(", level {}", level.as_str()));
+    let idea = options
+        .idea
+        .map_or(String::new(), |idea| format!(", idea {}", idea.as_str()));
     let title = match &options.word {
         Some(word) => format!(
-            "Generator stats: seeds 0..{count}{level}, word {}",
+            "Generator stats: seeds 0..{count}{idea}{level}, word {}",
             word.as_str()
         ),
-        None => format!("Generator stats: seeds 0..{count}{level}"),
+        None => format!("Generator stats: seeds 0..{count}{idea}{level}"),
     };
     print!("{}", GeneratorStats::new(&samples).render(&title));
     Ok(())

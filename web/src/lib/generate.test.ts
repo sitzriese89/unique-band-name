@@ -11,7 +11,7 @@ import {
   type GenerateOptions,
 } from './generate';
 
-const none: GenerateOptions = { pattern: '', word: '', level: '' };
+const none: GenerateOptions = { idea: '', word: '', level: '' };
 
 function handlers() {
   let settle: () => void;
@@ -53,20 +53,20 @@ const green: GenerateAttempt = {
 describe('generateQuery', () => {
   it('leaves out the defaults, since the API refuses an empty value', () => {
     expect(generateQuery(none)).toBe('');
-    expect(generateQuery({ pattern: '', word: '   ', level: '' })).toBe('');
-    expect(generateQuery({ pattern: ' ', word: '', level: '' })).toBe('');
-    expect(generateQuery({ pattern: '', word: '  fox ', level: '' })).toBe('?word=fox');
-    expect(generateQuery({ pattern: '', word: 'a&b', level: '' })).toBe('?word=a%26b');
-    expect(generateQuery({ pattern: 'compound', word: '', level: '' })).toBe('?pattern=compound');
-    expect(generateQuery({ pattern: '', word: '', level: ' short ' })).toBe('?level=short');
-    expect(generateQuery({ pattern: 'nouns-of-mass', word: 'fox', level: '' })).toBe(
-      '?pattern=nouns-of-mass&word=fox',
+    expect(generateQuery({ idea: '', word: '   ', level: '' })).toBe('');
+    expect(generateQuery({ idea: ' ', word: '', level: '' })).toBe('');
+    expect(generateQuery({ idea: '', word: '  fox ', level: '' })).toBe('?word=fox');
+    expect(generateQuery({ idea: '', word: 'a&b', level: '' })).toBe('?word=a%26b');
+    expect(generateQuery({ idea: 'clash', word: '', level: '' })).toBe('?idea=clash');
+    expect(generateQuery({ idea: '', word: '', level: ' short ' })).toBe('?level=short');
+    expect(generateQuery({ idea: 'state-falling-apart', word: 'fox', level: '' })).toBe(
+      '?idea=state-falling-apart&word=fox',
     );
   });
 
   it('makes the page URL and reads it back', () => {
-    const options: GenerateOptions = { pattern: 'nouns-of-mass', word: 'fox', level: 'short' };
-    expect(generatePath(options)).toBe('/generate?pattern=nouns-of-mass&word=fox&level=short');
+    const options: GenerateOptions = { idea: 'state-falling-apart', word: 'fox', level: 'short' };
+    expect(generatePath(options)).toBe('/generate?idea=state-falling-apart&word=fox&level=short');
     expect(generatePath(none)).toBe('/generate');
     const query = new URLSearchParams(generateQuery(options));
     expect(generateOptions(query)).toEqual(options);
@@ -76,7 +76,7 @@ describe('generateQuery', () => {
   it('ignores a mood in the page URL (ADR-27)', () => {
     expect(generateOptions(new URLSearchParams('mood=dark'))).toEqual(none);
     expect(generateOptions(new URLSearchParams('mood=dark&word=fox'))).toEqual({
-      pattern: '',
+      idea: '',
       word: 'fox',
       level: '',
     });
@@ -88,18 +88,18 @@ describe('openGenerate', () => {
   it('sends the word', async () => {
     const fetchFn = vi.fn(async () => new Response(body(['event: done\ndata: {"name":null}\n\n'])));
     const { h, finished } = handlers();
-    openGenerate({ pattern: '', word: 'fox', level: '' }, h, fetchFn);
+    openGenerate({ idea: '', word: 'fox', level: '' }, h, fetchFn);
     await finished;
     expect(fetchFn).toHaveBeenCalledExactlyOnceWith('/api/generate?word=fox', expect.anything());
   });
 
-  it('sends the pattern, before the word', async () => {
+  it('sends the idea, before the word', async () => {
     const fetchFn = vi.fn(async () => new Response(body(['event: done\ndata: {"name":null}\n\n'])));
     const { h, finished } = handlers();
-    openGenerate({ pattern: 'nouns-of-mass', word: 'fox', level: '' }, h, fetchFn);
+    openGenerate({ idea: 'state-falling-apart', word: 'fox', level: '' }, h, fetchFn);
     await finished;
     expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
-      '/api/generate?pattern=nouns-of-mass&word=fox',
+      '/api/generate?idea=state-falling-apart&word=fox',
       expect.anything(),
     );
   });
