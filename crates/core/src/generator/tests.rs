@@ -113,14 +113,108 @@ fn every_name_of_every_template_is_valid_and_safe() {
         for pair in words.windows(2) {
             assert!(!(is_skin_colour(pair[0]) && is_person(pair[1])), "{text}");
         }
-        // Only a saying that names a list twice repeats a word.
-        if words.iter().collect::<HashSet<_>>().len() != words.len() {
+        // Only a saying that names a list twice repeats a word, and a whole name, which a
+        // person read (ADR-49).
+        let whole = entry.words.iter().all(|w| !w.keepable);
+        if !whole && words.iter().collect::<HashSet<_>>().len() != words.len() {
             assert_eq!(idea.id, "shifted-saying", "{text}");
             assert_eq!(words[1], "before", "{text}");
         }
         count += 1;
     }
     assert!(count > 700, "{count} names");
+}
+
+/// The whole names of `ideas.txt`, by idea, as written there (ADR-49).
+fn whole_names() -> Vec<(&'static str, &'static str)> {
+    let mut idea = "";
+    let mut names = Vec::new();
+    for line in include_str!("../../ideas.txt").lines() {
+        if let Some(rest) = line.strip_prefix("idea ") {
+            idea = rest.split(' ').next().unwrap();
+        } else if let Some(rest) = line.strip_prefix("whole ") {
+            names.push((idea, rest.split_once(' ').unwrap().1));
+        }
+    }
+    names
+}
+
+#[test]
+fn every_whole_name_comes_out_as_written() {
+    let listed = whole_names();
+    let count = |id| listed.iter().filter(|(idea, _)| *idea == id).count();
+    assert_eq!((count("found-phrase"), count("shifted-saying")), (52, 101));
+    assert_eq!(listed.len(), 153);
+    for chosen in ["found-phrase", "shifted-saying"] {
+        let mut made = HashSet::new();
+        for seed in 0..5_000 {
+            let generated = make(&GenerateOptions {
+                idea: id(chosen),
+                ..options(seed)
+            });
+            let name = text(&generated);
+            if listed.contains(&(chosen, name.as_str())) {
+                assert!(generated.words().iter().all(|w| !w.keepable && !w.included));
+                assert!(generated.content_words().is_empty(), "{name}");
+                made.insert(name);
+            }
+        }
+        assert_eq!(made.len(), count(chosen), "{chosen}");
+    }
+}
+
+#[test]
+fn a_found_phrase_takes_no_word_and_has_two_levels_of_length() {
+    let check = |include: Option<&str>, level| {
+        GenerateOptions {
+            word: include.and_then(word),
+            idea: id("found-phrase"),
+            level,
+            ..options(0)
+        }
+        .check()
+    };
+    assert_eq!(check(None, None), Ok(()));
+    assert_eq!(
+        check(Some("wolf"), None),
+        Err(GenerateError::WordDoesNotFit)
+    );
+    // A word of a phrase itself does not fit either.
+    assert_eq!(
+        check(Some("zest"), None),
+        Err(GenerateError::WordDoesNotFit)
+    );
+    assert_eq!(check(None, Some(Level::Short)), Ok(()));
+    assert_eq!(check(None, Some(Level::Phrase)), Ok(()));
+    for level in [Level::One, Level::Sentence] {
+        assert_eq!(
+            check(None, Some(level)),
+            Err(GenerateError::LevelDoesNotFit)
+        );
+    }
+}
+
+#[test]
+fn a_saying_takes_a_word_into_its_templates_only() {
+    let listed = whole_names();
+    for seed in 0..1_000 {
+        let generated = make(&GenerateOptions {
+            word: word("wolf"),
+            idea: id("shifted-saying"),
+            ..options(seed)
+        });
+        assert!(generated.words().iter().any(|w| w.included));
+        assert!(!listed.iter().any(|(_, name)| *name == text(&generated)));
+    }
+}
+
+#[test]
+fn no_whole_name_has_a_word_for_a_group_of_people() {
+    for (_, name) in whole_names() {
+        for part in name.split(' ') {
+            assert!(!names_group(part), "{name}");
+        }
+    }
 }
 
 #[test]
@@ -228,7 +322,7 @@ fn every_word_of_every_list_is_in_a_name() {
 #[test]
 fn no_word_of_an_idea_is_on_the_blocklist() {
     // Why each of these is fine in a band name.
-    const ALLOWED: [(&str, &str); 5] = [
+    const ALLOWED: [(&str, &str); 34] = [
         (
             "architecture",
             "blocked as a dull word for the lists; here it falls apart",
@@ -246,6 +340,80 @@ fn no_word_of_an_idea_is_on_the_blocklist() {
             "blocked among the person nouns; here it is the factory's alarm",
         ),
         ("slaughter", "only in the saying about lambs, shifted"),
+        ("apple", "blocked as a brand; in a saying about the fruit"),
+        ("ash", "blocked as a verb; here the noun"),
+        ("bus", "blocked as a verb; in \"Night Bus\" the vehicle"),
+        (
+            "casket",
+            "blocked as a death word; \"Open Casket\" was approved as a dark phrase",
+        ),
+        (
+            "clothing",
+            "blocked as a dull noun; in the wolf's clothing of a saying",
+        ),
+        (
+            "dawn",
+            "blocked as a word of a hate group's name; \"False Dawn\" is a plain idiom",
+        ),
+        (
+            "deep",
+            "blocked as a noun of time; in \"The Deep Red Sea\" an adjective",
+        ),
+        ("dog", "blocked as a verb; in a saying about every dog"),
+        ("double", "blocked as a number; in \"Double or Nothing\""),
+        ("drop", "blocked as a verb; in \"Dead Drop\" a noun"),
+        ("feather", "blocked as a verb made of a noun; here the noun"),
+        (
+            "full",
+            "blocked as a noun of time; in \"Full Bloom\" an adjective",
+        ),
+        ("ghost", "blocked as a verb made of a noun; here the noun"),
+        ("head", "blocked as a verb; here the noun"),
+        (
+            "high",
+            "blocked as a drug word; in \"High Summer\" the season's height",
+        ),
+        ("last", "blocked as a noun of time; here the adjective"),
+        (
+            "luggage",
+            "blocked as a dull noun; \"Left Luggage\" is the phrase",
+        ),
+        (
+            "second",
+            "blocked as a noun of time; in \"Love at Second Sight\" a number",
+        ),
+        (
+            "shower",
+            "blocked because it recalls the Holocaust; \"Sun Shower\" is weather",
+        ),
+        ("sky", "blocked as a verb made of a noun; here the noun"),
+        (
+            "steady",
+            "blocked as a person noun; in \"Slow and Steady\" a manner",
+        ),
+        ("sun", "blocked as a verb; here the noun"),
+        (
+            "thinner",
+            "blocked as a material (paint thinner); here \"more thin\"",
+        ),
+        (
+            "tongue",
+            "blocked as a verb made of a noun; in \"Slip of the Tongue\" the noun",
+        ),
+        ("tree", "blocked as a verb; here the noun"),
+        (
+            "weekend",
+            "blocked as a noun of time; in a saying about seizing it",
+        ),
+        ("while", "blocked as a noun of time; here the conjunction"),
+        (
+            "young",
+            "blocked as a noun for creatures; here the adjective",
+        ),
+        (
+            "zest",
+            "blocked as a clinical feeling; \"Lemon Zest\" is the peel",
+        ),
     ];
     // An entry may be tagged with a part of speech (`v:desire` keeps out the bland verb, not the
     // noun); a fixed word of a template is checked against every entry.
@@ -344,8 +512,8 @@ fn a_word_to_include_is_in_the_name_of_every_idea_that_takes_it() {
     }
     assert_eq!(
         taken.len(),
-        ideas().len() - 1,
-        "all but the invented word: {taken:?}"
+        ideas().len() - 2,
+        "all but the invented word and the found phrase: {taken:?}"
     );
 }
 
@@ -634,22 +802,30 @@ fn the_tries_of_a_request_avoid_earlier_ideas() {
 }
 
 /// A template with few names is drawn less than its share of the templates, and more often
-/// per name than a template with many.
+/// per name than a template with many. A whole name is a template with one name.
 #[test]
 fn a_small_template_is_not_drawn_as_often_as_a_big_one() {
     let mut calm = 0;
     let mut dust = 0;
-    for seed in 0..5_000 {
-        let name = text(&make(&GenerateOptions {
+    let mut templated = 0;
+    for seed in 0..20_000 {
+        let generated = make(&GenerateOptions {
             idea: id("shifted-saying"),
             ..options(seed)
-        }));
+        });
+        if generated.words().iter().all(|w| !w.keepable) {
+            continue;
+        }
+        templated += 1;
+        let name = text(&generated);
         calm += u32::from(name.starts_with("Before the "));
         dust += u32::from(name.split(' ').nth(1) == Some("Before"));
     }
-    // 3 and 16 names of 46: by the square root about 9% and 21%.
-    assert!((300..600).contains(&calm), "{calm}");
-    assert!((800..1_300).contains(&dust), "{dust}");
+    // The templates weigh 18.9 and the 101 whole names 101: the templates get about 16% of
+    // 20,000. "Before the {before}" (3 names) weighs 1.7 and "{dust} Before {dust}" (16) 4.
+    assert!((2_900..3_400).contains(&templated), "{templated}");
+    assert!((230..350).contains(&calm), "{calm}");
+    assert!((590..750).contains(&dust), "{dust}");
 }
 
 #[test]
@@ -671,11 +847,11 @@ fn known_seeds_give_pinned_names() {
 }
 
 const PINNED: [&str; 5] = [
-    "Dust Before Dust",
+    "The Bridges We Burned",
     "Golden Verdict",
-    "Hollow Wound",
+    "Empty Ward",
     "Morydi",
-    "Surrender of Grief",
+    "Fennam",
 ];
 
 proptest! {

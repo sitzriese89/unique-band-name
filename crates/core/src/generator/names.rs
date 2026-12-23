@@ -79,7 +79,8 @@ pub(super) fn is_person(word: &str) -> bool {
 }
 
 /// Whether the name may come out. A word comes twice only where the template names its list
-/// twice (`Dust Before Dust`), and no word of a slot is inside another.
+/// twice (`Dust Before Dust`), and no word of a slot is inside another. A whole name, which a
+/// person read, may repeat what it likes (ADR-49).
 fn is_allowed(template: &Template, entry: &Entry) -> bool {
     let lower: Vec<String> = entry.words.iter().map(|w| w.text.to_lowercase()).collect();
     let on_purpose = |i: usize, j: usize| {
@@ -92,7 +93,7 @@ fn is_allowed(template: &Template, entry: &Entry) -> bool {
             .chain(forms_of(&lower[inner]).iter().copied())
             .any(|form| form.len() >= CONTAINED_MIN_LETTERS && lower[outer].contains(form))
     };
-    let repeated = (0..lower.len()).any(|i| {
+    let twice = (0..lower.len()).any(|i| {
         (0..lower.len()).any(|j| {
             i != j
                 && !on_purpose(i, j)
@@ -103,6 +104,7 @@ fn is_allowed(template: &Template, entry: &Entry) -> bool {
     let colour = lower
         .windows(2)
         .any(|pair| is_skin_colour(&pair[0]) && is_person(&pair[1]));
+    let repeated = twice && !template.is_whole();
     !repeated && !colour && !is_avoided(&entry.text())
 }
 

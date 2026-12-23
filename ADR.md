@@ -2303,3 +2303,54 @@ a name. The rest stands.
 compound ("antisemite") or a look-alike spelling in another script still goes into a name. A new
 idea word must not be on the list, which a test checks, since a kept word would then be refused.
 
+## ADR-49: Whole names, judged one by one, sit next to the templates
+
+**Context.** The blind reviews of M10.11 (#154, [name-reviews.md](docs/name-reviews.md)) showed
+that words combined from long lists give weak names, however the words are picked. The short lists
+of ADR-47 give better ones but repeat them: 3,550 distinct names in 10,000 seeds. Whole names that
+a person has read, each one, do better: the maintainer marked 393 hand-written ones and found 278
+good, 176 phrases and 102 shifted sayings. A check of those 278 on 2026-12-23 against MusicBrainz
+and Discogs found many phrases taken: of the 176 phrases 124 were red, 35 amber and 17 green, of
+the 102 sayings 1 red, 2 amber and 99 green. So the sayings carry this, and taken names are left
+out: 52 phrases and 101 sayings are in.
+
+**Supersedes.** ADR-47: the weights; that every template has a slot; that the words of the ideas
+and of templates are letters only; and that no word is twice in a name or inside another, for
+whole names. The rest stands.
+
+**Decision.**
+
+- A new idea, **found phrase** (`found-phrase`, "Lemon Zest"), of whole names only. The whole
+  sayings join the shifted saying, whose templates stay as they are.
+- A whole name is a template without a slot, written `whole phrase <name>` or
+  `whole clause <name>` in `ideas.txt`. The keyword keeps a forgotten `{}` in a `phrase` or
+  `clause` line an error. Phrase or clause sets the level as for templates, so a name of six or
+  more words is a clause. A name is in the file once.
+- **The draw is unchanged.** A template is drawn by the square root of its number of names, so a
+  whole name weighs as much as a template with one name. The 101 sayings weigh 101 and the nine
+  saying templates 18.9 together: the templates keep about **16 %** of the shifted sayings, about
+  4 names in 100 of all, and the whole sayings get the rest.
+- **Nothing to keep, no word to include.** No word of a whole name is keepable or counts as a
+  content word. A whole name takes no word to include: with `found-phrase` chosen, any word is
+  `word_does_not_fit`, as for the invented word, and a shifted saying with a word is one of the
+  templates.
+- **Apostrophes.** A word of a whole name may have one inside ("Don't Stop the Sunrise"). The
+  words of lists and templates may not, since they can be sent back as the word to include.
+- **Safety.** A whole name may repeat a word or hold one inside another ("Here Today Here
+  Tomorrow"), since a person read it. The avoided names, the hate slogans and the other rules of
+  ADR-47 hold, and a test keeps the words of ADR-48 out. The blocklist test covers whole names,
+  with a reason for each word it lets through: most are blocked there as a dull noun or a verb.
+- **Weights.** Invented word 45 and shifted saying 25: invented words read best, and the whole
+  sayings were approved and are mostly free. Found phrase 8, as phrases are more often taken and
+  there are fewer of them; state falling apart 7, clash 5, world 5 and unfinished scene 5, whose short
+  lists repeat soon. The lists of those four don't change.
+- The tone of a whole name (dark, neutral, bright) is a comment in the file, for M10.14. It is
+  not part of the API.
+
+**Consequences.** Names for a seed all change. 10,000 seeds give 4,310 distinct names instead of
+3,550, most of them invented words. With 101 whole sayings and 52 phrases, a visitor who draws
+many names sees them again. A visitor sees a state falling apart, a clash, a world or a scene seldom; all are still there
+on request. A name that was free on 2026-12-23 may be taken later: the site checks every name
+live. Adding a name is adding a line, after a person has judged it and checked it is free. The
+blind review of this mix is still to come.
+

@@ -666,6 +666,45 @@ async fn a_word_that_names_a_group_of_people_is_a_400() {
     );
 }
 
+/// ADR-49: whole names, with nothing to keep.
+#[tokio::test]
+async fn the_found_phrase_idea_gives_a_phrase_with_nothing_to_keep() {
+    let h = Harness::new().await;
+    let events = h.generate_with("?idea=found-phrase").await;
+    let (attempts, _) = split_any(&events);
+    let expected = tries(SEED, 1, None, Some("found-phrase"), None);
+    assert_eq!(attempts[0]["query"], expected[0].name().as_str());
+    assert!(words(attempts[0]).iter().all(|(_, keepable, _)| !keepable));
+}
+
+#[tokio::test]
+async fn a_word_with_the_found_phrase_idea_is_a_400() {
+    let message = assert_refused("?idea=found-phrase&word=wolf", "word_does_not_fit").await;
+    assert_eq!(message, "\"wolf\" does not fit the idea \"Found phrase\"");
+}
+
+/// ADR-49: a whole name may have an apostrophe. It reaches the sources as any name does.
+#[tokio::test]
+async fn a_name_with_an_apostrophe_is_checked_and_offered() {
+    let wanted = "Don't Stop the Sunrise";
+    let seed = (0..10_000)
+        .find(|&seed| {
+            let drawn = tries(seed, 1, None, Some("shifted-saying"), None);
+            drawn[0].name().as_str() == wanted
+        })
+        .expect("some seed gives the saying");
+    let h = Harness::with_first_seed(20, seed).await;
+    h.answer_name(
+        &BandName::parse("Dont Stop the Sunrise").unwrap(),
+        Answer::Taken,
+    );
+    let events = h.generate_with("?idea=shifted-saying").await;
+    let (attempts, _) = split_any(&events);
+    assert_eq!(attempts[0]["query"], wanted);
+    // The sources know the name without its apostrophe, so it is taken.
+    assert_eq!(attempts[0]["result"]["verdict"]["level"], "red");
+}
+
 #[tokio::test]
 async fn ideas_lists_every_idea_in_order() {
     let h = Harness::new().await;

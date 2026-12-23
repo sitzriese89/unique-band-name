@@ -318,7 +318,8 @@ difference of a few names between two runs as noise.
 - User-facing behaviour changed? Update README or SPEC.md.
 - Finishes a roadmap item? Set its Status in [docs/roadmap.md](docs/roadmap.md) in the same PR.
 - Changes the word lists, the ideas or their words? Paste the output of `cargo run -q -p ubn-core --example generator_stats -- 1000` before and after, next to the samples from `generator_samples` (SPEC §6.5).
-- A new word in `crates/core/ideas.txt` needs the maintainer's approval; the file's header explains the format.
+- A new word or whole name in `crates/core/ideas.txt` needs the maintainer's approval; the file's header explains the format.
+- A whole name is one line (`whole phrase Lemon Zest` or `whole clause Time Waits for No King`), under the idea and the tone it belongs to. Check it on a local server first and leave it out if it is taken (red).
 - Changes the invented words (names, sound rules or fragments)? Paste the output of `cargo run -q -p ubn-core --example invented_samples -- 40`, unfiltered, and of `-- 10000 --stats` (SPEC §6.5).
 - Changes the word lists, the ideas or their words? Include a [blind review](#blind-review-of-generated-names): the report of a before/after sheet, marked by the maintainer.
 - By contributing you agree that your contribution is dual-licensed under the project's

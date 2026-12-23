@@ -19,6 +19,9 @@ All notable changes to Unique Band Name are documented here. The format is based
 - A word to include that names a group of people (a religion, a people or nationality, a sexual
   orientation, a gender identity, a disability, or a slur for one) is now refused with
   `word_does_not_fit`, so it can't end up in a name like "Undoing of ..." (ADR-48).
+- The generator has whole names, each approved by hand: a new idea "Found phrase" (`found-phrase`,
+  "Lemon Zest") with 52 phrases, and 101 whole shifted sayings. Invented words and shifted
+  sayings now come up most (ADR-49).
 
 ### Removed
 

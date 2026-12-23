@@ -213,7 +213,7 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.9 A list of names without checks | [#147][147] | M10.5 | Open |
 | M10.10 Generator page: a list of names | [#148][148] | M10.9 | Open |
 | M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Dropped (#159 missed two blind reviews) |
-| M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Open |
+| M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Done (#PR) |
 | M10.13 Refuse a word that names a group of people | [#160][160] | M10.5 | Done (#163) |
 | M10.14 Ideas for bright and neutral names | [#161][161] | M10.12 | Open |
 
