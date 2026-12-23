@@ -7,6 +7,21 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the name generator makes names from seven ideas with their own hand-picked words
+  (an invented word, a state falling apart, a device and a command, a clash, a world, an
+  unfinished scene, a saying slightly shifted) instead of grammar patterns (ADR-47).
+- **Breaking:** `GET /api/generate` takes `idea` instead of `pattern` (`empty_idea`,
+  `unknown_idea`); `pattern` is now ignored. `GET /api/ideas` replaces `GET /api/patterns`.
+- The generator page's "Pattern" picker is "Idea", and its URL uses `idea`. A link with
+  `pattern` opens with Any.
+
+### Removed
+
+- The patterns and grammar, themes, word scores in the draw, best of six candidates and the
+  compounds (ADR-47).
+
 ## [0.7.0] - 2026-12-18
 
 Better generated names: words that suit a band, names that hang together, and a choice of

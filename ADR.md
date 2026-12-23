@@ -2188,3 +2188,84 @@ can also sound like a name outside the source list (`Athene`), or hold a source 
 `isis` in it). What a seed gives changes with the names, their order, the rules, the word lists and the two safety
 files. The API does not use the words yet; M10.5 makes them one of its ideas. The pattern
 generator is untouched.
+
+## ADR-47: Names come from ideas with their own hand-picked words, not from patterns over word lists
+
+**Context.** In two blind reviews the maintainer marked 63% to 87% of the generator's names bad,
+and stronger words in the patterns changed that little ([name-reviews.md](docs/name-reviews.md)).
+A pattern fills each slot almost independently, so "Owls of the Cape" is correct English with no
+idea behind it. Of 45 unfiltered names of a prototype made from small ideas, each with its own
+words, the maintainer rejected 5.
+
+**Supersedes.**
+
+- ADR-19: that names come from word lists and patterns. The server's tries stand.
+- ADR-21 and ADR-23: the patterns, sentence frames and their word tags. ADR-22: all of it
+  (mass nouns, plain nouns, compounds).
+- ADR-24: how a word to include is placed. That any of its forms may be used and that it never
+  blocks a name (without a chosen idea and level) stand.
+- ADR-27: the pattern choice (not the dictionary import). ADR-29 and ADR-30: all of it.
+  ADR-31: the slot rules; the lists stay as the tool makes them.
+- ADR-32: pattern ids, the word-fit rule of slots and the witness. The principle stands: what
+  cannot be honoured is refused before any try, for every seed alike.
+- ADR-36: the data file of patterns and the pool weighting. That tries differ stands.
+- ADR-37: that the generator reads word scores, and the syllable limits. The tool still scores.
+- ADR-38, ADR-41, ADR-42: all of it (best of six, themes).
+- ADR-43: the patterns it added. `nameshapes` still counts shapes, without the coverage part.
+- ADR-44: the grammar, shapes and levels of patterns. A level is still the name's word count.
+- ADR-45: only that the picker beside Length offers patterns.
+- ADR-46: that invented words are not yet used.
+
+**Decision.**
+
+- **Seven ideas**, in `crates/core/ideas.txt`, compiled in and parsed once: invented word
+  (ADR-46), state falling apart, device and command, clash, world, unfinished scene, shifted
+  saying. An idea has an id, a label, an example, a weight, its own word lists and its
+  templates. A template is fixed words and slots, each naming a list of the idea, and is a
+  phrase or a clause. A list has a kind (noun, plural, adjective, verb, past), which says what
+  word to include fits its slots. A world is a scene with its own two lists, and no template
+  takes from two scenes. A bad line fails the tests with its number. No slot grammar, syllable
+  limits or classes: the words are few and picked to go together.
+- **Weights** are the prototype's shares, rescaled to 100: invented 31, state 14, clash 13,
+  device 11, world 11, saying 11, scene 9. They are not scaled by pool size: the lists are short
+  on purpose, and it would push nearly everything to invented words.
+- **A draw** takes an idea by weight, then a template of it, then one of the names the template
+  can make, all with the seed's stream. The templates are weighted by the **square root** of how
+  many names they can make. An even draw of templates would repeat a template of three names
+  ("Before the Calm") over and over; an even draw of names would give a two-slot template
+  ("Dust Before Ash", 16 names) a third of all sayings. With the square root they have 9% and
+  21% of them. An invented word takes its seed from the stream.
+- **Every name is listed, then one is drawn.** The lists are so short that core builds all the
+  names of a template, drops those a safety rule forbids, and picks one. There are no retries,
+  fallback or witness, and whether options can give a name is whether that list is empty, which
+  no seed changes: `check` and `generate_with` cannot disagree.
+- **Level** stays the word count (ADR-44): `one` 1, `short` 2, `phrase` 3 to 5 words of a phrase,
+  `sentence` 3 or more of a clause. Only invented words have one word. A chosen idea with no
+  template of the level is `400 level_does_not_fit`.
+- **The word to include** goes into a slot of the kind of one of its parts of speech (from the
+  word lists), in that form. A word in a slot's own list always fits that slot, as written
+  there, so a kept word can be used again. A word the word lists lack takes the kind of the idea
+  list that has it; any other word, adverbs included, is a singular noun. When the drawn idea has
+  a slot for the typed form, half the draws take it. Fixed words are not keepable. The invented
+  idea cannot hold a word (`word_does_not_fit`), and with level `one` no idea can
+  (`level_does_not_fit`). An invented word drawn with the idea or the level chosen is not marked
+  keepable, since keeping it would be refused.
+- **Safety** holds for every name: the avoided names (now what these templates can spell, among
+  them "Burning Cross" and "White Patient"), `blood` never with `soil`, and no skin colour
+  directly before a person (marked `*` in the file, or a person noun of the lists). No word
+  twice and none inside another (words of under three letters only count when equal), except a
+  saying that names one list twice ("Dust Before Dust"). A test checks every word of the ideas
+  against the blocklist of the word lists, with a short allow list that gives its reasons.
+- **Tries** of a request leave out the ideas of the earlier tries, unless nothing is left.
+- **API and page:** `idea` replaces `pattern`, `GET /api/ideas` replaces `GET /api/patterns`
+  with the same element shape, and the picker is "Idea". An old `pattern=` is ignored like any
+  unknown parameter.
+- The word lists and `crates/wordlist` are unchanged. Core reads them for two things: an
+  invented word is not a listed word, and the parts of speech and forms of the word to include.
+
+**Consequences.** Names for a seed all change. Links with `pattern=` draw any idea, and clients
+of `/api/patterns` break (the site is offline, M9). There are far fewer distinct names (about
+3,500 in 10,000 seeds, most of them invented words): M10.11 and M10.12 lengthen the lists before
+the release. Adding a word is adding it to a line; adding an idea is a few lines. A much longer
+list would make listing every name per request with a word too slow, and then it needs a
+different draw. The blind review of the new names against the old is still to be done (M10.5).

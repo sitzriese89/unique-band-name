@@ -2,6 +2,9 @@
 
 Generates the word lists in `crates/core/words` from two dictionaries (ADR-28). It is a
 developer tool: the server and core do not depend on it, and the generated lists are committed.
+Since M10.5 (ADR-47) the generator takes its names from the ideas in `crates/core/ideas.txt`: core
+reads from these lists only the words, their forms and which nouns are persons, so scores, classes
+and themes are not used. `blocklist.txt` still guards the invented words and the ideas.
 
 ```bash
 # Download both, check them against the SHA-256 in src/output.rs, and extract SCOWL:
