@@ -2303,15 +2303,15 @@ ideas need far more combinations than a first estimate of 10,000.
 | Idea | Names it can make | Weight | Draws in 10,000 | Distinct | Repeats |
 |---|---|---|---|---|---|
 | Invented word | open | 30 (was 35) | 2,958 | 2,406 | 552 |
-| State falling apart | 21,589 | 40 (was 15) | 4,019 | 3,641 | 378 |
+| State falling apart | 21,440 | 40 (was 15) | 4,019 | 3,672 | 347 |
 | Clash | 7,890 | 19 (was 15) | 1,921 | 1,678 | 243 |
-| World | 2,293 | 7 (was 13) | 713 | 614 | 99 |
+| World | 2,260 | 7 (was 13) | 713 | 611 | 102 |
 | Unfinished scene | 102 | 2 (was 10) | 178 | 93 | 85 |
 | Shifted saying | 235 | 2 (was 12) | 211 | 127 | 84 |
 
 - **The draw is unchanged.** Core still lists every name of a template and picks one. Measured in
-  release, a call takes 31 µs without a word (15 µs before) and 0.6 ms with one (0.11 ms before);
-  the names without a word are built once, in 23 ms (3 ms before). That is fast enough, so
+  release, a call takes 32 µs without a word (15 µs before) and 0.6 ms with one (0.11 ms before);
+  the names without a word are built once, in 22 ms (3 ms before). That is fast enough, so
   nothing is counted or indexed instead.
 - **Tests** hold the default draw of seeds 0 to 9,999 to at least 8,500 distinct names and no
   content word in more than 120.

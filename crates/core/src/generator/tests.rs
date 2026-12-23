@@ -701,7 +701,7 @@ fn known_seeds_give_pinned_names() {
 
 const PINNED: [&str; 5] = [
     "Merciful Attrition",
-    "Amnesia of Rapture",
+    "Amnesia of Bliss",
     "Sacrament of Sadness",
     "Morydi",
     "Machinery of Mercy",
