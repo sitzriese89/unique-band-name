@@ -106,6 +106,8 @@ impl Include {
             forms.push((Kind::Noun, word_case(word.as_str())));
         }
         forms.sort_by(|a, b| a.1.cmp(&b.1));
+        // A word in several lists has each form once.
+        forms.dedup();
         Include { typed, forms }
     }
 
@@ -230,7 +232,7 @@ mod tests {
 
     #[test]
     fn a_word_the_lists_lack_has_the_kind_of_its_idea_list() {
-        // `wreckage` is in a list of the clash and in no word list.
+        // `wreckage` is in lists of the ideas and in no word list.
         assert_eq!(forms("wreckage", Kind::Noun), ["Wreckage"]);
     }
 }

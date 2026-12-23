@@ -66,6 +66,29 @@ fn is_of(idea: &Idea, generated: &GeneratedName) -> bool {
     })
 }
 
+/// The default draw over 10,000 seeds, as the site makes it without a word, idea or level (M10.11).
+fn default_draw() -> Vec<GeneratedName> {
+    (0..10_000).map(|seed| make(&options(seed))).collect()
+}
+
+#[test]
+fn the_default_draw_seldom_repeats_a_name() {
+    let distinct: HashSet<String> = default_draw().iter().map(text).collect();
+    assert!(distinct.len() >= 8_500, "{} distinct names", distinct.len());
+}
+
+#[test]
+fn no_content_word_takes_over_the_default_draw() {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for name in default_draw() {
+        for word in name.content_words() {
+            *counts.entry(word.clone()).or_default() += 1;
+        }
+    }
+    let (word, count) = counts.iter().max_by_key(|&(_, count)| *count).unwrap();
+    assert!(*count <= 120, "{word:?} is in {count} of 10,000 names");
+}
+
 #[test]
 fn every_idea_occurs_about_as_often_as_its_weight() {
     let mut counts: HashMap<&str, u64> = HashMap::new();
@@ -120,7 +143,7 @@ fn every_name_of_every_template_is_valid_and_safe() {
         }
         count += 1;
     }
-    assert!(count > 700, "{count} names");
+    assert!(count > 30_000, "{count} names");
 }
 
 #[test]
@@ -228,10 +251,14 @@ fn every_word_of_every_list_is_in_a_name() {
 #[test]
 fn no_word_of_an_idea_is_on_the_blocklist() {
     // Why each of these is fine in a band name.
-    const ALLOWED: [(&str, &str); 5] = [
+    const ALLOWED: [(&str, &str); 6] = [
         (
             "architecture",
             "blocked as a dull word for the lists; here it falls apart",
+        ),
+        (
+            "bleed",
+            "blocked as a bodily verb for the lists; here it is what a band does before it is over",
         ),
         (
             "corridor",
@@ -429,12 +456,13 @@ fn a_kept_invented_word_takes_a_slot() {
         ..options(0)
     });
     assert!(text(&kept).ends_with("of Anaros"), "{}", text(&kept));
+    // Without an idea the kept word goes into a name of any idea that has a slot for it.
     let found = (0..200).any(|seed| {
         let name = make(&GenerateOptions {
             word: word("Anaros"),
             ..options(seed)
         });
-        text(&name) == "Collapse of Anaros"
+        text(&name).ends_with(" of Anaros")
     });
     assert!(found);
 }
@@ -637,19 +665,20 @@ fn the_tries_of_a_request_avoid_earlier_ideas() {
 /// per name than a template with many.
 #[test]
 fn a_small_template_is_not_drawn_as_often_as_a_big_one() {
-    let mut calm = 0;
+    let mut roads = 0;
     let mut dust = 0;
     for seed in 0..5_000 {
         let name = text(&make(&GenerateOptions {
             idea: id("shifted-saying"),
             ..options(seed)
         }));
-        calm += u32::from(name.starts_with("Before the "));
+        roads += u32::from(name.ends_with(" Lead Under"));
         dust += u32::from(name.split(' ').nth(1) == Some("Before"));
     }
-    // 3 and 16 names of 46: by the square root about 9% and 21%.
-    assert!((300..600).contains(&calm), "{calm}");
-    assert!((800..1_300).contains(&dust), "{dust}");
+    // 9 and 100 names of 236: by the square root about 7% and 24%. An even draw of templates
+    // would give each 11%, an even draw of names 4% and 42%.
+    assert!((280..430).contains(&roads), "{roads}");
+    assert!((1_000..1_350).contains(&dust), "{dust}");
 }
 
 #[test]
@@ -671,11 +700,11 @@ fn known_seeds_give_pinned_names() {
 }
 
 const PINNED: [&str; 5] = [
-    "Dust Before Dust",
-    "Golden Verdict",
-    "Hollow Wound",
+    "Merciful Attrition",
+    "Amnesia of Rapture",
+    "Sacrament of Sadness",
     "Morydi",
-    "Surrender of Grief",
+    "Machinery of Mercy",
 ];
 
 proptest! {

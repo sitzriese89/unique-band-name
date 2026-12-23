@@ -2,6 +2,15 @@
 # something, with its own hand-picked words. This file is compiled into the crate; a bad line
 # fails the tests with its line number.
 #
+# A name is every combination of the words of its template's lists, less what the safety rules
+# forbid. So a word goes into a list only if it goes with nearly every word it can meet. A word
+# that works with some partners only goes into lists of its own, with a template of their own
+# ("Patient Wreckage" was accepted, "Patient Hammer" was not).
+#
+# The weight of the invented word is set by hand (30). The other 70 are shared by the number of
+# names each idea can make, to the power 3/4, with at least 2 for each (ADR-48). Set them again
+# when the lists change size much.
+#
 # Blank lines and lines starting with # are ignored. The other lines are:
 #
 #   idea <id> | <label> | <example> | <weight>
@@ -22,49 +31,96 @@
 #   invented
 #       The name is one invented word (ADR-46), not made of lists.
 
-idea invented-word | Invented word | Moitu | 35
+idea invented-word | Invented word | Moitu | 30
 invented
 
-idea state-falling-apart | State falling apart | Collapse of Mercy | 15
-noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
-noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity
+idea state-falling-apart | State falling apart | Collapse of Mercy | 40
+noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost Death End Loss Decay Atrophy Attrition Entropy Extinction Severance Abandonment Abdication Unraveling Dissolution Corrosion Famine Eclipse Exile Failure Defeat Desecration Betrayal Corruption Denial Distortion Downfall Unmaking Withering Waning Rupture Schism Renunciation Sacrifice Banishment Exhaustion Rot Wreckage Rubble Ashes Twilight Requiem Elegy Eulogy Lament Litany Dirge Mourning Funeral Epitaph Memorial Monument Grave Shrine Relics Vestiges Remains Echo Shadow Grammar Cartography Genealogy Testament Chronicle Dissection Price Illusion Tyranny Ritual Harvest Sacrament Doctrine Liturgy Hymn Psalm Throne Poverty Burden Debt Scars Severing Retreat Hollowing Erasure Desolation Oblivion Plague Blight Contagion Siege Conquest Captivity Verdict Reckoning Retribution Autumn Abyss Labyrinth Myth Gospel Prophecy Parable Ghost Apostasy Exodus Scattering Toll Covenant Creed Sermon Machinery Vigil Silencing Defiance Throes Cathedral Temple Crown Reliquary Monolith Ossuary Unbinding Ebb Vanishing Disintegration Breaking Amnesia Exorcism Winter Unmasking Haunting
+noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity Sorrow Remorse Compassion Loyalty Virtue Penance Forgiveness Solace Longing Dignity Honesty Patience Reverence Courage Wonder Purpose Sanity Restraint Resolve Certainty Sympathy Kindness Affection Tenderness Humility Wisdom Grace Pride Envy Malice Wrath Despair Dread Fear Doubt Rage Apathy Contempt Instinct Meaning Prayer Kinship Atonement Absolution Salvation Allegiance Clemency Remembrance Ambition Conviction Charity Gratitude Fidelity Serenity Yearning Passion Joy Freedom Self Spirit Sleep Dreams Awe Piety Zeal Vanity Greed Hunger Jealousy Bitterness Solitude Anger Hatred Cruelty Judgment Justice Melancholy Madness Rapture Bliss Adoration Worship Promise Vows Love Humanity Pity Valor Endurance Obsession Delirium Paranoia Sadness Misery Anguish Torment Suffering Emptiness Loneliness Nostalgia Mortality Divinity Eternity Tomorrow Fortitude Gentleness Benevolence Nobility Sanctity Vigilance Reverie Grandeur Splendor Infamy Glory Victory Temptation Sin Vice Treachery Dogma Clarity Harmony Vision Stillness
 phrase {fall} of {inner}
 
-idea clash | Clash | Pale Rust | 15
-adjective soft = Gentle Merciful Holy Paper Velvet Tender Sacred Quiet Hollow Faithful Pale Graceful Innocent Porcelain Golden
-noun hard = Ruin Machine Rust Cathedral Violence Hammer Wreckage Engine Verdict Collapse Tyrant* Plague Exile Fracture Wound
-phrase {soft} {hard}
+# A clash has three pairs of lists: a gentle quality with a harm, a fragile look with something
+# mighty, and a wild quality with something sacred. A word only goes with its partner list.
+idea clash | Clash | Pale Rust | 19
+adjective grace = Gentle Merciful Holy Sacred Quiet Faithful Graceful Innocent Patient Humble Blessed Serene Devout Lucid Radiant Noble Peaceful Tranquil Virtuous Immaculate Benevolent Forgiving Pious Reverent Obedient Blameless Soft Delicate Elegant Calm Placid Angelic Saintly Heavenly Hallowed Golden Gracious Exquisite Beautiful Spotless Flawless Sanctified Anointed Consecrated Exalted Righteous Eloquent Immortal
+noun harm = Violence Wreckage Collapse Ruin Plague Exile Wound Fracture Catastrophe Extinction Apocalypse Cataclysm Cruelty Carnage Havoc Torment Agony Affliction Downfall Vengeance Wrath Malice Famine Decay Attrition Oblivion Tyranny Siege Betrayal Blight Warfare Deceit Contempt Devastation Desolation Mutiny Calamity Entropy Venom Terror Anarchy Annihilation Obliteration Conquest Sabotage Treason Heresy Pestilence Contagion Avalanche Wildfire Tempest Maelstrom Deluge Upheaval Rupture Discord Ruination Perdition Damnation Bloodshed Suffering Misery Anguish Brutality Savagery Menace Scourge Doom Erasure Insurrection Rebellion Onslaught Retribution Reckoning Exodus Drought Fury Rage Madness Turmoil Strife Abomination Schism Horror Dread Hunger Malediction Anathema Fever Poison
+adjective frail = Paper Velvet Porcelain Glass Satin Wax Brittle Fragile Frail Hollow Pale Gilded Faded Ashen Ivory Silver Alabaster Threadbare Withered Hushed
+noun might = Rust Machine Engine Cathedral Verdict Tyrant* Leviathan Colossus Titan* Juggernaut Fortress Citadel Throne Monolith Behemoth Warden* Beast Monster Serpent Vulture Wolf Hammer War Army Regime Dominion Storm Thunder Ruin Violence Collapse Judgment Idol* Kingdom Dynasty Bastion Rampart Hydra Kraken Dragon Basilisk Chimera Gorgon Viper Warlord* Conqueror* Usurper* Inquisitor* Giant* Blade Scythe Maw Obelisk Wraith Revenant Sentinel Nemesis Gargoyle Sphinx Harbinger* Devourer* Tormentor* Marauder* Overlord* Sovereign* Pharaoh*
+adjective wild = Violent Brutal Savage Ruthless Vicious Feral Cruel Merciless Ravenous Venomous Wrathful Vengeful Rabid Ruinous Tyrannical Malignant Corrosive Lethal Ferocious Unholy Profane Accursed Treacherous Poisonous Spiteful Furious Relentless Pitiless Remorseless Heartless Wicked Sinister Feverish Starving
+noun sacred = Mercy Grace Prayer Devotion Lullaby Innocence Faith Hope Psalm Hymn Worship Tenderness Compassion Charity Blessing Paradise Sanctuary Communion Benediction Absolution Salvation Virtue Affection Serenity Solace Kindness Forgiveness Redemption Embrace Vow Reverie Halo Angel* Seraph* Saint* Eden Sacrament Rosary Litany Anthem Canticle Garden Haven Cradle Slumber Consolation Miracle Providence Rapture Reverence Gospel Bloom Elegy Requiem Eulogy Vigil Chorus Baptism Offering Pardon Epiphany Genesis Revelation Sermon Covenant
+phrase {grace} {harm}
+phrase {frail} {might}
+phrase {wild} {sacred}
 
 # A world is a small scene with its own two lists. A template never mixes two scenes.
-idea world | World | Drowned Bells | 13
-adjective flood = Drowned Sunken Silent Lower Last Forgotten
-noun town = Parish Harbor Choir* Bells Chapel Shoreline Levee Congregation*
-adjective closed = Last Cold Idle Night Burning Condemned
-noun factory = Foreman* Furnace Shift Foundry Assembly Siren Smelter
-adjective night = White Sleepless Quarantine Empty Final
-noun hospital = Ward Corridor Patient* Asylum Vigil Diagnosis
+idea world | World | Drowned Bells | 7
+adjective flood = Drowned Sunken Silent Last Forgotten Submerged Buried Lost Breathless Mourning Silted Stagnant Vanished
+noun town = Parish Harbor Choir* Bells Chapel Shoreline Levee Congregation* Steeple Village Orchard Seawall Belfry Harvest Lantern Ferry Chimes Mill Gardens Statues Doorways
+adjective closed = Cold Idle Condemned Silent Dead Quiet Hollow Silenced
+noun factory = Foreman* Shift Foundry Assembly Siren Machinist* Loom Crucible Anvil Hammer
+adjective night = White Sleepless Quarantine Empty Feverish Hushed Unquiet Pale Numb Restless
+noun hospital = Ward Corridor Patient* Asylum Vigil Sleepwalker* Lullaby Pulse Lantern Tremor Murmur Mirrors
+adjective sea = Black Mutinous Windless Fathomless Starless Drifting Leeward Salt Becalmed Forsaken
+noun ship = Tide Vessel Lantern Anchor Compass Helm Mast Mariner* Lighthouse Armada Harbor Captain* Keel Beacon Figurehead Bell Harpoon Signal
+adjective mine = Buried Lightless Airless Exhausted Sunless Blind Silent Smothered
+noun shaft = Vein Seam Canary Lantern Descent Gallery Echo Lode Darkness Tunnel Rockfall Bell Hymn Breath
+adjective court = Sealed Silent Hollow Absent Sworn Final Blind False Empty Merciless
+noun trial = Witness* Verdict Testimony Jury Sentence Alibi Judge* Confession Evidence Accused* Pardon Defendant* Gallery Mercy Accuser* Shackles Innocence
+adjective cloister = Silent Ashen Hollow Penitent Cold Unlit Solemn Fasting
+noun abbey = Abbot* Vespers Novice* Cloister Relic Psalter Vigil Penitent* Choir* Vow Ossuary Matins Compline Chalice Bell Friar* Hermit* Antiphon Scriptorium Crypt Censer Anchorite* Incense
+adjective war = Unmarked Silent Forgotten Vacant Ashen Nameless Quiet
+noun field = Trench Bugle Standard Drum Sentry* Barricade Armistice Muster Cavalry Garrison Retreat Volley Banner Parapet Rampart Lament Deserter* Letters Trumpet Horses Medals
+adjective sky = Dying Distant Blind Silent Receding Lightless Wandering Faint Sunless Hollow Nameless Unlit Fading
+noun star = Meridian Zenith Orbit Eclipse Parallax Comet Nebula Astronomer* Constellation Signal Perihelion Apogee Pulsar Horizon Moon Satellite Void
+adjective rail = Last Silent Ghost Forgotten Lightless Midnight Buried
+noun line = Terminus Platform Signal Junction Viaduct Tunnel Semaphore Crossing Whistle Lantern Signalman* Sleeper Station Arrival Departure
+adjective cold = Endless Sunless Silent Merciless Pale Starless Starving Sleepless Barren
+noun winter = Thaw Frost Vigil Solstice Harvest Hunger Hearth Expedition Sleep Exile Cairn Wolves Lantern Silence Pilgrim*
+adjective stage = Final Empty Silent Forsaken Last
+noun play = Curtain Actor* Mask Chorus Encore Overture Puppet Audience Finale Tragedy Footlights Marionette Jester* Soliloquy Masquerade Spotlight Ovation
+adjective sand = Parched Scorched Endless Forsaken Bleached Blind Ashen Silent Nameless
+noun desert = Mirage Caravan* Monolith Obelisk Dune Pilgrimage Sepulchre Nomad* Temple Ruins Vulture Zenith Idol* Oasis Effigy Shrine Horizon Prophet*
+adjective page = Unread Redacted Sealed Forgotten Faded Silent Missing Forbidden
+noun archive = Archive Codex Cipher Verse Chapter Epilogue Gospel Psalm Testament Scribe* Lexicon Elegy Chronicle Scroll Ledger
+adjective drought = Fallow Barren Withered Parched Last Silent Starving
+noun farm = Orchard Harvest Scarecrow Shepherd* Flock Furrow Granary Scythe Reaper* Almanac Prayer Hymn Bell Field Seed
+adjective grave = Empty Silent Unmarked Last Sunless Nameless Slow
+noun funeral = Procession Pallbearer* Bell Wreath Veil Mourner* Hymn Cortege Eulogy Psalm Lantern Vigil Shroud Candle Urn Choir*
 phrase {flood} {town}
 phrase {closed} {factory}
 phrase {night} {hospital}
+phrase {sea} {ship}
+phrase {mine} {shaft}
+phrase {court} {trial}
+phrase {cloister} {abbey}
+phrase {war} {field}
+phrase {sky} {star}
+phrase {rail} {line}
+phrase {cold} {winter}
+phrase {stage} {play}
+phrase {sand} {desert}
+phrase {page} {archive}
+phrase {drought} {farm}
+phrase {grave} {funeral}
 
-idea unfinished-scene | Unfinished scene | Before We Burn | 10
-verb before = Burn Drown Fall Break Vanish Wake
-past after = Left Drowned Fell Burned Vanished Knelt
+idea unfinished-scene | Unfinished scene | Before We Burn | 2
+verb before = Burn Drown Fall Break Vanish Sink Bleed Scatter Fade Kneel Freeze Starve Confess Disappear Surrender Shatter Wither Forget Dissolve Decay Crumble Ascend Yield Ignite Forgive Rise Crawl Unravel
+past after = Drowned Fell Burned Vanished Knelt Fled Sank Bled Starved Surrendered Confessed Scattered Froze Wept Prayed Lied Shattered Withered Faded Ascended Collapsed Crumbled Descended Crawled
 clause Before We {before}
 clause Before They {before}
 clause After We {after}
 clause After They {after}
 
-idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 12
-plural sleepers = Gods* Kings* Saints* Ghosts* Tyrants*
-plural under = Bridges Oceans Ashes Stone
-plural fearing = Kings* Wolves Saints*
-noun before = Calm Silence Ruin
-noun dust = Dust Ash Bone Salt
-plural roads = Roads Rivers Prayers
-plural slain = Kings* Saints* Wolves
-noun speak = Mercy Grief Truth
-noun house = Ash Salt Bone Glass
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 2
+plural sleepers = Gods* Kings* Saints* Tyrants* Wolves Serpents Titans* Prophets* Martyrs* Devils* Sovereigns* Furies Hydras
+plural under = Bridges Oceans Ashes Stone Snow Ice Altars Thrones Cathedrals Marble Roses Cities Steeples Harbors Meadows
+plural fearing = Kings* Wolves Saints* Gods* Prophets* Martyrs* Tyrants* Vultures Devils* Shepherds* Titans* Hounds Priests* Hunters* Serpents
+noun before = Calm Silence Ruin Flood Fall Collapse Verdict Fire Winter Famine Plague Reckoning Harvest Eclipse Thaw Siege Dirge Tremor Deluge Exodus Frost Rapture Uprising Burial
+noun dust = Dust Ash Bone Salt Rust Stone Smoke Embers Flesh Thorn
+plural roads = Roads Rivers Prayers Paths Stairs Tides Songs Rails Veins
+plural slain = Kings* Saints* Wolves Gods* Prophets* Martyrs* Angels* Tyrants* Pilgrims* Shepherds* Heirs* Doves Saviors* Poets* Sons* Lovers*
+noun speak = Mercy Grief Truth Shame Sorrow Hope Reason Regret Peace Comfort Kindness Love Faith Memory Remorse Longing Penance Pity Devotion Doubt Sin Hunger Mourning
+noun house = Ash Salt Bone Glass Rust Smoke Thorns Wolves Teeth Splinters Knives Cinders Mourning Mirrors Ruin Sorrow Nails Embers Shadows Dust Feathers
 clause Let Sleeping {sleepers} Lie
 phrase Blood Under {under}
 clause Where {fearing} Fear
