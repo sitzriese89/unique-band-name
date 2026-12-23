@@ -1,7 +1,7 @@
 //! What an invented word may never be or contain (SPEC §6.5, ADR-46).
 //!
-//! The word lists are filtered by dictionary labels before the blocklist sees them, and the
-//! patterns only draw listed words. An invented word has no such filter in front of it, so it
+//! The words of the lists and of the ideas are chosen or filtered before they can be drawn. An
+//! invented word has no such filter in front of it, so it
 //! is checked two ways: as a whole against every entry of the tool's blocklist, and inside
 //! against the strings of `invented/fragments.txt`.
 

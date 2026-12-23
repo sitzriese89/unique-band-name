@@ -516,429 +516,124 @@ and a link to its result page. The first green name is shown large, with a link 
 result (`/check/<slug>`) and "Another one". When no try is green, the page lists the tries
 with their verdicts and offers "Try again". A rate-limited try says how long to wait.
 
-The page has three controls above the button (ADR-26, ADR-27, ADR-32, ADR-45). **Pattern** is a picker
-with "Any" and every pattern of `GET /api/patterns` (§7.4), each shown as its label and
-example; the page has no copy of the table, and the labels are the server's. Any sends no
-`pattern`. All patterns are offered whatever the word, even those that refuse most words.
-**Length** is a row of buttons, "Any" and every level of `GET /api/levels` (§7.5: One word, Short,
-Phrase, Sentence; again no copy on the page), and Any sends no `level`. **Include a word** is an
-optional text field. All go with every request (§7.3), and the page leaves out `pattern` and
-`level` for Any and `word` when the field is blank. Each try lists its words, and
-a **Keep** button on every word the server marks `keepable` fills "Include a word" with that
-word and generates again, with the pattern unchanged. A `400` is shown in the server's words by
-its field: `empty_pattern` and `unknown_pattern` by the picker, `empty_level`, `unknown_level` and
-`level_does_not_fit` by the Length buttons (the page never decides whether a level fits), `word_does_not_fit` and the word
-errors by the word field (the message names both the word and the pattern); `bad_query` is a
-general failure.
+The page has three controls above the button (ADR-26, ADR-45, ADR-47). **Idea** is a picker
+with "Any" and every idea of `GET /api/ideas` (§7.4), each shown as its label and example; the
+page has no copy of the list, and the labels are the server's. Any sends no `idea`. All ideas
+are offered whatever the word. **Length** is a row of buttons, "Any" and every level of
+`GET /api/levels` (§7.5: One word, Short, Phrase, Sentence; again no copy on the page), and Any
+sends no `level`. **Include a word** is an optional text field. All go with every request (§7.3),
+and the page leaves out `idea` and `level` for Any and `word` when the field is blank. Each try
+lists its words, and a **Keep** button on every word the server marks `keepable` fills "Include
+a word" with that word and generates again, with the idea unchanged. A `400` is shown in the
+server's words by its field: `empty_idea` and `unknown_idea` by the picker, `empty_level`,
+`unknown_level` and `level_does_not_fit` by the Length buttons (the page never decides whether
+anything fits), `word_does_not_fit` and the word errors by the word field (the message names both
+the word and the idea); `bad_query` is a general failure.
 
-The setup is in the URL, `/generate?pattern=nouns-of-mass&word=fox&level=short`, so it can be shared: the
+The setup is in the URL, `/generate?idea=world&word=fox&level=short`, so it can be shared: the
 URL is updated when a generation starts, and opening one fills the controls without generating.
-The page checks the `pattern` only against the list it loaded: an id the list doesn't have is
-Any, and the URL it writes then has no `pattern`; the `level` is checked the same way against
+The page checks the `idea` only against the list it loaded: an id the list doesn't have is Any,
+and the URL it writes then has no `idea`; the `level` is checked the same way against
 `GET /api/levels` (held while it loads, an unknown id is Any, only "Any" if it fails to load). A
-link without `level` opens with Any. While the list is loading, a `pattern` from the
-URL is held and "Generate a name" waits for it (a URL without one doesn't wait). If the list
-fails to load, the picker has only "Any", says so, and the page works as before. Anything else
-in the URL is ignored, so an old link with a `mood` still works.
+link without `level` opens with Any. While the list is loading, an `idea` from the URL is held
+and "Generate a name" waits for it (a URL without one doesn't wait). If the list fails to load,
+the picker has only "Any", says so, and the page works as before. Anything else in the URL is
+ignored, so an old link with a `mood` or a `pattern` still works.
 
-Generation (`crates/core`):
+Generation (`crates/core`, ADR-47):
 
-- **Word lists** are plain-text files in the repo, compiled into
-  the crate (ADR-21, ADR-22, ADR-23) and, since M6.2, generated from Open English WordNet and
-  SCOWL by `cargo run -p wordlist` (ADR-28): `crates/core/words/adjectives.txt` (about 850),
-  `adverbs.txt` (about 440), `nouns.txt` (about 1,700) and `verbs.txt` (about 1,700). A hand-written blocklist
-  (`crates/wordlist/blocklist.txt`), a short list of pinned nouns (`keep.txt`) and the hand-set
-  adjective classes (`adjective-classes.txt`, a reason on every line), the hand-set themes
-  (`themes.txt`, M8.4), the boost list (`boost.txt`, M8.2), the giving verbs and the
-  nouns with no plural (both short lists in `crates/wordlist/src/rules.rs`, ADR-31) are the only
-  hand-made word data; do not edit the generated files by hand.
-  One entry per line, fields separated by `|`; lines starting with `#` and blank lines are
-  ignored, and each file explains its format at the top:
-  - adjectives: `word | classes | score [| themes]` (`hollow | size | 100`; `briny | texture | 60 | sea`). **Classes**, at least one, say what the
-    adjective describes (ADR-30): `light` (colour and brightness: pale, golden, dim),
-    `temperature` (cold, frozen), `texture` (surface and substance: rocky, foamy, brittle),
-    `sound` (quiet, silent), `age` (time and decay: ancient, young), `size` (size and shape:
-    tiny, vast, crooked), `mood` (feeling and atmosphere: lonely, mellow, restless),
-    `character` (temperament and conduct: rebellious, nosy, graceless) and `sacred` (holy and
-    profane: hallowed, blasphemous). An adjective with no class is not in the list;
-  - adverbs: `word | score` (`gently | 100`): adverbs of manner ending in `ly`, with the filters of the
-    adjectives (ADR-29);
-  - verbs: `forms | uses | score` (`sleep sleeps slept sleeping | intransitive | 100`).
-    The four forms are the plain form, the third person singular, the past and the -ing
-    form, written out (no spelling rules). **Uses**, at least one of `transitive` (takes an
-    object: "Wake the Wolves") and `intransitive` (takes none: "While They Sleep"), plus
-    `giving` for a transitive verb that reads well with "me" and a place ("Send Me the
-    Mountain"). Only 14 verbs have it, from a short list written by hand in the tool (bring,
-    give, show, send, tell, sing, hand, lend, offer, teach, grant, fetch, read, write; ADR-31),
-    because WordNet's frames alone gave "Beam Me the Coast" and "Relay Me the Hillside"; any other
-    verb stays transitive or intransitive by its frames. A giving verb fills only the giving
-    and intransitive slots, never a plain transitive one ("Sisters Sent the Maze"). Verbs never take a person as their object, and
-    there is no `die`;
-  - nouns: `forms | kinds | score [| themes]` (`wolf wolves | creature | 100 | forest`). The forms are the
-    singular and the plural, so there are no spelling rules. A noun given **without a
-    plural** is a mass noun (`rust`, `midnight`, `sorrow`): it never fills a plural slot, and
-    only such nouns follow "of". The tool also leaves a noun without a plural when SCOWL rates
-    the plural rarer than level 40 (`livestocks`, `furnitures`, `wartimes`) or when it is on a
-    short hand list (`cosmoses`, `countrysides`; ADR-31), so those nouns are mass nouns too.
-  - **Kinds** (nouns, at least one): `creature`, `person`, `object`, `place`, `nature`,
-    `material`, `abstract`, `time`. Large nature (`moon`, `sea`, `river`) is also a `place`.
-  - **Plain** (a marker in the kinds field, with `object`, `place` or `time`): an everyday
-    thing, place or time (`suitcase`, `radio`, `jacket`, `street`, `motel`, `weekend`,
-    `overtime`). A plain noun fills only the
-    slots that allow it, after an adjective ("The Lonesome Envelopes") or in front of
-    another noun ("Motel Ghosts"), and never heads a phrase: not before or after "of", not
-    after a verb, not in "and the", not as the head of `<Noun> <Nouns>`. Evocative objects
-    (`lantern`, `chalice`, `hourglass`, `astrolabe`) are not plain.
-  - **Score** (every list, the last field; M8.2, ADR-37): a whole number from 1 to 100. Core draws a
-    word with a weight made from it (its square), so a word of 100 comes up four times as often as
-    one of 50 and a hundred times as often as one of 10, and a word of 1 still comes up. The tool
-    computes it from the SCOWL level, the syllables, the length, a Latinate ending (`-ous`, `-ent`,
-    `-ity`, `-ic`, …) and how concrete the word is (a noun by its kinds, an adjective by its
-    classes; abstract words score lower), at most 90. The words of the hand-written boost list
-    (`crates/wordlist/boost.txt`: wolf, ash, lantern, velvet, …) get 100 instead, whatever the
-    formula says. A score of 0 or over 100, or a line without one, is an error.
-  - **Themes** (adjectives and nouns, an optional last field; M8.4, ADR-41): one or more of `sea`,
-    `night`, `forest`, `fire`, `winter`, `decay`, `sacred`, `machine`, `space`, `desert`, the
-    worlds a name draws most of its words from. A word without the field has no theme and is
-    used as before. A word has at most 2 from the dictionary and may have more by hand. The tool
-    sets them from, strongest first: `crates/wordlist/themes.txt`, written by hand (`n:wolf |
-    forest`, `none` to take a word out; it wins over the rest); the hypernyms and the fields
-    (domain topics) of the first two senses of the word in WordNet (`oak` is a `tree`); and
-    keywords in the definition of the first sense (`nocturnal`, `frozen`). Each word of the hand
-    file must be in a list, or the tool stops. Verbs and adverbs have none (samples gave verbs
-    "anger" for `fire`). An unknown theme, a theme twice, an empty field, or a field on a verb or
-    adverb line is an error. Core reads the field with the rest of the line, when the lists are
-    parsed.
-  - Words are lowercase ASCII letters, every form once per list, and filtered by the tool and its blocklist: no slurs,
-    profanity, drugs, real people, brands, Holocaust or lynching references, or hate-group code
-    words and slogans (none of dawn, cross, front, order, camp, noose, …). A test keeps a list of
-    excluded words out. Mental health, religion and the occult, weapons, `blood` and `soil` are
-    allowed words; `blood` and `soil` never meet in one name ("Blood and Soil" is a Nazi slogan),
-    also when one is the word to include. A skin colour (black, white,
-    grey, gray, red, yellow, brown), as an adjective or as the word to include, never comes directly
-    before a person noun ("White Brothers", "Yellow Sons"; "Black Cathedral" and "Red Ravens" are
-    fine): the generator rejects such a pair and draws again.
-- **Patterns** (M8.1, ADR-36): the patterns are data, not code. They are listed in
-  `crates/core/patterns.txt`, compiled into the crate like the word lists and parsed once; that
-  file is the only list of them (id, label, example, weight, group and slots), and its header
-  explains the notation. A bad line fails the tests. One is picked by weight (out of 100) or
-  chosen by id (below). A slot asks for an adjective, a verb with a use and a form, a subject
-  pronoun, an article, one of a few fixed words, or a noun of some kinds (or from a short
-  list), in the singular, the plural, as a mass noun (no plural) or as a countable one (with a
-  plural). The slots a pattern may use, in the file's notation:
+- **Ideas.** An idea is a way to make a name that means something. The ideas and their words are
+  data, `crates/core/ideas.txt`, compiled into the crate and parsed once; its header explains the
+  format, and a bad line fails the tests with its number. An idea has an id (kebab-case, part of
+  the API and of page URLs), a label, an example, a weight, its own word lists and its
+  templates:
 
-  | Slot | Meaning |
-  |---|---|
-  | `The`, `of` | a fixed word, written as in the file |
-  | `{beyond/across}`, `[autumn/year]` | one of a few fixed words; one noun of a short list |
-  | `<Adjective>`, `<Adjective>,` | an adjective that suits its noun (ADR-30); with a comma after it |
-  | `<Sensory>`, `<Adverb>` | an adjective of a sensory class; an adverb of manner |
-  | `<Pronoun>`, `<Article>` | a subject pronoun; `A` or `An` |
-  | `<Noun:kinds>`, `<Nouns:kinds>` | a noun of these kinds, singular or plural |
-  | `<Mass:kinds>`, `<One:kinds>`, `<One:kinds>'s` | a noun with no plural; one with a plural, in the singular; written with `'s` |
-  | `<Verb:form,use>` | a verb: `base`, `present`, `past` or `ing`; `transitive`, `intransitive` or `giving` |
-  | `<Compound>` | two nouns as one word (below) |
-
-  **Weights and pool size** (ADR-36). The weights in the file add up to 100 and say the share a
-  pattern should have. A pattern that can make few names repeats sooner, so the weight it is
-  drawn with is the file's weight times `min(1, √(pool / 10,000))`, where the **pool** is an
-  estimate of how many names the pattern can make: the product, over its slots, of the number
-  of words the slot can take (it ignores the rules between slots, so it is an upper bound).
-  A pool of 10,000 or more counts in full; "As I Lay …" (about 930) and "Children of the …"
-  (about 680) are drawn at about a quarter to a third of their weight. It is computed once, when
-  the lists are parsed, and `generator_stats` prints each pattern's pool.
-
-  **Difficulty limits** (M8.2, ADR-37). A slot of the file may end its arguments with `max<N>`
-  (`<Adjective:max3>`, `<Noun:any,max3>`, `<Verb:base,transitive,max3>`): the word drawn there has at
-  most N syllables (a noun as written, so the plural of a plural slot; a verb in its plain form).
-  The file limits every adjective, adverb, verb and noun slot to 3 syllables except the mass noun
-  after "of" of "Nouns of Mass", where a long abstract noun still reads well ("Oars of
-  Eventide"). A limit is about the words the generator draws: the word to include ignores it, and
-  the pool estimate above ignores it too.
-
-  **Pattern ids** (M6.4, ADR-32): the patterns in the order of the file, `adjective-noun`,
-  `the-adjective-nouns`, `adjective-nouns`, `nouns-of-mass`, … `adverb-verbing` (§7.4 lists all
-  38 with their labels: the 36 fixed ones, then the 2 grammar patterns `phrase-grammar` and
-  `sentence-grammar`). The visitor may choose one; the generator then uses it for every name,
-  never another one, and never falls back to `<Word> <Nouns>`. With a word, the word must fit
-  (see **Word to include**); one that cannot go into the pattern is refused before any try.
-
-  **Adjectives go with the nouns they suit** (ADR-30). A class allows some kinds of noun, and
-  an adjective fits a noun when one of its classes allows one of the noun's kinds (a plain noun
-  counts by its kind):
-
-  | Class | Fits nouns of kind |
-  |---|---|
-  | `light`, `temperature` | creature, object, place, nature, material, time |
-  | `size` | creature, object, place, nature |
-  | `texture` | object, place, nature, material |
-  | `sound` | creature, person, object, place, nature, time |
-  | `age` | every kind |
-  | `mood` | person, creature, place, nature, time, abstract |
-  | `character` | person, creature |
-  | `sacred` | person, object, place, abstract |
-
-  Every adjective slot applies the table: in the adjective and noun shapes (`Cold, Dark
-  Wolves` too, where the two adjectives also have no class in common), and in `The <Noun> Is
-  <Adjective>`. The adjective after `as` has a sensory class (`light`, `temperature`,
-  `texture` or `sound`) and fits by those classes alone: "Cold as Iron" and "Pale as
-  Midnight", not "Dramatic as Carbon". The generator draws the word that comes first and
-  narrows the pool for the other, so nothing is thrown away and drawn again.
-
-  Slots take plain nouns only where the file allows them (`plain`, or a set that includes it:
-  `described`, `modifier`, `any`). The plain adjective and noun shapes (the first eight lines) carry 36 of the 100, and the two-word ones among them 15: they
-  read most like band names, but a table of only those repeats too soon (ADR-27, ADR-29). The
-  ten sentence patterns (M5.5, M6.3) carry 24, enough to show up a few times in every ten names
-  without crowding the rest. The seven phrase shapes and two sentence shapes of M6.3 carry 24.
-  The eight patterns of M8.5 (below) carry 15, taken from the others.
-  Compounds and verb phrases are rarer (6 together): they stand out, so a repeated shape is
-  noticed sooner, and they misfire more often. A verb never takes a person
-  ("Bury the Widow"), and a noun modifier is never a creature ("Parrot Toads").
-- **Sentences** (ADR-23): the subject pronouns are `I`, `We`, `You`, `They`, `She`, `He`,
-  fixed in the code, like the connectors and prepositions the patterns spell (`While`, `As`,
-  `We`, `Me`, `as`, `with`, `to`, `beyond`, `across`). A bare "As They Wandered" reads too
-  plain, so the "As" frame always ends in a place ("… beyond the Meadow"); `beyond` and
-  `across` read well before any place, unlike `under` ("under the Swamp"). The time words of
-  "A … to …" are a short list in the code (`autumn`, `eon`, `hour`, `lifetime`, `night`,
-  `winter`, …): mass words read wrong after "A" ("A Noon to Fall") and plain ones are flat
-  ("An Overtime to Fall"). A present verb agrees with its pronoun: the third person
-  singular only after `She` and `He` ("While She Melts", "While They Melt"); the other
-  sentence verbs are past or -ing, which need no agreement. A transitive verb always has an
-  object (`the …`, or `Me the …`) and an intransitive verb never does: it ends the name or is
-  followed by `as`, `with`, `beyond` or `across`. The article is `An` before a vowel or a
-  silent h (`An Eon`, `An Hour`), else `A`. A few well-known names the frames could spell
-  word for word ("While She Sleeps", "Bring Me the Horizon", "A Day to Remember", …) are
-  never produced: such a draw is repeated. Words of the frames other than the drawn ones
-  stay as written; "Me" and "I" are capitalized, `as`, `with`, `to`, `beyond` and `across`
-  inside the name stay lowercase.
-- **More shapes** (M6.3, ADR-29): the numbers of `<Number> <Nouns>` (`Two`, `Three`, `Four`,
-  `Five`, `Six`, `Seven`, `Eight`, `Nine`, `Ten`, `Twelve`, `Thirteen`, `Forty`) and the words
-  `as`, `in`, `Is`, `No` and `Children` are fixed in the code. An `<Adjective> as <Mass>` reads
-  as a comparison, so its mass noun is a material, a kind of weather or a time, never a feeling
-  ("Cold as Iron", not "Skimpy as Boredom"). The name rules (§7) accept every new shape: the
-  apostrophe of `Widow's Orchards` and the comma of `Cold, Dark Wolves` are punctuation, which
-  the key drops (`widows orchards`, `cold dark wolves`), so each written word is one word of the
-  key. The subject of `The <Noun> Is <Adjective>` is never a person, so no colour describes one
-  ("The Sailor Is Black"); the colour rule and the `blood` and `soil` rule apply to every
-  shape. The word to include never takes a slot that writes punctuation after its word
-  (`Wolf's`, `Cold,`), and such a word is not `keepable`: the word is letters only. An unknown
-  word to include goes only in front of a noun ("Zephyrine Wolves", "Cold, Zephyrine Wolves"),
-  never after `Is` or `as`.
-- **Idioms and shapes from real band names** (M8.5, ADR-43). `cargo run -p nameshapes` counts the
-  shapes of the names of groups in a pinned MusicBrainz dump and writes the report
-  [docs/band-name-shapes.md](docs/band-name-shapes.md): the top templates (`the Adj Nouns`) with
-  counts and examples, the share the patterns cover, and the words that come before a noun. It is a
-  development tool: no test, CI run or server reads a dump. Eight patterns follow from it, with
-  words in closed lists in the file (`{a/b}`, like the numbers) because the word lists have no
-  form for them, and no slot of a closed list can hold a theme (its pattern has one only through
-  a noun slot):
-
-  | Pattern | Example | Slots |
-  |---|---|---|
-  | `the-idiom-nouns` | The Last Lanterns | `The`, one of 21 idioms (`Last`, `Lost`, `Little`, `Electric`, `Silent`, `Golden`, `Wild`, …), a plural noun that can be seen |
-  | `idiom-noun` | Lost Harbor | an idiom, a countable noun that can be seen |
-  | `the-ordinal-noun` | The Seventh Harbor | `The`, an ordinal (`First` to `Tenth`, `Twelfth`) or a superlative (`Deepest`, `Darkest`, …), a place or a piece of nature (never a creature or a person: "The Seventh Seal") |
-  | `the-adjective-plural` | The Hollows | `The`, one of 24 adjectives used as a plural noun (`Hollows`, `Shallows`, `Nameless`, `Restless`, …) |
-  | `the-agents` | The Wanderers | `The`, one of 44 person nouns made from a verb (`Wanderers`, `Dreamers`, `Hunters`, …) |
-  | `the-noun-agents` | The Moon Walkers | `The`, a noun that modifies (never plain), an agent of the same list |
-  | `year-of-the-creature` | Year of the Wolf | `year`, `night`, `hour`, `day` or `season`, then `of the` and a creature |
-  | `single-noun` | Ember | one noun of two syllables or fewer, never plain |
-
-  The closed lists are short and chosen by hand from the report and from samples: a word is in
-  one only if it reads well in front of every noun its slot takes. A pattern of a closed list has
-  a small pool, so it is drawn less than its weight says (ADR-36): the two patterns that are a closed
-  list and nothing else (`The Hollows`, `The Wanderers`) make about two names in a thousand. Famous names these shapes could spell word
-  for word ("Year of the Cat", "The Drifters", "Golden Earring", "Dark Horse", …) are in the
-  avoided names. Comparatives ("Colder than the Harbor"), "Nobody Verbs" and "Who Verbs the
-  Nouns" were tried and left out (ADR-43).
-- **Levels and a grammar** (M8.6, ADR-44). A visitor may ask how long the name is: the **level**.
-  A level is the name's word count, and a **word** is a part of the name between spaces: a
-  compound (`Sunbear`), `Wolf's` and `Cold,` are one word each, and so is every small word (`of`,
-  `the`). Each slot of a pattern writes exactly one word, so a shape has as many words as slots.
-
-  | Level | Words | Shapes | Example |
+  | Idea (`id`) | Weight | Example | Template |
   |---|---|---|---|
-  | `one` | 1 | a compound or a single noun | Sunbear, Ember |
-  | `short` | 2 | any shape of 2 words, phrase or clause | Scarlet Town, Gently Burning, She Vanishes |
-  | `phrase` | 3 to 5 | a noun phrase or idiom | Wolves of the Moon, The Last Lanterns, Slim, Rose Stopwatches |
-  | `sentence` | 3 or more (8 at most) | a clause | While They Melt, The Harbor Is Quiet, Monks Buried the Planet |
+  | Invented word (`invented-word`) | 35 | Moitu | one invented word |
+  | State falling apart (`state-falling-apart`) | 15 | Collapse of Mercy | *state* of *inner thing* |
+  | Clash (`clash`) | 15 | Pale Rust | *soft word* *hard word* |
+  | World (`world`) | 13 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
+  | Unfinished scene (`unfinished-scene`) | 10 | Before We Burn | Before We/They *verb*, After We/They *past* |
+  | Shifted saying (`shifted-saying`) | 12 | Like Saints to the Slaughter | a known saying with a slot |
 
-  A name has the level of its shape, so every shape has exactly one level, and a 2-word clause
-  (`Gently Burning`) is `short`, not `sentence`. A phrase of 6 words or more has no level and is
-  not made.
+  A template is fixed words and slots, and each slot takes a word of one list of the idea. It is
+  a phrase or a clause. A scene of the world idea has two lists of its own, never mixed with
+  another scene's.
+- **Drawing.** An idea by weight, then one of its templates, then one of the names the template
+  can make. The templates are weighted by the square root of their number of names, so a
+  template with three names is not repeated as often as its share of the templates would make
+  it, and one with two slots does not take over its idea.
+- **Safety**, for every name: a few names are never made (well-known names and titles the
+  templates can spell, "Burning Cross" and "White Patient", and slogans and names of hate groups
+  that a typed word would complete, such as "White Power" and "Final Solution"); `blood` and `soil` never meet
+  ("Blood and Soil" is a Nazi slogan); a skin colour (black, white, grey, gray, red, yellow,
+  brown) never comes directly before a person (marked in the idea data, or a person noun of the
+  word lists); no word twice and none inside another (a word of under three letters only counts
+  when equal), except a saying that repeats a word on purpose ("Dust Before Dust"). Every word of
+  the ideas is checked by a test against the blocklist of the word lists
+  (`crates/wordlist/blocklist.txt`), with a short allow list that gives a reason per word.
+- **Levels** (ADR-44). A visitor may ask how long the name is. The level is the word count, a
+  word being a part between spaces:
 
-  The pattern file has a small **grammar** for shapes that are too many to write one by one. A
-  rule, `$NP = $Core | The $Core | $Head $PP | …`, is a list of alternatives, each made of slots
-  and other rules; `@depth` (4) is how deep rules may nest and `@words` (8) the most words a shape
-  has. A pattern whose slots hold a rule (`phrase-grammar`: `$NP`; `sentence-grammar`:
-  `$Sentence`) is a **grammar pattern**: when the file is parsed, its rules are expanded into
-  every list of slots they can make, its *shapes* (a shape deeper or longer than the limits is
-  dropped; the same shape from two alternatives is one). A shape is an ordinary list of slots, so
-  everything of this section applies to it unchanged: adjectives fit their nouns (ADR-30), a
-  slot takes themes, words have scores and the syllable limits (`max3`) of the file, the word
-  to include goes into a slot of the shape, the best of six candidates is kept (ADR-38), and the
-  avoided names are never produced. The two grammar patterns make, for example:
+  | Level | Words | Example |
+  |---|---|---|
+  | `one` | 1 (only an invented word) | Moitu |
+  | `short` | 2 | Pale Rust |
+  | `phrase` | 3 to 5, a noun phrase | Collapse of Mercy |
+  | `sentence` | 3 or more, a clause | Before We Burn |
 
-  | Level | Examples |
-  |---|---|
-  | `short` | Mighty Arc, Caramel Wigs, She Vanishes, We Cursed |
-  | `phrase` | The Jaunty Crows in Concrete, Vaults of the Bayou, Sunlit, Frilly Oceans, The Ink Seekers |
-  | `sentence` | While Rattlers Vanished, He Crowds beyond the Marsh, Pirates Crocked with Eels |
-
-  `one` has no grammar shape: its names are the two fixed patterns, `compound` and `single-noun`.
-
-  **Without a level nothing changes**: only the 36 fixed patterns are drawn, by weight as before,
-  and the grammar patterns are never drawn, so a seed gives the name it gave before the
-  grammar. **With a level**, the pattern is drawn by weight among every pattern, fixed or
-  grammar, that has a shape of the level (a grammar pattern draws one of its shapes of that level
-  by chance); the weight of a grammar pattern (10 each) is its share among them, and the usual pool
-  weighting applies. A level and a **word to include**: the word goes into a shape of the level;
-  if no name of the level can hold it (an unknown word with `one`, which has no noun after the
-  word's slot), the request is refused. A level and a **chosen pattern** (ADR-32): the pattern is
-  used as always, and the level must be one of its shapes (a fixed pattern has one; a grammar
-  pattern has several, and the level picks among them); a level the pattern has no shape of is
-  refused, not ignored, so the visitor sees the conflict and not a name of another length. That
-  is judged by core for the pattern and not for a seed, like a word that does not fit (§7.3).
-- **Word to include and classes** (M6.6, ADR-30). A listed adjective keeps its classes and the
-  nouns of the name fit it; a listed noun gets adjectives that fit it. An unknown word has no
-  class, so it fits any noun and puts no limit on the other adjective of a comma pair. The
-  fallback (`<Word> <Nouns>`, or `<Adjective> <Nouns>` with no word) takes only nouns that fit
-  a listed adjective.
-- **Compounds** join two nouns into one word, `Moonharbor`. The first is one of 24 elemental
-  nouns listed in the code (`ash`, `bone`, `dusk`, `ember`, `fire`, `frost`, `gold`, `iron`,
-  `moon`, `night`, `rain`, `rust`, `salt`, `sea`, `smoke`, `snow`, `star`, `steel`, `stone`,
-  `storm`, `sun`, `thorn`, `tide`, `wind`). The second is a creature of 3–6 letters and at
-  most two syllables that starts with a consonant (`wolf`, `raven`), or one of seven strong
-  built places (`bridge`, `crypt`, `grave`, `hall`, `harbor`, `mill`, `tower`). Two
-  different nouns, no doubled letter at the seam (`Moonnest`), and not one of a few blocked
-  words that spell a brand, a title or a scandal (`Firefox`, `Watergate`). That gives about
-  1,800 compounds; syllables are counted roughly, by vowel groups.
-- Words are in Title case; the fixed words are written as in the pattern (`The` at the start,
-  `of`, `the`, `and`, `as`, `with`, `to`, `beyond` and `across` inside stay lowercase); a
-  compound is one word (`Moonharbor`). A name
-  never uses the same word twice: a noun is not repeated (also not inside a compound), and an
-  adjective or verb that is also a noun (`static`) is not combined with it. No form of one
-  content word is contained in another ("Wolf and the Werewolves", "Star and the
-  Starlings", "Moon" beside "Moonharbor"), whether drawn or included: such a draw is redrawn.
-  Every name is a valid name (§7) whose normalized key is not empty.
-- **Options** (M5.2, ADR-21, ADR-24, ADR-27): `ubn_core::generate_with` takes a seed, an
-  optional **word to include** and an optional **pattern** (M6.4). There are no moods (ADR-27).
+- **Options.** `ubn_core::generate_with` takes a seed, an optional **word to include**, an
+  optional **idea**, an optional **level** and a list of ideas to avoid.
   - **Word to include:** one word of 1–20 letters (any script; no spaces, digits or
-    punctuation), trimmed, validated in core. It always appears in the name; the other words
-    follow it.
-    - A **listed** word (matched ignoring case against every form: `wolf`, `wolves`,
-      `slept`, `sleeps`) keeps its part of speech and kinds and may take **any of its
-      forms**: it goes into a slot that could have drawn it, in the form that slot takes
-      (`wolf` as "Wolf" or "Wolves", `sleep` as "Sleeps" after `She` or `He`, "Slept",
-      "Sleeping"). The **form typed is preferred**: when the pattern has a slot for it, it
-      gets half the draws. A word in several lists (`static`, an adjective and a noun) may
-      take any of its places. The words of the name mark the included word in the form
-      shown, so Keep sends that form back.
-    - An **unknown** word, or a listed word that fits no slot in any form, goes as written
-      with its first letter raised (`Zephyrine`, `McKay`) into a
-      modifier slot: the adjective of an adjective pattern, or the first noun of `<Noun>
-      <Nouns>` ("Zephyrine Wolves", "The Zephyrine Comets").
-  - **Never fails:** retries are bounded: up to 20 patterns with 10 draws each. If none
-    fits, a fallback, `<Word> <Nouns>` (or `<Adjective> <Nouns>` without a word), takes over.
-    Every stage redraws well-known names.
-  - **A chosen pattern** (M6.4, ADR-32) skips the draw by weight and the fallback. Core decides
-    for the pattern and word, before any seed, whether the word fits: a listed word fits when a
-    slot of the pattern could have drawn it in some form (by the rules above, a punctuated
-    slot never); an unknown word fits when the pattern has a modifier slot in front of a noun.
-    If it does not fit, generation is an error (`word_does_not_fit`, §7.3) and no name is made.
-    If it fits, every seed gives a name of that pattern containing the word: 100 random draws,
-    then a fixed **witness** name found first from the seeds 0, 1, 2, … (up to 500) that also
-    decides the fit. Without a word, every pattern always gives a name. Compound, `No <Nouns>`
-    and the sentence shapes with no noun slot take few words, so most words are refused there.
-  - **Patterns to avoid** (M8.1, ADR-36): `GenerateOptions` takes a list of patterns not to
-    draw. It applies only when the pattern is drawn, not chosen, and the draw by weight skips
-    them. If that would leave no pattern that can take the word, nothing is avoided. The
-    fallback `<Word> <Nouns>`, when a word leaves too few choices, ignores it. The server passes
-    the patterns of the earlier tries of a request (§7.3).
-  - **Best of N candidates** (M8.3, ADR-38): for each seed core builds **6 candidate names**, each
-    the way a single name is made (a drawn pattern or the chosen one, the word to include, the
-    fallback), and keeps one. The word to include, the chosen pattern and the patterns to avoid
-    hold for every candidate, and the fallback is one of the ways a candidate is made, so it
-    ignores the avoided patterns as above. The candidates share the seed's random stream, so the
-    same options give the same name. Each is scored (a whole number, at least 1):
-    - the mean of the scores of its listed words (§6.5, word scores; a compound counts the mean of
-      its two nouns; a name with none counts 75, which is the name of a closed list alone, `The Hollows`);
-    - minus 10 for each syllable the whole name, frame words included, is outside 3 to 7;
-    - plus 15 if two content words start with the same letter ("Wolves of the Wild"), and 5 if
-      two have the same first group of vowel letters ("Cold Stone");
-    - minus 20 for each pair of content words next to each other that both have 3 or more
-      syllables ("Inveterate Chandeliers"; a frame word between them breaks the pair).
-    - minus 100 (so a score of 1) if the name drew a theme and none of its adjectives and nouns is
-      of it (below).
-
-    One candidate is kept by the weight of its score to the fourth power: a candidate of 100 is
-    sixteen times as likely as one of 50, and one of 50 still has a chance, so names do not
-    converge on the top. The function is pure, in `crates/core/src/generator/score.rs`, with its
-    constants explained there. `GenerateOptions::candidates` sets the number, for measuring only
-    (1 gives the single draw of before); nothing in the API sets it. `generator_stats` prints the
-    average score of the names, and both examples take `--candidates N`.
-  - **Themes** (M8.4, ADR-41, ADR-42): a candidate draws a theme first, with a chance of **50%**
-    (else none), among the themes by the number of adjectives and nouns each has, so every
-    tagged word comes up about as often. A theme is kept for a pattern only if one of its slots
-    has a word of the theme that fits it (`A Time to Verb` has only times, so a machine is not
-    drawn for it); otherwise the name has no theme and is not scored as a miss. The adjective,
-    noun and compound slots then **prefer** words of the theme: the words of the theme together
-    take **70%** of the draw weight of the slot (the others share the rest, each word by the
-    square of its score, ADR-37), and no one word of the theme takes more than **4%** of the
-    slot, so a theme with few words that fit a slot does not give it to its best-scored words.
-    This is not a filter: a slot with no word of the theme fitting still draws any word, so the
-    pool of a small theme does not start repeating names. In **25%** of themed names, when the
-    name has two or more such slots, one slot chosen at random draws a word that is off the
-    theme, for the surprise good names have. Verb, adverb and frame slots are not themed. A word
-    to include is placed as always and does not count for or against the theme. A candidate that
-    drew a theme and has no word of it loses all its score (100 points, to 1), so the pick among
-    the six keeps one that took, and keeps a miss only when all six missed. Over 10,000 seeds 38%
-    of the names have a theme, 69.5% of their adjectives and nouns are of it, none has none of it
-    and the most repeated word comes up 83 times (ADR-42). The lists of the themes hold things,
-    creatures, places and adjectives that describe the world (`icy`, `molten`, `briny`), not
-    moods or colours. The theme is not an option of the API, and
-    the names do not show it; `GeneratedName::theme()` and `ContentWord::on_theme` expose it for
-    the stats and the examples, which print it (`generator_samples --theme sea` lists names of
-    one theme, and `generator_stats` the share of the names of each theme that have none of its
-    words). The constants are in `crates/core/src/generator/theme.rs`.
-  - The result is the name and its **words** in order, each with its text, whether the page
-    may offer to keep it (words of the lists and the included word; not frame words or
-    pronouns such as `The`, `of`, `While`, `She`), and whether it is the included word.
-    Keeping a word and rerolling the rest is the same call with that word.
-- Generation first builds the pattern and the words chosen for it, each with its kinds, and
-  then writes the name. `cargo run -q -p ubn-core --example generator_samples --
-  50` prints the names of seeds 0–49 for review, and takes `--word <word>`; each PR that
-  changes the lists or patterns lists such samples.
-  `cargo run -q -p ubn-core --example generator_stats -- 1000` (M6.8) prints numbers over the
-  names of seeds 0–999 instead of single names, and takes `--word <word>`: the number of
-  distinct names; for each pattern, by id, its share of the names next to its weight and its pool of names (M8.1); the
-  average words per name, and the average letters and syllables per content word; the share
-  of names with a content word of 10 or more letters or 4 or more syllables; the 20 most
-  repeated content words (ties alphabetically); and the share of each word list used at least
-  once. A **content word** is a word drawn from the word lists, or the word to include; not a
-  fixed word of a pattern (`The`, `of`, `As`), a pronoun or a number. Punctuation after a word
-  (`'s`, a comma) is not part of it, and a compound (`Sunbear`) is one word, counted once for
-  letters and syllables and as both of its nouns for repeats and list use. The output is the
-  same for the same lists and patterns, so two runs can be diffed. A PR that changes the lists
-  or the patterns pastes the stats before and after, next to its samples. The counting is in
-  `crates/core/src/stats.rs` and unit-tested on a small fixed set of names.
-  `cargo run -q -p ubn-core --example generator_review -- …` (M10.2) is the **blind review**: the
-  stats cannot say whether a name is good, so a person marks names as good, fine or bad. It
-  writes a sheet of numbered names in a shuffled order, which can mix the names of two builds
-  (the other one exported to a file) and shows no run, pattern, level, theme or seed; those are
-  kept in a separate key, and a key of another sheet is refused. From the marked sheet and the
-  key it prints the good, fine, bad and unmarked names per run, pattern, level and draw, always
-  with the counts. The same names and shuffle seed give the same sheet. The logic is in
-  `crates/core/src/review.rs`; the commands and the meaning of the marks are in
-  [CONTRIBUTING.md](CONTRIBUTING.md#blind-review-of-generated-names). A PR that changes the
-  lists, the patterns or the score includes a blind review.
-- Generation is a pure function of the seed and options: `ubn_core::generate_name(seed)` is
-  the case with no word. A small PRNG in the crate (SplitMix64) turns the seed into
-  picks, so the same seed and options give the same name on every platform and release, until
-  the lists or patterns change. The server draws a new seed from the OS for every try.
+    punctuation), trimmed, validated in core. It is always in the name, once marked `included`.
+    - A slot takes a **noun**, a **plural noun**, an **adjective**, a **verb** (plain form) or a
+      **past** form, as its list says. A word of the word lists goes into a slot of one of its
+      parts of speech, in that form (`wolf` as "Wolf" or "Wolves", `slept` as "Sleep" or
+      "Slept"). The typed form is preferred: when the drawn idea has a slot for it, half the
+      draws take it.
+    - A word in a slot's own list always fits that slot, as the list writes it, so every
+      `keepable` word can be used again.
+    - A word the word lists lack takes the kind of the idea list that has it, and a skin colour
+      is an adjective ("Black Cathedral"); any other word, an adverb too, is a singular noun, written with its first letter raised (`Zephyrine`,
+      `McKay`). So a kept invented word works ("Collapse of Anaros").
+    - The fixed words of a template (`of`, `We`, `Before`) are not keepable.
+  - **Never fails** without a chosen idea and level.
+  - **A chosen idea** is used for every name, never another one. A level it has no template of
+    is `level_does_not_fit`; a word that no slot of it can take is `word_does_not_fit` (the
+    invented idea takes none). With a level and no idea, a level no name can have with the word
+    is `level_does_not_fit` (`one` with any word). Core judges this from the names that can be
+    made, never from a seed, so a request fits for every seed or for none (ADR-32).
+  - **Ideas to avoid** apply only when the idea is drawn. If they would leave nothing, they are
+    ignored. The server passes the ideas of the earlier tries of a request (§7.3).
+  - The result is the name, its idea and its **words** in order, each with its text, whether the
+    page may offer to keep it, and whether it is the included word. An invented word is not
+    keepable when the idea or the level was chosen, since keeping it would be refused.
+- **Word lists** are generated from Open English WordNet and SCOWL by `cargo run -p wordlist`
+  (ADR-28) into `crates/core/words`; do not edit them by hand. The generator takes no names from
+  them: core reads the words, their forms and which nouns name a person, for the word to include
+  and to keep invented words from being listed words.
+- **Measuring.** `cargo run -q -p ubn-core --example generator_samples -- 60` prints the names of
+  seeds 0–59 with their ideas, and takes `--word`, `--idea` and `--level`; each PR that changes
+  the ideas lists such samples. `generator_stats -- 10000` prints the distinct names, per idea
+  the share next to the weight and its distinct names, the average words per name and letters and
+  syllables per content word, the share of long words and the most repeated words. A **content
+  word** is a word of an idea's list, the word to include or an invented word. The counting is in
+  `crates/core/src/stats.rs`.
+  `generator_review` (M10.2) is the **blind review**: the stats cannot say whether a name is
+  good, so a person marks names as good, fine or bad. It writes a sheet of numbered names in a
+  shuffled order, which can mix the names of two builds (the other one exported to a file, also
+  one of a build before M10.5) and shows no run, idea, level or seed; those are kept in a
+  separate key, and a key of another sheet is refused. From the marked sheet and the key it
+  prints the good, fine, bad and unmarked names per run, idea, level and draw. The commands are in
+  [CONTRIBUTING.md](CONTRIBUTING.md#blind-review-of-generated-names). A PR that changes the ideas
+  or their words includes a blind review.
+- Generation is a pure function of the seed and options: `ubn_core::generate_name(seed)` is the
+  case with no options. A small PRNG in the crate (SplitMix64) turns the seed into picks, so the
+  same seed and options give the same name on every platform, until the ideas or lists change.
+  The server draws a new seed from the OS for every try.
 - **Invented words** (M10.7, ADR-46): `ubn_core::invented_word(seed)` makes a word with the
-  sound of an old myth (`Moitu`, `Orpazu`). They are **not reachable through the API** yet; no
-  generated name has one. M10.5 makes them one of its ideas.
+  sound of an old myth (`Moitu`, `Orpazu`). The invented-word idea makes a name of one.
   - A letter model (which letter follows the last two) is learned from about 185 names of
     mythology in `crates/core/invented/names.txt`. A word is walked letter by letter and only
     takes letters that keep the sound rules.
@@ -970,9 +665,9 @@ a check of that name (§8.2).
 | `GET /api/health` | `ok`, the version. |
 | `GET /api/check?name=<name>` | Full result: query, normalized key, verdict, confidence, sources used/unavailable, counts, matches, `checked_at`, `cached`, and the `availability` of the name online (§3.9). |
 | `GET /api/compare?names=<n1>,<n2>,…` | SSE stream: one `result` event per name (with the `/api/check` result, availability included, or an error), then `done`. Max 5 names (§7.2). |
-| `GET /api/patterns` | The patterns the generator can be told to use: `id`, `label` and `example` of each, in table order (§7.3). |
+| `GET /api/ideas` | The ideas the generator can be told to use: `id`, `label` and `example` of each (§7.3). |
 | `GET /api/levels` | The levels of a generated name: `id`, `label`, `example` and `words` of each, shortest first (§7.5). |
-| `GET /api/generate?word=&pattern=&level=` | SSE stream (all three parameters are optional, `400` if invalid or if the word or the level does not fit the pattern): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
+| `GET /api/generate?word=&idea=&level=` | SSE stream (all three parameters are optional, `400` if invalid or if the word or the level does not fit the idea): one `attempt` event per try (the generated name with its `/api/check` result, or an error, and its words), then `done` with the green name or `null`. At most 3 tries, one at a time (§6.5, §7.3). |
 
 Input rules: names are trimmed, 1–100 characters, and must normalize to a non-empty key.
 Anything else returns `400`.
@@ -1162,46 +857,43 @@ would (§7.1), until one is green, and streams the tries as Server-Sent Events l
 
 | Parameter | Meaning |
 |---|---|
-
 | `word` | Optional: one word of 1 to 20 letters to put in every name, trimmed (§6.5). |
-| `pattern` | Optional: the id of the pattern every name has (§6.5, `GET /api/patterns`), trimmed. Without it the pattern is drawn by weight. |
-| `level` | Optional: `one`, `short`, `phrase` or `sentence`, the length of every name (§6.5, `GET /api/levels`), trimmed. Without it the names are those of the fixed patterns, as before the levels. |
+| `idea` | Optional: the id of the idea every name is of (§6.5, `GET /api/ideas`), trimmed. Without it the idea is drawn by weight. |
+| `level` | Optional: `one`, `short`, `phrase` or `sentence`, the length of every name (§6.5, `GET /api/levels`), trimmed. |
 
-The word, the pattern and the level go to every try unchanged: `GET /api/generate?word=wolf`,
-`GET /api/generate?pattern=nouns-of-mass&word=wolf` ("Wolves of Eventide"),
-`GET /api/generate?level=short` ("Mighty Arc"), `GET /api/generate?level=sentence&word=wolf`
-("Wolves Drifted beyond the Marsh"). Other parameters are
-ignored, so a `mood` from an older link does nothing (ADR-27). Both are validated before
-the stream starts; an invalid one is a `400` with the API error shape (`error` and `message`,
-as §7.1), and no try runs (ADR-32):
+The word, the idea and the level go to every try unchanged: `GET /api/generate?word=wolf`,
+`GET /api/generate?idea=state-falling-apart&word=winter` ("Collapse of Winter"),
+`GET /api/generate?level=short` ("Pale Rust"), `GET /api/generate?level=sentence&word=wolf`
+("Where Wolves Fear"). Other parameters are ignored, so a `mood` or a `pattern` from an older
+link does nothing (ADR-27, ADR-47). All three are validated before the stream starts; an invalid
+one is a `400` with the API error shape (`error` and `message`, as §7.1), and no try runs
+(ADR-32):
 
 | `error` | When |
 |---|---|
-
 | `empty_word` | `word` is present but blank. |
 | `word_too_long` | More than 20 letters. |
 | `word_not_letters` | A space, digit, punctuation or anything else but letters. |
-| `empty_pattern` | `pattern` is present but blank. |
-| `unknown_pattern` | Not the id of a pattern in `GET /api/patterns`. |
+| `empty_idea` | `idea` is present but blank. |
+| `unknown_idea` | Not the id of an idea in `GET /api/ideas`. |
 | `empty_level` | `level` is present but blank. |
 | `unknown_level` | Not one of `one`, `short`, `phrase`, `sentence` (case matters). |
-| `word_does_not_fit` | With `pattern` and `word`: no slot of the pattern can take the word, so no name could have it. |
-| `level_does_not_fit` | With `level`: the chosen `pattern` has no shape of that level (`adjective-noun` is 2 words, so `short` only), or, without a pattern, no name of the level can hold the `word`. |
-| `bad_query` | A query string that can't be read (e.g. `word` or `pattern` twice). |
+| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it. |
+| `level_does_not_fit` | With `level`: the chosen `idea` has no template of that level (`clash` is 2 words, so `short` only), or, without an idea, no name of the level can hold the `word`. |
+| `bad_query` | A query string that can't be read (e.g. `word` or `idea` twice). |
 
-The page omits `word` and `pattern` when they are empty. A chosen pattern is always used: there
-is no fallback to another shape, so a word is refused rather than dropped. Whether a word fits
-is judged by core for the pattern, not for a seed (§6.5), so a request either fits for every try
-or is a `400`. Without a `pattern`, each try also leaves out the
-patterns of the tries before it in the same request, so the up to three tries differ in shape
-(ADR-36); with one, every try has it. Example:
+The page omits `word` and `idea` when they are empty. A chosen idea is always used, so a word is
+refused rather than dropped. Whether a word fits is judged by core, not for a seed (§6.5), so a
+request either fits for every try or is a `400`. Without an `idea`, each try also leaves out the
+ideas of the tries before it in the same request, so the up to three tries differ (ADR-47); with
+one, every try is of it. Example:
 
 ```text
-GET /api/generate?pattern=compound&word=wolf
-400 {"error":"word_does_not_fit","message":"\"wolf\" does not fit the pattern \"Compound\""}
+GET /api/generate?idea=invented-word&word=wolf
+400 {"error":"word_does_not_fit","message":"\"wolf\" does not fit the idea \"Invented word\""}
 
-GET /api/generate?pattern=adjective-noun&level=sentence
-400 {"error":"level_does_not_fit","message":"the pattern \"Adjective Noun\" makes no name of the level \"sentence\""}
+GET /api/generate?idea=clash&level=sentence
+400 {"error":"level_does_not_fit","message":"the idea \"Clash\" makes no name of the level \"sentence\""}
 ```
 
 The response is `200` with `Content-Type: text/event-stream`. The tries run **one at a time**,
@@ -1232,7 +924,7 @@ data: {"name":"Ember Wolf"}
 - Every `attempt` event, with a result or an error, also has `words`: the name's words in
   order, as core returns them (`ubn_core::NameWord`), each `{ "text", "keepable", "included" }`.
   Joined by spaces, the texts are `query`. `keepable` says whether the page may offer to keep
-  the word (not `The`, `of`, `While`, `She`); `included` marks the word asked for in `word`,
+  the word (not `The`, `of`, `We`); `included` marks the word asked for in `word`,
   in the form shown (`wolf` may be `Wolves`). The example is for `?word=wolf`; without parameters no word is `included`.
 - `done` carries `name`: the green try's `query`, or `null` when no try was green.
 - A try with a green verdict but `confidence: "none"` (no source answered) is not green: its
@@ -1247,40 +939,34 @@ data: {"name":"Ember Wolf"}
 - If the client disconnects, the running check finishes and fills the cache; no further try
   starts.
 
-### 7.4 `GET /api/patterns`
+### 7.4 `GET /api/ideas`
 
-The patterns of §6.5, in table order, for the generator page (M6.5). No parameters, always `200`:
+The ideas of §6.5, for the generator page. No parameters, always `200`:
 
 ```json
-{"patterns":[
-  {"id":"adjective-noun","label":"Adjective Noun","example":"Scarlet Town"},
-  {"id":"the-adjective-nouns","label":"The Adjective Nouns","example":"The Brisk Outlaws"},
-  {"id":"nouns-of-mass","label":"Nouns of Mass","example":"Oars of Eventide"},
+{"ideas":[
+  {"id":"invented-word","label":"Invented word","example":"Moitu"},
+  {"id":"state-falling-apart","label":"State falling apart","example":"Collapse of Mercy"},
   …
 ]}
 ```
 
-The `id` is the value of `pattern` in §7.3; ids are short, lowercase and kebab-case, and never
-change (ADR-32). The `label` is short English UI text and the `example` a name of that shape.
-The weights are not part of the API. The ids, in order: `adjective-noun`, `the-adjective-nouns`,
-`adjective-nouns`, `nouns-of-mass`, `nouns-of-the-noun`, `noun-nouns`, `the-noun-nouns`,
-`noun-and-the-nouns`, `compound`, `verb-the-noun`, `verb-the-nouns`, `adjective-as-mass`,
-`number-nouns`, `possessive-nouns`, `nouns-in-mass`, `children-of-the-noun`, `no-nouns`,
-`two-adjectives-nouns`, `while-pronoun-verb`, `nouns-verb-the-noun`, `we-verb-as-nouns`,
-`verb-me-the-noun`, `as-pronoun-verb-beyond-the-noun`, `as-i-lay-verbing`, `verbing-with-nouns`,
-`a-time-to-verb`, `the-noun-is-adjective`, `adverb-verbing`.
+The `id` is the value of `idea` in §7.3; ids are short, lowercase and kebab-case. The `label` is
+short English UI text and the `example` a name of the idea. The weights are not part of the API.
+The ids, in order: `invented-word`, `state-falling-apart`, `clash`,
+`world`, `unfinished-scene`, `shifted-saying`.
 
 ### 7.5 `GET /api/levels`
 
 The levels of §6.5 (ADR-44), shortest first, for the complexity setting of the generator page. No
-parameters, always `200`; a list of its own so that `GET /api/patterns` keeps its shape:
+parameters, always `200`; a list of its own:
 
 ```json
 {"levels":[
-  {"id":"one","label":"One word","example":"Sunbear","words":"1"},
-  {"id":"short","label":"Short","example":"Scarlet Town","words":"2"},
-  {"id":"phrase","label":"Phrase","example":"Wolves of the Moon","words":"3 to 5"},
-  {"id":"sentence","label":"Sentence","example":"While They Melt","words":"3 or more"}
+  {"id":"one","label":"One word","example":"Moitu","words":"1"},
+  {"id":"short","label":"Short","example":"Pale Rust","words":"2"},
+  {"id":"phrase","label":"Phrase","example":"Collapse of Mercy","words":"3 to 5"},
+  {"id":"sentence","label":"Sentence","example":"Before We Burn","words":"3 or more"}
 ]}
 ```
 

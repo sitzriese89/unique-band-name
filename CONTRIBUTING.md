@@ -302,12 +302,13 @@ git worktree remove ../before
 
 Use the same draw options for both runs, or their totals don't compare. A name both builds make
 is on the sheet once and counts for both. To look at one part of the generator, `--level LEVEL`,
-`--pattern ID` (several share the count, e.g. the patterns with a verb) and `--word WORD` narrow
-the draw; `--per-level` goes only with the default draw.
+`--idea ID` (several share the count, e.g. the ideas with a saying or a scene) and `--word WORD`
+narrow the draw; `--per-level` goes only with the default draw.
 
-The report counts good, fine, bad and unmarked names for each run: in all, by pattern, by
-level and by draw (the default draw is what users of the site get without a level). A pattern
-has only a few of the 200 names, so read its counts and not its percentages, and treat a
+The report counts good, fine, bad and unmarked names for each run: in all, by idea, by
+level and by draw (the default draw is what users of the site get without a level). Run files
+and keys of a build before M10.5 have pattern ids in place of ideas; they are read and mixed in
+the same way. An idea has only a part of the 200 names, so read its counts and not its percentages, and treat a
 difference of a few names between two runs as noise.
 
 ## Pull requests
@@ -316,9 +317,10 @@ difference of a few names between two runs as noise.
 - A design change? Add or supersede a record in [ADR.md](ADR.md) in the same PR.
 - User-facing behaviour changed? Update README or SPEC.md.
 - Finishes a roadmap item? Set its Status in [docs/roadmap.md](docs/roadmap.md) in the same PR.
-- Changes the word lists or the generator patterns? Paste the output of `cargo run -q -p ubn-core --example generator_stats -- 1000` before and after, next to the samples from `generator_samples` (SPEC §6.5).
+- Changes the word lists, the ideas or their words? Paste the output of `cargo run -q -p ubn-core --example generator_stats -- 1000` before and after, next to the samples from `generator_samples` (SPEC §6.5).
+- A new word in `crates/core/ideas.txt` needs the maintainer's approval; the file's header explains the format.
 - Changes the invented words (names, sound rules or fragments)? Paste the output of `cargo run -q -p ubn-core --example invented_samples -- 40`, unfiltered, and of `-- 10000 --stats` (SPEC §6.5).
-- Changes the word lists, the patterns or the score? Include a [blind review](#blind-review-of-generated-names): the report of a before/after sheet, marked by the maintainer.
+- Changes the word lists, the ideas or their words? Include a [blind review](#blind-review-of-generated-names): the report of a before/after sheet, marked by the maintainer.
 - By contributing you agree that your contribution is dual-licensed under the project's
   MIT and Apache-2.0 licenses.
 

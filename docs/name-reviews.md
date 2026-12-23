@@ -5,6 +5,69 @@ The results of the blind reviews (SPEC §6.5; how to run one is in
 marks each name as good, fine or bad without seeing where it comes from. Add a section for each
 review, newest first.
 
+## M10.5, ideas instead of patterns (2026-12-23)
+
+150 names of the default draw, shuffled: 50 of the generator before M10.5 (seeds from 40000) and 100
+of the one with ideas (#158, seeds from 50000). **Before: 4 good, 8 fine, 38 bad (76%). After: 65
+good, 20 fine, 15 bad (15%).** The target of at most 30% bad is met, and the difference of 61 points
+is far beyond chance (95% interval: 47 to 75 points).
+
+- **The mix of the sheet doesn't explain it.** By chance 48 of the 100 new names are invented words
+  (weight 31). With each idea's share weighted as the site draws it, 15% are still bad and 59% good.
+  Without invented words 15 of 52 are bad (29%).
+- **Invented words do best:** 46 of 48 good, none bad (fine: Kadaerbe, Lilgal).
+- **"Device and command" fails:** 10 of 13 bad, none good, its example "Tripwire Retreat" among the
+  bad ones. It makes 10 of the 15 bad names. The other six ideas have 5 bad names of 87.
+  So it was dropped before the merge, with the maintainer; the numbers here still include it.
+- The other bad names: Tender Wreckage, Let Sleeping Ghosts Lie, After They Left, Burning Furnace,
+  Last Furnace.
+- The other ideas have 6 to 9 names each here, so their shares say little.
+
+```text
+Blind review: 150 names on the sheet, 150 marked, 0 unmarked, 0 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                      | before                                           | after
+                      | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names             |     50   4   (8%)   8  (16%)  38  (76%)        0 |    100  65  (65%)  20  (20%)  15  (15%)        0
+By idea (or pattern, of the old generator)
+a-time-to-verb        |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+adjective-as-mass     |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+adjective-noun        |      4   0   (0%)   1  (25%)   3  (75%)        0 |      0   0          0          0               0
+as-i-lay-verbing      |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+clash                 |      0   0          0          0               0 |      9   6  (67%)   2  (22%)   1  (11%)        0
+compound              |      2   0   (0%)   1  (50%)   1  (50%)        0 |      0   0          0          0               0
+device-and-command    |      0   0          0          0               0 |     13   0   (0%)   3  (23%)  10  (77%)        0
+invented-word         |      0   0          0          0               0 |     48  46  (96%)   2   (4%)   0   (0%)        0
+no-nouns              |      1   1 (100%)   0   (0%)   0   (0%)        0 |      0   0          0          0               0
+noun-and-the-nouns    |      5   0   (0%)   0   (0%)   5 (100%)        0 |      0   0          0          0               0
+noun-nouns            |      7   0   (0%)   0   (0%)   7 (100%)        0 |      0   0          0          0               0
+nouns-in-mass         |      2   0   (0%)   0   (0%)   2 (100%)        0 |      0   0          0          0               0
+nouns-of-mass         |      6   1  (17%)   1  (17%)   4  (67%)        0 |      0   0          0          0               0
+nouns-of-the-noun     |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+number-nouns          |      3   1  (33%)   2  (67%)   0   (0%)        0 |      0   0          0          0               0
+possessive-nouns      |      4   0   (0%)   1  (25%)   3  (75%)        0 |      0   0          0          0               0
+shifted-saying        |      0   0          0          0               0 |      6   5  (83%)   0   (0%)   1  (17%)        0
+state-falling-apart   |      0   0          0          0               0 |      7   3  (43%)   4  (57%)   0   (0%)        0
+the-idiom-nouns       |      1   0   (0%)   1 (100%)   0   (0%)        0 |      0   0          0          0               0
+the-noun-agents       |      2   0   (0%)   0   (0%)   2 (100%)        0 |      0   0          0          0               0
+the-noun-is-adjective |      2   1  (50%)   0   (0%)   1  (50%)        0 |      0   0          0          0               0
+the-noun-nouns        |      3   0   (0%)   1  (33%)   2  (67%)        0 |      0   0          0          0               0
+two-adjectives-nouns  |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+unfinished-scene      |      0   0          0          0               0 |      8   3  (38%)   4  (50%)   1  (13%)        0
+verbing-with-nouns    |      1   0   (0%)   0   (0%)   1 (100%)        0 |      0   0          0          0               0
+we-verb-as-nouns      |      2   0   (0%)   0   (0%)   2 (100%)        0 |      0   0          0          0               0
+world                 |      0   0          0          0               0 |      9   2  (22%)   5  (56%)   2  (22%)        0
+By level
+one                   |      2   0   (0%)   1  (50%)   1  (50%)        0 |     48  46  (96%)   2   (4%)   0   (0%)        0
+short                 |     19   2  (11%)   4  (21%)  13  (68%)        0 |     31   8  (26%)  10  (32%)  13  (42%)        0
+phrase                |     22   1   (5%)   3  (14%)  18  (82%)        0 |     11   7  (64%)   4  (36%)   0   (0%)        0
+sentence              |      7   1  (14%)   0   (0%)   6  (86%)        0 |     10   4  (40%)   4  (40%)   2  (20%)        0
+By draw (how the name was asked for)
+default               |     50   4   (8%)   8  (16%)  38  (76%)        0 |    100  65  (65%)  20  (20%)  15  (15%)        0
+```
+
 ## Trial of ideas instead of patterns (2026-12-22)
 
 Not a blind review: the maintainer read two lists of 45 names in the open, knowing how they were made,

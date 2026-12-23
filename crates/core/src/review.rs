@@ -2,7 +2,7 @@
 //! our own scores; whether a name is good only a person can say. A review draws a **run** of
 //! names from a build, mixes one or more runs into a shuffled **sheet** that shows the names
 //! and nothing else, keeps what is hidden in a **key**, and counts the marks of the sheet by
-//! run, pattern, level and draw.
+//! run, idea, level and draw.
 //!
 //! Pure: text in, text or values out. The files are read and written by the
 //! `generator_review` example. All three texts are lines, so they diff and open in any editor.
@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use crate::{GenerateOptions, GeneratedName, IncludedWord, Level, PatternId, generate_with};
+use crate::{GenerateOptions, GeneratedName, IdeaId, IncludedWord, Level, generate_with};
 
 /// The first line of a run file, before its label.
 const RUN_HEADER: &str = "# generator review run: ";
@@ -33,12 +33,12 @@ const SHEET_HEADER: &str = "\
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReviewName {
     pub name: String,
-    /// The id of the pattern. Text, not a [`PatternId`]: the build that made the name may have
-    /// patterns that this one does not.
-    pub pattern: String,
+    /// The id of the idea. Text, not an [`IdeaId`]: the build that made the name may have
+    /// ideas that this one does not, and a run of the old generator has pattern ids here.
+    pub idea: String,
     pub level: Level,
     pub seed: u64,
-    /// How the name was asked for: `default`, `level phrase`, `pattern compound`.
+    /// How the name was asked for: `default`, `level phrase`, `idea clash`.
     pub draw: String,
 }
 
@@ -52,7 +52,7 @@ pub struct ReviewRun {
 /// Which names a run draws.
 #[derive(Debug, Clone, Default)]
 pub struct DrawPlan {
-    /// How many names, spread evenly over `patterns` when there are any.
+    /// How many names, spread evenly over `ideas` when there are any.
     pub count: usize,
     /// On top of `count`: this many names of every level.
     pub per_level: usize,
@@ -60,8 +60,8 @@ pub struct DrawPlan {
     pub from: u64,
     /// Draw `count` names of this level only.
     pub level: Option<Level>,
-    /// Draw `count` names of these patterns only.
-    pub patterns: Vec<PatternId>,
+    /// Draw `count` names of these ideas only.
+    pub ideas: Vec<IdeaId>,
     pub word: Option<IncludedWord>,
 }
 
@@ -106,7 +106,8 @@ pub struct ReviewReport {
     /// Names that are in more than one run.
     pub shared: usize,
     pub total: Vec<Tally>,
-    pub patterns: BTreeMap<String, Vec<Tally>>,
+    /// By idea, or by pattern for the names of the old generator.
+    pub ideas: BTreeMap<String, Vec<Tally>>,
     /// In the order of [`Level::ALL`].
     pub levels: Vec<(Level, Vec<Tally>)>,
     pub draws: BTreeMap<String, Vec<Tally>>,
@@ -115,9 +116,9 @@ pub struct ReviewReport {
 /// Draws the run `label` from this build.
 pub fn draw_run(label: &str, plan: &DrawPlan) -> Result<ReviewRun, ReviewError> {
     check_label(label)?;
-    if plan.per_level > 0 && (plan.level.is_some() || !plan.patterns.is_empty()) {
+    if plan.per_level > 0 && (plan.level.is_some() || !plan.ideas.is_empty()) {
         return Err(ReviewError(
-            "names per level are on top of the default draw: not with a level or a pattern"
+            "names per level are on top of the default draw: not with a level or an idea"
                 .to_owned(),
         ));
     }
@@ -128,17 +129,17 @@ pub fn draw_run(label: &str, plan: &DrawPlan) -> Result<ReviewRun, ReviewError> 
     };
     let asked = plan.level.map(|level| format!("level {}", level.as_str()));
     let mut draws: Vec<(GenerateOptions, String, usize)> = Vec::new();
-    if plan.patterns.is_empty() {
+    if plan.ideas.is_empty() {
         let draw = asked.unwrap_or_else(|| "default".to_owned());
         draws.push((options, draw, plan.count));
     } else {
-        for (index, &pattern) in plan.patterns.iter().enumerate() {
-            // An even share, the first patterns taking what is left over.
-            let count = plan.count / plan.patterns.len()
-                + usize::from(index < plan.count % plan.patterns.len());
-            let draw = format!("pattern {}", pattern.as_str());
+        for (index, &idea) in plan.ideas.iter().enumerate() {
+            // An even share, the first ideas taking what is left over.
+            let count =
+                plan.count / plan.ideas.len() + usize::from(index < plan.count % plan.ideas.len());
+            let draw = format!("idea {}", idea.as_str());
             let options = GenerateOptions {
-                pattern: Some(pattern),
+                idea: Some(idea),
                 ..options.clone()
             };
             draws.push((options, draw, count));
@@ -193,7 +194,7 @@ impl ReviewRun {
     /// The run as a file, to carry it to another build.
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "{RUN_HEADER}{}\n# pattern\tlevel\tseed\tdraw\tname\n",
+            "{RUN_HEADER}{}\n# idea\tlevel\tseed\tdraw\tname\n",
             self.label
         );
         for name in &self.names {
@@ -256,7 +257,7 @@ pub fn make_sheet(runs: &[ReviewRun], shuffle: u64) -> Result<Sheet, ReviewError
         key.push('\t');
         key.push_str(&run.label);
     }
-    key.push_str("\n# line\trun\tpattern\tlevel\tseed\tdraw\tname\n");
+    key.push_str("\n# line\trun\tidea\tlevel\tseed\tdraw\tname\n");
     for (index, &text) in names.iter().enumerate() {
         let id = index + 1;
         // The room in front of the number is for the mark.
@@ -287,7 +288,7 @@ impl ReviewReport {
             unmarked: 0,
             shared: 0,
             total: none.clone(),
-            patterns: BTreeMap::new(),
+            ideas: BTreeMap::new(),
             levels: Vec::new(),
             draws: BTreeMap::new(),
             runs,
@@ -301,8 +302,8 @@ impl ReviewReport {
                 let run = *run;
                 report.total[run].add(mark);
                 report
-                    .patterns
-                    .entry(name.pattern.clone())
+                    .ideas
+                    .entry(name.idea.clone())
                     .or_insert_with(|| none.clone())[run]
                     .add(mark);
                 report
@@ -335,13 +336,9 @@ impl ReviewReport {
             self.unmarked,
             self.shared,
         );
-        let patterns = self.patterns.keys().map(String::len);
+        let ideas = self.ideas.keys().map(String::len);
         let draws = self.draws.keys().map(String::len);
-        let first = patterns
-            .chain(draws)
-            .max()
-            .unwrap_or(0)
-            .max("all names".len());
+        let first = ideas.chain(draws).max().unwrap_or(0).max("all names".len());
 
         let row = |out: &mut String, label: &str, cells: &[String]| {
             write!(out, "{label:<first$}").expect("writing to a String");
@@ -366,8 +363,12 @@ impl ReviewReport {
             }
         };
         section(&mut out, "Total", vec![("all names", &self.total)]);
-        let by_pattern = self.patterns.iter().map(|(id, t)| (id.as_str(), t));
-        section(&mut out, "By pattern", by_pattern.collect());
+        let by_idea = self.ideas.iter().map(|(id, t)| (id.as_str(), t));
+        section(
+            &mut out,
+            "By idea (or pattern, of the old generator)",
+            by_idea.collect(),
+        );
         let by_level = self.levels.iter().map(|(level, t)| (level.as_str(), t));
         section(&mut out, "By level", by_level.collect());
         let by_draw = self.draws.iter().map(|(draw, t)| (draw.as_str(), t));
@@ -510,7 +511,7 @@ fn numbered_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
 fn fields(name: &ReviewName) -> String {
     format!(
         "{}\t{}\t{}\t{}\t{}",
-        name.pattern,
+        name.idea,
         name.level.as_str(),
         name.seed,
         name.draw,
@@ -521,7 +522,7 @@ fn fields(name: &ReviewName) -> String {
 fn parse_fields(line: &str) -> Option<ReviewName> {
     let mut fields = line.split('\t');
     let name = ReviewName {
-        pattern: fields.next()?.to_owned(),
+        idea: fields.next()?.to_owned(),
         level: Level::parse(fields.next()?).ok()?,
         seed: fields.next()?.parse().ok()?,
         draw: fields.next()?.to_owned(),
@@ -540,31 +541,10 @@ fn check_label(label: &str) -> Result<(), ReviewError> {
 fn review_name(generated: &GeneratedName, seed: u64, draw: &str) -> ReviewName {
     ReviewName {
         name: generated.name().as_str().to_owned(),
-        pattern: generated.pattern().as_str().to_owned(),
-        level: level_of(generated),
+        idea: generated.idea().as_str().to_owned(),
+        level: generated.level(),
         seed,
         draw: draw.to_owned(),
-    }
-}
-
-/// The level of a name (ADR-44): its word count, and from 3 words on whether its pattern makes
-/// clauses, which is asked of the generator.
-fn level_of(generated: &GeneratedName) -> Level {
-    match generated.words().len() {
-        1 => Level::One,
-        2 => Level::Short,
-        _ => {
-            let sentence = GenerateOptions {
-                pattern: Some(generated.pattern()),
-                level: Some(Level::Sentence),
-                ..GenerateOptions::default()
-            };
-            if sentence.check().is_ok() {
-                Level::Sentence
-            } else {
-                Level::Phrase
-            }
-        }
     }
 }
 
@@ -590,10 +570,10 @@ impl SplitMix64 {
 mod tests {
     use super::*;
 
-    fn name(text: &str, pattern: &str, level: Level) -> ReviewName {
+    fn name(text: &str, idea: &str, level: Level) -> ReviewName {
         ReviewName {
             name: text.to_owned(),
-            pattern: pattern.to_owned(),
+            idea: idea.to_owned(),
             level,
             seed: 7,
             draw: "default".to_owned(),
@@ -605,7 +585,7 @@ mod tests {
             label: label.to_owned(),
             names: names
                 .iter()
-                .map(|n| name(n, "adjective-noun", Level::Short))
+                .map(|n| name(n, "clash", Level::Short))
                 .collect(),
         }
     }
@@ -673,7 +653,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sheet_hides_the_run_pattern_level_seed_and_draw() {
+    fn the_sheet_hides_the_run_idea_level_seed_and_draw() {
         let runs = [ReviewRun {
             label: "before".to_owned(),
             names: vec![ReviewName {
@@ -795,9 +775,9 @@ mod tests {
 
     #[test]
     fn the_counts_of_a_small_review() {
-        let drawn = |text: &str, pattern: &str, level, draw: &str| ReviewName {
+        let drawn = |text: &str, idea: &str, level, draw: &str| ReviewName {
             draw: draw.to_owned(),
-            ..name(text, pattern, level)
+            ..name(text, idea, level)
         };
         let runs = [
             ReviewRun {
@@ -837,11 +817,11 @@ mod tests {
         // The runs are in the order given: before, after.
         assert_eq!(report.total, [tally(1, 1, 1, 1), tally(2, 0, 0, 0)]);
         assert_eq!(
-            report.patterns["adjective-noun"],
+            report.ideas["adjective-noun"],
             [tally(1, 1, 1, 0), tally(1, 0, 0, 0)]
         );
         assert_eq!(
-            report.patterns["single-noun"],
+            report.ideas["single-noun"],
             [tally(0, 0, 0, 1), tally(0, 0, 0, 0)]
         );
         assert_eq!(
@@ -933,32 +913,70 @@ mod tests {
     }
 
     #[test]
-    fn a_run_of_chosen_patterns_spreads_the_count_over_them() {
-        let patterns = ["verb-the-noun", "nouns-verb-the-noun"]
-            .map(|id| PatternId::parse(id).unwrap())
+    fn a_run_of_chosen_ideas_spreads_the_count_over_them() {
+        let ideas = ["clash", "world"]
+            .map(|id| IdeaId::parse(id).unwrap())
             .to_vec();
         let drawn = draw_run(
             "now",
             &DrawPlan {
                 count: 5,
-                patterns,
+                ideas,
                 ..DrawPlan::default()
             },
         )
         .unwrap();
-        let of = |id: &str| drawn.names.iter().filter(|n| n.pattern == id).count();
-        assert_eq!((of("verb-the-noun"), of("nouns-verb-the-noun")), (3, 2));
+        let of = |id: &str| drawn.names.iter().filter(|n| n.idea == id).count();
+        assert_eq!((of("clash"), of("world")), (3, 2));
+        assert!(
+            drawn
+                .names
+                .iter()
+                .all(|n| n.draw == format!("idea {}", n.idea))
+        );
+    }
+
+    /// The sheet of a review has names of the generator before M10.5: a run file or a key of that
+    /// build has pattern ids in the idea's column.
+    #[test]
+    fn a_run_and_a_key_of_the_old_generator_are_read_and_mixed_in() {
+        let old = "# generator review run: before\n\
+                   # pattern\tlevel\tseed\tdraw\tname\n\
+                   adjective-noun\tshort\t3\tdefault\tCold Wolves\n\
+                   the-noun-is-adjective\tsentence\t4\tpattern the-noun-is-adjective\tThe Glen Is Smoky\n";
+        let old = ReviewRun::parse(old).unwrap();
+        assert_eq!(old.names[1].idea, "the-noun-is-adjective");
+        let new = draw_run(
+            "after",
+            &DrawPlan {
+                count: 3,
+                ..DrawPlan::default()
+            },
+        )
+        .unwrap();
+        let sheet = make_sheet(&[old, new], 1).unwrap();
+        assert_eq!(sheet.names, 5);
+        let marked = mark(&sheet.sheet, &[("Cold Wolves", "b")]);
+        let report = ReviewReport::read(&marked, &sheet.key).unwrap();
+        assert_eq!(report.runs, ["before", "after"]);
+        assert_eq!(report.ideas["adjective-noun"][0].bad, 1);
+
+        let key = "# generator review key\n# runs\tbefore\n\
+                   # line\trun\tpattern\tlevel\tseed\tdraw\tname\n\
+                   1\tbefore\tcompound\tone\t9\tdefault\tSunbear\n";
+        let report = ReviewReport::read("g 001  Sunbear\n", key).unwrap();
+        assert_eq!(report.ideas["compound"][0].good, 1);
     }
 
     #[test]
     fn a_plan_that_cannot_be_drawn_is_an_error() {
-        let pattern = PatternId::parse("adjective-noun").unwrap();
+        let idea = IdeaId::parse("clash").unwrap();
         for plan in [
             DrawPlan::default(),
             DrawPlan {
                 count: 1,
                 level: Some(Level::One),
-                patterns: vec![pattern],
+                ideas: vec![idea],
                 ..DrawPlan::default()
             },
             DrawPlan {

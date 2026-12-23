@@ -1,0 +1,76 @@
+# The ideas of the name generator (SPEC §6.5, ADR-47). An idea is a way to make a name that means
+# something, with its own hand-picked words. This file is compiled into the crate; a bad line
+# fails the tests with its line number.
+#
+# Blank lines and lines starting with # are ignored. The other lines are:
+#
+#   idea <id> | <label> | <example> | <weight>
+#       Starts an idea. The id is kebab-case and part of the API and of page URLs. The label and
+#       the example are shown on the page. The weights add up to 100 and say how often each idea
+#       is drawn.
+#
+#   <kind> <list> = <word> <word> ...
+#       A word list of the idea. The kind says which word to include fits a slot of the list:
+#       noun, plural (noun), adjective, verb (plain form) or past (verb form). A * after a word
+#       marks a person: no skin colour comes directly before it.
+#
+#   phrase <words>      clause <words>
+#       A template: fixed words, and slots written {list} that take a word of a list of the idea.
+#       A noun phrase or a clause; with the word count this gives the level of the name. A list
+#       named twice in one template may give the same word twice, on purpose.
+#
+#   invented
+#       The name is one invented word (ADR-46), not made of lists.
+
+idea invented-word | Invented word | Moitu | 35
+invented
+
+idea state-falling-apart | State falling apart | Collapse of Mercy | 15
+noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
+noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity
+phrase {fall} of {inner}
+
+idea clash | Clash | Pale Rust | 15
+adjective soft = Gentle Merciful Holy Paper Velvet Tender Sacred Quiet Hollow Faithful Pale Graceful Innocent Porcelain Golden
+noun hard = Ruin Machine Rust Cathedral Violence Hammer Wreckage Engine Verdict Collapse Tyrant* Plague Exile Fracture Wound
+phrase {soft} {hard}
+
+# A world is a small scene with its own two lists. A template never mixes two scenes.
+idea world | World | Drowned Bells | 13
+adjective flood = Drowned Sunken Silent Lower Last Forgotten
+noun town = Parish Harbor Choir* Bells Chapel Shoreline Levee Congregation*
+adjective closed = Last Cold Idle Night Burning Condemned
+noun factory = Foreman* Furnace Shift Foundry Assembly Siren Smelter
+adjective night = White Sleepless Quarantine Empty Final
+noun hospital = Ward Corridor Patient* Asylum Vigil Diagnosis
+phrase {flood} {town}
+phrase {closed} {factory}
+phrase {night} {hospital}
+
+idea unfinished-scene | Unfinished scene | Before We Burn | 10
+verb before = Burn Drown Fall Break Vanish Wake
+past after = Left Drowned Fell Burned Vanished Knelt
+clause Before We {before}
+clause Before They {before}
+clause After We {after}
+clause After They {after}
+
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 12
+plural sleepers = Gods* Kings* Saints* Ghosts* Tyrants*
+plural under = Bridges Oceans Ashes Stone
+plural fearing = Kings* Wolves Saints*
+noun before = Calm Silence Ruin
+noun dust = Dust Ash Bone Salt
+plural roads = Roads Rivers Prayers
+plural slain = Kings* Saints* Wolves
+noun speak = Mercy Grief Truth
+noun house = Ash Salt Bone Glass
+clause Let Sleeping {sleepers} Lie
+phrase Blood Under {under}
+clause Where {fearing} Fear
+phrase Before the {before}
+phrase {dust} Before {dust}
+clause All {roads} Lead Under
+phrase Like {slain} to the Slaughter
+clause Speak No {speak}
+phrase A House of {house}

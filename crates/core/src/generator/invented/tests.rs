@@ -111,8 +111,8 @@ fn a_listed_word_is_not_new() {
     let lexicon = lexicon();
     let plural = lexicon.nouns.iter().find_map(|n| n.plural).unwrap();
     let past = lexicon.verbs[0].past;
-    let adjective = lexicon.adjectives[0].word;
-    let adverb = lexicon.adverbs[0].word;
+    let adjective = lexicon.adjectives[0];
+    let adverb = lexicon.adverbs[0];
     for word in [lexicon.nouns[0].singular, plural, past, adjective, adverb] {
         assert!(!is_new(word), "{word}");
     }

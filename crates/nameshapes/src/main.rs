@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use nameshapes::dump::{self, DUMP_BYTES, DUMP_URL, DUMP_VERSION};
 use nameshapes::lexicon::Lexicon;
 use nameshapes::report;
-use nameshapes::shapes::{PATTERNS, Survey, shapes};
+use nameshapes::shapes::Survey;
 
 const USAGE: &str = "usage: nameshapes --dump <mbdump-sample.tar.xz> [--out <report.md>]";
 
@@ -38,13 +38,12 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     }
     let dump_path = dump_path.ok_or("--dump is required")?;
     let lexicon = Lexicon::committed();
-    let patterns = shapes(PATTERNS)?;
     let mut survey = Survey::new();
     eprintln!(
         "checking {} against the pinned SHA-256 ...",
         dump_path.display()
     );
-    let rows = dump::read_dump(&dump_path, |name| survey.add(name, &lexicon, &patterns))?;
+    let rows = dump::read_dump(&dump_path, |name| survey.add(name, &lexicon))?;
     eprintln!(
         "{} artists, {} groups, {} names looked at",
         rows.artists, rows.groups, survey.names

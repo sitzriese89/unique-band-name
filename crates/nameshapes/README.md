@@ -1,6 +1,7 @@
 # nameshapes
 
-Counts the shapes of real band names for the generator (M8.5, ADR-43). A developer tool, like
+Counts the shapes of real band names (M8.5, ADR-43). The patterns it was written for were
+removed in M10.5 (ADR-47); what is left counts the shapes. A developer tool, like
 `crates/wordlist`: the server and core do not depend on it, no test or CI run reads a dump, and the
 dump is never committed. Its output is [docs/band-name-shapes.md](../../docs/band-name-shapes.md).
 
@@ -15,8 +16,7 @@ cargo run --release -p nameshapes -- --dump /path/to/mbdump-sample.tar.xz
 
 The tool streams the archive (xz, then tar, then the lines of `mbdump/artist`) and reads the names
 of groups only. It tags each word with the lists of `crates/core/words`, so it must be run again
-(and the report committed) when the word lists or `crates/core/patterns.txt` change in a way that
-matters to the shares. A newer dump is a change of the pin in `src/dump.rs`.
+(and the report committed) when the word lists change in a way that matters to the shares. A newer dump is a change of the pin in `src/dump.rs`.
 
 Tests run on `tests/fixtures/artist-excerpt.tsv`, a few rows in the dump's format with names of the
 shapes the report looks for, and on a small `.tar.xz` built in the test.

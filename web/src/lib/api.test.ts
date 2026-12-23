@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, getCheck, getHealth, getPatterns, type CheckResult } from './api';
+import { ApiError, getCheck, getHealth, getIdeas, type CheckResult } from './api';
 import { availability } from './fixtures';
 
 describe('getHealth', () => {
@@ -101,19 +101,19 @@ describe('getCheck', () => {
   });
 });
 
-describe('getPatterns', () => {
-  it('fetches /api/patterns and returns the list in order', async () => {
-    const patterns = [
-      { id: 'adjective-noun', label: 'Adjective Noun', example: 'Scarlet Town' },
-      { id: 'compound', label: 'Compound', example: 'Moonlight' },
+describe('getIdeas', () => {
+  it('fetches /api/ideas and returns the list in order', async () => {
+    const ideas = [
+      { id: 'invented-word', label: 'Invented word', example: 'Moitu' },
+      { id: 'clash', label: 'Clash', example: 'Pale Rust' },
     ];
-    const fetchFn = vi.fn(async () => Response.json({ patterns }));
-    await expect(getPatterns(fetchFn)).resolves.toEqual(patterns);
-    expect(fetchFn).toHaveBeenCalledWith('/api/patterns');
+    const fetchFn = vi.fn(async () => Response.json({ ideas }));
+    await expect(getIdeas(fetchFn)).resolves.toEqual(ideas);
+    expect(fetchFn).toHaveBeenCalledWith('/api/ideas');
   });
 
   it('throws an ApiError on an error status', async () => {
     const fetchFn = vi.fn(async () => new Response('', { status: 500 }));
-    await expect(getPatterns(fetchFn)).rejects.toMatchObject({ status: 500 });
+    await expect(getIdeas(fetchFn)).rejects.toMatchObject({ status: 500 });
   });
 });

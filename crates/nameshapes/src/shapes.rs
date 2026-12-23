@@ -1,12 +1,9 @@
 //! Tags the words of a name, turns it into a template (`the Adj Nouns`), counts the templates,
-//! and checks which names a pattern of the generator could have made.
+//! and counts the shapes of the targets.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::lexicon::{Lexicon, UNKNOWN, class_of};
-
-/// The patterns of the generator, as they are compiled into core (SPEC §6.5, ADR-36).
-pub const PATTERNS: &str = include_str!("../../core/patterns.txt");
 
 /// A name of at most this many words is looked at; a longer one is a sentence.
 const MAX_WORDS: usize = 5;
@@ -21,12 +18,6 @@ pub struct Token {
 }
 
 impl Token {
-    fn has(&self, classes: &[String]) -> bool {
-        self.tags
-            .iter()
-            .any(|tag| classes.iter().any(|class| class == class_of(tag)))
-    }
-
     /// The word as a template shows it: its first tag, or itself for a closed word.
     fn label(&self, fine: bool) -> &str {
         let tag = &self.tags[0];
@@ -86,112 +77,6 @@ pub fn tag(text: &str, lexicon: &Lexicon) -> Option<Name> {
         text: text.to_owned(),
         tokens,
     })
-}
-
-/// What one slot of a pattern asks of a word.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Req {
-    /// One of these words, as written.
-    Word(Vec<String>),
-    /// A word with a tag of one of these classes.
-    Class(Vec<String>),
-}
-
-/// A pattern of the generator, as far as its shape goes: the kinds of noun and the uses of verb
-/// are not looked at, so a name that fits the shape may still be one the generator would not
-/// make.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Shape {
-    pub id: String,
-    reqs: Vec<Req>,
-}
-
-fn class(names: &[&str]) -> Req {
-    Req::Class(names.iter().map(|name| (*name).to_owned()).collect())
-}
-
-fn word(words: &[&str]) -> Req {
-    Req::Word(words.iter().map(|w| w.to_ascii_lowercase()).collect())
-}
-
-fn req_of(token: &str) -> Result<Req, String> {
-    if let Some(list) = token.strip_prefix('{').and_then(|t| t.strip_suffix('}')) {
-        return Ok(word(&list.split('/').collect::<Vec<_>>()));
-    }
-    if let Some(list) = token.strip_prefix('[').and_then(|t| t.strip_suffix(']')) {
-        return Ok(word(&list.split('/').collect::<Vec<_>>()));
-    }
-    let Some(rest) = token.strip_prefix('<') else {
-        return Ok(word(&[token]));
-    };
-    let (body, suffix) = rest
-        .split_once('>')
-        .ok_or_else(|| format!("{token:?} has no closing `>`"))?;
-    let (name, args) = body.split_once(':').unwrap_or((body, ""));
-    let verb = || match args.split(',').next().unwrap_or("") {
-        "base" => Ok(class(&["Verb.base"])),
-        "present" => Ok(class(&["Verb.base", "Verb.3rd"])),
-        "past" => Ok(class(&["Verb.past"])),
-        "ing" => Ok(class(&["Verb.ing"])),
-        other => Err(format!("{token:?}: unknown verb form {other:?}")),
-    };
-    Ok(match name {
-        "Adjective" | "Sensory" => class(&["Adj"]),
-        "Adverb" => class(&["Adv"]),
-        "Pronoun" => class(&["Pron"]),
-        "Article" => word(&["a", "an"]),
-        "Compound" => class(&["Compound"]),
-        "Noun" | "Mass" => class(&["Noun"]),
-        "One" if suffix == "'s" => class(&["Noun's"]),
-        "One" => class(&["Noun"]),
-        "Nouns" => class(&["Nouns"]),
-        "Verb" => verb()?,
-        _ => return Err(format!("{token:?}: unknown slot <{name}>")),
-    })
-}
-
-/// Reads `patterns.txt`. A pattern with a comma after a word (`Cold, Dark Wolves`) is left out:
-/// a name has none. The grammar (ADR-44) is left out too, its rules and the patterns that use them:
-/// the report counts the fixed shapes.
-pub fn shapes(text: &str) -> Result<Vec<Shape>, String> {
-    let mut shapes = Vec::new();
-    for line in text.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with(['#', '@', '$']) {
-            continue;
-        }
-        let fields: Vec<&str> = line.split('|').map(str::trim).collect();
-        let [id, _, _, _, _, slots] = fields[..] else {
-            return Err(format!("{line:?}: expected six fields"));
-        };
-        if slots.contains(">,") || slots.contains('$') {
-            continue;
-        }
-        let reqs = slots
-            .split_whitespace()
-            .map(req_of)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("{id}: {e}"))?;
-        shapes.push(Shape {
-            id: id.to_owned(),
-            reqs,
-        });
-    }
-    Ok(shapes)
-}
-
-impl Shape {
-    /// Whether the words of the name fit the slots of the pattern, one to one.
-    pub fn covers(&self, name: &Name) -> bool {
-        self.reqs.len() == name.tokens.len()
-            && self
-                .reqs
-                .iter()
-                .zip(&name.tokens)
-                .all(|(req, token)| match req {
-                    Req::Word(words) => words.contains(&token.text),
-                    Req::Class(classes) => token.has(classes),
-                })
-    }
 }
 
 /// How often a template came up, and the first names that had it.
@@ -311,15 +196,10 @@ pub struct Survey {
     pub names: usize,
     /// Names with every word in the lists or a closed word.
     pub known: usize,
-    /// Names some pattern could have the shape of, and the same among the known names.
-    pub covered: usize,
-    pub covered_known: usize,
     /// Names by template, coarse and with noun kinds; and the known ones only.
     pub templates: Counts,
     pub fine: Counts,
     pub known_templates: Counts,
-    /// Names no pattern covers, by template (known names only).
-    pub uncovered: Counts,
     /// Words by class (`Adj`, `Noun`, `?`, …), the first tag of each.
     pub words: HashMap<String, Counts>,
     /// The first word of a name of two words that ends in a noun (`Last Lanterns`), and the
@@ -329,8 +209,6 @@ pub struct Survey {
     pub before_of_the: Counts,
     /// Names per target shape.
     pub targets: Vec<Counts>,
-    /// Names per pattern id: how many names have its shape.
-    pub per_pattern: HashMap<String, usize>,
     seen: HashSet<String>,
 }
 
@@ -343,7 +221,7 @@ impl Survey {
     }
 
     /// Counts one name. A name is counted once however many artists have it, whatever its case.
-    pub fn add(&mut self, text: &str, lexicon: &Lexicon, patterns: &[Shape]) {
+    pub fn add(&mut self, text: &str, lexicon: &Lexicon) {
         let Some(name) = tag(text, lexicon) else {
             return;
         };
@@ -354,21 +232,9 @@ impl Survey {
         let (coarse, fine) = (name.template(false), name.template(true));
         self.templates.add(&coarse, text);
         self.fine.add(&fine, text);
-        let covering: Vec<&Shape> = patterns.iter().filter(|p| p.covers(&name)).collect();
-        for pattern in &covering {
-            *self.per_pattern.entry(pattern.id.clone()).or_default() += 1;
-        }
-        if !covering.is_empty() {
-            self.covered += 1;
-        }
         if name.is_known() {
             self.known += 1;
             self.known_templates.add(&coarse, text);
-            if covering.is_empty() {
-                self.uncovered.add(&coarse, text);
-            } else {
-                self.covered_known += 1;
-            }
         }
         for token in &name.tokens {
             let class = class_of(&token.tags[0]).to_owned();
@@ -452,54 +318,8 @@ mod tests {
     }
 
     #[test]
-    fn a_pattern_covers_the_names_of_its_shape() {
-        let patterns = shapes(
-            "adjective-nouns | A | A | 5 | phrase | <Adjective:max3> <Nouns:described,max3>\n\
-             number-nouns | N | N | 4 | phrase | {Two/Three/Four} <Nouns:seen,max3>\n\
-             year | Y | Y | 4 | phrase | [year/night] of the <One:creature>\n\
-             possessive | P | P | 4 | phrase | <One:creature>'s <Nouns:seen>\n\
-             as | A | A | 4 | sentence | While <Pronoun> <Verb:present,intransitive>\n\
-             comma | C | C | 4 | phrase | <Adjective>, <Adjective> <Nouns:seen>\n",
-        )
-        .unwrap();
-        assert_eq!(patterns.len(), 5, "the comma pattern is left out");
-        let covers = |id: &str, text: &str| {
-            patterns
-                .iter()
-                .find(|p| p.id == id)
-                .unwrap()
-                .covers(&name(text))
-        };
-        assert!(covers("adjective-nouns", "Cold Wolves"));
-        assert!(!covers("adjective-nouns", "Cold Wolf"));
-        assert!(!covers("adjective-nouns", "The Cold Wolves"));
-        assert!(covers("number-nouns", "Three Harbors"));
-        assert!(!covers("number-nouns", "Five Harbors"));
-        assert!(covers("year", "Year of the Wolf"));
-        assert!(
-            !covers("year", "Day of the Wolf"),
-            "a day is not in the list"
-        );
-        assert!(
-            covers("year", "Year of the Harbor"),
-            "the kind of noun is not looked at"
-        );
-        assert!(covers("possessive", "Wolf's Harbors"));
-        assert!(covers("as", "While They Sleep"));
-        assert!(covers("as", "While She Sleeps"));
-        assert!(!covers("as", "While They Slept"));
-    }
-
-    #[test]
-    fn the_committed_patterns_parse() {
-        let shapes = shapes(PATTERNS).expect("patterns.txt parses");
-        assert!(shapes.len() >= 27);
-    }
-
-    #[test]
     fn a_survey_counts_each_name_once_and_the_targets() {
         let lexicon = lexicon();
-        let patterns = shapes("an | A | A | 5 | phrase | <Adjective> <Nouns:seen>\n").unwrap();
         let mut survey = Survey::new();
         for text in [
             "Cold Wolves",
@@ -515,15 +335,11 @@ mod tests {
             "Xyzzy Plugh",
             "AC/DC",
         ] {
-            survey.add(text, &lexicon, &patterns);
+            survey.add(text, &lexicon);
         }
         assert_eq!(survey.names, 10, "one of two cases, and AC/DC is left out");
         assert_eq!(survey.templates.get("Adj Nouns"), 2);
-        assert_eq!(survey.covered, 2);
-        assert_eq!(survey.covered_known, 2);
         assert_eq!(survey.known, 9);
-        assert_eq!(survey.per_pattern["an"], 2);
-        assert_eq!(survey.uncovered.get("the Adjs"), 1);
         let count = |label_start: &str| {
             let at = TARGETS
                 .iter()

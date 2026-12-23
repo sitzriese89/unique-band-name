@@ -22,8 +22,8 @@ use server::{AppState, Config, app};
 use sources::Source;
 use tower::ServiceExt;
 use ubn_core::{
-    BandName, Candidate, GenerateOptions, IncludedWord, Level, PatternId, SourceId, SourceOutcome,
-    UnavailableReason, generate_with, levels, patterns,
+    BandName, Candidate, GenerateOptions, IdeaId, IncludedWord, Level, SourceId, SourceOutcome,
+    UnavailableReason, generate_with, ideas, levels,
 };
 
 /// What a fake source says about a name.
@@ -184,7 +184,7 @@ impl Harness {
 }
 
 /// The name of try `index` in every test: what the server makes, which leaves out the
-/// patterns of the earlier tries.
+/// ideas of the earlier tries.
 fn name(index: usize) -> BandName {
     name_in(index, None, None).name().clone()
 }
@@ -365,28 +365,28 @@ fn name_with(index: usize, word: Option<&str>) -> ubn_core::GeneratedName {
     name_in(index, word, None)
 }
 
-/// The name of try `index` with a word and a pattern, as the server makes it.
-fn name_in(index: usize, word: Option<&str>, pattern: Option<&str>) -> ubn_core::GeneratedName {
-    tries(SEED, index + 1, word, pattern).pop().unwrap()
+/// The name of try `index` with a word and an idea, as the server makes it.
+fn name_in(index: usize, word: Option<&str>, idea: Option<&str>) -> ubn_core::GeneratedName {
+    tries(SEED, index + 1, word, idea, None).pop().unwrap()
 }
 
 /// The first `count` tries of a request whose seeds start at `first_seed`: each avoids the
-/// patterns of those before it (ADR-36).
+/// ideas of those before it (ADR-36).
 fn tries(
     first_seed: u64,
     count: usize,
     word: Option<&str>,
-    pattern: Option<&str>,
+    idea: Option<&str>,
+    level: Option<Level>,
 ) -> Vec<ubn_core::GeneratedName> {
     let mut tries: Vec<ubn_core::GeneratedName> = Vec::new();
     for index in 0..count {
         let next = generate_with(&GenerateOptions {
             seed: first_seed + index as u64,
             word: word.map(|word| IncludedWord::parse(word).unwrap()),
-            pattern: pattern.map(|id| PatternId::parse(id).unwrap()),
-            avoid: tries.iter().map(|t| t.pattern()).collect(),
-            level: None,
-            candidates: None,
+            idea: idea.map(|id| IdeaId::parse(id).unwrap()),
+            avoid: tries.iter().map(|t| t.idea()).collect(),
+            level,
         })
         .unwrap();
         tries.push(next);
@@ -547,66 +547,58 @@ async fn get_json(h: &Harness, uri: &str) -> (StatusCode, Option<String>, Value)
 }
 
 #[tokio::test]
-async fn the_pattern_reaches_every_try() {
+async fn an_old_pattern_parameter_is_ignored() {
+    for query in ["?pattern=adjective-noun", "?pattern=", "?pattern=nope"] {
+        let h = Harness::new().await;
+        let events = h.generate_with(query).await;
+        let (attempts, _) = split(&events);
+        assert_eq!(attempts[0]["query"], name(0).as_str(), "{query}");
+    }
+}
+
+#[tokio::test]
+async fn the_idea_reaches_every_try() {
     let h = Harness::new().await;
     for index in 0..2 {
-        let taken = name_in(index, None, Some("nouns-of-mass"));
+        let taken = name_in(index, None, Some("state-falling-apart"));
         h.answer_name(taken.name(), Answer::Taken);
     }
-    let events = h.generate_with("?pattern=nouns-of-mass").await;
+    let events = h.generate_with("?idea=state-falling-apart").await;
     let (attempts, done) = split_any(&events);
     assert_eq!(attempts.len(), 3);
-    // The names are those core makes for the same seeds and pattern, and of that shape.
+    // The names are those core makes for the same seeds and idea.
     for (index, attempt) in attempts.iter().enumerate() {
-        let expected = name_in(index, None, Some("nouns-of-mass"));
+        let expected = name_in(index, None, Some("state-falling-apart"));
         assert_eq!(attempt["query"], expected.name().as_str(), "{attempt}");
         assert!(
             attempt["query"].as_str().unwrap().contains(" of "),
             "{attempt}"
         );
     }
-    assert_ne!(attempts[0]["query"], name(0).as_str());
     assert_eq!(done["name"], attempts[2]["query"]);
 }
 
 #[tokio::test]
-async fn the_pattern_and_the_word_go_together() {
+async fn the_idea_and_the_word_go_together() {
     let h = Harness::new().await;
     let events = h
-        .generate_with("?word=wolf&pattern=%20nouns-of-mass%20")
+        .generate_with("?word=winter&idea=%20state-falling-apart%20")
         .await;
     let (attempts, _) = split_any(&events);
-    let expected = name_in(0, Some("wolf"), Some("nouns-of-mass"));
+    let expected = name_in(0, Some("winter"), Some("state-falling-apart"));
     assert_eq!(attempts[0]["query"], expected.name().as_str());
-    assert!(
-        attempts[0]["query"]
-            .as_str()
-            .unwrap()
-            .starts_with("Wolves of ")
-    );
     assert!(
         words(attempts[0])
             .iter()
-            .any(|(text, _, included)| text == "Wolves" && *included)
-    );
-    // An unknown word fits a pattern with a modifier in front of a noun.
-    let events = h
-        .generate_with("?word=zephyrine&pattern=adjective-nouns")
-        .await;
-    let (attempts, _) = split_any(&events);
-    assert!(
-        attempts[0]["query"]
-            .as_str()
-            .unwrap()
-            .starts_with("Zephyrine ")
+            .any(|(text, keepable, included)| text == "Winter" && *keepable && *included)
     );
 }
 
 #[tokio::test]
-async fn every_pattern_can_be_chosen_without_a_word() {
-    for info in patterns() {
+async fn every_idea_can_be_chosen_without_a_word() {
+    for info in ideas() {
         let h = Harness::new().await;
-        let events = h.generate_with(&format!("?pattern={}", info.id)).await;
+        let events = h.generate_with(&format!("?idea={}", info.id)).await;
         let (attempts, _) = split_any(&events);
         let expected = name_in(0, None, Some(info.id));
         assert_eq!(
@@ -618,122 +610,90 @@ async fn every_pattern_can_be_chosen_without_a_word() {
     }
 }
 
+/// A `400` with an `ApiError` of `code`, before anything is checked.
+async fn assert_refused(query: &str, code: &str) -> String {
+    let h = Harness::new().await;
+    let response = h.get(query).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{query}");
+    assert_eq!(content_type(&response), Some("application/json"), "{query}");
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let body: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(sorted_keys(&body), ["error", "message"], "{query}");
+    assert_eq!(body["error"], code, "{query}");
+    // Nothing was checked.
+    assert_eq!(h.calls(), [0, 0], "{query}");
+    body["message"].as_str().unwrap().to_owned()
+}
+
 #[tokio::test]
-async fn a_bad_pattern_is_a_400_before_the_stream() {
+async fn a_bad_idea_is_a_400_before_the_stream() {
     for (query, code) in [
-        ("?pattern=", "empty_pattern"),
-        ("?pattern=%20%20", "empty_pattern"),
-        ("?pattern=nope", "unknown_pattern"),
-        ("?pattern=Adjective-Noun", "unknown_pattern"),
-        ("?pattern=adjective-noun&pattern=no-nouns", "bad_query"),
-        ("?pattern=nope&word=wolf", "unknown_pattern"),
-        ("?word=&pattern=adjective-noun", "empty_word"),
-        ("?pattern=compound&word=wolf", "word_does_not_fit"),
-        ("?pattern=while-pronoun-verb&word=wolf", "word_does_not_fit"),
-        ("?pattern=number-nouns&word=hollow", "word_does_not_fit"),
-        (
-            "?pattern=the-noun-is-adjective&word=zephyrine",
-            "word_does_not_fit",
-        ),
-        (
-            "?pattern=possessive-nouns&word=zephyrine",
-            "word_does_not_fit",
-        ),
+        ("?idea=", "empty_idea"),
+        ("?idea=%20%20", "empty_idea"),
+        ("?idea=nope", "unknown_idea"),
+        ("?idea=Clash", "unknown_idea"),
+        ("?idea=adjective-noun", "unknown_idea"),
+        ("?idea=clash&idea=world", "bad_query"),
+        ("?idea=nope&word=wolf", "unknown_idea"),
+        ("?word=&idea=clash", "empty_word"),
+        ("?idea=invented-word&word=wolf", "word_does_not_fit"),
+        ("?idea=state-falling-apart&word=gentle", "word_does_not_fit"),
     ] {
-        let h = Harness::new().await;
-        let response = h.get(query).await;
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{query}");
-        assert_eq!(content_type(&response), Some("application/json"), "{query}");
-        let body = response.into_body().collect().await.unwrap().to_bytes();
-        let body: Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(sorted_keys(&body), ["error", "message"], "{query}");
-        assert_eq!(body["error"], code, "{query}");
-        assert!(!body["message"].as_str().unwrap().is_empty());
-        // Nothing was checked.
-        assert_eq!(h.calls(), [0, 0], "{query}");
+        assert!(!assert_refused(query, code).await.is_empty());
     }
 }
 
 #[tokio::test]
 async fn the_message_for_a_word_that_does_not_fit_names_both() {
-    let h = Harness::new().await;
-    let (status, _, body) = get_json(&h, "/api/generate?pattern=compound&word=wolf").await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(
-        body["message"],
-        "\"wolf\" does not fit the pattern \"Compound\""
-    );
+    let message = assert_refused("?idea=invented-word&word=wolf", "word_does_not_fit").await;
+    assert_eq!(message, "\"wolf\" does not fit the idea \"Invented word\"");
 }
 
 #[tokio::test]
-async fn a_word_that_fits_is_accepted_whichever_form_it_is_typed_in() {
-    // `sent` is the past of a giving verb; `Verb Me the Noun` takes its plain form.
+async fn ideas_lists_every_idea_in_order() {
     let h = Harness::new().await;
-    let events = h.generate_with("?pattern=verb-me-the-noun&word=sent").await;
-    let (attempts, _) = split_any(&events);
-    assert!(
-        attempts[0]["query"]
-            .as_str()
-            .unwrap()
-            .starts_with("Send Me the ")
-    );
-}
-
-#[tokio::test]
-async fn patterns_lists_the_table_in_order() {
-    let h = Harness::new().await;
-    let (status, content_type, body) = get_json(&h, "/api/patterns").await;
+    let (status, content_type, body) = get_json(&h, "/api/ideas").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(content_type.as_deref(), Some("application/json"));
-    assert_eq!(sorted_keys(&body), ["patterns"]);
-    let listed = body["patterns"].as_array().unwrap();
-    let table = patterns();
-    assert_eq!(listed.len(), table.len());
-    assert_eq!(listed.len(), 38);
-    for (listed, info) in listed.iter().zip(&table) {
+    assert_eq!(sorted_keys(&body), ["ideas"]);
+    let listed = body["ideas"].as_array().unwrap();
+    assert_eq!(listed.len(), ideas().len());
+    for (listed, info) in listed.iter().zip(ideas()) {
         assert_eq!(sorted_keys(listed), ["example", "id", "label"]);
         assert_eq!(listed["id"], info.id);
         assert_eq!(listed["label"], info.label);
         assert_eq!(listed["example"], info.example);
     }
-    assert_eq!(listed[0]["id"], "adjective-noun");
-    assert_eq!(listed[0]["example"], "Scarlet Town");
-    assert_eq!(listed[3]["id"], "nouns-of-mass");
-    // Every id the list shows is one the generator takes.
-    for info in &table {
-        let events = h.generate_with(&format!("?pattern={}", info.id)).await;
-        assert_eq!(events.last().unwrap().0, "done");
-    }
-}
-
-/// A first seed whose three tries, made without avoiding anything, repeat a pattern.
-fn first_seed_with_a_repeated_pattern() -> u64 {
-    (0..10_000)
-        .find(|&first| {
-            let patterns: Vec<_> = (0..MAX_TRIES as u64)
-                .map(|i| generate_name_pattern(first + i))
-                .collect();
-            (0..patterns.len()).any(|i| patterns[..i].contains(&patterns[i]))
-        })
-        .expect("some seeds repeat a pattern")
-}
-
-fn generate_name_pattern(seed: u64) -> PatternId {
-    generate_with(&GenerateOptions {
-        seed,
-        ..GenerateOptions::default()
-    })
-    .unwrap()
-    .pattern()
+    assert_eq!(listed[0]["id"], "invented-word");
 }
 
 #[tokio::test]
-async fn the_tries_of_one_request_have_different_patterns() {
-    let first = first_seed_with_a_repeated_pattern();
-    let expected = tries(first, MAX_TRIES, None, None);
-    let patterns: Vec<_> = expected.iter().map(|t| t.pattern().as_str()).collect();
-    for (i, pattern) in patterns.iter().enumerate() {
-        assert!(!patterns[..i].contains(pattern), "{patterns:?}");
+async fn the_old_list_of_patterns_is_gone() {
+    let h = Harness::new().await;
+    let request = Request::get("/api/patterns").body(Body::empty()).unwrap();
+    let response = h.router.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+/// A first seed whose three tries, made without avoiding anything, repeat an idea.
+fn first_seed_with_a_repeated_idea() -> u64 {
+    (0..10_000)
+        .find(|&first| {
+            let drawn: Vec<_> = (0..MAX_TRIES as u64)
+                .map(|i| tries(first + i, 1, None, None, None)[0].idea())
+                .collect();
+            (0..drawn.len()).any(|i| drawn[..i].contains(&drawn[i]))
+        })
+        .expect("some seeds repeat an idea")
+}
+
+#[tokio::test]
+async fn the_tries_of_one_request_have_different_ideas() {
+    let first = first_seed_with_a_repeated_idea();
+    let expected = tries(first, MAX_TRIES, None, None, None);
+    let drawn: Vec<_> = expected.iter().map(|t| t.idea().as_str()).collect();
+    for (i, idea) in drawn.iter().enumerate() {
+        assert!(!drawn[..i].contains(idea), "{drawn:?}");
     }
     let h = Harness::with_first_seed(20, first).await;
     for generated in &expected {
@@ -742,7 +702,7 @@ async fn the_tries_of_one_request_have_different_patterns() {
     let events = h.generate().await;
     let (attempts, done) = split_any(&events);
     assert_eq!(attempts.len(), MAX_TRIES);
-    // The names are those core makes when each try leaves out the patterns before it, not the
+    // The names are those core makes when each try leaves out the ideas before it, not the
     // ones the plain seeds would give.
     for (attempt, generated) in attempts.iter().zip(&expected) {
         assert_eq!(attempt["query"], generated.name().as_str(), "{attempt}");
@@ -751,47 +711,23 @@ async fn the_tries_of_one_request_have_different_patterns() {
 }
 
 #[tokio::test]
-async fn a_chosen_pattern_is_kept_by_every_try_not_avoided() {
-    let first = first_seed_with_a_repeated_pattern();
+async fn a_chosen_idea_is_kept_by_every_try_not_avoided() {
+    let first = first_seed_with_a_repeated_idea();
     let h = Harness::with_first_seed(20, first).await;
-    let expected = tries(first, MAX_TRIES, None, Some("nouns-of-mass"));
+    let expected = tries(first, MAX_TRIES, None, Some("world"), None);
     for generated in &expected {
         h.answer_name(generated.name(), Answer::Taken);
     }
-    let events = h.generate_with("?pattern=nouns-of-mass").await;
+    let events = h.generate_with("?idea=world").await;
     let (attempts, _) = split_any(&events);
     assert_eq!(attempts.len(), MAX_TRIES);
     for (attempt, generated) in attempts.iter().zip(&expected) {
-        assert_eq!(generated.pattern().as_str(), "nouns-of-mass");
+        assert_eq!(generated.idea().as_str(), "world");
         assert_eq!(attempt["query"], generated.name().as_str(), "{attempt}");
     }
 }
 
 // The level (ADR-44).
-
-/// The first `count` tries of a request with a level whose seeds start at SEED: each avoids the
-/// patterns of those before it, as the server does.
-fn level_tries(
-    count: usize,
-    level: Level,
-    word: Option<&str>,
-    pattern: Option<&str>,
-) -> Vec<ubn_core::GeneratedName> {
-    let mut tries: Vec<ubn_core::GeneratedName> = Vec::new();
-    for index in 0..count {
-        let next = generate_with(&GenerateOptions {
-            seed: SEED + index as u64,
-            word: word.map(|word| IncludedWord::parse(word).unwrap()),
-            pattern: pattern.map(|id| PatternId::parse(id).unwrap()),
-            level: Some(level),
-            avoid: tries.iter().map(|t| t.pattern()).collect(),
-            candidates: None,
-        })
-        .unwrap();
-        tries.push(next);
-    }
-    tries
-}
 
 fn word_count(name: &str) -> usize {
     name.split_whitespace().count()
@@ -801,7 +737,7 @@ fn word_count(name: &str) -> usize {
 async fn the_level_reaches_every_try() {
     for level in Level::ALL {
         let h = Harness::new().await;
-        let expected = level_tries(MAX_TRIES, level, None, None);
+        let expected = tries(SEED, MAX_TRIES, None, None, Some(level));
         // Every try is taken, so all three are made.
         for name in &expected {
             h.answer_name(name.name(), Answer::Taken);
@@ -821,58 +757,22 @@ async fn the_level_reaches_every_try() {
             }
             assert_eq!(attempt["words"].as_array().unwrap().len(), count, "{query}");
         }
-        // The tries differ in shape, as without a level.
-        let patterns: Vec<_> = expected.iter().map(|t| t.pattern()).collect();
-        for (i, pattern) in patterns.iter().enumerate() {
-            assert!(
-                !patterns[..i].contains(pattern) || level == Level::One,
-                "{level:?}"
-            );
-        }
     }
 }
 
 #[tokio::test]
-async fn a_level_goes_with_a_word_and_with_a_pattern() {
+async fn a_level_goes_with_a_word_and_with_an_idea() {
     let h = Harness::new().await;
     let events = h.generate_with("?level=phrase&word=wolf").await;
     let (attempts, _) = split_any(&events);
-    let expected = level_tries(1, Level::Phrase, Some("wolf"), None);
+    let expected = tries(SEED, 1, Some("wolf"), None, Some(Level::Phrase));
     assert_eq!(attempts[0]["query"], expected[0].name().as_str());
-    assert!(
-        attempts[0]["words"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|word| word["included"] == true)
-    );
-    // A grammar pattern takes the level among its shapes.
+    assert!(words(attempts[0]).iter().any(|(_, _, included)| *included));
     let h = Harness::new().await;
-    let events = h.generate_with("?level=short&pattern=phrase-grammar").await;
+    let events = h.generate_with("?level=sentence&idea=shifted-saying").await;
     let (attempts, _) = split_any(&events);
-    let expected = level_tries(1, Level::Short, None, Some("phrase-grammar"));
+    let expected = tries(SEED, 1, None, Some("shifted-saying"), Some(Level::Sentence));
     assert_eq!(attempts[0]["query"], expected[0].name().as_str());
-    assert_eq!(word_count(attempts[0]["query"].as_str().unwrap()), 2);
-    // A fixed pattern and its own level.
-    let h = Harness::new().await;
-    let events = h.generate_with("?level=short&pattern=adjective-noun").await;
-    let (attempts, _) = split_any(&events);
-    assert_eq!(word_count(attempts[0]["query"].as_str().unwrap()), 2);
-}
-
-#[tokio::test]
-async fn without_a_level_the_names_are_those_of_before() {
-    // No parameters, and a query that leaves the level out, give the pinned names of the
-    // fixed patterns; the grammar patterns are never drawn.
-    for query in ["", "?word=wolf", "?mood=dark"] {
-        let h = Harness::new().await;
-        let events = h.generate_with(query).await;
-        let (attempts, _) = split_any(&events);
-        let word = query.strip_prefix("?word=");
-        let expected = name_in(0, word, None);
-        assert_eq!(attempts[0]["query"], expected.name().as_str(), "{query}");
-        assert!(!expected.pattern().as_str().ends_with("-grammar"));
-    }
 }
 
 #[tokio::test]
@@ -886,51 +786,26 @@ async fn a_bad_level_is_a_400_before_the_stream() {
         ("?level=short&level=phrase", "bad_query"),
         ("?level=nope&word=wolf", "unknown_level"),
         ("?word=&level=short", "empty_word"),
-        ("?pattern=nope&level=short", "unknown_pattern"),
-        // A level that the chosen pattern has no shape of, or that no name of can hold the word.
-        (
-            "?pattern=adjective-noun&level=sentence",
-            "level_does_not_fit",
-        ),
-        (
-            "?pattern=the-noun-is-adjective&level=short",
-            "level_does_not_fit",
-        ),
-        ("?pattern=phrase-grammar&level=one", "level_does_not_fit"),
+        ("?idea=nope&level=short", "unknown_idea"),
+        // A level that the chosen idea has no template of, or that no name can hold the word.
+        ("?idea=clash&level=sentence", "level_does_not_fit"),
+        ("?idea=invented-word&level=short", "level_does_not_fit"),
         ("?level=one&word=zephyrine", "level_does_not_fit"),
-        // The pattern has a shape of the level but not one the word fits.
-        (
-            "?pattern=the-agents&level=short&word=wolf",
-            "word_does_not_fit",
-        ),
     ] {
-        let h = Harness::new().await;
-        let response = h.get(query).await;
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{query}");
-        assert_eq!(content_type(&response), Some("application/json"), "{query}");
-        let body = response.into_body().collect().await.unwrap().to_bytes();
-        let body: Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(sorted_keys(&body), ["error", "message"], "{query}");
-        assert_eq!(body["error"], code, "{query}");
-        assert!(!body["message"].as_str().unwrap().is_empty());
-        // Nothing was checked.
-        assert_eq!(h.calls(), [0, 0], "{query}");
+        assert!(!assert_refused(query, code).await.is_empty());
     }
 }
 
 #[tokio::test]
 async fn the_message_for_a_level_that_does_not_fit_names_what_conflicts() {
-    let h = Harness::new().await;
-    let (status, _, body) =
-        get_json(&h, "/api/generate?pattern=adjective-noun&level=sentence").await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let message = assert_refused("?idea=clash&level=sentence", "level_does_not_fit").await;
     assert_eq!(
-        body["message"],
-        "the pattern \"Adjective Noun\" makes no name of the level \"sentence\""
+        message,
+        "the idea \"Clash\" makes no name of the level \"sentence\""
     );
-    let (_, _, body) = get_json(&h, "/api/generate?level=one&word=zephyrine").await;
+    let message = assert_refused("?level=one&word=zephyrine", "level_does_not_fit").await;
     assert_eq!(
-        body["message"],
+        message,
         "no name of the level \"one\" can hold \"zephyrine\""
     );
 }
@@ -954,11 +829,9 @@ async fn levels_lists_every_level_shortest_first() {
     assert_eq!(listed[1]["label"], "Short");
     assert_eq!(listed[1]["words"], "2");
     assert_eq!(listed[2]["words"], "3 to 5");
-    // Every id the list shows is one the generator takes, and `/api/patterns` is as it was.
+    // Every id the list shows is one the generator takes.
     for id in ids {
         let events = h.generate_with(&format!("?level={id}")).await;
         assert_eq!(events.last().unwrap().0, "done");
     }
-    let (_, _, patterns) = get_json(&h, "/api/patterns").await;
-    assert_eq!(sorted_keys(&patterns), ["patterns"]);
 }

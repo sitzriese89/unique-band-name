@@ -7,11 +7,11 @@ use lzma_rust2::{XzOptions, XzWriter};
 use nameshapes::dump::{self, ARTIST_TABLE, DUMP_SHA256, Rows};
 use nameshapes::lexicon::Lexicon;
 use nameshapes::report;
-use nameshapes::shapes::{Survey, TARGETS, shapes};
+use nameshapes::shapes::{Survey, TARGETS};
 
 const EXCERPT: &str = include_str!("fixtures/artist-excerpt.tsv");
 
-/// A few words of the generator's lists and four of its patterns, written out, so that these tests
+/// A few words of the generator's lists, written out, so that these tests
 /// do not change when the committed lists are generated again.
 fn lexicon() -> Lexicon {
     Lexicon::from_lists(
@@ -26,17 +26,11 @@ fn lexicon() -> Lexicon {
     )
 }
 
-const PATTERNS: &str = "adjective-noun | A | A | 7 | phrase | <Adjective> <Noun:any>\n\
-adjective-nouns | A | A | 4 | phrase | <Adjective> <Nouns:described>\n\
-nouns-in-mass | N | N | 3 | phrase | <Nouns:head> in <Mass:material>\n\
-verbing-with-nouns | V | V | 3 | sentence | <Verb:ing,intransitive> with <Nouns:band>\n";
-
 fn survey_of(text: &str) -> (Survey, Rows) {
     let lexicon = lexicon();
-    let patterns = shapes(PATTERNS).expect("the patterns parse");
     let mut survey = Survey::new();
     let rows = dump::group_names(Cursor::new(text.as_bytes()), |name| {
-        survey.add(name, &lexicon, &patterns);
+        survey.add(name, &lexicon);
     })
     .expect("the excerpt reads");
     (survey, rows)
@@ -107,19 +101,6 @@ fn the_shapes_of_the_issue_are_counted() {
 }
 
 #[test]
-fn the_patterns_cover_the_names_of_their_shape() {
-    let (survey, _) = survey_of(EXCERPT);
-    assert_eq!(
-        survey.covered, 5,
-        "Silent Wolves, Cold Wolves, Golden Earring, and two more"
-    );
-    assert_eq!(survey.covered_known, 5);
-    assert!(survey.covered_known <= survey.known);
-    assert!(survey.known <= survey.names);
-    assert_eq!(survey.per_pattern["adjective-nouns"], 2);
-}
-
-#[test]
 fn the_report_names_the_dump_and_lists_the_templates_in_a_fixed_order() {
     let (survey, rows) = survey_of(EXCERPT);
     let text = report::render(&survey, &rows);
@@ -129,7 +110,7 @@ fn the_report_names_the_dump_and_lists_the_templates_in_a_fixed_order() {
         DUMP_SHA256,
         "24 artists, 20 of them groups",
         "**17 names**",
-        "## What the patterns cover",
+        "## How many names are tagged",
         "## The shapes M8.5 considers",
         "## The top templates, all names",
         "## The most common words by class",

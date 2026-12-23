@@ -277,26 +277,26 @@ export interface GenerateDone {
   name: string | null;
 }
 
-// ---- GET /api/patterns (SPEC §7.4) ------------------------------------------------------
-// The shapes a generated name can have, for the generator page's picker. The table lives in
-// core; the page keeps no copy (ADR-27).
+// ---- GET /api/ideas (SPEC §7.4) ------------------------------------------------------
+// The ideas a generated name can come from, for the generator page's picker. The list lives in
+// core; the page keeps no copy (ADR-27, ADR-47).
 
-/** One pattern: the `id` is the value of `pattern` in `GET /api/generate`. */
-export interface Pattern {
+/** One idea: the `id` is the value of `idea` in `GET /api/generate`. */
+export interface Idea {
   id: string;
   /** Short English UI text. */
   label: string;
-  /** A name of this shape. */
+  /** A name of this idea. */
   example: string;
 }
 
-/** The patterns in table order. Throws an {@link ApiError} for an error status. */
-export async function getPatterns(fetchFn: typeof fetch = fetch): Promise<Pattern[]> {
-  const response = await fetchFn('/api/patterns');
+/** The ideas in the order of the server's list. Throws an {@link ApiError} for an error status. */
+export async function getIdeas(fetchFn: typeof fetch = fetch): Promise<Idea[]> {
+  const response = await fetchFn('/api/ideas');
   if (!response.ok) {
-    throw await apiError(response, 'GET /api/patterns');
+    throw await apiError(response, 'GET /api/ideas');
   }
-  return ((await response.json()) as { patterns: Pattern[] }).patterns;
+  return ((await response.json()) as { ideas: Idea[] }).ideas;
 }
 
 // ---- GET /api/levels (SPEC §7.4, ADR-44) ------------------------------------------------
