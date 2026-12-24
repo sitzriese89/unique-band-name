@@ -1,0 +1,268 @@
+/*
+ * Metal, "Tour Shirt" (ADR-57): washed black, bone, and the verdicts as the only colour. Lists
+ * read like tour dates. Tokens first, then what tokens can't say. It changes no layout and no
+ * text, and none of its ornament sits behind text.
+ *
+ * Fonts, both loaded only with this file: "Tour Dagger", drawn for this project
+ * (tools/letters/), and Archivo Narrow (@fontsource-variable/archivo-narrow, SIL OFL 1.1).
+ * `size-adjust` makes up for the narrow, small letters, by role.
+ */
+@font-face {
+  font-family: 'Tour Dagger';
+  src: url('fonts/tour-dagger.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 108%;
+}
+
+@font-face {
+  font-family: 'Tour Dagger Names';
+  src: url('fonts/tour-dagger.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 128%;
+}
+
+@font-face {
+  font-family: 'Tour Dagger Button';
+  src: url('fonts/tour-dagger.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 120%;
+}
+
+@font-face {
+  font-family: 'Metal Archivo Narrow';
+  src: url('fontsource-variable/archivo-narrow/archivo-narrow-latin-wght-normal.woff2')
+    format('woff2');
+  font-display: swap;
+  font-weight: 400 700;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Metal Archivo Narrow';
+  src: url('fontsource-variable/archivo-narrow/archivo-narrow-latin-ext-wght-normal.woff2')
+    format('woff2');
+  font-display: swap;
+  font-weight: 400 700;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+[data-theme='metal'] {
+  color-scheme: dark;
+
+  --color-ink: #1b1a1a;
+  --color-surface: #252322;
+  --color-line: #4a4642;
+  --color-line-strong: #8d8679;
+  --color-paper: #ece6d7;
+  --color-muted: #b9b2a2;
+  --color-faint: #a19a8b;
+  --color-accent: #ece6d7;
+  --color-focus: #ece6d7;
+  --color-link-hover: #1b1a1a;
+  --color-link-hover-fill: #ece6d7;
+
+  --color-button: #ece6d7;
+  --color-on-button: #1b1a1a;
+  --color-button-hover: #1b1a1a;
+  --color-on-button-hover: #fffdf6;
+  --color-hover-fill: #ece6d7;
+  --color-hover-line: #ece6d7;
+  --color-on-hover: #1b1a1a;
+
+  --color-chosen: #ece6d7;
+  --color-on-chosen: #1b1a1a;
+  --color-chosen-line: #ece6d7;
+  --color-choice-focus: #ece6d7;
+
+  --color-box: transparent;
+  --color-box-line: #ece6d7;
+  --color-field-invalid: #ff6759;
+
+  --color-verdict-green: #46cf7b;
+  --color-verdict-amber: #ffb224;
+  --color-verdict-red: #ff4b3e;
+  --color-verdict-red-text: #ff6759;
+  --color-on-verdict: #141212;
+
+  --font-display: 'Tour Dagger', 'Arial Narrow', sans-serif;
+  --font-name: 'Tour Dagger Names', 'Arial Narrow', sans-serif;
+  --font-sans: 'Metal Archivo Narrow', 'Arial Narrow', sans-serif;
+  --font-badge: var(--font-sans);
+
+  --text-display--line-height: 1;
+  --text-headline--line-height: 1.08;
+
+  --display-case: none;
+  --display-tracking: 0.008em;
+  --name-case: none;
+  --name-tracking: 0.02em;
+  --badge-weight: 700;
+  --badge-tracking: 0.03em;
+
+  --radius-control: 0;
+  --radius-box: 0;
+  --radius-badge: 0;
+  --radius-small: 0;
+
+  /* Boxes are lines: a rule above each entry, one above and below a note. */
+  --box-border: 2px 0 0;
+  --box-border-thin: 2px 0 0;
+  --note-border: 2px 0;
+
+  --page-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M0 1l1.500 1.500L3 1M3 1l1.500 1.500L6 1M0 4l1.500 1.500L3 4M3 4l1.500 1.500L6 4' fill='none' stroke='%23232120' stroke-width='.8'/%3E%3C/svg%3E");
+}
+
+[data-theme='metal'] .ui-box,
+[data-theme='metal'] .ui-note {
+  padding-inline: 0;
+}
+
+@media (min-width: 40rem) {
+  [data-theme='metal'] .ui-entry {
+    padding-right: 1.1rem;
+  }
+}
+
+/* The match that decides, and a check that failed: a heavier rule. */
+[data-theme='metal'] .ui-box.border-verdict-red-text {
+  border-top-width: 4px;
+}
+
+[data-theme='metal'] .ui-name-big {
+  font-family: var(--font-display);
+  line-height: 1.08;
+}
+
+[data-theme='metal'] .ui-name:not(.ui-name-big) {
+  line-height: 1.3;
+}
+
+[data-theme='metal'] .ui-button {
+  font-family: 'Tour Dagger Button', 'Arial Narrow', sans-serif;
+}
+
+[data-theme='metal'] .ui-button-small,
+[data-theme='metal'] .ui-button-small.ui-display {
+  font-family: var(--font-label);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+[data-theme='metal'] .ui-badge-lg {
+  font-size: clamp(1.7rem, 5.2vw, 2.75rem);
+}
+
+/* The main button has a second line inside; under the pointer it turns around. */
+[data-theme='metal'] .ui-button-main {
+  box-shadow:
+    inset 0 0 0 4px var(--color-button),
+    inset 0 0 0 5px var(--color-ink);
+}
+
+[data-theme='metal'] .ui-button-main:hover:not([aria-disabled='true']) {
+  box-shadow:
+    inset 0 0 0 2px var(--color-button),
+    inset 0 0 0 7px var(--color-ink),
+    inset 0 0 0 9px var(--color-on-button-hover);
+}
+
+[data-theme='metal'] .ui-link {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+[data-theme='metal'] .ui-link:hover {
+  text-decoration: none;
+}
+
+/* Cracked ink on the large letters. The holes are random; the mask repeats past the box, so it
+   cuts off neither the points nor the focus ring. */
+[data-theme='metal'] .ui-title,
+[data-theme='metal'] .ui-name-big {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340' viewBox='0 0 340 340' %3E%3Cmask id='m'%3E%3Crect width='340' height='340' fill='white'/%3E%3Cg fill='black'%3E%3Ccircle cx='261.2' cy='108.2' r='0.8'/%3E%3Ccircle cx='308.8' cy='270.9' r='0.4'/%3E%3Ccircle cx='337.7' cy='69.9' r='1.1'/%3E%3Ccircle cx='145.4' cy='11.3' r='0.6'/%3E%3Ccircle cx='256.8' cy='256.3' r='0.7'/%3E%3Ccircle cx='291.6' cy='276.6' r='0.7'/%3E%3Ccircle cx='156.1' cy='101.6' r='0.7'/%3E%3Ccircle cx='299.7' cy='295.8' r='1.1'/%3E%3Ccircle cx='169.5' cy='294.7' r='1.3'/%3E%3Ccircle cx='276.5' cy='258.6' r='1.5'/%3E%3Ccircle cx='235.1' cy='97' r='1.2'/%3E%3Ccircle cx='110.3' cy='293.8' r='0.6'/%3E%3Ccircle cx='287.4' cy='223.9' r='1.3'/%3E%3Ccircle cx='158.8' cy='270.5' r='1.3'/%3E%3Ccircle cx='14.5' cy='78.8' r='0.6'/%3E%3Ccircle cx='7.9' cy='196.4' r='1.3'/%3E%3Ccircle cx='213.2' cy='290.2' r='1.4'/%3E%3Ccircle cx='276.6' cy='70.5' r='1'/%3E%3Ccircle cx='156.3' cy='131.3' r='1'/%3E%3Ccircle cx='255.4' cy='176' r='0.8'/%3E%3Ccircle cx='169.9' cy='83.2' r='1.2'/%3E%3Ccircle cx='262.4' cy='101.1' r='0.7'/%3E%3Ccircle cx='208.8' cy='187.6' r='1.4'/%3E%3Ccircle cx='193.2' cy='107.5' r='1.1'/%3E%3Ccircle cx='195' cy='216.2' r='1'/%3E%3Ccircle cx='54.9' cy='71' r='0.5'/%3E%3Ccircle cx='113.4' cy='215.5' r='1.4'/%3E%3Ccircle cx='219' cy='132.3' r='0.8'/%3E%3Ccircle cx='135.4' cy='42.7' r='0.6'/%3E%3Ccircle cx='18.1' cy='161.9' r='0.8'/%3E%3Ccircle cx='31.1' cy='215.6' r='0.8'/%3E%3Ccircle cx='155.5' cy='33.8' r='1.3'/%3E%3Ccircle cx='93.2' cy='103.2' r='0.5'/%3E%3Ccircle cx='69' cy='148.7' r='0.6'/%3E%3Ccircle cx='206.6' cy='196.5' r='1.2'/%3E%3Ccircle cx='266.8' cy='167.4' r='1.4'/%3E%3Ccircle cx='232.7' cy='41' r='1.1'/%3E%3Ccircle cx='250.3' cy='303' r='1'/%3E%3Ccircle cx='328.9' cy='98.8' r='1.5'/%3E%3Ccircle cx='12.7' cy='35.1' r='0.7'/%3E%3Ccircle cx='291.1' cy='305.5' r='1.2'/%3E%3Ccircle cx='185.9' cy='81.3' r='1'/%3E%3Ccircle cx='264' cy='63.1' r='1.3'/%3E%3Ccircle cx='232.2' cy='197.7' r='1.4'/%3E%3Ccircle cx='104.3' cy='9.6' r='1.2'/%3E%3Ccircle cx='175' cy='208.8' r='1.2'/%3E%3Ccircle cx='231.8' cy='15.5' r='1.2'/%3E%3Ccircle cx='333.5' cy='287.5' r='1.1'/%3E%3Ccircle cx='192.8' cy='74.2' r='1.1'/%3E%3Ccircle cx='192.9' cy='149.4' r='0.4'/%3E%3Ccircle cx='293.4' cy='222' r='1.5'/%3E%3Ccircle cx='104.6' cy='253.1' r='1.4'/%3E%3Ccircle cx='194.1' cy='211.6' r='0.6'/%3E%3Ccircle cx='82.3' cy='151.9' r='0.9'/%3E%3Ccircle cx='16.1' cy='193' r='1.3'/%3E%3Ccircle cx='285.7' cy='28.9' r='0.7'/%3E%3Ccircle cx='209' cy='143.6' r='0.7'/%3E%3Ccircle cx='98.6' cy='24.9' r='0.8'/%3E%3Ccircle cx='146.9' cy='215.9' r='1'/%3E%3Ccircle cx='184.8' cy='146.9' r='1.1'/%3E%3C/g%3E%3Cg fill='none' stroke='black' stroke-width='.9'%3E%3Cpath d='M305.3 321.4L304.4 327.4L315.9 330L313.6 332.3L302.9 328.5'/%3E%3Cpath d='M9.6 285.8L0.3 281.1L4.3 276.1L-1.2 269.7L5.1 266.2'/%3E%3Cpath d='M212.3 256.9L200.7 262.8L210.6 267.6L221.4 259.9L213.8 251.6'/%3E%3Cpath d='M334.3 162.1L328.9 162.5L337 166.2L343.9 157.4L334.7 159.5'/%3E%3Cpath d='M254.8 29.9L249.7 28.2L256.2 31.3L259.3 25.2L269.6 34.1'/%3E%3C/g%3E%3C/mask%3E%3Crect width='340' height='340' mask='url(%23m)'/%3E%3C/svg%3E");
+  mask-clip: no-clip;
+}
+
+/* "taken?" is drawn as an outline. */
+[data-theme='metal'] .ui-title-mark {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-paper);
+  letter-spacing: 0.02em;
+}
+
+/* A thorned point after a heading. */
+[data-theme='metal'] .ui-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+[data-theme='metal'] .ui-heading::after {
+  content: '';
+  flex: 1;
+  min-width: 0;
+  height: 9px;
+  background: var(--color-paper);
+  clip-path: polygon(0 50%, 14px 0, 26px 36%, 100% 50%, 26px 64%, 14px 100%);
+}
+
+/* Ornament: a thorn line under the header, and points in the margins of a wide screen. */
+[data-theme='metal'] .ui-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+[data-theme='metal'] .ui-header {
+  position: relative;
+  border: 0;
+}
+
+[data-theme='metal'] .ui-header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 100% 0 auto;
+  height: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='24' viewBox='0 0 180 24'%3E%3Cg fill='%23ece6d7'%3E%3Cpath d='M0 11.4C30 9 60 14 90 12s60-3 90-.6v1.8c-30-2.4-60-1.4-90 .6s-60-2-90-.4z'/%3E%3Cpath d='M18 11c6-1 9-6 10-11 1 6 4 10 10 11zM52 12c5 1 9 6 9 12 2-6 5-11 10-12zM84 12c5-1 8-5 9-9 1 5 4 8 9 9zM112 12c6 1 10 6 11 12 1-6 3-10 9-12zM146 11c4-1 8-6 8-11 2 5 5 10 11 11z'/%3E%3C/g%3E%3C/svg%3E")
+    center / 180px 24px repeat-x;
+  pointer-events: none;
+}
+
+@media (max-width: 39.99rem) {
+  [data-theme='metal'] .ui-header::after {
+    right: auto;
+    width: 150%;
+    transform: scale(0.67);
+    transform-origin: 0 0;
+  }
+}
+
+@media (min-width: 75rem) {
+  [data-theme='metal'] .ui-page::before,
+  [data-theme='metal'] .ui-page::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 60px;
+    width: 40px;
+    height: 600px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='600' viewBox='0 0 40 600'%3E%3Cg fill='%236b655c'%3E%3Cpath d='M20 0 23 150 20 600 17 150z'/%3E%3Cpath d='M8 60 10 130 8 330 6 130z'/%3E%3Cpath d='M32 60 34 130 32 330 30 130z'/%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  [data-theme='metal'] .ui-page::before {
+    right: max(30px, calc(50vw - 580px));
+  }
+
+  [data-theme='metal'] .ui-page::after {
+    left: max(30px, calc(50vw - 580px));
+  }
+}

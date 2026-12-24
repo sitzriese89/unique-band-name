@@ -16,7 +16,7 @@
   import { comparePath } from './paths';
   import { scrollBack } from './scrollBack';
   import { shortlist } from './shortlist.svelte';
-  import { buttonStyle, linkStyle } from './styles';
+
   import { Wait } from './wait.svelte';
 
   let {
@@ -158,16 +158,14 @@
 <main class="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
   <p role="status" class="sr-only" data-testid="shortlist-announcement">{said}</p>
 
-  <h1 bind:this={title} tabindex="-1" class="font-display text-headline text-paper uppercase">
-    Shortlist
-  </h1>
+  <h1 bind:this={title} tabindex="-1" class="ui-title text-headline">Shortlist</h1>
   <p class="mt-4 max-w-2xl text-lg text-muted">
     The names you saved, kept in this browser only. A name is checked when you ask.
   </p>
 
   {#if shortlist.problem}
     <div
-      class="mt-6 flex max-w-2xl flex-col items-start gap-3 rounded-sm border-2 border-line-strong px-4 py-3 text-paper"
+      class="ui-note mt-6 flex max-w-2xl flex-col items-start gap-3 px-4 py-3 text-paper"
       data-testid="storage-note"
     >
       {#if shortlist.problem === 'unsaved'}
@@ -192,7 +190,7 @@
 
   {#if names.length === 0}
     <p class="mt-8 text-xl text-paper" data-testid="empty">
-      No names saved yet. <a href={resolve('/generate')} class={linkStyle}>Generate a name</a>
+      No names saved yet. <a href={resolve('/generate')} class="ui-link">Generate a name</a>
     </p>
   {:else}
     <div class="mt-8 flex flex-col items-start gap-3">
@@ -204,7 +202,7 @@
           type="button"
           onclick={compare}
           aria-disabled={chosen.length === 0 ? 'true' : undefined}
-          class={buttonStyle}
+          class="ui-button"
         >
           {chosen.length === 0
             ? 'Compare'
@@ -231,7 +229,7 @@
       {#each rows as row (row.name)}
         {#if row.gone}
           <li
-            class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-sm border-2 border-dashed border-line-strong px-3 py-2 text-paper"
+            class="ui-note flex min-w-0 flex-wrap items-center justify-between gap-2 border-dashed px-3 py-2 text-paper"
             data-testid="removed"
           >
             <span class="min-w-0 break-words">Removed {row.name}</span>
@@ -240,7 +238,7 @@
               bind:this={undoButton}
               onclick={undo}
               aria-label="Undo removing {row.name}"
-              class="{linkStyle} cursor-pointer"
+              class="ui-link cursor-pointer"
             >
               Undo
             </button>
@@ -281,7 +279,7 @@
                 data-row={index}
                 onclick={() => remove(row.name)}
                 aria-label="Remove {row.name}"
-                class="{linkStyle} cursor-pointer"
+                class="ui-link cursor-pointer"
               >
                 Remove
               </button>

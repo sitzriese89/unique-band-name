@@ -9,6 +9,8 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ### Added
 
+- A theme switcher in the footer, with the first theme, Metal. Today's look, "Classic", stays
+  the default. The choice is kept in your browser (ADR-57).
 - A crate that draws logos by rules, with a first style, Groove. The site has no page for it yet
   (ADR-56).
 - A shortlist: "Save" a name from the generator or a result page, and find it on `/shortlist`,

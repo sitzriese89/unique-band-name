@@ -106,9 +106,6 @@
       verdict.confidence === 'none' ? "Couldn't be checked" : VERDICTS[verdict.level].label;
     return `${label}. ${verdict.reason}.`;
   });
-
-  const button =
-    'rounded-sm border-2 border-line-strong px-4 py-2 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent';
 </script>
 
 <svelte:head>
@@ -123,7 +120,7 @@
       <h1
         id="result-name"
         class={[
-          'max-w-full font-display break-words text-paper uppercase',
+          'ui-name ui-name-big max-w-full',
           name.length > 18 ? 'text-headline' : 'text-display',
         ]}
       >
@@ -148,25 +145,18 @@
       <h1
         id="result-name"
         class={[
-          'max-w-full font-display break-words text-paper uppercase',
+          'ui-name ui-name-big max-w-full',
           name.length > 18 ? 'text-headline' : 'text-display',
         ]}
       >
         {name}
       </h1>
       {#if badName}
-        <h2 class="font-display text-3xl tracking-wide text-verdict-red uppercase">
-          Can't check this name
-        </h2>
+        <h2 class="ui-heading text-verdict-red-text">Can't check this name</h2>
         <p class="text-xl text-paper" data-testid="failure">{failure}</p>
-        <a
-          href={resolve('/')}
-          class="font-medium text-accent underline underline-offset-2 hover:text-paper"
-        >
-          Back to the start
-        </a>
+        <a href={resolve('/')} class="ui-link"> Back to the start </a>
       {:else}
-        <h2 class="font-display text-3xl tracking-wide text-verdict-red uppercase">
+        <h2 class="ui-heading text-verdict-red-text">
           {rateLimited ? 'Slow down' : 'Something went wrong'}
         </h2>
         <p id="failure" class="text-xl text-paper" data-testid="failure">{failure}</p>
@@ -176,7 +166,7 @@
           onclick={retry}
           disabled={waiting}
           aria-describedby={waiting ? 'failure' : undefined}
-          class={[button, 'disabled:cursor-not-allowed disabled:opacity-50']}
+          class="ui-button"
         >
           Try again
         </button>
@@ -193,9 +183,7 @@
   {/if}
 
   <section aria-labelledby="another-heading" class="mt-12">
-    <h2 id="another-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
-      Check another name
-    </h2>
+    <h2 id="another-heading" class="ui-heading text-paper">Check another name</h2>
     <div class="mt-4">
       {#key name}
         <NameForm {navigate} />

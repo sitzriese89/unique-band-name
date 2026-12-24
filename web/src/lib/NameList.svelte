@@ -63,7 +63,7 @@
     bind:this={heading}
     id="names-heading"
     tabindex="-1"
-    class="scroll-mt-4 font-display text-3xl tracking-wide text-paper uppercase"
+    class="ui-heading scroll-mt-4 text-paper"
   >
     {names.length}
     {names.length === 1 ? 'name' : 'names'}, {state}

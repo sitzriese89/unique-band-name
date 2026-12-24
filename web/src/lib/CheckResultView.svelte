@@ -19,7 +19,7 @@
   import MatchList from './MatchList.svelte';
   import SaveButton from './SaveButton.svelte';
   import SaveNote from './SaveNote.svelte';
-  import { buttonStyle } from './styles';
+
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
@@ -61,7 +61,7 @@
   <h1
     id="result-name"
     class={[
-      'max-w-full font-display break-words text-paper uppercase',
+      'ui-name ui-name-big max-w-full',
       result.query.length > 18 ? 'text-headline' : 'text-display',
     ]}
   >
@@ -70,9 +70,7 @@
 
   {#if unchecked}
     <div class="flex flex-col items-start gap-3" data-testid="unchecked">
-      <span
-        class="inline-flex items-center gap-2 rounded-sm border-2 border-line-strong px-4 py-2 font-display text-3xl tracking-wide text-paper uppercase sm:text-5xl"
-      >
+      <span class="ui-badge ui-badge-lg ui-badge-none">
         <svg
           class="size-8 sm:size-12"
           viewBox="0 0 24 24"
@@ -92,14 +90,14 @@
         None of the music databases answered, so we can't say whether this name is free. That is
         usually over in a minute.
       </p>
-      <button type="button" onclick={onretry} class={buttonStyle}>Try again</button>
+      <button type="button" onclick={onretry} class="ui-button">Try again</button>
     </div>
   {:else}
     <VerdictBadge level={verdict.level} size="lg" />
     <p class="max-w-3xl text-xl text-paper sm:text-2xl">{verdict.reason}.</p>
     {#if note}
       <p
-        class="flex max-w-3xl items-start gap-2 rounded-sm border-2 border-line-strong px-4 py-3 text-paper"
+        class="ui-note flex max-w-3xl items-start gap-2 px-4 py-3 text-paper"
         data-testid="partial-note"
       >
         <svg
@@ -136,12 +134,10 @@
 </section>
 
 <section aria-labelledby="sources-heading" class="mt-12">
-  <h2 id="sources-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
-    Sources
-  </h2>
+  <h2 id="sources-heading" class="ui-heading text-paper">Sources</h2>
   <ul class="mt-4 grid gap-3 sm:grid-cols-2">
     {#each usedSources as source (source.source)}
-      <li class="rounded-sm border border-line-strong bg-surface px-4 py-3">
+      <li class="ui-box ui-box-thin px-4 py-3">
         <h3 class="font-semibold text-paper">{SOURCE_NAMES[source.source]}</h3>
         {#if source.status === 'available'}
           <p class="text-muted">
@@ -167,9 +163,7 @@
 
 {#if !unchecked}
   <section aria-labelledby="matches-heading" class="mt-12">
-    <h2 id="matches-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
-      Matches
-    </h2>
+    <h2 id="matches-heading" class="ui-heading text-paper">Matches</h2>
     {#if result.summary.matches.length === 0}
       <p class="mt-2 text-muted">No matches found.</p>
     {:else}
@@ -185,13 +179,8 @@
 
 <AvailabilityPanel availability={result.availability} />
 
-<section
-  aria-labelledby="trademarks-heading"
-  class="mt-12 rounded-sm border-2 border-line-strong p-5"
->
-  <h2 id="trademarks-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
-    Trademarks
-  </h2>
+<section aria-labelledby="trademarks-heading" class="ui-note mt-12 p-5">
+  <h2 id="trademarks-heading" class="ui-heading text-paper">Trademarks</h2>
   <p class="mt-2 text-paper">
     This is not legal advice. A free name here can still be a registered trademark.
   </p>
@@ -201,7 +190,7 @@
         href="https://tmsearch.uspto.gov/"
         target="_blank"
         rel="noopener noreferrer"
-        class="font-medium text-accent underline underline-offset-2 hover:text-paper"
+        class="ui-link"
       >
         Search US trademarks (USPTO)
       </a>
@@ -211,7 +200,7 @@
         href="https://euipo.europa.eu/eSearch/"
         target="_blank"
         rel="noopener noreferrer"
-        class="font-medium text-accent underline underline-offset-2 hover:text-paper"
+        class="ui-link"
       >
         Search EU trademarks (EUIPO)
       </a>

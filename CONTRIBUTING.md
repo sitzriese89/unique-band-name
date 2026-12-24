@@ -86,6 +86,7 @@ crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
+tools/            the script that draws Metal's letters
 scripts/          release check (run by the release workflow), blind sheet for logos
 Dockerfile        the one image: built frontend + server (ADR-1)
 compose.yaml      runs the production image locally, volume at /data (ADR-40)
@@ -99,6 +100,37 @@ docker compose down          # add -v to drop the cache volume too
 ```
 
 CI builds the image on every PR and smoke-tests `/api/health` and the SPA.
+
+## Adding a theme
+
+A theme changes how the site looks and nothing else (ADR-57): no layout, no text, no names. It
+is three things:
+
+1. **One stylesheet**, `web/static/themes/<id>.css`, plain CSS. First the tokens under
+   `[data-theme='<id>']`: every `--color-*` of `web/src/app.css`, `--font-display`,
+   `--font-sans` and `color-scheme`; the others where the look needs them
+   ([docs/design-tokens.md](docs/design-tokens.md) explains each). Boxes and notes with their
+   own colours go in one rule, `[data-theme='<id>'] :is(.ui-box, .ui-note)`, that sets the
+   colour tokens again. Then what tokens can't say, on the `ui-*` classes. Every selector
+   starts with `[data-theme='<id>']`.
+2. **Its fonts.** From npm: add the `@fontsource` package
+   (`pnpm --dir web add -D @fontsource/<name>`) and name the file in the stylesheet as
+   `url('fontsource/<name>/<file>.woff2')` (`fontsource-variable/…` for a variable font). Only
+   the files named are built, with the package's licence. A font of its own goes into
+   `web/static/themes/fonts/`; [tools/letters](tools/letters/README.md) draws Metal's. Give a
+   narrow or small face more size with `size-adjust` in its `@font-face`. A changed open font
+   must not keep a reserved name.
+3. **One entry** in `web/src/lib/themes.ts`: id, name, `light` or `dark`, and the browser's
+   theme colour, which is the theme's `--color-ink`.
+
+`pnpm --dir web test` then checks that the theme defines what it has to, that every pair of
+colours in use has enough contrast, outside and inside boxes, and that the verdict colours stay
+green, amber and red and apart from the accent. Add the theme and its ratios to
+`docs/design-tokens.md`, and look at every page at 1280, 390 and 360 pixels.
+
+Ornament is drawn with `::before`, `::after` or backgrounds, so screen readers don't hear it. It
+never sits behind text that has to be read, and any motion stands still with
+`prefers-reduced-motion`.
 
 ## Tests
 
