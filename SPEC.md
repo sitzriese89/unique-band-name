@@ -544,9 +544,9 @@ ignored, so an old link with a `mood` or a `pattern` still works.
 idea, length and word, without `count`, and puts them in the URL like "Generate a name"
 (ADR-51). The list is headed with how many names it has and that they are not checked (fewer
 than 20 is normal), and says that some may be taken and, if a name has a Keep button, what Keep
-does. Each name is marked "Not checked", with a
-"Check" button and a Keep button on every `keepable` word that is not
-`included`; no name has a verdict before it is checked. Keep fills "Include a word" and asks for a new list, and the
+does. Each name is marked "Not checked", with a "Check" button and a Keep button on every
+`keepable` word that is not `included`; no name has a verdict before it is checked. Keep fills
+"Include a word" and asks for a new list, and the
 focus moves to the new list's heading when it arrives. The list replaces the tries and the found
 name, and generating replaces the list; what is shown stays until a new list arrives, also when
 the request fails. A `400` is shown by its field as above. A rate-limit wait does not hold back
