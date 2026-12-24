@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Logo sheet</title>
+<style>
+  body { margin: 0; padding: 12px; background: #000; color: #ccc; font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  p { margin: 6px 0; }
+  .help { font-size: 14px; color: #999; }
+  .stage { height: min(56vh, 600px); margin: 12px 0; color: #fff; }
+  .stage svg, .cell svg { display: block; width: 100%; height: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+  button { min-height: 44px; padding: 0 16px; background: #1a1a1a; color: #eee; border: 1px solid #555; border-radius: 6px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #eee; color: #000; border-color: #eee; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 12px 0; }
+  .cell { display: block; padding: 6px; font-size: 13px; }
+  .cell div { height: 90px; color: #fff; }
+  .warning { color: #000; background: #fc3; padding: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="warning" id="warning" hidden>This browser does not keep the marks. They are lost when the page is closed: save them to a file first.</p>
+  <p id="counter" aria-live="polite"></p>
+  <section id="one">
+    <div class="stage" id="stage" role="img" aria-label="The logo to mark"></div>
+    <div class="row">
+      <button data-mark="good">1 Good</button>
+      <button data-mark="fine">2 Fine</button>
+      <button data-mark="bad">3 Bad</button>
+      <button id="unreadable">R Can't be read</button>
+    </div>
+  </section>
+  <section id="all" hidden>
+    <div class="grid" id="grid"></div>
+  </section>
+  <div class="row">
+    <button id="back">← Back</button>
+    <button id="forward">Forward →</button>
+    <button id="next">U Next unmarked</button>
+    <button id="view">A All marks</button>
+    <button id="save">S Save marks</button>
+  </div>
+  <div class="help">
+    <p><b>Good</b>: I would show this to a band as it is.</p>
+    <p><b>Fine</b>: it works, but I would want another one.</p>
+    <p><b>Bad</b>: I would not show this to anybody.</p>
+    <p><b>Can't be read</b> is a second mark: I can't make out the words. Set it before 1, 2 or 3, which go to the next logo.</p>
+  </div>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+'use strict';
+const { id, logos } = JSON.parse(document.getElementById('data').textContent);
+const store = 'logo-sheet:' + id;
+const element = (name) => document.getElementById(name);
+const markButtons = [...document.querySelectorAll('[data-mark]')];
+let marks = {};
+
+function warn() {
+  element('warning').hidden = false;
+}
+try {
+  marks = JSON.parse(localStorage.getItem(store)) || {};
+  // Writing now shows a browser that refuses, before the first mark.
+  localStorage.setItem(store, JSON.stringify(marks));
+} catch {
+  warn();
+}
+
+const nextUnmarked = (from) => {
+  for (let step = 0; step < logos.length; step += 1) {
+    const i = (from + step) % logos.length;
+    if (!marks[i + 1]?.mark) return i;
+  }
+  return -1;
+};
+// `logos.length` is the view of all marks, after the last logo.
+let at = nextUnmarked(0);
+if (at < 0) at = logos.length;
+
+function show(to) {
+  at = Math.max(0, Math.min(to, logos.length));
+  const all = at === logos.length;
+  element('one').hidden = all;
+  element('all').hidden = !all;
+  const marked = Object.values(marks).filter((entry) => entry.mark).length;
+  element('counter').textContent =
+    (all ? 'All marks' : 'Logo ' + (at + 1) + ' of ' + logos.length) +
+    ' · ' + marked + ' of ' + logos.length + ' marked';
+  if (all) return drawGrid();
+  element('stage').innerHTML = logos[at];
+  const entry = marks[at + 1];
+  for (const button of markButtons) {
+    button.setAttribute('aria-pressed', String(entry?.mark === button.dataset.mark));
+  }
+  element('unreadable').setAttribute('aria-pressed', String(Boolean(entry?.unreadable)));
+}
+
+function drawGrid() {
+  element('grid').replaceChildren(
+    ...logos.map((svg, i) => {
+      const cell = document.createElement('button');
+      cell.className = 'cell';
+      const picture = document.createElement('div');
+      picture.innerHTML = svg;
+      const entry = marks[i + 1];
+      const label = document.createElement('span');
+      label.textContent =
+        i + 1 + ': ' + (entry?.mark ?? 'unmarked') + (entry?.unreadable ? ", can't be read" : '');
+      cell.append(picture, label);
+      cell.onclick = () => show(i);
+      return cell;
+    }),
+  );
+}
+
+function change(changes) {
+  const entry = { ...marks[at + 1], ...changes };
+  if (!entry.unreadable) delete entry.unreadable;
+  if (entry.mark || entry.unreadable) marks[at + 1] = entry;
+  else delete marks[at + 1];
+  try {
+    localStorage.setItem(store, JSON.stringify(marks));
+  } catch {
+    warn();
+  }
+}
+
+function mark(value) {
+  if (at === logos.length) return;
+  change({ mark: value });
+  show(at + 1);
+}
+
+function toggleUnreadable() {
+  if (at === logos.length) return;
+  change({ unreadable: !marks[at + 1]?.unreadable });
+  show(at);
+}
+
+function save() {
+  const file = new Blob([JSON.stringify({ sheet: id, marks }, null, 1) + '\n'], {
+    type: 'application/json',
+  });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'logo-marks-' + id + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const jump = () => {
+  const to = nextUnmarked(at + 1);
+  show(to < 0 ? logos.length : to);
+};
+for (const button of markButtons) button.onclick = () => mark(button.dataset.mark);
+element('unreadable').onclick = toggleUnreadable;
+element('back').onclick = () => show(at - 1);
+element('forward').onclick = () => show(at + 1);
+element('next').onclick = jump;
+element('view').onclick = () => show(logos.length);
+element('save').onclick = save;
+
+const keys = {
+  1: () => mark('good'),
+  2: () => mark('fine'),
+  3: () => mark('bad'),
+  r: toggleUnreadable,
+  u: jump,
+  a: () => show(logos.length),
+  s: save,
+  arrowleft: () => show(at - 1),
+  arrowright: () => show(at + 1),
+};
+document.addEventListener('keydown', (event) => {
+  const action = keys[event.key.toLowerCase()];
+  // A held key marks one logo only, and the browser's own shortcuts stay.
+  if (!action || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  event.preventDefault();
+  action();
+});
+show(at);
+</script>
+</body>
+</html>

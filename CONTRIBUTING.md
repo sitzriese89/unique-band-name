@@ -85,7 +85,7 @@ crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
-scripts/          release check (run by the release workflow)
+scripts/          release check (run by the release workflow), blind sheet for logos
 Dockerfile        the one image: built frontend + server (ADR-1)
 compose.yaml      runs the production image locally, volume at /data (ADR-40)
 ```
@@ -310,6 +310,44 @@ level and by draw (the default draw is what users of the site get without a leve
 and keys of a build before M10.5 have pattern ids in place of ideas; they are read and mixed in
 the same way. An idea has only a part of the 200 names, so read its counts and not its percentages, and treat a
 difference of a few names between two runs as noise.
+
+## Blind review of logos
+
+Whether a logo is good is judged the same way (M12): one page shows the logos one at a time,
+shuffled, and nothing says which style, seed or file a logo comes from. The logos come from
+folders of SVG files. Each folder has a `key.tsv` with one line for each file, tab-separated
+(lines that start with `#` are skipped):
+
+```text
+# file	run	style	name	seed
+root-500.svg	first	root	Dead Ground	500
+```
+
+Every SVG file in a folder has to be listed. A file is drawn in one colour, white on black, so it
+needs a `viewBox` and no background. Only plain shapes are taken: a file with a script, an event
+handler, a link, a foreign object, text or anything else is refused.
+
+```bash
+node scripts/logo-sheet.mjs sheet ../review/sheet.html ../review/key.tsv ../review/logos
+```
+
+`--shuffle N` (default 1) changes the order; several folders can be given. A file that exists is
+never overwritten. Keep sheets outside the repository.
+
+**Mark** by opening `sheet.html` in a browser; it needs no server and no internet. Keys or
+buttons: `1` good, `2` fine, `3` bad, which go to the next logo. `R` adds "can't be read" (press it
+before the mark, or go back). Arrows go back and forward, `U` goes to the next unmarked logo, `A`
+shows all marks, `S` saves them. The browser keeps the marks when the page is closed. When done,
+save them: `logo-marks-<sheet>.json` lands in the browser's download folder. Don't open the key
+or the folders before you have marked the sheet.
+
+**Report** the counts for each run, style and name, and which styles meet the bar:
+
+```bash
+node scripts/logo-sheet.mjs report ~/Downloads/logo-marks-<sheet>.json ../review/key.tsv
+```
+
+The results go to [docs/logo-reviews.md](docs/logo-reviews.md).
 
 ## Pull requests
 

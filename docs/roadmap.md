@@ -251,13 +251,13 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M12.1 Blind sheet for logos, and a first judgement | [#178][178] | | Open |
+| M12.1 Blind sheet for logos, and a first judgement | [#178][178] | | Done (#193) |
 | M12.2 Look at real band logos and learn from them | [#179][179] | | Open |
 | M12.3 The logo crate, with the Groove style | [#180][180] | M12.1 | Open |
 | M12.4 Logo page, drawn in the browser | [#181][181] | M12.3, M11.2, M11.4 | Open |
 | M12.5 Metal letters: Thorn and Root | [#182][182] | M12.2, M12.3 | Open |
 | M12.6 Take it with you: SVG, PNG and the small mark | [#183][183] | M12.4 | Open |
-| M12.7 Styles from open fonts: Stack and Script | [#184][184] | M12.3 | Open |
+| M12.7 Styles from open fonts: Stack, Script, Paper and Bubble | [#184][184] | M12.3 | Open |
 | M12.8 Signs and names that are never drawn | [#185][185] | M12.5, M12.7 | Open |
 | M12.9 Keep this, change that | [#186][186] | M12.5, M12.6 | Open |
 | M12.10 Cut: a metalcore style | [#187][187] | M12.2, M12.5 | Open |
