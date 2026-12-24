@@ -9,6 +9,8 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ### Added
 
+- A crate that draws logos by rules, with a first style, Groove. The site has no page for it yet
+  (ADR-56).
 - A shortlist: "Save" a name from the generator or a result page, and find it on `/shortlist`,
   linked in the header. Check the names there, remove them, or compare up to five. The list is
   kept in your browser only, with no account (ADR-55).

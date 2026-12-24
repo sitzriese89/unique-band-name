@@ -33,6 +33,7 @@ Monorepo: a Cargo workspace plus a pnpm frontend.
 ```
 crates/
   core/      # Pure logic: normalization, matching, verdict. No IO.
+  logo/      # Pure logic: draws a logo for a name by rules (§6.7). No IO.
   sources/   # One client per external source (MusicBrainz, Discogs, …). HTTP only.
   server/    # Axum app: API, cache, rate limits, orchestration; serves the built frontend.
 web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
@@ -42,6 +43,8 @@ web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
 
 - `crates/core` is pure: it gets source results as plain data and returns classifications and
   verdicts. Everything in it is unit-testable with `cargo test` (ADR-2).
+- `crates/logo` is pure in the same way and builds for WebAssembly. It depends on no other crate
+  of the workspace (ADR-56).
 - `crates/sources` turns one source's HTTP API into the core's data types. No matching or
   verdict logic in it.
 - `crates/server` wires everything together: it calls the sources, caches, applies rate limits
@@ -773,6 +776,43 @@ visitor's browser.
   five chosen names. With up to five saved, all are chosen at the start, otherwise none. A sixth
   is refused with an explanation. A name with a comma can't be chosen.
 
+### 6.7 Logos
+
+A logo is drawn for a name by rules, without a font or a model (ADR-56). So far this is the crate
+`crates/logo` alone: the site has no page for it.
+
+- **In:** a name, a style, a seed and a slider from 0 (readable) to 1 (extreme); a value outside
+  counts as the nearer end. **Out:** outlines in layers, each with a role (the outer lines and
+  marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
+  background, with nothing of the name in it.
+- **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
+  of the crate may draw it differently.
+- **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
+  for, which the error names.
+- **Letters (grid set):** A to Z, digits, `& + - _ = . , : ; … ! ? ' " / \ ( ) # * % $`, the other
+  forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
+  and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
+  drawn as capitals.
+- **Lines:** a name of up to 8 characters is one line. A longer one is broken between words so
+  that the block is about 2.4 times as wide as high and its lines are about alike. "of", "the" and
+  other small words stay with the word after them, or at the end of a name with the word before,
+  so they never stand alone or at the end of a line that another follows.
+- **Groove**, the only style so far: round letters of parallel lines, every line of words
+  stretched to about one width, and a long line that grows out of the last letter (or else the
+  first) and runs under the word. A plain round bowl (O, 0, Q) is left alone, so that an O does
+  not read as a Q. Where no letter can take the line, there is none.
+
+| Slider | Lines side by side | Long line under | Line over the word | Base line |
+|---|---|---|---|---|
+| 0 to under 0.2 | 2 | no | no | straight |
+| 0.2 to under 0.25 | 2 | yes | no | straight |
+| 0.25 to 0.75 | 3 | yes | no | straight up to 0.6, then waving |
+| over 0.75 | 4 | yes | where the first or last letter has a flat bar at the top | waves more, up to 1 |
+
+  Along the way the pen gets a little finer and the letters a little narrower. The seed sets the
+  weight of the pen, the width of the letters, how round they are, the gap between the lines and
+  the way of the wave (arch, bowl or swing).
+
 ---
 
 ## 7. API
@@ -1221,4 +1261,7 @@ verdict is never shown by colour alone (icon plus words), and contrast meets WCA
   calls a real API. Fixtures are recorded with a documented script.
 - `crates/server`: integration tests with fake sources (trait objects): caching, partial
   failure, rate limits, SSE.
+- `crates/logo`: written test-first. The same input gives the same SVG (pinned), every letter
+  draws, and no outline is empty, broken or crosses itself over 1,000 names of the generator at
+  three settings of the slider.
 - `web/`: vitest component tests for the result and compare views.

@@ -2620,3 +2620,37 @@ device, clearing the site's data removes it, and there is no link to share it (a
 does that for five names). A name with a comma can be saved but not compared (§7.2). A later
 format needs a new version number and code that reads version 1.
 
+## ADR-56: Logos are drawn by rules, in a pure crate
+
+**Context.** A band that has a name wants to see it as a logo (M12). Image models cost money for
+each picture, need a key, and their terms and the copyright of what they give are unsettled. The
+exploration ([docs/logo-exploration.md](docs/logo-exploration.md)) drew ten styles by rules, and
+the maintainer marked Groove good 12 times of 12 in a blind sheet.
+
+**Decision.**
+
+- **By rules.** Own letters as lines on a grid, drawn with a pen. Groove needs no font.
+- **A crate of its own, `crates/logo`,** pure as `crates/core` is (ADR-2): no IO, no async, no
+  server types. It builds for `wasm32-unknown-unknown`, which CI checks, so that the browser can
+  draw. It does not depend on `ubn-core` (only its tests do, for names), and core not on it: a
+  logo needs a name's words and letters as typed, not the keys that names are compared by.
+- **The same everywhere.** The random numbers are SplitMix64, written out in the crate. Sines,
+  cosines, angles and roots come from `libm` (pinned), never from the platform. The SVG has whole
+  numbers only, 500 units to the height of a letter.
+- **One polygon crate, `i_overlay`, pinned at 9.2.1,** and used for union and difference only.
+  Strokes, corners and curves are the crate's own. Compared (December 2026):
+  - `i_overlay` (MIT or Apache-2.0): pure Rust, builds for WebAssembly, works in integers, so the
+    result does not depend on the platform. Released often (9.2.1 of 27 November, 9.5.0 of
+    24 December), so the version is pinned. Chosen.
+  - `clipper2` and `clipper2-sys` (MIT/Apache-2.0, MIT) and `geo-clipper` (ISC, last release
+    February 2025) wrap the C++ library Clipper2 or Clipper: a C++ toolchain for WebAssembly.
+  - `clipper2-rust` (BSL-1.0): a young port of Clipper2 in Rust, two major versions in December
+    2026.
+  - `linesweeper` (MIT/Apache-2.0): young (0.5), for curves, and larger.
+- **Marks are cut, not laid on.** Accents, bars and dots are filled, with a clear space cut into
+  the lines under them.
+
+**Consequences.** Each new look is drawing work in code, and a person has to judge it with the
+blind sheet. A new version of the crate or of `i_overlay` may draw a saved name, seed and slider
+differently: the tests pin a few logos, so that this is never by accident. As WebAssembly, Groove
+with its letters is about 440 KB, 160 KB compressed.
