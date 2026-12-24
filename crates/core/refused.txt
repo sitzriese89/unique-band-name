@@ -1,0 +1,29 @@
+# Words that are never the word to include (SPEC §6.5, ADR-52), next to the group words of
+# groups.txt: "A House of Hitler" and "Hello Auschwitz" must not come out.
+#
+# In: surnames of leading Nazis that have no common other meaning, nazi and its forms, the names
+# of the well-known concentration and extermination camps, the words for the genocide and its
+# signs and police, and the Klan's letters. With the plural and the usual spellings.
+#
+# Not in: surnames that are also common words or common names (Frank, Hess, Funk, Goring,
+# Speer, Streicher, Rosenberg, Frick, Ley, Keitel), camps whose name is also a first name or a
+# town (Dora, Bergen), and general words (camp, gas, reich, fuhrer, ss).
+#
+# Words are lowercase letters, any number on a line, each once. A line starting with # is a
+# comment.
+
+# Leading Nazis.
+hitler hitlers hitlerite hitlerites hitlerism himmler himmlers goebbels göbbels göring goering
+heydrich eichmann mengele bormann ribbentrop kaltenbrunner dönitz doenitz donitz höss hoess
+
+# Nazis.
+nazi nazis nazism naziism nazist nazists nazify nazified neonazi neonazis neonazism
+
+# Camps.
+auschwitz birkenau treblinka sobibor sobibór belzec bełżec majdanek maidanek chelmno chełmno
+dachau buchenwald belsen mauthausen sachsenhausen ravensbrück ravensbruck ravensbrueck
+flossenbürg flossenburg flossenbuerg neuengamme stutthof natzweiler theresienstadt monowitz
+plaszow płaszów jasenovac
+
+# The genocide, its signs and its police, and the Klan.
+holocaust holocausts shoah genocide genocides genocidal swastika swastikas gestapo kkk

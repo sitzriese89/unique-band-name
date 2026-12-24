@@ -13,10 +13,13 @@ All notable changes to Unique Band Name are documented here. The format is based
   source (ADR-50).
 - "Show many names" on the generator page: a list of names marked as not checked, each with
   "Check" and Keep, which Back brings back (ADR-51).
+- Two ideas for bright and neutral names, "Sunny side" (`sunny-side`, "Breakfast With Foxes")
+  and "Colour and taste" (`colour-and-taste`, "Honey Static"), and 57 more found phrases and
+  scenes. Invented words and the darker ideas come up less often (ADR-52).
 
 ### Changed
 
-- **Breaking:** the name generator makes names from six ideas with their own hand-picked words
+- **Breaking:** the name generator makes names from ideas with their own hand-picked words
   (an invented word, a state falling apart, a clash, a world, an
   unfinished scene, a saying slightly shifted) instead of grammar patterns (ADR-47).
 - **Breaking:** `GET /api/generate` takes `idea` instead of `pattern` (`empty_idea`,
@@ -26,6 +29,8 @@ All notable changes to Unique Band Name are documented here. The format is based
 - A word to include that names a group of people (a religion, a people or nationality, a sexual
   orientation, a gender identity, a disability, or a slur for one) is now refused with
   `word_does_not_fit`, so it can't end up in a name like "Undoing of ..." (ADR-48).
+- Names of leading Nazis and of camps, "nazi", "holocaust", "genocide" and a few more words are
+  refused the same way (ADR-52).
 - The generator has whole names, each approved by hand: a new idea "Found phrase" (`found-phrase`,
   "Lemon Zest") with 52 phrases, and 99 whole shifted sayings. Invented words and shifted
   sayings now come up most (ADR-49).

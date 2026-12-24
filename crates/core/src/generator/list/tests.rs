@@ -306,12 +306,12 @@ fn an_idea_that_runs_out_gives_a_shorter_list() {
     }
 }
 
-/// In a list of 200 an unfinished scene would have 10 names: the rest go to other ideas.
+/// In a list of 600 an unfinished scene would have 12 names: the rest go to other ideas.
 #[test]
 fn the_places_of_an_idea_that_runs_out_go_to_the_others() {
     for seed in 0..20 {
-        let names = list(&options(seed), 200);
-        assert_eq!(names.len(), 200);
+        let names = list(&options(seed), 600);
+        assert_eq!(names.len(), 600);
         let scenes = names
             .iter()
             .filter(|n| n.idea().as_str() == "unfinished-scene")

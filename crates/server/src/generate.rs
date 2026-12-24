@@ -11,8 +11,8 @@
 //!   the levels.
 //! - The optional `idea` parameter is parsed the same way ([`IdeaId`]): an empty or unknown id
 //!   is a `400`, and so is a word that does not fit the idea or that names a group of people
-//!   (`word_does_not_fit`), judged by core ([`GenerateOptions::check`]) before any try (ADR-32,
-//!   ADR-47, ADR-48). `GET /api/ideas` lists the ideas.
+//!   or is refused (`word_does_not_fit`), judged by core ([`GenerateOptions::check`]) before any
+//!   try (ADR-32, ADR-47, ADR-48, ADR-52). `GET /api/ideas` lists the ideas.
 //! - Up to [`MAX_TRIES`] tries, one at a time. Each draws a seed ([`AppState::seeds`]), makes
 //!   a name with [`ubn_core::generate_with`] and runs the same check as
 //!   `/api/check` ([`check::run_without_availability`]: no availability lookup, to keep tries
@@ -274,8 +274,8 @@ fn parse_level(params: &GenerateParams) -> Result<Option<Level>, Response> {
 }
 
 /// The `400` for options that core says cannot give a name, for any seed: `word_does_not_fit`
-/// when the word names a group of people (ADR-48) or the chosen idea cannot take it (ADR-32),
-/// `level_does_not_fit` when the level asks for what the chosen idea cannot make or no name of
+/// when the word names a group of people (ADR-48), is refused (ADR-52) or the chosen idea cannot
+/// take it (ADR-32), `level_does_not_fit` when the level asks for what the chosen idea cannot make or no name of
 /// the level can hold the word (ADR-44).
 pub(crate) fn refusal(error: GenerateError, options: &GenerateOptions) -> Response {
     let GenerateOptions {
@@ -293,6 +293,15 @@ pub(crate) fn refusal(error: GenerateError, options: &GenerateOptions) -> Respon
                     "\"{}\" names a group of people and can't be used in a generated name",
                     word.as_str()
                 ),
+            )
+        }
+        GenerateError::WordRefused => {
+            let Some(word) = word else {
+                unreachable!("only a word can be refused")
+            };
+            bad_request(
+                "word_does_not_fit",
+                format!("\"{}\" can't be used in a generated name", word.as_str()),
             )
         }
         GenerateError::WordDoesNotFit => {

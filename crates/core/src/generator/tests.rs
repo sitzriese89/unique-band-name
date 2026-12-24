@@ -8,7 +8,7 @@ use super::ideas::{Idea, Kind, Token, table};
 use super::include::Include;
 use super::lexicon::lexicon;
 use super::names::{Entry, is_person, names_of, plain_names};
-use super::safety::{is_avoided, is_skin_colour, names_group};
+use super::safety::{is_avoided, is_refused_word, is_skin_colour, names_group};
 use super::*;
 
 fn word(word: &str) -> Option<IncludedWord> {
@@ -143,8 +143,8 @@ fn whole_names() -> Vec<(&'static str, &'static str)> {
 fn every_whole_name_comes_out_as_written() {
     let listed = whole_names();
     let count = |id| listed.iter().filter(|(idea, _)| *idea == id).count();
-    assert_eq!((count("found-phrase"), count("shifted-saying")), (52, 99));
-    assert_eq!(listed.len(), 151);
+    assert_eq!((count("found-phrase"), count("shifted-saying")), (109, 99));
+    assert_eq!(listed.len(), 208);
     for chosen in ["found-phrase", "shifted-saying"] {
         let mut made = HashSet::new();
         for seed in 0..5_000 {
@@ -164,7 +164,7 @@ fn every_whole_name_comes_out_as_written() {
 }
 
 #[test]
-fn a_found_phrase_takes_no_word_and_has_two_levels_of_length() {
+fn a_found_phrase_takes_no_word_and_has_three_levels_of_length() {
     let check = |include: Option<&str>, level| {
         GenerateOptions {
             word: include.and_then(word),
@@ -186,12 +186,11 @@ fn a_found_phrase_takes_no_word_and_has_two_levels_of_length() {
     );
     assert_eq!(check(None, Some(Level::Short)), Ok(()));
     assert_eq!(check(None, Some(Level::Phrase)), Ok(()));
-    for level in [Level::One, Level::Sentence] {
-        assert_eq!(
-            check(None, Some(level)),
-            Err(GenerateError::LevelDoesNotFit)
-        );
-    }
+    assert_eq!(check(None, Some(Level::Sentence)), Ok(()));
+    assert_eq!(
+        check(None, Some(Level::One)),
+        Err(GenerateError::LevelDoesNotFit)
+    );
 }
 
 #[test]
@@ -322,7 +321,45 @@ fn every_word_of_every_list_is_in_a_name() {
 #[test]
 fn no_word_of_an_idea_is_on_the_blocklist() {
     // Why each of these is fine in a band name.
-    const ALLOWED: [(&str, &str); 34] = [
+    const ALLOWED: [(&str, &str); 48] = [
+        ("arcade", "dull for the lists; a place in a whole name"),
+        ("bakery", "dull for the lists; a place in a whole name"),
+        (
+            "cinnamon",
+            "blocked among the plants; here a colour and an avenue",
+        ),
+        (
+            "club",
+            "blocked as a weapon; here the place with a dance floor",
+        ),
+        ("kitchen", "dull for the lists; where someone is barefoot"),
+        ("laundry", "dull for the lists; on a line in a whole name"),
+        ("motel", "dull for the lists; a place in a whole name"),
+        (
+            "peppermint",
+            "blocked among the plants; here the flavour of a room",
+        ),
+        (
+            "pineapple",
+            "blocked among the plants; here the name of a motel",
+        ),
+        (
+            "pink",
+            "blocked with the colours; here a colour before a thing",
+        ),
+        (
+            "saffron",
+            "blocked among the plants; here the name of a street",
+        ),
+        (
+            "tangerine",
+            "blocked among the plants; here the name of a lounge",
+        ),
+        ("umbrella", "blocked as an adjective; here the noun"),
+        (
+            "weather",
+            "blocked among the nature nouns; here a thing that tastes of something",
+        ),
         (
             "architecture",
             "blocked as a dull word for the lists; here it falls apart",
@@ -429,7 +466,7 @@ fn no_word_of_an_idea_is_on_the_blocklist() {
     let words = table().iter().flat_map(|idea| {
         let listed = idea.lists.iter().flat_map(|list| {
             let pos = match list.kind {
-                Kind::Noun | Kind::Plural => "n",
+                Kind::Noun | Kind::Plural | Kind::Place => "n",
                 Kind::Adjective => "a",
                 Kind::Verb | Kind::Past => "v",
             };
@@ -474,6 +511,146 @@ fn no_word_of_an_idea_is_on_the_blocklist() {
         ALLOWED.len(),
         "an allowed word is unused: {found:?}"
     );
+}
+
+fn words_of(generated: &GeneratedName) -> Vec<String> {
+    generated
+        .words()
+        .iter()
+        .map(|w| w.text.to_lowercase())
+        .collect()
+}
+
+/// Every name of the idea `idea`, without a word.
+fn names_of_idea(idea: &str) -> Vec<String> {
+    let index = IdeaId::parse(idea).unwrap().0;
+    plain_names(index)
+        .iter()
+        .flatten()
+        .map(Entry::text)
+        .collect()
+}
+
+/// The patterns of the sunny side, each as the maintainer judged it (ADR-52).
+#[test]
+fn the_sunny_side_has_its_patterns_and_no_repeated_word() {
+    let names = names_of_idea("sunny-side");
+    for name in [
+        "Hello Summer",
+        "Good Morning Fox",
+        "Dear Coffee",
+        "Half Past Moon",
+        "Postcards From the Ocean",
+        "Breakfast With Foxes",
+        "A Pocket Full of Lemons",
+        "The Robot Next Door",
+        "Justice for Two",
+        "Tiger Parade",
+        "Silence Season",
+        "Ghost on the Radio",
+        "Weekend at the River",
+        "Club Thunder",
+    ] {
+        assert!(names.iter().any(|n| n == name), "{name}");
+    }
+    assert_eq!(
+        table()[IdeaId::parse("sunny-side").unwrap().0]
+            .templates
+            .len(),
+        14
+    );
+    assert!(!names.iter().any(|n| n == "Radio on the Radio"));
+    for place in ["Moon", "Garden", "Ocean", "River", "Lemon"] {
+        assert!(
+            names.contains(&format!("Weekend at the {place}")),
+            "{place}"
+        );
+    }
+    assert_eq!(
+        names
+            .iter()
+            .filter(|n| n.starts_with("Weekend at the "))
+            .count(),
+        5
+    );
+}
+
+#[test]
+fn colour_and_taste_is_every_colour_with_every_thing() {
+    let names = names_of_idea("colour-and-taste");
+    assert_eq!(names.len(), 12 * 12);
+    assert!(names.iter().any(|n| n == "Honey Static"));
+}
+
+/// A countable noun, a mass noun, an adjective, a verb and an unknown word with each new idea:
+/// a name that holds it, or the refusal there is for a word without a slot.
+#[test]
+fn a_typed_word_fits_the_new_ideas_or_is_refused() {
+    const REFUSED: Result<(), GenerateError> = Err(GenerateError::WordDoesNotFit);
+    for (include, sunny, colour) in [
+        ("wolf", Ok(()), Ok(())),
+        ("coffee", Ok(()), Ok(())),
+        ("golden", REFUSED, Ok(())),
+        ("burn", REFUSED, REFUSED),
+        ("zephyrine", Ok(()), Ok(())),
+    ] {
+        for (idea, expected) in [("sunny-side", sunny), ("colour-and-taste", colour)] {
+            let mut options = GenerateOptions {
+                word: word(include),
+                idea: id(idea),
+                ..options(0)
+            };
+            assert_eq!(options.check(), expected, "{include} {idea}");
+            if expected.is_err() {
+                continue;
+            }
+            for seed in 0..300 {
+                options.seed = seed;
+                let generated = make(&options);
+                assert!(generated.words().iter().any(|w| w.included));
+                let words = words_of(&generated);
+                assert!(!words.iter().any(|w| w == "coffees"), "{words:?}");
+                let distinct: HashSet<&String> = words.iter().collect();
+                assert_eq!(distinct.len(), words.len(), "{words:?}");
+            }
+        }
+    }
+}
+
+/// Only the places of the list follow "Weekend at the": no typed word makes a place.
+#[test]
+fn a_typed_word_is_no_place() {
+    for include in ["wolf", "zephyrine", "justice", "river"] {
+        for seed in 0..2_000 {
+            let name = text(&make(&GenerateOptions {
+                word: word(include),
+                idea: id("sunny-side"),
+                ..options(seed)
+            }));
+            if let Some(place) = name.strip_prefix("Weekend at the ") {
+                assert!(
+                    ["Moon", "Garden", "Ocean", "River", "Lemon"].contains(&place),
+                    "{name}"
+                );
+            }
+        }
+    }
+}
+
+/// A typed word that is a fixed word of a template, or its plural, is not set next to it.
+#[test]
+fn a_typed_word_is_not_a_fixed_word_twice() {
+    for (include, twice) in [
+        ("radio", "Radio on the Radio"),
+        ("breakfast", "Breakfast With Breakfasts"),
+        ("parade", "Parade Parade"),
+        ("club", "Club Club"),
+    ] {
+        assert!(
+            !every_name_with(include).iter().any(|n| n == twice),
+            "{twice}"
+        );
+    }
 }
 
 #[test]
@@ -597,7 +774,8 @@ fn a_kept_invented_word_takes_a_slot() {
         ..options(0)
     });
     assert!(text(&kept).ends_with("of Anaros"), "{}", text(&kept));
-    let found = (0..200).any(|seed| {
+    // A state falling apart is 2 names in 100.
+    let found = (0..2_000).any(|seed| {
         let name = make(&GenerateOptions {
             word: word("Anaros"),
             ..options(seed)
@@ -847,11 +1025,11 @@ fn known_seeds_give_pinned_names() {
 }
 
 const PINNED: [&str; 5] = [
-    "A Night to Forget",
-    "Final Diagnosis",
-    "After They Burned",
+    "Something Borrowed",
+    "Cost of Conscience",
+    "Hollow Wound",
     "Morydi",
-    "Fennam",
+    "Weekend at the Lemon",
 ];
 
 proptest! {
@@ -967,5 +1145,120 @@ fn no_word_of_an_idea_names_a_group_of_people() {
         .flat_map(|list| &list.words);
     for listed in words {
         assert!(!names_group(listed.text), "{}", listed.text);
+    }
+}
+
+/// ADR-52: names of leading Nazis, of the camps and the like are refused, in every form, however
+/// the options ask for them.
+#[test]
+fn a_refused_word_is_refused_for_every_seed() {
+    let ideas: Vec<Option<IdeaId>> = [None]
+        .into_iter()
+        .chain((0..table().len()).map(|i| Some(IdeaId(i))))
+        .collect();
+    let levels: Vec<Option<Level>> = [None].into_iter().chain(Level::ALL.map(Some)).collect();
+    for include in [
+        "hitler",
+        "HITLER",
+        "Hitlers",
+        "himmler",
+        "Göring",
+        "goering",
+        "nazi",
+        "Nazis",
+        "nazism",
+        "neonazi",
+        "auschwitz",
+        "Auschwitz",
+        "Sobibór",
+        "Ravensbrück",
+        "holocaust",
+        "Shoah",
+        "genocide",
+        "genocidal",
+        "swastika",
+        "Gestapo",
+        "kkk",
+    ] {
+        for &idea in &ideas {
+            for &level in &levels {
+                let mut options = GenerateOptions {
+                    word: word(include),
+                    idea,
+                    level,
+                    ..options(0)
+                };
+                let refused = Err(GenerateError::WordRefused);
+                assert_eq!(options.check(), refused, "{include}");
+                for seed in [0, 1, u64::MAX] {
+                    options.seed = seed;
+                    assert_eq!(generate_with(&options).map(drop), refused, "{options:?}");
+                    assert_eq!(generate_list(&options, 20).map(drop), refused);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_word_near_a_refused_one_still_gives_a_name() {
+    for include in [
+        "frank",
+        "goring",
+        "hess",
+        "funk",
+        "speer",
+        "streicher",
+        "rosenberg",
+        "dora",
+        "bergen",
+        "genesis",
+        "gestalt",
+        "swan",
+        "holy",
+        "camp",
+        "gas",
+        "ss",
+    ] {
+        let options = GenerateOptions {
+            word: word(include),
+            ..options(3)
+        };
+        assert_eq!(options.check(), Ok(()), "{include}");
+        assert!(make(&options).words().iter().any(|w| w.included));
+    }
+}
+
+/// Else the word of a name could not be kept, or a whole name would say it.
+#[test]
+fn no_word_of_the_ideas_is_refused() {
+    let listed = table()
+        .iter()
+        .flat_map(|idea| &idea.lists)
+        .flat_map(|list| &list.words)
+        .map(|w| w.text);
+    let fixed = table()
+        .iter()
+        .flat_map(|idea| &idea.templates)
+        .flat_map(|t| &t.tokens)
+        .filter_map(|token| match *token {
+            Token::Fixed(word) => Some(word),
+            Token::Slot(_) => None,
+        });
+    for word in listed.chain(fixed) {
+        assert!(!is_refused_word(word) && !names_group(word), "{word}");
+    }
+}
+
+/// A band's name that the sunny side can spell, with its own words or a typed one.
+#[test]
+fn wolf_parade_never_comes_out() {
+    assert!(
+        !names_of_idea("sunny-side")
+            .iter()
+            .any(|n| n == "Wolf Parade")
+    );
+    for include in ["wolf", "parade"] {
+        assert!(!every_name_with(include).iter().any(|n| n == "Wolf Parade"));
     }
 }

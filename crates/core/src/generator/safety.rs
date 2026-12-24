@@ -1,5 +1,5 @@
 //! Names that never come out (SPEC §6.5, ADR-28, ADR-47) and words that are never included
-//! (ADR-48).
+//! (ADR-48, ADR-52).
 
 use std::collections::HashSet;
 use std::sync::OnceLock;
@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 /// Well-known band names and titles the templates can spell word for word, some only with a word
 /// to include, and names that read as a symbol of hate (`Burning Cross`). A name that matches
 /// one, ignoring case, is not made.
-const AVOIDED_NAMES: [&str; 17] = [
+const AVOIDED_NAMES: [&str; 18] = [
     "after we fell",
     "before we vanish",
     "burning cross",
@@ -25,6 +25,7 @@ const AVOIDED_NAMES: [&str; 17] = [
     "velvet revolver",
     "where angels fear",
     "white patient",
+    "wolf parade",
 ];
 
 /// Slogans and names of hate groups that a word to include would complete (`power` after
@@ -51,18 +52,31 @@ const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yello
 /// Words that name a group of people (`groups.txt`, ADR-48), never a word to include.
 const GROUPS_TXT: &str = include_str!("../../groups.txt");
 
+/// Words that are refused for what they stand for (`refused.txt`, ADR-52): leading Nazis,
+/// the camps and the like. Never a word to include.
+const REFUSED_TXT: &str = include_str!("../../refused.txt");
+
+/// The words of a list file: any number on a line, `#` lines are comments.
+fn words_of(text: &'static str) -> impl Iterator<Item = &'static str> {
+    text.lines()
+        .filter(|line| !line.starts_with('#'))
+        .flat_map(str::split_whitespace)
+}
+
 /// Whether `word` names a religious, ethnic or national group, a sexual orientation, a gender
 /// identity or a disability, whatever the case.
 pub(super) fn names_group(word: &str) -> bool {
     static GROUPS: OnceLock<HashSet<&str>> = OnceLock::new();
     GROUPS
-        .get_or_init(|| {
-            GROUPS_TXT
-                .lines()
-                .filter(|line| !line.starts_with('#'))
-                .flat_map(str::split_whitespace)
-                .collect()
-        })
+        .get_or_init(|| words_of(GROUPS_TXT).collect())
+        .contains(word.to_lowercase().as_str())
+}
+
+/// Whether `word` is on the list of [`REFUSED_TXT`], whatever the case.
+pub(super) fn is_refused_word(word: &str) -> bool {
+    static REFUSED: OnceLock<HashSet<&str>> = OnceLock::new();
+    REFUSED
+        .get_or_init(|| words_of(REFUSED_TXT).collect())
         .contains(word.to_lowercase().as_str())
 }
 
@@ -85,16 +99,24 @@ mod tests {
 
     #[test]
     fn the_group_words_are_lowercase_words_listed_once() {
-        let words: Vec<&str> = GROUPS_TXT
-            .lines()
-            .filter(|line| !line.starts_with('#'))
-            .flat_map(str::split_whitespace)
-            .collect();
+        let words: Vec<&str> = words_of(GROUPS_TXT).collect();
         let mut seen = HashSet::new();
         for word in words {
             assert!(seen.insert(word), "{word:?} is there twice");
             assert!(word.chars().all(char::is_alphabetic), "{word:?}");
             assert_eq!(word.to_lowercase(), word, "{word:?}");
+        }
+    }
+
+    #[test]
+    fn the_refused_words_are_lowercase_words_listed_once_and_are_no_group_words() {
+        let words: Vec<&str> = words_of(REFUSED_TXT).collect();
+        let mut seen = HashSet::new();
+        for word in words {
+            assert!(seen.insert(word), "{word:?} is there twice");
+            assert!(word.chars().all(char::is_alphabetic), "{word:?}");
+            assert_eq!(word.to_lowercase(), word, "{word:?}");
+            assert!(!names_group(word), "{word:?}");
         }
     }
 
