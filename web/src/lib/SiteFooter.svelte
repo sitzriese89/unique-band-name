@@ -6,7 +6,7 @@
   let { loadHealth = getHealth }: { loadHealth?: () => Promise<Health> } = $props();
 </script>
 
-<footer class="border-t border-line">
+<footer class="ui-footer">
   <div class="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-6 text-sm sm:px-8">
     <p class="text-muted">
       This is not legal advice. A free name here can still be a registered trademark.

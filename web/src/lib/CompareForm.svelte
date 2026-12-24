@@ -63,18 +63,15 @@
           spellcheck="false"
           aria-invalid={invalid.includes(i) ? 'true' : undefined}
           aria-describedby={invalid.includes(i) ? 'compare-error' : undefined}
-          class="w-full rounded-sm border-2 border-line-strong bg-surface px-4 py-2 text-xl font-semibold text-paper placeholder:text-faint focus:border-accent focus-visible:outline-offset-2"
+          class="ui-field ui-field-entry w-full px-4 py-2 text-xl"
         />
       </div>
     {/each}
   </fieldset>
   {#if error}
-    <p id="compare-error" role="alert" class="text-base font-medium text-verdict-red">{error}</p>
+    <p id="compare-error" role="alert" class="text-base font-medium text-verdict-red-text">
+      {error}
+    </p>
   {/if}
-  <button
-    type="submit"
-    class="self-start rounded-sm bg-accent px-6 py-3 font-display text-2xl tracking-wide text-ink uppercase hover:bg-paper"
-  >
-    Compare
-  </button>
+  <button type="submit" class="ui-button-main self-start text-2xl"> Compare </button>
 </form>

@@ -112,9 +112,6 @@
   );
 
   const id = $props.id();
-
-  const button =
-    'self-start rounded-sm border-2 border-line-strong px-3 py-1 font-display text-base tracking-wide text-paper uppercase hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
 <article
@@ -122,11 +119,11 @@
   aria-busy={view.kind === 'checking' ? 'true' : undefined}
   data-state={view.kind}
   class={[
-    'flex flex-col items-start gap-3 rounded-sm border-2 bg-surface p-5',
-    view.kind === 'failed' ? 'border-verdict-red' : 'border-line-strong',
+    'ui-box flex flex-col items-start gap-3 p-5',
+    view.kind === 'failed' && 'border-verdict-red-text',
   ]}
 >
-  <h2 id="{id}-name" class="max-w-full font-display text-3xl break-words text-paper uppercase">
+  <h2 id="{id}-name" class="ui-name max-w-full text-3xl">
     {query}
   </h2>
 
@@ -143,7 +140,7 @@
       Checking…
     </p>
   {:else if view.kind === 'failed'}
-    <p class="font-display text-xl tracking-wide text-verdict-red uppercase">
+    <p class="ui-display text-xl text-verdict-red-text">
       {rateLimited ? 'Slow down' : "Couldn't check"}
     </p>
     <p id="{id}-failure" class="text-paper" data-testid="failure">{failureText}</p>
@@ -152,18 +149,14 @@
       onclick={retry}
       disabled={waiting}
       aria-describedby={waiting ? `${id}-failure` : undefined}
-      class={button}
+      class="ui-button self-start px-3 py-1 text-base"
     >
       Try again
     </button>
   {:else}
     {@const { verdict, summary } = view.result}
     {#if verdict.confidence === 'none'}
-      <p
-        class="rounded-sm border-2 border-line-strong px-3 py-1 font-display text-lg tracking-wide text-paper uppercase"
-      >
-        Couldn't be checked
-      </p>
+      <p class="ui-badge ui-badge-md ui-badge-none">Couldn't be checked</p>
     {:else}
       <VerdictBadge level={verdict.level} />
     {/if}
@@ -196,7 +189,7 @@
     <a
       href={resolve('/check/[slug]', { slug: checkSlug(query) })}
       aria-label="Full result for {query}"
-      class="mt-auto font-medium text-accent underline underline-offset-2 hover:text-paper"
+      class="ui-link mt-auto"
     >
       Full result
     </a>

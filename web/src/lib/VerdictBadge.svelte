@@ -8,9 +8,9 @@
   let { level, size = 'md' }: { level: VerdictLevel; size?: 'sm' | 'md' | 'lg' } = $props();
 
   const sizes = {
-    sm: { badge: 'gap-1.5 px-2 py-0.5 text-sm', icon: 'size-4' },
-    md: { badge: 'gap-2 px-3 py-1 text-lg', icon: 'size-5' },
-    lg: { badge: 'gap-2 px-4 py-2 text-3xl sm:text-5xl', icon: 'size-8 sm:size-12' },
+    sm: { badge: 'ui-badge-sm', icon: 'size-4' },
+    md: { badge: 'ui-badge-md', icon: 'size-5' },
+    lg: { badge: 'ui-badge-lg', icon: 'size-8 sm:size-12' },
   };
 
   const verdict = $derived(VERDICTS[level]);
@@ -22,14 +22,7 @@
   };
 </script>
 
-<span
-  class={[
-    'inline-flex items-center rounded-sm font-display tracking-wide text-ink uppercase',
-    fill[level],
-    sizes[size].badge,
-  ]}
-  data-level={level}
->
+<span class={['ui-badge', fill[level], sizes[size].badge]} data-level={level}>
   <svg
     class={sizes[size].icon}
     viewBox="0 0 24 24"

@@ -8,7 +8,7 @@
   let { children } = $props();
 </script>
 
-<div class="flex min-h-dvh flex-col">
+<div class="ui-page flex min-h-dvh flex-col">
   <SiteHeader />
 
   <div class="flex-1">

@@ -25,13 +25,7 @@
 </script>
 
 <div class="flex flex-col gap-2">
-  <button
-    type="button"
-    onclick={copy}
-    class="self-start rounded-sm border-2 border-line-strong px-4 py-2 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent"
-  >
-    Copy link
-  </button>
+  <button type="button" onclick={copy} class="ui-button self-start"> Copy link </button>
   <p role="status" class="text-sm text-muted">
     {#if status === 'copied'}
       Link copied. Send it to your bandmates.
@@ -47,7 +41,7 @@
       readonly
       value={url}
       onfocus={(event) => event.currentTarget.select()}
-      class="w-full rounded-sm border-2 border-line-strong bg-surface px-3 py-2 text-sm text-paper"
+      class="ui-field w-full px-3 py-2 text-sm"
     />
   {/if}
 </div>

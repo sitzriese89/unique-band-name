@@ -4,30 +4,62 @@
  * Design tokens, defined once (SPEC §9). Every colour, font and display size a page uses comes
  * from here; docs/design-tokens.md lists them with their contrast ratios. Tailwind turns each
  * `--color-*` into `bg-*`, `text-*`, `border-*` …, each `--font-*` into `font-*` and each
- * `--text-*` into `text-*`.
+ * `--text-*` into `text-*`. `static` keeps every one of them, also those only a theme reads.
+ *
+ * These values are the look "Classic". A theme (`static/themes/`, ADR-57) gives them other
+ * values on `<html data-theme="…">`: it has to set every `--color-*`, `--font-display` and
+ * `--font-sans`, and may set the others.
  *
  * Fonts are self-hosted from @fontsource packages (both SIL Open Font License 1.1), imported in
  * src/routes/+layout.svelte.
  */
-@theme {
-  /* Fonts: a condensed poster face for display type, a readable sans for everything else. */
+@theme static {
+  /* Fonts by role: headings, shown names, labels, verdict badges and all other text. */
   --font-display: 'Anton', 'Impact', 'Arial Narrow Bold', sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-name: var(--font-display);
+  --font-label: var(--font-sans);
+  --font-badge: var(--font-display);
 
   /* Surfaces and text on the dark poster background. */
   --color-ink: #0c0b10; /* page background */
-  --color-surface: #1a1822; /* cards, inputs */
+  --color-surface: #1a1822; /* inputs, choices */
   --color-line: #3a3646; /* decorative dividers only */
   --color-line-strong: #7a7488; /* borders of controls (≥ 3:1) */
   --color-paper: #f6f1e7; /* body text */
   --color-muted: #a9a3b5; /* secondary text */
   --color-faint: #8a8496; /* tertiary and inactive text */
-  --color-accent: #ff4f9a; /* links, focus ring, the primary button */
+  --color-accent: #ff4f9a; /* links, hover, marks */
+  --color-focus: var(--color-accent); /* focus ring, the border of the field in use */
+  --color-link-hover: var(--color-paper);
+  --color-link-hover-fill: transparent;
+
+  /* The main button, and a plain button under the pointer. */
+  --color-button: var(--color-accent);
+  --color-on-button: var(--color-ink);
+  --color-button-hover: var(--color-paper);
+  --color-on-button-hover: var(--color-ink);
+  --color-hover-fill: transparent;
+  --color-hover-line: var(--color-accent);
+  --color-on-hover: var(--color-accent);
+
+  /* The chosen one of a row of choices, and the focus ring around a choice. */
+  --color-chosen: var(--color-surface);
+  --color-on-chosen: var(--color-accent);
+  --color-chosen-line: var(--color-accent);
+  --color-choice-focus: currentColor;
+
+  /* Boxes. */
+  --color-box: var(--color-surface);
+  --color-box-line: var(--color-line-strong);
+  --color-field-invalid: var(--color-line-strong); /* the border of a refused field */
 
   /* Verdicts (SPEC §5.1). Never used alone: always with an icon and words (VerdictBadge). */
   --color-verdict-green: #3ddc84; /* Likely free */
   --color-verdict-amber: #ffb020; /* Used by small acts */
   --color-verdict-red: #ff5b4f; /* Taken by a known band */
+  --color-verdict-red-text: var(--color-verdict-red); /* red as text or line, without the fill */
+  --color-on-verdict: var(--color-ink);
 
   /* Display type scale, on top of Tailwind's default text-xs … text-9xl. */
   --text-display: clamp(3.5rem, 14vw, 9rem);
@@ -37,18 +69,196 @@
   --text-headline--line-height: 1;
   --text-input: clamp(1.75rem, 6vw, 3rem);
   --text-input--line-height: 1.1;
+
+  /* How each role is set. */
+  --display-case: uppercase;
+  --display-weight: 400;
+  --display-tracking: 0.025em; /* headings and buttons; the large titles have the scale's own */
+  --name-case: uppercase;
+  --name-weight: 400;
+  --name-tracking: normal;
+  --badge-case: uppercase;
+  --badge-weight: 400;
+  --badge-tracking: 0.025em;
+
+  /* Corners by kind of part. */
+  --radius-control: 0.25rem; /* buttons, choices, fields */
+  --radius-box: 0.25rem;
+  --radius-badge: 0.25rem;
+  --radius-small: 0.25rem; /* small buttons and fields, tags */
+
+  /* Edges and background. */
+  --badge-border: 0 solid transparent; /* the outline of a verdict badge */
+  --box-border: 2px; /* border widths: one to four values */
+  --box-border-thin: 1px;
+  --note-border: 2px;
+  --box-shadow: none;
+  --page-image: none;
 }
 
 @layer base {
   html {
     color-scheme: dark;
     background-color: var(--color-ink);
+    background-image: var(--page-image);
     color: var(--color-paper);
     font-family: var(--font-sans);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 3px solid var(--color-focus);
     outline-offset: 3px;
+  }
+}
+
+/*
+ * The parts of the site, one place each. A theme reaches a part by its class. Utilities on the
+ * element (size, spacing) win over these.
+ */
+@layer components {
+  /* Headings, the site name, buttons. */
+  .ui-title,
+  .ui-heading,
+  .ui-site,
+  .ui-button,
+  .ui-button-main,
+  .ui-display {
+    @apply font-display;
+    font-weight: var(--display-weight);
+    text-transform: var(--display-case);
+  }
+
+  .ui-heading,
+  .ui-site,
+  .ui-button,
+  .ui-button-main,
+  .ui-display {
+    letter-spacing: var(--display-tracking);
+  }
+
+  .ui-title {
+    @apply text-paper;
+  }
+
+  .ui-heading {
+    @apply text-3xl;
+  }
+
+  .ui-site {
+    @apply text-2xl text-paper hover:text-accent;
+  }
+
+  /* A generated or checked name, as it is shown: large on its own, or in a list. */
+  .ui-name {
+    @apply font-name break-words text-paper;
+    font-weight: var(--name-weight);
+    text-transform: var(--name-case);
+    letter-spacing: var(--name-tracking);
+  }
+
+  .ui-label {
+    @apply block font-label text-sm font-semibold text-muted;
+  }
+
+  .ui-nav {
+    @apply font-label text-paper hover:text-accent;
+  }
+
+  /* A link, or a button that looks like one. */
+  .ui-link {
+    @apply font-medium text-accent underline underline-offset-2 hover:bg-link-hover-fill hover:text-link-hover;
+  }
+
+  .ui-button-main {
+    @apply rounded-control bg-button px-6 py-3 text-input text-on-button hover:bg-button-hover hover:text-on-button-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-button aria-disabled:hover:text-on-button;
+  }
+
+  .ui-button {
+    @apply rounded-control border-2 border-line-strong px-4 py-2 text-lg text-paper hover:border-hover-line hover:bg-hover-fill hover:text-on-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-transparent aria-disabled:hover:text-accent;
+  }
+
+  .ui-button-small {
+    @apply rounded-small border-2 border-line-strong px-2 py-0.5 font-label text-sm text-paper hover:border-hover-line hover:bg-hover-fill hover:text-on-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-transparent aria-disabled:hover:text-accent;
+  }
+
+  /* A small button set like the large ones. */
+  .ui-button-small.ui-display {
+    @apply font-display;
+  }
+
+  /* One of a row of choices: a label around its radio button. */
+  .ui-choice {
+    @apply cursor-pointer rounded-control border-2 border-line-strong bg-surface px-4 py-2 font-label text-lg font-semibold text-paper has-checked:border-chosen-line has-checked:bg-chosen has-checked:text-on-chosen has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-choice-focus) has-disabled:cursor-not-allowed has-disabled:opacity-60;
+  }
+
+  /* A field: the box, then what a field for typing a name adds. */
+  .ui-field {
+    @apply rounded-control border-2 border-line-strong bg-surface text-paper;
+  }
+
+  .ui-field-entry {
+    @apply font-semibold placeholder:text-faint focus:border-focus focus-visible:outline-offset-2;
+  }
+
+  .ui-field-entry[aria-invalid='true']:not(:focus) {
+    @apply border-field-invalid;
+  }
+
+  .ui-field-small {
+    @apply rounded-small bg-ink;
+  }
+
+  /* A box with a card's content, and a note or panel, which has no fill. */
+  .ui-box {
+    @apply rounded-box border-box-line bg-box text-paper;
+    border-width: var(--box-border);
+    box-shadow: var(--box-shadow);
+  }
+
+  .ui-box-thin {
+    border-width: var(--box-border-thin);
+  }
+
+  .ui-note {
+    @apply rounded-box border-box-line;
+    border-width: var(--note-border);
+  }
+
+  .ui-tag {
+    @apply rounded-small font-label;
+  }
+
+  /* The verdict in three sizes, and the "Couldn't be checked" in its shape. */
+  .ui-badge {
+    @apply inline-flex items-center rounded-badge font-badge text-on-verdict;
+    border: var(--badge-border);
+    font-weight: var(--badge-weight);
+    text-transform: var(--badge-case);
+    letter-spacing: var(--badge-tracking);
+  }
+
+  .ui-badge-sm {
+    @apply gap-1.5 px-2 py-0.5 text-sm;
+  }
+
+  .ui-badge-md {
+    @apply gap-2 px-3 py-1 text-lg;
+  }
+
+  .ui-badge-lg {
+    @apply gap-2 px-4 py-2 text-3xl sm:text-5xl;
+  }
+
+  .ui-badge-none {
+    @apply border-2 border-line-strong text-paper;
+  }
+
+  /* The header and footer of every page. */
+  .ui-header {
+    @apply border-b border-line;
+  }
+
+  .ui-footer {
+    @apply border-t border-line;
   }
 }

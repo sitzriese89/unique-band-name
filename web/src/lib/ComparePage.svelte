@@ -78,9 +78,6 @@
       return `All ${slots.length} ${slots.length === 1 ? 'name' : 'names'} checked.`;
     return `Checked ${answered} of ${slots.length} names…`;
   });
-
-  const button =
-    'rounded-sm border-2 border-line-strong px-4 py-2 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent';
 </script>
 
 <svelte:head>
@@ -90,7 +87,7 @@
 <main class="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
   <p role="status" class="sr-only" data-testid="announcement">{announcement}</p>
 
-  <h1 class="font-display text-headline text-paper uppercase">Compare names</h1>
+  <h1 class="ui-title text-headline">Compare names</h1>
   <p class="mt-4 max-w-2xl text-lg text-muted">
     Up to five names side by side. Each card fills in as its check finishes.
   </p>
@@ -102,10 +99,7 @@
         class="mt-8 flex flex-col items-start gap-3"
         data-testid="compare-failed"
       >
-        <h2
-          id="compare-failed"
-          class="font-display text-3xl tracking-wide text-verdict-red uppercase"
-        >
+        <h2 id="compare-failed" class="ui-heading text-verdict-red-text">
           {badRequest ? "Can't compare these names" : 'Something went wrong'}
         </h2>
         <p class="text-xl text-paper">
@@ -118,7 +112,7 @@
           {/if}
         </p>
         {#if !badRequest}
-          <button type="button" onclick={() => (attempt += 1)} class={button}>Try again</button>
+          <button type="button" onclick={() => (attempt += 1)} class="ui-button">Try again</button>
         {/if}
       </section>
     {/if}
@@ -142,7 +136,7 @@
   {/if}
 
   <section aria-labelledby="names-heading" class="mt-12">
-    <h2 id="names-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
+    <h2 id="names-heading" class="ui-heading text-paper">
       {names.length > 0 ? 'Change the names' : 'Your names'}
     </h2>
     <div class="mt-4 max-w-2xl">
