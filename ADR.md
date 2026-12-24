@@ -2530,3 +2530,58 @@ none.
 **Consequences.** The page still computes no verdict, and the API did not change. An answer in a
 box is as old as the list; the result page says when it was checked. With a long verdict, the
 lower-confidence mark takes a second line, so that box grows by a line.
+
+## ADR-54: Bright names for a typed verb, and more refused words
+
+**Context.** M10.14 gave typed nouns and adjectives bright names (ADR-52). A word that is only a
+verb ("dance", "sing") still gave nothing but the unfinished scene, one of the darker ideas
+(#172). And words for rape, sexual abuse and lynching were accepted, which verb patterns would
+make worse.
+
+**Supersedes.** ADR-52: the weights, and that the refused words are only about Nazis, the camps
+and genocide. ADR-49: that only the words of whole names may have an apostrophe. The rest of
+both stands.
+
+**Decision.**
+
+- A new idea, **small story** (`small-story`, "The Summer I Swam"), with ten patterns: Robots
+  Can't, Teach Me to, Too Shy to, Don't Forget to and Nobody Told Me to *verb*; *verb* Before
+  Breakfast and in the Kitchen; The Night We, The Summer I and Everybody *past*. It has 13 verbs
+  of its own, plain and past, the same verb at the same place in both lists. Build and cook did
+  worst and are left out. It follows colour and taste, so the bright ideas stay together.
+- **How they were chosen.** The maintainer marked 70 names, 14 patterns with 5 verbs each: 55
+  good, 10 fine, 5 bad. The patterns "Let's *verb*", "We Came to *verb*", "*verb* Until Monday"
+  and "We *past* Anyway" were dropped.
+- **Weights:** invented word 33, shifted saying 18, found phrase 15, sunny side 12, small story 8,
+  colour and taste 6, and 2 each for world, unfinished scene, state falling apart and clash.
+- **Levels** need no new rule: "Everybody Danced" is `short`, "The Night We", "The Summer I" and
+  "Too Shy to" are `phrase`, and the other six are clauses, so `sentence`.
+- **A typed verb** goes into these slots by the rules there were: "dance" or "danced" gives
+  "Teach Me to Dance" and "Everybody Danced".
+- **Everyday verbs.** The word lists lack many: `crates/wordlist` leaves out the verbs of eating,
+  thought, contest, social life, possession, being and weather, very common ones (look, see,
+  begin) unless of motion, the body or feeling, and some on its blocklist (kill, climb). Adding
+  them to `verbs.txt` would change which invented words come out, so `everyday_verbs.txt` lists
+  151 of them by hand, with every form, and core reads it only for the word to include. A `*`
+  marks a word that is practically only a verb: it is no longer a noun ("Hello Eat" is gone).
+  The others keep their noun names, but for a past form ("Hello Fought" is gone). Be, have,
+  can, must, get and put are not on it, nor verbs that would be ugly in the patterns (hang,
+  shoot, stab, strip).
+- **Apostrophes.** A fixed word of a template may have one inside ("Can't"). A word of a list
+  may not, since it can be sent back as the word to include.
+- **One verb per list.** No ending turns "think" into "thought". The list comparison takes the
+  pasts of the everyday verbs that an idea has in its own list, and of no others, so that lists
+  without a typed word don't change. A test checks every pair of the idea.
+- **Titles.** "Don't Forget to Dance", "Everybody Hurt" and "The Night We Met" are songs and are
+  never made. Other names that sound suggestive with a suggestive typed verb are accepted.
+- **Refused words.** `refused.txt` also has the words for rape, sexual abuse of adults and
+  children, and lynching, with their forms and spellings, sodomize among them. "lynch" is a
+  surname and is refused all the same: "Teach Me to Lynch" is worse than losing it. Words whose
+  common meaning is another one (abuse, assault, touch, groom, violate, force) are not on it.
+
+**Consequences.** Names for a seed all change. 10,000 seeds give 3,795 distinct names instead of
+3,887: there are fewer invented words. A list with a typed verb such as "sing" or "eat" has 14
+names, of the small story and the unfinished scene ("dance" has 13, as its song is left out);
+before, "sing" gave 4. A list of the small story alone has at most 13, one per verb. In a very
+long list the unfinished scene gets fewer names than before, as the small story has some of its
+verbs.

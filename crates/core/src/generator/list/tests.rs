@@ -306,7 +306,8 @@ fn an_idea_that_runs_out_gives_a_shorter_list() {
     }
 }
 
-/// In a list of 600 an unfinished scene would have 12 names: the rest go to other ideas.
+/// In a list of 600 an unfinished scene would have 12 names: the rest go to other ideas. It gets
+/// fewer than alone, as whole names and the small story have some of its verbs.
 #[test]
 fn the_places_of_an_idea_that_runs_out_go_to_the_others() {
     for seed in 0..20 {
@@ -316,7 +317,7 @@ fn the_places_of_an_idea_that_runs_out_go_to_the_others() {
             .iter()
             .filter(|n| n.idea().as_str() == "unfinished-scene")
             .count();
-        assert!((6..=8).contains(&scenes), "{scenes}");
+        assert!((4..=8).contains(&scenes), "{scenes}");
     }
 }
 
@@ -392,6 +393,54 @@ proptest! {
                 prop_assert!((1..=count).contains(&names.len()));
             }
             Err(error) => prop_assert_eq!(options.check(), Err(error)),
+        }
+    }
+}
+
+/// A list never has a verb of the small story in two forms ("The Night We Fell", "Robots Can't
+/// Fall"), the irregular ones too.
+#[test]
+fn no_list_has_a_verb_in_two_forms() {
+    let index = IdeaId::parse("small-story").unwrap().0;
+    let idea = &table()[index];
+    let [plain, past] = &idea.lists[..] else {
+        panic!("a plain and a past list");
+    };
+    assert_eq!(plain.words.len(), past.words.len());
+    for (a, b) in plain.words.iter().zip(&past.words) {
+        let one = |word: &str| forms(&word.to_lowercase());
+        let b_forms = one(b.text);
+        assert!(
+            one(a.text).iter().any(|form| b_forms.contains(form)),
+            "{} {}",
+            a.text,
+            b.text
+        );
+    }
+    let chosen = GenerateOptions {
+        idea: Some(IdeaId(index)),
+        ..options(0)
+    };
+    for seed in 0..500 {
+        for options in [
+            options(seed),
+            GenerateOptions {
+                seed,
+                ..chosen.clone()
+            },
+        ] {
+            let names = list(&options, 20);
+            let words: Vec<String> = names
+                .iter()
+                .flat_map(|n| n.content_words().to_vec())
+                .collect();
+            for (a, b) in plain.words.iter().zip(&past.words) {
+                let count = |word: &str| {
+                    let word = word.to_lowercase();
+                    words.iter().filter(|w| **w == word).count()
+                };
+                assert!(count(a.text) + count(b.text) <= 1, "{:?}", texts(&names));
+            }
         }
     }
 }

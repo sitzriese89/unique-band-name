@@ -6,9 +6,11 @@
 //! it fits.
 
 use std::collections::HashSet;
+use std::sync::OnceLock;
 
 use super::api::NameWord;
-use super::ideas::table;
+use super::ideas::{Kind, table};
+use super::lexicon::everyday_verbs;
 use super::names::{Entry, forms_of};
 use super::random::SplitMix64;
 use super::{
@@ -71,6 +73,27 @@ fn plain(word: &str) -> String {
 /// A word without a regular ending is at least this long: `Red` is no form of `R`.
 const BASE_LETTERS: usize = 3;
 
+/// The everyday verbs that an idea has in its own list, with their pasts: the word lists lack
+/// them, and no ending shows that "thought" is "think". Only these, so that no other words of
+/// lists without a typed word count as the same.
+fn idea_pasts() -> &'static [(&'static str, &'static str)] {
+    static PASTS: OnceLock<Vec<(&str, &str)>> = OnceLock::new();
+    PASTS.get_or_init(|| {
+        let listed: HashSet<String> = table()
+            .iter()
+            .flat_map(|idea| &idea.lists)
+            .filter(|list| list.kind == Kind::Verb)
+            .flat_map(|list| &list.words)
+            .map(|word| word.text.to_lowercase())
+            .collect();
+        everyday_verbs()
+            .iter()
+            .filter(|verb| listed.contains(verb.base))
+            .map(|verb| (verb.base, verb.past))
+            .collect()
+    })
+}
+
 /// Everything `word` (plain) may be a form of, and every listed form of those. The word lists
 /// lack many words of the ideas (`drown`, `king`), so the regular endings count too: `Drowned`
 /// and `Kings` are forms of `Drown` and `King`. A base that is no word does no harm.
@@ -92,6 +115,11 @@ fn forms(word: &str) -> Vec<String> {
     }
     let listed: Vec<&str> = bases.iter().flat_map(|b| forms_of(b)).copied().collect();
     bases.extend(listed.into_iter().map(str::to_owned));
+    for &(verb, past) in idea_pasts() {
+        if bases.iter().any(|b| b == verb || b == past) {
+            bases.extend([verb.to_owned(), past.to_owned()]);
+        }
+    }
     bases
 }
 

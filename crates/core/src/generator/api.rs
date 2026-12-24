@@ -121,8 +121,9 @@ pub enum GenerateError {
     /// The word names a group of people (ADR-48), so no name is made with it, whatever the idea
     /// and the level.
     WordNamesGroup,
-    /// The word is refused for what it stands for (ADR-52): a leading Nazi, a camp and the
-    /// like. No name is made with it, whatever the idea and the level.
+    /// The word is refused for what it stands for (ADR-52, ADR-54): a leading Nazi, a camp,
+    /// sexual violence, lynching and the like. No name is made with it, whatever the idea and
+    /// the level.
     WordRefused,
 }
 

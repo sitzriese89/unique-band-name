@@ -7,12 +7,14 @@ use std::sync::OnceLock;
 /// Well-known band names and titles the templates can spell word for word, some only with a word
 /// to include, and names that read as a symbol of hate (`Burning Cross`). A name that matches
 /// one, ignoring case, is not made.
-const AVOIDED_NAMES: [&str; 18] = [
+const AVOIDED_NAMES: [&str; 21] = [
     "after we fell",
     "before we vanish",
     "burning cross",
     "burning crosses",
     "cross burn",
+    "don't forget to dance",
+    "everybody hurt",
     "gentle giant",
     "golden earring",
     "holy wars",
@@ -22,6 +24,7 @@ const AVOIDED_NAMES: [&str; 18] = [
     "quiet riot",
     "sacred reich",
     "silent hill",
+    "the night we met",
     "velvet revolver",
     "where angels fear",
     "white patient",
@@ -52,8 +55,8 @@ const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yello
 /// Words that name a group of people (`groups.txt`, ADR-48), never a word to include.
 const GROUPS_TXT: &str = include_str!("../../groups.txt");
 
-/// Words that are refused for what they stand for (`refused.txt`, ADR-52): leading Nazis,
-/// the camps and the like. Never a word to include.
+/// Words that are refused for what they stand for (`refused.txt`, ADR-52, ADR-54): leading
+/// Nazis, the camps, sexual violence, lynching and the like. Never a word to include.
 const REFUSED_TXT: &str = include_str!("../../refused.txt");
 
 /// The words of a list file: any number on a line, `#` lines are comments.
