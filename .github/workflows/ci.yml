@@ -65,6 +65,9 @@ jobs:
       - name: Release check self-test
         run: node --test scripts/check-release.test.mjs
 
+      - name: Logo sheet tests
+        run: node --test scripts/logo-sheet.test.mjs
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
