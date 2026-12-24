@@ -78,6 +78,12 @@ pub(super) fn is_person(word: &str) -> bool {
         .contains(word)
 }
 
+/// Whether one of the two is the other, or the other with a plural `s` or `es`.
+fn is_form(a: &str, b: &str) -> bool {
+    let plural = |a: &str, b: &str| ["s", "es"].iter().any(|s| a.strip_suffix(s) == Some(b));
+    a == b || plural(a, b) || plural(b, a)
+}
+
 /// Whether the name may come out. A word comes twice only where the template names its list
 /// twice (`Dust Before Dust`), and no word of a slot is inside another. A whole name, which a
 /// person read, may repeat what it likes (ADR-49).
@@ -104,7 +110,15 @@ fn is_allowed(template: &Template, entry: &Entry) -> bool {
     let colour = lower
         .windows(2)
         .any(|pair| is_skin_colour(&pair[0]) && is_person(&pair[1]));
-    let repeated = twice && !template.is_whole();
+    // A word to include can be a fixed word of the template, or its plural.
+    let fixed =
+        (0..lower.len()).any(|i| {
+            entry.words[i].included
+                && template.tokens.iter().zip(&lower).any(|(token, other)| {
+                    matches!(token, Token::Fixed(_)) && is_form(&lower[i], other)
+                })
+        });
+    let repeated = (twice || fixed) && !template.is_whole();
     !repeated && !colour && !is_avoided(&entry.text())
 }
 

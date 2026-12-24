@@ -20,15 +20,18 @@ pub(super) enum Kind {
     Verb,
     /// The past form of a verb.
     Past,
+    /// A noun that is a place: no typed word goes there but one of the list.
+    Place,
 }
 
 impl Kind {
-    const ALL: [(&'static str, Kind); 5] = [
+    const ALL: [(&'static str, Kind); 6] = [
         ("noun", Kind::Noun),
         ("plural", Kind::Plural),
         ("adjective", Kind::Adjective),
         ("verb", Kind::Verb),
         ("past", Kind::Past),
+        ("place", Kind::Place),
     ];
 }
 
@@ -359,12 +362,14 @@ mod tests {
     }
 
     #[test]
-    fn the_seven_ideas_are_there_and_their_weights_add_up_to_a_hundred() {
+    fn the_nine_ideas_are_there_and_their_weights_add_up_to_a_hundred() {
         let ids: Vec<&str> = table().iter().map(|idea| idea.id).collect();
         assert_eq!(
             ids,
             [
                 "invented-word",
+                "sunny-side",
+                "colour-and-taste",
                 "state-falling-apart",
                 "clash",
                 "world",
@@ -385,6 +390,12 @@ mod tests {
         let levels: Vec<Level> = ideas[0].templates.iter().map(|t| t.level).collect();
         assert_eq!(levels, [Level::Short, Level::Phrase, Level::Sentence]);
         assert!(ideas[0].lists[0].words[0].person);
+    }
+
+    #[test]
+    fn a_place_list_is_a_kind_of_its_own() {
+        let ideas = parse("idea a | A | A | 1\nplace x = Moon\nphrase At the {x}").unwrap();
+        assert_eq!(ideas[0].lists[0].kind, Kind::Place);
     }
 
     #[test]

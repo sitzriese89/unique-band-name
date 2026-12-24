@@ -32,7 +32,7 @@ use ideas::{Idea, table};
 use include::Include;
 use names::{Entry, names_of, plain_names};
 use random::SplitMix64;
-use safety::names_group;
+use safety::{is_refused_word, names_group};
 
 pub use api::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, NameWord, ideas,
@@ -66,6 +66,10 @@ fn offers(options: &GenerateOptions) -> Result<Vec<Offer>, GenerateError> {
     let group = |word: &IncludedWord| names_group(word.as_str());
     if options.word.as_ref().is_some_and(group) {
         return Err(GenerateError::WordNamesGroup);
+    }
+    let refused = |word: &IncludedWord| is_refused_word(word.as_str());
+    if options.word.as_ref().is_some_and(refused) {
+        return Err(GenerateError::WordRefused);
     }
     let include = options.word.as_ref().map(Include::new);
     let offer = |index: usize, idea: &'static Idea| {
@@ -127,7 +131,8 @@ fn offers(options: &GenerateOptions) -> Result<Vec<Offer>, GenerateError> {
 ///
 /// With a word, the name contains it, in a slot its part of speech fits and the form that slot
 /// takes (the typed one preferred); a word of a list always fits its slot, and an unknown word
-/// is a noun. A word that names a group of people is always refused (ADR-48). Any other word
+/// is a noun. A word that names a group of people is always refused (ADR-48), as is one of
+/// `refused.txt` (ADR-52). Any other word
 /// never fails without a chosen idea and level. With them it may:
 /// see [`GenerateError`], which is the same for every seed (ADR-32).
 pub fn generate_with(options: &GenerateOptions) -> Result<GeneratedName, GenerateError> {
@@ -230,7 +235,10 @@ fn invented(idea: IdeaId, options: &GenerateOptions, seed: u64) -> GeneratedName
         content_words: vec![word.to_lowercase()],
         words: vec![NameWord {
             // With the idea or the level of one word, the word could not be sent back.
-            keepable: options.idea.is_none() && options.level.is_none() && !names_group(&word),
+            keepable: options.idea.is_none()
+                && options.level.is_none()
+                && !names_group(&word)
+                && !is_refused_word(&word),
             text: word,
             included: false,
         }],

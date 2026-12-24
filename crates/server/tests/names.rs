@@ -200,6 +200,41 @@ async fn bad_options_are_refused_as_by_generate() {
     assert_eq!(json_of(response).await["error"], "bad_query");
 }
 
+/// ADR-52: every list form of a refused word, in `/api/names` and `/api/generate` alike.
+#[tokio::test]
+async fn a_refused_word_is_a_400_in_both() {
+    let h = Harness::new().await;
+    for word in [
+        "hitler",
+        "Hitlers",
+        "nazi",
+        "Nazis",
+        "Auschwitz",
+        "G%C3%B6ring",
+        "holocaust",
+        "shoah",
+        "genocide",
+        "swastikas",
+        "Gestapo",
+        "KKK",
+    ] {
+        for path in ["names", "generate"] {
+            let response = h.get(&format!("/api/{path}?word={word}")).await;
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{word}");
+            let body = json_of(response).await;
+            assert_eq!(body["error"], "word_does_not_fit", "{word}");
+            let shown = word.replace("%C3%B6", "ö");
+            assert_eq!(
+                body["message"],
+                format!("\"{shown}\" can't be used in a generated name")
+            );
+        }
+    }
+    assert_eq!(h.source.calls.load(Ordering::SeqCst), 0);
+    // A common word near them is not refused.
+    h.names("?word=frank").await;
+}
+
 #[tokio::test]
 async fn no_source_is_asked_and_no_limit_is_used() {
     let h = Harness::with_rate_limit(1).await;

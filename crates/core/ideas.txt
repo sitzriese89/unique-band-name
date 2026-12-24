@@ -11,8 +11,9 @@
 #
 #   <kind> <list> = <word> <word> ...
 #       A word list of the idea. The kind says which word to include fits a slot of the list:
-#       noun, plural (noun), adjective, verb (plain form) or past (verb form). A * after a word
-#       marks a person: no skin colour comes directly before it.
+#       noun, plural (noun), adjective, verb (plain form) or past (verb form), or place: a noun
+#       that only takes the words of the list, so no other typed word goes there. A * after a
+#       word marks a person: no skin colour comes directly before it.
 #
 #   phrase <words>      clause <words>
 #       A template: fixed words, and slots written {list} that take a word of a list of the idea.
@@ -28,21 +29,46 @@
 #   invented
 #       The name is one invented word (ADR-46), not made of lists.
 
-idea invented-word | Invented word | Moitu | 45
+idea invented-word | Invented word | Moitu | 36
 invented
 
-idea state-falling-apart | State falling apart | Collapse of Mercy | 4
+# The bright ideas stand first after the invented word, so the picker opens with them (ADR-52).
+idea sunny-side | Sunny side | Breakfast With Foxes | 14
+noun one = Summer Lemon Moon Wolf Fox River Diamond Garden Ocean Mirror Radio Tiger Ghost Midnight Machine Robot Coffee Justice Thunder King* Silence
+plural many = Foxes Wolves Tigers Diamonds Rivers Lemons Summers Ghosts Robots Kings* Machines
+place at = Moon Garden Ocean River Lemon
+phrase Hello {one}
+phrase Good Morning {one}
+phrase Dear {one}
+phrase Half Past {one}
+phrase Postcards From the {one}
+phrase Breakfast With {many}
+phrase A Pocket Full of {many}
+phrase The {one} Next Door
+phrase {one} for Two
+phrase {one} Parade
+phrase {one} Season
+phrase {one} on the Radio
+phrase Weekend at the {at}
+phrase Club {one}
+
+idea colour-and-taste | Colour and taste | Honey Static | 6
+adjective colour = Butter Peach Honey Cherry Coconut Pink Velvet Lime Silver Golden Blue Cinnamon
+noun thing = Thunder Static Avalanche Gravity Sky Hiccup Carousel Satellite Echo Weather Parachute Telephone
+phrase {colour} {thing}
+
+idea state-falling-apart | State falling apart | Collapse of Mercy | 2
 noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
 noun inner = Mercy Regret Reason Grief Faith Memory Devotion Belief Conscience Innocence Trust Empathy Hope Obedience Guilt Truth Will Desire Shame Identity
 phrase {fall} of {inner}
 
-idea clash | Clash | Pale Rust | 3
+idea clash | Clash | Pale Rust | 2
 adjective soft = Gentle Merciful Holy Paper Velvet Tender Sacred Quiet Hollow Faithful Pale Graceful Innocent Porcelain Golden
 noun hard = Ruin Machine Rust Cathedral Violence Hammer Wreckage Engine Verdict Collapse Tyrant* Plague Exile Fracture Wound
 phrase {soft} {hard}
 
 # A world is a small scene with its own two lists. A template never mixes two scenes.
-idea world | World | Drowned Bells | 5
+idea world | World | Drowned Bells | 2
 adjective flood = Drowned Sunken Silent Lower Last Forgotten
 noun town = Parish Harbor Choir* Bells Chapel Shoreline Levee Congregation*
 adjective closed = Last Cold Idle Night Burning Condemned
@@ -53,7 +79,7 @@ phrase {flood} {town}
 phrase {closed} {factory}
 phrase {night} {hospital}
 
-idea unfinished-scene | Unfinished scene | Before We Burn | 5
+idea unfinished-scene | Unfinished scene | Before We Burn | 2
 verb before = Burn Drown Fall Break Vanish Wake
 past after = Left Drowned Fell Burned Vanished Knelt
 clause Before We {before}
@@ -61,7 +87,7 @@ clause Before They {before}
 clause After We {after}
 clause After They {after}
 
-idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 28
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 20
 plural under = Bridges Oceans Ashes Stone
 plural fearing = Kings* Wolves Saints*
 noun before = Calm Silence Ruin
@@ -183,7 +209,7 @@ whole clause Practice Makes Trouble
 whole phrase Too Good to Be Blue
 
 # Whole phrases, approved and grouped the same way (ADR-49).
-idea found-phrase | Found phrase | Lemon Zest | 10
+idea found-phrase | Found phrase | Lemon Zest | 16
 # dark
 whole phrase False Dawn
 whole phrase Dead Ground
@@ -239,3 +265,64 @@ whole phrase High Summer
 whole phrase Sugar Rush
 whole phrase Summer Job
 whole phrase Last Slice
+# moments (ADR-52)
+whole phrase Matinee Kiss
+whole phrase Sand in Your Shoes
+whole phrase Barefoot in the Kitchen
+whole phrase Borrowed Sunglasses
+whole phrase First Day of Summer
+whole phrase Last Song Tonight
+whole phrase Feet Off the Ground
+whole phrase Lipstick on the Mirror
+whole phrase Flowers From the Market
+whole phrase Coffee Gone Cold
+whole phrase Popcorn for Dinner
+whole phrase Windows Down
+whole phrase The Good Umbrella
+whole phrase Matching Pyjamas
+whole phrase Shoes by the Door
+whole phrase Ice Cream Van
+whole phrase Kites Over the River
+whole phrase Sunburn in April
+whole phrase Records on the Floor
+whole phrase Laundry on the Line
+whole phrase Singing in the Car
+whole phrase A Table by the Window
+whole phrase Paper Umbrella
+# places
+whole phrase Little Harbour Lights
+whole phrase Cinnamon Avenue
+whole phrase Tangerine Lounge
+whole phrase The Peppermint Room
+whole phrase Hotel Marmalade
+whole phrase Marigold Motel
+whole phrase The Velvet Orchard
+whole phrase The Daydream Arcade
+whole phrase The Velvet Laundromat
+whole phrase The Paper Moon Hotel
+whole phrase Clementine Square
+whole phrase Juniper Terrace
+whole phrase The Lemonade Stand
+whole phrase Pineapple Motel
+whole phrase The Midnight Bakery
+whole phrase Saffron Street
+whole phrase The Glass Pavilion
+# scenes
+whole clause She Knows the Song
+whole clause We Stayed for Dessert
+whole clause Nobody Went Home
+whole clause Tell Me on Sunday
+whole clause We Could Be Neighbours
+whole clause We Took the Long Way
+whole clause You Had Me Dancing
+whole clause Somebody Brought a Trumpet
+whole clause Nobody Told the Neighbours
+whole clause Somebody Stole the Piano
+whole clause You Brought the Sunshine
+whole clause They Named a Street After Us
+whole clause Everybody Knows Your Song
+whole clause We Never Left the Party
+# trains: whole names, so that no typed place name makes a "Last Train to ..." (ADR-52)
+whole phrase Last Train to Summer
+whole phrase Last Train to Lemon
+whole phrase Last Train to Silence
