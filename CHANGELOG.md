@@ -7,6 +7,16 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- A generator idea for verbs, "Small story" ("The Summer I Swam"): a typed verb now gives bright
+  names too, in one name and in a list (ADR-54).
+
+### Changed
+
+- The weights of the generator's ideas, so names for a seed differ.
+- Words for rape, sexual abuse and lynching can't be used as the word to include.
+
 ## [0.8.0] - 2026-12-24
 
 Names worth keeping: the generator works from ideas and names approved by hand, dark and bright,
