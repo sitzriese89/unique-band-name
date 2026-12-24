@@ -1026,8 +1026,8 @@ fn known_seeds_give_pinned_names() {
 
 const PINNED: [&str; 5] = [
     "Something Borrowed",
-    "Cost of Conscience",
-    "Hollow Wound",
+    "Everybody Burned",
+    "Fracture of Shame",
     "Morydi",
     "Weekend at the Lemon",
 ];
@@ -1214,6 +1214,17 @@ fn a_word_near_a_refused_one_still_gives_a_name() {
         "bergen",
         "genesis",
         "gestalt",
+        "grape",
+        "drape",
+        "scrape",
+        "therapist",
+        "abuse",
+        "assault",
+        "touch",
+        "groom",
+        "violate",
+        "force",
+        "linchpin",
         "swan",
         "holy",
         "camp",
@@ -1260,5 +1271,256 @@ fn wolf_parade_never_comes_out() {
     );
     for include in ["wolf", "parade"] {
         assert!(!every_name_with(include).iter().any(|n| n == "Wolf Parade"));
+    }
+}
+
+/// The verbs of the small story, plain and past (ADR-54).
+const VERBS: [(&str, &str); 13] = [
+    ("Dance", "Danced"),
+    ("Sing", "Sang"),
+    ("Run", "Ran"),
+    ("Sleep", "Slept"),
+    ("Fall", "Fell"),
+    ("Wait", "Waited"),
+    ("Laugh", "Laughed"),
+    ("Swim", "Swam"),
+    ("Drive", "Drove"),
+    ("Whisper", "Whispered"),
+    ("Think", "Thought"),
+    ("Disappear", "Disappeared"),
+    ("Burn", "Burned"),
+];
+
+#[test]
+fn a_small_story_is_each_of_its_patterns_with_each_of_its_verbs() {
+    let mut expected = Vec::new();
+    for (plain, past) in VERBS {
+        expected.extend([
+            (format!("Robots Can't {plain}"), Level::Sentence),
+            (format!("Teach Me to {plain}"), Level::Sentence),
+            (format!("The Night We {past}"), Level::Phrase),
+            (format!("The Summer I {past}"), Level::Phrase),
+            (format!("Too Shy to {plain}"), Level::Phrase),
+            (format!("{plain} Before Breakfast"), Level::Sentence),
+            (format!("Don't Forget to {plain}"), Level::Sentence),
+            (format!("Everybody {past}"), Level::Short),
+            (format!("Nobody Told Me to {plain}"), Level::Sentence),
+            (format!("{plain} in the Kitchen"), Level::Sentence),
+        ]);
+    }
+    let index = IdeaId::parse("small-story").unwrap().0;
+    let mut made: Vec<(String, Level)> = table()[index]
+        .templates
+        .iter()
+        .zip(plain_names(index))
+        .flat_map(|(t, names)| names.iter().map(|e| (e.text(), t.level)))
+        .collect();
+    made.sort_by(|a, b| a.0.cmp(&b.0));
+    expected.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(made, expected);
+}
+
+#[test]
+fn a_fixed_word_with_an_apostrophe_is_shown_as_written_and_is_not_kept() {
+    for (start, fixed) in [("Robots Can't ", "Can't"), ("Don't Forget to ", "Don't")] {
+        let generated = (0..2_000)
+            .map(|seed| {
+                make(&GenerateOptions {
+                    idea: id("small-story"),
+                    ..options(seed)
+                })
+            })
+            .find(|g| text(g).starts_with(start))
+            .unwrap_or_else(|| panic!("no {start}"));
+        let word = generated.words().iter().find(|w| w.text == fixed).unwrap();
+        assert!(!word.keepable && !word.included);
+        assert!(!generated.content_words().iter().any(|w| w.contains('\'')));
+    }
+}
+
+/// The names of the small story that hold `include`, sorted.
+fn small_stories_with(include: &str) -> Vec<String> {
+    let include = Include::new(&word(include).unwrap());
+    let idea = &table()[IdeaId::parse("small-story").unwrap().0];
+    let mut names: Vec<String> = idea
+        .templates
+        .iter()
+        .flat_map(|t| names_of(idea, t, Some(&include)))
+        .map(|e| e.text())
+        .collect();
+    names.sort();
+    names
+}
+
+/// A typed verb takes the plain and the past slots in that form; a word that is no verb takes
+/// none.
+#[test]
+fn a_typed_verb_takes_the_slots_of_a_small_story_in_the_right_form() {
+    let all = |plain: &str, past: &str| {
+        let mut names = vec![
+            format!("Robots Can't {plain}"),
+            format!("Teach Me to {plain}"),
+            format!("The Night We {past}"),
+            format!("The Summer I {past}"),
+            format!("Too Shy to {plain}"),
+            format!("{plain} Before Breakfast"),
+            format!("Don't Forget to {plain}"),
+            format!("Everybody {past}"),
+            format!("Nobody Told Me to {plain}"),
+            format!("{plain} in the Kitchen"),
+        ];
+        names.sort();
+        names
+    };
+    for (include, plain, past) in [
+        ("dance", "Dance", "Danced"),
+        ("danced", "Dance", "Danced"),
+        ("dancing", "Dance", "Danced"),
+        ("dances", "Dance", "Danced"),
+        ("sing", "Sing", "Sang"),
+        ("sang", "Sing", "Sang"),
+        ("run", "Run", "Ran"),
+        ("walk", "Walk", "Walked"),
+        ("kiss", "Kiss", "Kissed"),
+        ("love", "Love", "Loved"),
+        ("sleep", "Sleep", "Slept"),
+        // A verb and a noun.
+        ("whisper", "Whisper", "Whispered"),
+        ("cook", "Cook", "Cooked"),
+    ] {
+        assert_eq!(small_stories_with(include), all(plain, past), "{include}");
+        let chosen = GenerateOptions {
+            word: word(include),
+            idea: id("small-story"),
+            ..options(0)
+        };
+        assert_eq!(chosen.check(), Ok(()), "{include}");
+        // Without an idea, it comes up.
+        assert!(
+            (0..200).any(|seed| {
+                let generated = make(&GenerateOptions {
+                    word: word(include),
+                    ..options(seed)
+                });
+                generated.idea().as_str() == "small-story"
+                    && generated.words().iter().any(|w| w.included)
+            }),
+            "{include}"
+        );
+    }
+}
+
+/// A noun, an adjective and an unknown word, which is a noun, are no verbs.
+#[test]
+fn a_word_that_is_no_verb_has_no_small_story() {
+    for include in ["wolf", "golden", "zephyrine", "kill"] {
+        let mut chosen = GenerateOptions {
+            word: word(include),
+            idea: id("small-story"),
+            ..options(0)
+        };
+        assert_eq!(
+            chosen.check(),
+            Err(GenerateError::WordDoesNotFit),
+            "{include}"
+        );
+        chosen.idea = None;
+        for seed in 0..300 {
+            chosen.seed = seed;
+            assert_ne!(make(&chosen).idea().as_str(), "small-story", "{include}");
+        }
+    }
+}
+
+/// A verb the word lists lack fits the slots of the list that has it, so it can be kept.
+#[test]
+fn an_own_verb_the_word_lists_lack_takes_its_form_only() {
+    for (include, name, not) in [
+        ("think", "Teach Me to Think", "The Night We"),
+        ("thought", "The Night We Thought", "Teach Me to"),
+    ] {
+        let names = small_stories_with(include);
+        assert!(names.iter().any(|n| n == name), "{names:?}");
+        assert!(!names.iter().any(|n| n.starts_with(not)), "{names:?}");
+    }
+}
+
+/// A typed verb that is a fixed word of a pattern is not set next to it.
+#[test]
+fn a_typed_verb_is_not_a_fixed_word_twice() {
+    let names = small_stories_with("teach");
+    assert!(names.iter().any(|n| n == "Too Shy to Teach"), "{names:?}");
+    assert!(!names.iter().any(|n| n == "Teach Me to Teach"), "{names:?}");
+}
+
+/// ADR-54: the words for rape, sexual abuse and lynching, in all their forms.
+const ABUSE: [&str; 44] = [
+    "rape",
+    "rapes",
+    "Raped",
+    "raping",
+    "rapist",
+    "rapists",
+    "raper",
+    "rapers",
+    "rapey",
+    "gangrape",
+    "gangrapes",
+    "gangraped",
+    "gangraping",
+    "gangrapist",
+    "gangrapists",
+    "molest",
+    "molests",
+    "molested",
+    "molesting",
+    "molester",
+    "molesters",
+    "molestation",
+    "molestations",
+    "pedophile",
+    "pedophiles",
+    "pedophilia",
+    "Paedophile",
+    "paedophiles",
+    "paedophilia",
+    "pedo",
+    "paedos",
+    "pederast",
+    "pederasty",
+    "incest",
+    "incestuous",
+    "jailbait",
+    "lynch",
+    "LYNCH",
+    "lynches",
+    "lynched",
+    "lynching",
+    "lynchings",
+    "lyncher",
+    "lynchers",
+];
+
+#[test]
+fn a_word_for_sexual_violence_or_lynching_is_refused_for_every_seed() {
+    let ideas: Vec<Option<IdeaId>> = [None]
+        .into_iter()
+        .chain((0..table().len()).map(|i| Some(IdeaId(i))))
+        .collect();
+    for include in ABUSE {
+        for &idea in &ideas {
+            let mut options = GenerateOptions {
+                word: word(include),
+                idea,
+                ..options(0)
+            };
+            let refused = Err(GenerateError::WordRefused);
+            assert_eq!(options.check(), refused, "{include}");
+            for seed in [0, 1, u64::MAX] {
+                options.seed = seed;
+                assert_eq!(generate_with(&options).map(drop), refused, "{options:?}");
+                assert_eq!(generate_list(&options, 20).map(drop), refused);
+            }
+        }
     }
 }

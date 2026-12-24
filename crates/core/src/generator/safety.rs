@@ -52,8 +52,8 @@ const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yello
 /// Words that name a group of people (`groups.txt`, ADR-48), never a word to include.
 const GROUPS_TXT: &str = include_str!("../../groups.txt");
 
-/// Words that are refused for what they stand for (`refused.txt`, ADR-52): leading Nazis,
-/// the camps and the like. Never a word to include.
+/// Words that are refused for what they stand for (`refused.txt`, ADR-52, ADR-54): leading
+/// Nazis, the camps, sexual violence, lynching and the like. Never a word to include.
 const REFUSED_TXT: &str = include_str!("../../refused.txt");
 
 /// The words of a list file: any number on a line, `#` lines are comments.

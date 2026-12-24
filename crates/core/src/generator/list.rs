@@ -71,6 +71,9 @@ fn plain(word: &str) -> String {
 /// A word without a regular ending is at least this long: `Red` is no form of `R`.
 const BASE_LETTERS: usize = 3;
 
+/// A verb of an idea and its past, where the word lists lack the verb and no ending shows it.
+const UNLISTED_PASTS: [(&str, &str); 1] = [("think", "thought")];
+
 /// Everything `word` (plain) may be a form of, and every listed form of those. The word lists
 /// lack many words of the ideas (`drown`, `king`), so the regular endings count too: `Drowned`
 /// and `Kings` are forms of `Drown` and `King`. A base that is no word does no harm.
@@ -92,6 +95,11 @@ fn forms(word: &str) -> Vec<String> {
     }
     let listed: Vec<&str> = bases.iter().flat_map(|b| forms_of(b)).copied().collect();
     bases.extend(listed.into_iter().map(str::to_owned));
+    for (verb, past) in UNLISTED_PASTS {
+        if bases.iter().any(|b| b == verb || b == past) {
+            bases.extend([verb.to_owned(), past.to_owned()]);
+        }
+    }
     bases
 }
 

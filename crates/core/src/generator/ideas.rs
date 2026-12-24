@@ -271,8 +271,7 @@ fn parse_list(text: &'static str, kind: Kind) -> Result<List, String> {
     Ok(list)
 }
 
-/// A word of a list or a fixed word of a template: ASCII letters only, so it can be sent back as
-/// the word to include.
+/// A word of a list: ASCII letters only, so it can be sent back as the word to include.
 fn check_word(word: &str) -> Result<(), String> {
     if !word.is_empty() && word.bytes().all(|b| b.is_ascii_alphabetic()) {
         Ok(())
@@ -295,7 +294,7 @@ fn parse_template(text: &'static str, clause: bool, lists: &[List]) -> Result<Te
                     .position(|list| list.name == name)
                     .map(Token::Slot)
                     .ok_or_else(|| format!("no list {name:?} above in this idea")),
-                None => check_word(word).map(|()| Token::Fixed(word)),
+                None => check_fixed_word(word).map(|()| Token::Fixed(word)),
             }
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -319,15 +318,16 @@ fn parse_whole(text: &'static str) -> Result<(Template, &'static str), String> {
     let name = name.trim();
     let tokens = name
         .split_whitespace()
-        .map(|word| check_whole_word(word).map(|()| Token::Fixed(word)))
+        .map(|word| check_fixed_word(word).map(|()| Token::Fixed(word)))
         .collect::<Result<Vec<_>, _>>()?;
     let level = level_of(tokens.len(), clause)?;
     Ok((Template { level, tokens }, name))
 }
 
-/// A word of a whole name: ASCII letters, with apostrophes between them. It is never sent back
-/// as the word to include, so it may have what [`check_word`] refuses.
-fn check_whole_word(word: &str) -> Result<(), String> {
+/// A fixed word of a template or a word of a whole name: ASCII letters, with apostrophes between
+/// them. It is never sent back as the word to include, so it may have what [`check_word`]
+/// refuses.
+fn check_fixed_word(word: &str) -> Result<(), String> {
     let letter = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphabetic());
     if letter(word.chars().next())
         && letter(word.chars().last())
@@ -362,7 +362,7 @@ mod tests {
     }
 
     #[test]
-    fn the_nine_ideas_are_there_and_their_weights_add_up_to_a_hundred() {
+    fn the_ten_ideas_are_there_and_their_weights_add_up_to_a_hundred() {
         let ids: Vec<&str> = table().iter().map(|idea| idea.id).collect();
         assert_eq!(
             ids,
@@ -370,6 +370,7 @@ mod tests {
                 "invented-word",
                 "sunny-side",
                 "colour-and-taste",
+                "small-story",
                 "state-falling-apart",
                 "clash",
                 "world",
@@ -422,9 +423,17 @@ mod tests {
         assert_eq!(ideas[0].templates[1].tokens[3], Token::Fixed("Wolf's"));
     }
 
+    /// A fixed word is never sent back as the word to include, so it may have an apostrophe.
+    #[test]
+    fn a_fixed_word_of_a_template_may_have_an_apostrophe() {
+        let ideas = parse("idea a | A | A | 1\nverb v = Sing\nclause Robots Can't {v}").unwrap();
+        assert_eq!(ideas[0].templates[0].tokens[1], Token::Fixed("Can't"));
+        assert!(!ideas[0].templates[0].is_whole());
+    }
+
     #[test]
     fn a_bad_whole_line_is_an_error_with_its_number() {
-        let cases: [(&str, usize); 11] = [
+        let cases: [(&str, usize); 13] = [
             ("idea a | A | A | 1\nwhole Lemon Zest", 2),
             ("idea a | A | A | 1\nwhole phrase", 2),
             ("idea a | A | A | 1\nwhole verb Lemon Zest", 2),
@@ -449,8 +458,10 @@ mod tests {
                 "idea a | A | A | 1\nwhole phrase Lemon Zest\nidea b | B | B | 1\nwhole phrase lemon zest",
                 4,
             ),
-            // A list or a template still takes no apostrophe.
-            ("idea a | A | A | 1\nnoun x = Ash\nphrase Wolf's {x}", 3),
+            // A list takes no apostrophe, and a fixed word only between letters.
+            ("idea a | A | A | 1\nnoun x = Wolf's\nphrase {x}", 2),
+            ("idea a | A | A | 1\nnoun x = Ash\nphrase 'Tis {x}", 3),
+            ("idea a | A | A | 1\nnoun x = Ash\nphrase Kings' {x}", 3),
         ];
         for (text, line) in cases {
             let error = parse(text).expect_err(text);
@@ -459,7 +470,6 @@ mod tests {
                 "{text:?}: {error}"
             );
         }
-        assert!(parse("idea a | A | A | 1\nnoun x = Wolf's\nphrase {x}").is_err());
     }
 
     #[test]
