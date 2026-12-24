@@ -2620,3 +2620,43 @@ device, clearing the site's data removes it, and there is no link to share it (a
 does that for five names). A name with a comma can be saved but not compared (§7.2). A later
 format needs a new version number and code that reads version 1.
 
+
+## ADR-57: Themes are looks only: one stylesheet each, loaded when chosen
+
+**Context.** The maintainer wants a look for each kind of band (#173, #195), chosen from
+sketches. Today's look was written as utility lists repeated through the pages, which nothing
+could restyle, and a theme may be light, so colours that stood for two things had to be told
+apart. Names keep having no genre (M10.8).
+
+**Decision.**
+
+- **Parts and roles.** Buttons, choices, fields, boxes, badges, links, headings, shown names,
+  header and footer are `ui-*` classes, defined once in `app.css` from tokens that name a role
+  (the main button's fill, the text on it, the box behind an entry) and not a colour. The
+  tokens' own values are the default look, "Classic".
+- **A theme** is one plain stylesheet, `web/static/themes/<id>.css`, that sets the tokens under
+  `[data-theme="<id>"]` on `<html>` and adds its ornament, its fonts, and one entry in
+  `lib/themes.ts`. Being unlayered, its rules win over Tailwind's layers.
+- **Looks only.** A theme changes colours, type and small details. It changes no layout, no
+  text, no name the generator makes and nothing about a verdict. Verdicts stay green, amber and
+  red, apart from the accent, with their icon and words; every theme meets WCAG AA, which a
+  test checks from the stylesheets. Ornament is hidden from screen readers, keeps clear of text
+  and stands still with reduced motion.
+- **Loading.** The stylesheets are static files with fixed addresses and the build's version
+  behind them, so that a script in `app.html` can name one before the app's own files exist. It
+  writes the chosen theme's `<link>` into the head, which holds the first paint back until the
+  stylesheet is there. `hooks.server.ts` puts the ids into that script at build time, so the
+  list has one place. Fonts from npm are copied from their packages at build time, only the
+  files a theme names. Classic loads nothing of this.
+- **Storage.** `localStorage`, one key, `ubn.theme`, the id only. An unknown id, a browser that
+  stores nothing and a stylesheet that can't be loaded give the look there was (at the start:
+  Classic), without a message; a failed load keeps the stored choice for the next visit. Tabs
+  follow each other through the `storage` event.
+- **The switcher** is a native select in the footer. The header already has three links, which
+  fill a phone's width.
+
+**Consequences.** A new theme touches its stylesheet, its fonts and the list. The stylesheets
+are not minified or hashed, and a font file of a theme keeps its name, so a changed own font
+needs a new name to get past a browser's cache. A visitor who chooses in the footer sees the
+page change around the switcher, which stays where it was on screen. The policy of the site
+would have to allow the inline script, if it ever gets one.
