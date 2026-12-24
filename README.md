@@ -3,11 +3,13 @@
 Is your band name taken? Unique Band Name checks a name against music databases (MusicBrainz
 and Discogs first) and gives you a traffic-light verdict with the evidence: how many artists
 already use the name or something close to it, and who they are. Shortlisting? Compare up to
-five names side by side at `/compare`.
+five names side by side at `/compare`. No name yet? `/generate` makes one up and checks it, or
+shows many at once.
 
-Status: early development. The workspace, a placeholder page and CI exist; the name check is
-next. See [SPEC.md](SPEC.md) for what it will do, [docs/roadmap.md](docs/roadmap.md) for the
-order of work, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+Status: it works and has regular releases ([CHANGELOG.md](CHANGELOG.md)), but there is no public
+site for now, so run it yourself as below. See [SPEC.md](SPEC.md) for what it does,
+[docs/roadmap.md](docs/roadmap.md) for the order of work, and [CONTRIBUTING.md](CONTRIBUTING.md)
+to help.
 
 ## Quick start
 
