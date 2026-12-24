@@ -710,16 +710,12 @@ describe('GeneratePage', () => {
         expect(entry).toHaveTextContent('Not checked');
       }
       expect(list().textContent).not.toMatch(/free|available/i);
-      expect(within(list()).getByRole('link', { name: 'Check Pale Rust' })).toHaveAttribute(
-        'href',
-        '/check/Pale%20Rust',
-      );
-      expect(
-        within(list()).getByRole('link', { name: "Check The Wolf's Last Winter" }),
-      ).toHaveAttribute('href', "/check/The%20Wolf's%20Last%20Winter");
+      expect(button('Check Pale Rust')).toBeInTheDocument();
+      expect(button("Check The Wolf's Last Winter")).toBeInTheDocument();
+      expect(within(list()).queryByRole('link')).toBeNull();
       expect(
         within(entries()[0])
-          .getAllByRole('button')
+          .getAllByRole('button', { name: /^Keep/ })
           .map((b) => b.textContent?.trim()),
       ).toEqual(['Keep Pale', 'Keep Rust']);
       expect(within(list()).queryByRole('button', { name: 'Keep The' })).toBeNull();
@@ -918,7 +914,7 @@ describe('GeneratePage', () => {
       await lists.last().answer([], [{ name: 'Quiet Wolves', words }]);
       expect(
         within(entries()[0])
-          .getAllByRole('button')
+          .getAllByRole('button', { name: /^Keep/ })
           .map((b) => b.textContent?.trim()),
       ).toEqual(['Keep Quiet']);
     });
