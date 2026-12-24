@@ -24,6 +24,41 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Groove from the logo crate (M12.3, 2026-12-24)
+
+48 logos at the middle of the slider: 36 of the crate (run `first`) and, to compare, 12 of the
+prototype (run `second`). The 12 names of the first sheet are in both, the other 24 are generated
+names in a row.
+
+**The crate's Groove meets the bar: 22 good, 8 fine and 6 bad of 36 (61 %, 22 %, 17 %).** Every name
+could be read. The prototype had 12 good of 12. (The report's "meets the bar" is about both runs.)
+
+- **One detail explains every logo that was not good.** Where the last letter ends flat at the
+  bottom (C, D, E, G, L, S), the long line looped back below it. Of the 17 logos with this loop
+  3 were good, 8 fine and 6 bad. The other 19 were all good. The prototype draws no such loop.
+- **The loop is taken out:** the long line under the word leaves only a stem, of the last letter or
+  else of the first. Without such a stem there is no line. The other 19 logos are drawn as before;
+  the 17 redrawn ones have not been marked again.
+- **Not judged:** the ends of the slider. Near the extreme end a line over the word still loops out
+  of a flat bar at the top.
+
+```text
+Logo sheet: 48 logos on the sheet, 48 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                           logos       good       fine        bad unmarked unreadable
+all logos                          48   34 (71%)    8 (17%)    6 (13%)        0     0 (0%)
+
+By run                          logos       good       fine        bad unmarked unreadable
+first                              36   22 (61%)    8 (22%)    6 (17%)        0     0 (0%)
+second                             12  12 (100%)     0 (0%)     0 (0%)        0     0 (0%)
+
+By style                        logos       good       fine        bad unmarked unreadable
+groove                             48   34 (71%)    8 (17%)    6 (13%)        0     0 (0%)  meets the bar
+```
+
 ### First sheet (M12.1, 2026-12-24)
 
 108 logos of the prototypes: 12 of each style except Thorn, 12 generated names, `--shuffle 178`.

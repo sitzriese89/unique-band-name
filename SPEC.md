@@ -798,9 +798,10 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56). So far 
   other small words stay with the word after them, or at the end of a name with the word before,
   so they never stand alone or at the end of a line that another follows.
 - **Groove**, the only style so far: round letters of parallel lines, every line of words
-  stretched to about one width, and a long line that grows out of the last letter (or else the
-  first) and runs under the word. A plain round bowl (O, 0, Q) is left alone, so that an O does
-  not read as a Q. Where no letter can take the line, there is none.
+  stretched to about one width, and a long line that grows out of a stem of the last letter (or
+  else the first) and runs under the word. A plain round bowl (O, 0, Q) is left alone, so that an O
+  does not read as a Q, and so is a letter that ends flat at the bottom (E, S, L), where the line
+  would have to loop back. Where no letter can take the line, there is none.
 
 | Slider | Lines side by side | Long line under | Line over the word | Base line |
 |---|---|---|---|---|

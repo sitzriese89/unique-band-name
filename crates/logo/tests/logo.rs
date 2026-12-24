@@ -47,12 +47,12 @@ fn pinned_logos_are_drawn_as_before() {
     assert_eq!(svg("Morra", 1, 0.5), golden.trim_end());
     let pinned = [
         ("Mörk Tånd", 7, 0.0, 0xc178_b62f_cf09_e957),
-        ("Café Größe", 2, 0.5, 0x428d_6d57_fd85_72c7),
+        ("Café Größe", 2, 0.5, 0x57e5_316e_5a7d_110e),
         (
             "Fall & Rise of the 1000 Suns",
             3,
             1.0,
-            0x0448_4ce1_1920_e526,
+            0x808b_b364_fd0f_9673,
         ),
     ];
     for (name, seed, slider, expected) in pinned {

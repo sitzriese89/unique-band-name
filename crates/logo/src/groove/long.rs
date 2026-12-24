@@ -94,8 +94,10 @@ fn long_line(
 ) -> Option<Long> {
     let base = if course.below { 1.0 } else { 0.0 };
     let anchor = anchor(placed.letter, from_right, base)?;
-    // Up out of a stem, the line would change the letter: an L would read as a C.
-    if !course.below && !anchor.flat {
+    // Under the word, a line out of a flat foot, as of the E, has to loop back below the letter.
+    // The maintainer marked these logos down (docs/logo-reviews.md). Up out of a stem, the line
+    // would change the letter: an L would read as a C.
+    if course.below == anchor.flat {
         return None;
     }
     let x = placed.at(anchor.x, base, top)[0];
@@ -179,9 +181,18 @@ mod tests {
         assert_eq!(lines_of("MORRA", true), Some(4));
         // Out of an O it would be a Q, and after a sign there is no room.
         assert_eq!(lines_of("TIATO", true), Some(0));
-        assert_eq!(lines_of("WHAT?", true), Some(0));
+        assert_eq!(lines_of("HALT?", true), Some(0));
         // A V has a point at the bottom, which would grow into a Y.
         assert_eq!(lines_of("REV", true), Some(0));
+    }
+
+    #[test]
+    fn a_line_under_the_word_never_loops_back_out_of_a_flat_foot() {
+        // The S is left alone, and the line leaves the stem of the first letter.
+        assert_eq!(lines_of("KEYS", true), Some(0));
+        for name in ["GESISHEL", "DROVE", "GROUND", "LOSES"] {
+            assert_eq!(lines_of(name, true), None, "{name}");
+        }
     }
 
     #[test]
