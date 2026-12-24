@@ -32,9 +32,10 @@ shows it, and each PR names its issue with `Fixes #n`.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
 9. **M10**, then release **v0.8.0**. Released.
 10. **M11**, then release **v0.9.0**. **Now**
-11. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+11. **M12** up to M12.8, then release **v0.10.0**; the rest of M12, then release **v0.11.0**.
+12. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
     before work starts.
-12. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
+13. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
     before it.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -47,7 +48,7 @@ A workspace that builds, tests and runs locally, with CI on every PR.
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M0.1 Workspace scaffold and CI | [#1][1] |  | Done (#26) |
+| M0.1 Workspace scaffold and CI | [#1][1] | | Done (#26) |
 
 ## M1 · Name check (v0.1.0)
 
@@ -241,6 +242,35 @@ Suggested waves: (1) M11.1, M11.3 → (2) M11.2 → (3) M11.4. M11.3 starts with
 sketches for the maintainer, and both can be prepared during the waves before. M11.5 starts when the
 maintainer's Spotify export is there; it doesn't hold up the release.
 
+## M12 · A logo for your name
+
+Turn a name into a logo with a click, in styles from black metal to funk, and take it away as SVG
+and PNG. The logos are drawn by rules in the visitor's browser, without an image model, and only
+styles that the maintainer marked good in a blind sheet get in. How this was found out:
+[logo-exploration.md](logo-exploration.md).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M12.1 Blind sheet for logos, and a first judgement | [#178][178] | | Open |
+| M12.2 Look at real band logos and learn from them | [#179][179] | | Open |
+| M12.3 The logo crate, with the Groove style | [#180][180] | M12.1 | Open |
+| M12.4 Logo page, drawn in the browser | [#181][181] | M12.3, M11.2, M11.4 | Open |
+| M12.5 Metal letters: Thorn and Root | [#182][182] | M12.2, M12.3 | Open |
+| M12.6 Take it with you: SVG, PNG and the small mark | [#183][183] | M12.4 | Open |
+| M12.7 Styles from open fonts: Stack and Script | [#184][184] | M12.3 | Open |
+| M12.8 Signs and names that are never drawn | [#185][185] | M12.5, M12.7 | Open |
+| M12.9 Keep this, change that | [#186][186] | M12.5, M12.6 | Open |
+| M12.10 Cut: a metalcore style | [#187][187] | M12.2, M12.5 | Open |
+| M12.11 Emblems and the Badge style | [#188][188] | M12.7, M12.8 | Open |
+| M12.12 Logos on the shortlist | [#189][189] | M12.9 | Open |
+| M12.13 Jazz and hip-hop styles of their own | [#190][190] | M12.2, M12.7, M12.8 | Open |
+| M12.14 Crest: a symbol that grows with the metal letters | [#191][191] | M12.5, M12.11 | Open |
+
+Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7 → (5) M12.8 →
+release **v0.10.0** → (6) M12.9, M12.10 → (7) M12.11, M12.12 → (8) M12.13 → (9) M12.14. M12.8 has
+to be done before the release. After it, the logo page is complete and M12 could stop there; the
+rest goes into v0.11.0. M12.1 and M12.2 change no code of the site and can run next to M11.
+
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
 [3]: https://github.com/sitzriese89/unique-band-name/issues/3
@@ -315,3 +345,17 @@ maintainer's Spotify export is there; it doesn't hold up the release.
 [172]: https://github.com/sitzriese89/unique-band-name/issues/172
 [173]: https://github.com/sitzriese89/unique-band-name/issues/173
 [175]: https://github.com/sitzriese89/unique-band-name/issues/175
+[178]: https://github.com/sitzriese89/unique-band-name/issues/178
+[179]: https://github.com/sitzriese89/unique-band-name/issues/179
+[180]: https://github.com/sitzriese89/unique-band-name/issues/180
+[181]: https://github.com/sitzriese89/unique-band-name/issues/181
+[182]: https://github.com/sitzriese89/unique-band-name/issues/182
+[183]: https://github.com/sitzriese89/unique-band-name/issues/183
+[184]: https://github.com/sitzriese89/unique-band-name/issues/184
+[185]: https://github.com/sitzriese89/unique-band-name/issues/185
+[186]: https://github.com/sitzriese89/unique-band-name/issues/186
+[187]: https://github.com/sitzriese89/unique-band-name/issues/187
+[188]: https://github.com/sitzriese89/unique-band-name/issues/188
+[189]: https://github.com/sitzriese89/unique-band-name/issues/189
+[190]: https://github.com/sitzriese89/unique-band-name/issues/190
+[191]: https://github.com/sitzriese89/unique-band-name/issues/191
