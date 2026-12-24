@@ -24,8 +24,56 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
-### First sheet (M12.1)
+### First sheet (M12.1, 2026-12-24)
 
-Not marked yet. 108 logos: 12 of each style of the prototypes except Thorn (Root, Crest, Cut,
-Groove, Stack, Paper, Bubble, Script, Badge), 12 generated names, `--shuffle 178`. With 12 logos
-a style, this sheet can't tell whether a style meets the bar: it is a first judgement.
+108 logos of the prototypes: 12 of each style except Thorn, 12 generated names, `--shuffle 178`.
+**98 good, 10 fine, none bad, and every name could be read.**
+
+- **All nine styles go on.** Badge, Cut, Groove, Paper and Script have 12 of 12 good, Stack 11,
+  Bubble and Crest 10.
+- **Root is the weakest,** with 7 good and 5 fine. It is redrawn with Thorn (M12.5), after the look
+  at real logos (M12.2).
+- **Thorn was not on the sheet.** The maintainer had seen it and wants it to be much more death and
+  black metal.
+- **Not fully blind:** the maintainer had seen the styles and their names on the page of the
+  exploration. A style is also easy to recognise.
+- **Too few to meet the bar:** 12 logos a style are a first judgement. Each style is judged again,
+  on 30 or more, when it is built for the site.
+
+```text
+Logo sheet: 108 logos on the sheet, 108 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                           logos       good       fine        bad unmarked unreadable
+all logos                         108   98 (91%)    10 (9%)     0 (0%)        0     0 (0%)
+
+By run                          logos       good       fine        bad unmarked unreadable
+first                             108   98 (91%)    10 (9%)     0 (0%)        0     0 (0%)
+
+By style                        logos       good       fine        bad unmarked unreadable
+badge                              12  12 (100%)     0 (0%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+bubble                             12   10 (83%)    2 (17%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+crest                              12   10 (83%)    2 (17%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+cut                                12  12 (100%)     0 (0%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+groove                             12  12 (100%)     0 (0%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+paper                              12  12 (100%)     0 (0%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+root                               12    7 (58%)    5 (42%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+script                             12  12 (100%)     0 (0%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+stack                              12   11 (92%)     1 (8%)     0 (0%)        0     0 (0%)  too few to tell (12 marked, 30 needed)
+
+By name                         logos       good       fine        bad unmarked unreadable
+Breakfast With Machines             9    8 (89%)    1 (11%)     0 (0%)        0     0 (0%)
+Dead Ground                         9    8 (89%)    1 (11%)     0 (0%)        0     0 (0%)
+False Dawn                          9   9 (100%)     0 (0%)     0 (0%)        0     0 (0%)
+Fracture of Conscience              9    7 (78%)    2 (22%)     0 (0%)        0     0 (0%)
+Gesishel                            9    8 (89%)    1 (11%)     0 (0%)        0     0 (0%)
+Lime Gravity                        9    8 (89%)    1 (11%)     0 (0%)        0     0 (0%)
+Morra                               9   9 (100%)     0 (0%)     0 (0%)        0     0 (0%)
+No Rest for the Living              9   9 (100%)     0 (0%)     0 (0%)        0     0 (0%)
+Quarantine Asylum                   9    7 (78%)    2 (22%)     0 (0%)        0     0 (0%)
+Strike While the Night Is Young     9    8 (89%)    1 (11%)     0 (0%)        0     0 (0%)
+Sunburn in April                    9    8 (89%)    1 (11%)     0 (0%)        0     0 (0%)
+Thatosyn                            9   9 (100%)     0 (0%)     0 (0%)        0     0 (0%)
+```
