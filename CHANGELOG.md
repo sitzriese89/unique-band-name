@@ -9,11 +9,15 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ### Added
 
+- Check a name in its box of the list on the generator page: the verdict shows on the same line,
+  with "More info" for the full result. A name can be changed and the variation checked in the
+  same place (ADR-53).
 - A generator idea for verbs, "Small story" ("The Summer I Swam"): a typed verb now gives bright
   names too, in one name and in a list (ADR-54).
 
 ### Changed
 
+- "Check" in the list no longer opens the result page at once (ADR-53).
 - The weights of the generator's ideas, so names for a seed differ.
 - Words for rape, sexual abuse and lynching can't be used as the word to include.
 

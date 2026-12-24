@@ -2497,6 +2497,40 @@ and a list of 20 holds each noun once. Both lists of refused words are never com
 not on them, or a look-alike spelling, still goes into a name. A new idea word must not be on
 either list, which a test checks.
 
+## ADR-53: A name of the list is checked in its box
+
+**Context.** "Check" on a name of the list led to its result page, so looking through 20 names
+meant leaving the list for each one. The maintainer wants the answer where the link was, and to
+try a variation of a name in the same box (#170).
+
+**Supersedes.** ADR-51: only that "Check" leads to the result page, that every entry says "not
+checked" and that an entry has no badge or verdict colour. A name that was not checked still has
+none.
+
+**Decision.**
+
+- **In place.** "Check" is a button that asks `GET /api/check` once. The line that said "Not
+  checked" shows "Checking…", then the verdict's badge in a small size and "More info", which
+  leads to the result page. Reason, counts, matches and availability stay there.
+- **Not a clear answer.** Lower confidence is marked with those two words. With confidence
+  `none` the line says "Couldn't be checked" and offers a new try, whatever the level says. A
+  failed request says "Couldn't check".
+- **Changing a name.** "Edit" turns the name into a field; "Check" or Enter checks what it says,
+  Escape or "Cancel" leaves it, and "Undo" brings the generated name back. A box keeps each
+  answer with the exact name it is for and shows only that of the name it shows. A blank name
+  and a name already answered are not asked for. A `400` is shown at the field and the box keeps
+  its name. Keep is hidden while the name is changed: it is for the generated words.
+- **Limits.** The limit is per visitor, so a refused check makes every "Check" and "Generate a
+  name" wait, with one countdown. Lists and Keep go on working. Several checks may run at once.
+- **Late answers** are dropped if the box shows another name, or is gone with its list or the
+  page. The server finishes a started check anyway, so nothing is cancelled.
+- **Back** brings back the changed names and, of each answer, the level and confidence, which is
+  all a box shows. A running or failed check comes back as not checked.
+
+**Consequences.** The page still computes no verdict, and the API did not change. An answer in a
+box is as old as the list; the result page says when it was checked. With a long verdict, the
+lower-confidence mark takes a second line, so that box grows by a line.
+
 ## ADR-54: Bright names for a typed verb, and more refused words
 
 **Context.** M10.14 gave typed nouns and adjectives bright names (ADR-52). A word that is only a

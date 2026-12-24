@@ -1,22 +1,33 @@
 <!--
-  A list of generated names that no source was asked about (SPEC §6.5, ADR-51). It says so on
-  every entry and gives no verdict. "Check" leads to the name's result page, "Keep" hands a word
-  the server marks `keepable` to the page, unless it is `included`: that one was asked for.
+  A list of generated names that no source was asked about (SPEC §6.5, ADR-51). Each entry says
+  so until its "Check" answers in place (`NameEntry`, ADR-53). "Keep" hands a word the server
+  marks `keepable` to the page, unless it is `included`: that one was asked for.
 -->
 <script lang="ts">
-  import { resolve } from '$app/paths';
-  import type { ListedName } from './api';
-  import { checkSlug } from './paths';
+  import type { CheckResult, ListedName } from './api';
+  import { answerFor, type NameBox } from './nameBox';
+  import NameEntry from './NameEntry.svelte';
 
   let {
     names,
+    boxes = $bindable(),
     held,
+    waitLeft,
+    waitId,
+    load,
     onkeep,
+    onlimit,
   }: {
     names: ListedName[];
+    /** What each entry keeps, in the order of `names`. */
+    boxes: NameBox[];
     /** Whether Keep has to wait. */
     held: boolean;
+    waitLeft: number | null;
+    waitId: string;
+    load: (name: string) => Promise<CheckResult>;
     onkeep: (word: string) => void;
+    onlimit: (seconds: number) => void;
   } = $props();
 
   let heading: HTMLHeadingElement;
@@ -28,10 +39,26 @@
     heading.scrollIntoView?.({ block: 'start' });
   }
 
-  const offered = (entry: ListedName) => entry.words.filter((w) => w.keepable && !w.included);
+  // The latest answer, for screen readers. A new list starts without one.
+  let said = $derived(names && '');
+
+  /** How many of the names shown have an answer. */
+  const checked = $derived(
+    names.filter((entry, i) => {
+      const answer = answerFor(boxes[i], boxes[i].changed ?? entry.name);
+      return answer !== undefined && answer.confidence !== 'none';
+    }).length,
+  );
+  const state = $derived.by(() => {
+    if (checked === 0) return 'not checked yet';
+    if (checked < names.length) return `${checked} checked`;
+    return names.length === 1 ? 'checked' : 'all checked';
+  });
+  const keeps = $derived(names.some((entry) => entry.words.some((w) => w.keepable && !w.included)));
 </script>
 
 <section aria-labelledby="names-heading" class="mt-12" data-testid="names">
+  <p role="status" class="sr-only" data-testid="check-announcement">{said}</p>
   <h2
     bind:this={heading}
     id="names-heading"
@@ -39,48 +66,34 @@
     class="scroll-mt-4 font-display text-3xl tracking-wide text-paper uppercase"
   >
     {names.length}
-    {names.length === 1 ? 'name' : 'names'}, not checked yet
+    {names.length === 1 ? 'name' : 'names'}, {state}
   </h2>
   <p class="mt-2 text-muted">
-    Some may be taken already: Check finds out.
-    {#if names.some((entry) => offered(entry).length > 0)}
+    {#if checked === 0}
+      Some may be taken already: Check finds out.
+    {:else if checked < names.length}
+      The others may be taken already: Check finds out.
+    {/if}
+    {#if keeps}
       Keep makes a new list with that word.
     {/if}
   </p>
-  <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-    {#each names as entry (entry.name)}
-      <li
-        class="flex min-w-0 flex-col gap-2 rounded-sm border-2 border-line-strong bg-surface px-3 py-2"
-        data-testid="name"
-      >
-        <h3 class="font-display text-xl break-words text-paper uppercase">{entry.name}</h3>
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span class="text-sm text-muted">Not checked</span>
-          <a
-            href={resolve('/check/[slug]', { slug: checkSlug(entry.name) })}
-            aria-label="Check {entry.name}"
-            class="font-medium text-accent underline underline-offset-2 hover:text-paper focus-visible:outline-offset-2"
-          >
-            Check
-          </a>
-          {#if offered(entry).length > 0}
-            <ul class="flex max-w-full flex-wrap gap-1.5" aria-label="Keep a word of {entry.name}">
-              {#each offered(entry) as w, i (i)}
-                <li class="max-w-full">
-                  <button
-                    type="button"
-                    onclick={() => onkeep(w.text)}
-                    aria-disabled={held ? 'true' : undefined}
-                    class="max-w-full rounded-sm border-2 border-line-strong px-2 py-0.5 text-sm break-words text-paper hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-                  >
-                    Keep {w.text}
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      </li>
-    {/each}
-  </ul>
+  <!-- A new list gets new entries, also for a name it shares with the old one. -->
+  {#key names}
+    <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {#each names as entry, i (entry.name)}
+        <NameEntry
+          {entry}
+          bind:box={boxes[i]}
+          {held}
+          {waitLeft}
+          {waitId}
+          {load}
+          {onkeep}
+          {onlimit}
+          onsay={(message) => (said = message)}
+        />
+      {/each}
+    </ul>
+  {/key}
 </section>

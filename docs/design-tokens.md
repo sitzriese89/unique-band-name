@@ -50,7 +50,7 @@ icon has its own shape, so it reads without colour too. Use the `VerdictBadge` c
 
 ```svelte
 <VerdictBadge level="red" />            <!-- level: 'green' | 'amber' | 'red' -->
-<VerdictBadge level="green" size="lg" /> <!-- size: 'md' (default) | 'lg' -->
+<VerdictBadge level="green" size="lg" /> <!-- size: 'sm' | 'md' (default) | 'lg' -->
 ```
 
 | Level | Colour | Icon | Words |

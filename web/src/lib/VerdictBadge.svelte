@@ -5,7 +5,13 @@
 <script lang="ts">
   import { VERDICTS, type VerdictLevel } from './verdict';
 
-  let { level, size = 'md' }: { level: VerdictLevel; size?: 'md' | 'lg' } = $props();
+  let { level, size = 'md' }: { level: VerdictLevel; size?: 'sm' | 'md' | 'lg' } = $props();
+
+  const sizes = {
+    sm: { badge: 'gap-1.5 px-2 py-0.5 text-sm', icon: 'size-4' },
+    md: { badge: 'gap-2 px-3 py-1 text-lg', icon: 'size-5' },
+    lg: { badge: 'gap-2 px-4 py-2 text-3xl sm:text-5xl', icon: 'size-8 sm:size-12' },
+  };
 
   const verdict = $derived(VERDICTS[level]);
 
@@ -18,14 +24,14 @@
 
 <span
   class={[
-    'inline-flex items-center gap-2 rounded-sm font-display tracking-wide text-ink uppercase',
+    'inline-flex items-center rounded-sm font-display tracking-wide text-ink uppercase',
     fill[level],
-    size === 'lg' ? 'px-4 py-2 text-3xl sm:text-5xl' : 'px-3 py-1 text-lg',
+    sizes[size].badge,
   ]}
   data-level={level}
 >
   <svg
-    class={size === 'lg' ? 'size-8 sm:size-12' : 'size-5'}
+    class={sizes[size].icon}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"

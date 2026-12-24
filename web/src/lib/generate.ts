@@ -9,6 +9,7 @@ import {
   type Level,
   type ListedName,
 } from './api';
+import type { NameBox } from './nameBox';
 import { openEventStream } from './sse';
 
 /** What the stream reports, in the order it happens. */
@@ -112,6 +113,8 @@ export interface PageSnapshot {
   level: string;
   word: string;
   names: ListedName[] | null;
+  /** The changed names and answers of the list, missing in an older snapshot. */
+  boxes?: NameBox[];
   /** The loaded choices of the controls, empty while loading. */
   ideas: Idea[];
   levels: Level[];
