@@ -25,6 +25,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
 
@@ -36,6 +37,10 @@ jobs:
 
       - name: cargo test
         run: cargo test --workspace
+
+      # The logo crate draws in the browser too (ADR-56).
+      - name: cargo build (logo, WebAssembly)
+        run: cargo build -p ubn-logo --target wasm32-unknown-unknown
 
       - uses: pnpm/action-setup@v6
         with:
