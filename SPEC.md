@@ -642,6 +642,11 @@ Generation (`crates/core`, ADR-47, ADR-49):
       of one of its parts of speech, in that form (`wolf` as "Wolf" or "Wolves", `slept` as
       "Sleep" or "Slept"). The typed form is preferred: when the drawn idea has a slot for it,
       half the draws take it.
+    - The word lists lack many everyday verbs (`eat`, `forget`, `play`). They are listed in
+      `crates/core/everyday_verbs.txt` with their forms, only for the word to include (ADR-54):
+      "eaten" takes a verb slot as "Eat" and a past slot as "Ate". One marked as only a verb is
+      never taken as a noun. One that is a noun too keeps its noun names, but for a past form
+      ("fought").
     - A word in a slot's own list always fits that slot, as the list writes it, so every
       `keepable` word can be used again.
     - A word the word lists lack takes the kind of the idea list that has it, and a skin colour
@@ -1034,7 +1039,8 @@ The ideas of §6.5, for the generator page. No parameters, always `200`:
 The `id` is the value of `idea` in §7.3; ids are short, lowercase and kebab-case. The `label` is
 short English UI text and the `example` a name of the idea. The weights are not part of the API.
 The ids, in order: `invented-word`, `sunny-side`, `colour-and-taste`,
-`small-story`, `state-falling-apart`, `clash`, `world`, `unfinished-scene`, `shifted-saying`, `found-phrase`.
+`small-story`, `state-falling-apart`, `clash`, `world`, `unfinished-scene`, `shifted-saying`,
+`found-phrase`.
 
 ### 7.5 `GET /api/levels`
 

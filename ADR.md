@@ -2557,19 +2557,31 @@ both stands.
 - **Levels** need no new rule: "Everybody Danced" is `short`, "The Night We", "The Summer I" and
   "Too Shy to" are `phrase`, and the other six are clauses, so `sentence`.
 - **A typed verb** goes into these slots by the rules there were: "dance" or "danced" gives
-  "Teach Me to Dance" and "Everybody Danced". Wait, think and disappear are not in the word lists,
-  so each of their typed forms fits only its own slot. A word the lists don't have as a verb
-  (eat, kill) stays a noun.
+  "Teach Me to Dance" and "Everybody Danced".
+- **Everyday verbs.** The word lists lack many: `crates/wordlist` leaves out the verbs of eating,
+  thought, contest, social life, possession, being and weather, very common ones (look, see,
+  begin) unless of motion, the body or feeling, and some on its blocklist (kill, climb). Adding
+  them to `verbs.txt` would change which invented words come out, so `everyday_verbs.txt` lists
+  151 of them by hand, with every form, and core reads it only for the word to include. A `*`
+  marks a word that is practically only a verb: it is no longer a noun ("Hello Eat" is gone).
+  The others keep their noun names, but for a past form ("Hello Fought" is gone). Be, have,
+  can, must, get and put are not on it, nor verbs that would be ugly in the patterns (hang,
+  shoot, stab, strip).
 - **Apostrophes.** A fixed word of a template may have one inside ("Can't"). A word of a list
   may not, since it can be sent back as the word to include.
-- **One verb per list.** No ending turns "think" into "thought", and the word lists have neither,
-  so the list has the pair by name (`UNLISTED_PASTS`). A test checks every pair of the idea.
+- **One verb per list.** No ending turns "think" into "thought". The list comparison takes the
+  pasts of the everyday verbs that an idea has in its own list, and of no others, so that lists
+  without a typed word don't change. A test checks every pair of the idea.
+- **Titles.** "Don't Forget to Dance", "Everybody Hurt" and "The Night We Met" are songs and are
+  never made. Other names that sound suggestive with a suggestive typed verb are accepted.
 - **Refused words.** `refused.txt` also has the words for rape, sexual abuse of adults and
-  children, and lynching, with their forms and spellings. "lynch" is a surname and is refused all
-  the same: "Teach Me to Lynch" is worse than losing it. Words whose common meaning is another
-  one (abuse, assault, touch, groom, violate, force) are not on it.
+  children, and lynching, with their forms and spellings, sodomize among them. "lynch" is a
+  surname and is refused all the same: "Teach Me to Lynch" is worse than losing it. Words whose
+  common meaning is another one (abuse, assault, touch, groom, violate, force) are not on it.
 
-**Consequences.** Names for a seed all change. 10,000 seeds give 3,796 distinct names instead of
-3,887: there are fewer invented words. A list with a typed verb such as "dance" has 14 names
-instead of 4. A list of the small story alone has at most 13, one per verb. In a very long list
-the unfinished scene gets fewer names than before, as the small story has some of its verbs.
+**Consequences.** Names for a seed all change. 10,000 seeds give 3,795 distinct names instead of
+3,887: there are fewer invented words. A list with a typed verb such as "sing" or "eat" has 14
+names, of the small story and the unfinished scene ("dance" has 13, as its song is left out);
+before, "sing" gave 4. A list of the small story alone has at most 13, one per verb. In a very
+long list the unfinished scene gets fewer names than before, as the small story has some of its
+verbs.

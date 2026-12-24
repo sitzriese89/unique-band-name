@@ -3,9 +3,10 @@
 #
 # In: the words for rape, sexual abuse of adults and children, and lynching, with their verb
 # forms, the person, the plural and the usual spellings. "lynch" is also a surname and is
-# refused all the same. Also surnames of leading Nazis that have no common other meaning, nazi and its forms, the names
-# of the well-known concentration and extermination camps, the words for the genocide and its
-# signs and police, and the Klan's letters. With the plural and the usual spellings.
+# refused all the same. Also surnames of leading Nazis that have no common other meaning, nazi
+# and its forms, the names of the well-known concentration and extermination camps, the words
+# for the genocide and its signs and police, and the Klan's letters. With the plural and the
+# usual spellings.
 #
 # Not in: surnames that are also common words or common names (Frank, Hess, Funk, Goring,
 # Speer, Streicher, Rosenberg, Frick, Ley, Keitel), camps whose name is also a first name or a
@@ -33,7 +34,8 @@ holocaust holocausts shoah genocide genocides genocidal swastika swastikas gesta
 
 # Rape and lynching.
 rape rapes raped raping rapist rapists raper rapers rapey gangrape gangrapes gangraped
-gangraping gangrapist gangrapists lynch lynches lynched lynching lynchings lyncher lynchers
+gangraping gangrapist gangrapists sodomize sodomizes sodomized sodomizing sodomise sodomises
+sodomised sodomising lynch lynches lynched lynching lynchings lyncher lynchers
 
 # Sexual abuse of adults and children.
 molest molests molested molesting molester molesters molestation molestations pedophile

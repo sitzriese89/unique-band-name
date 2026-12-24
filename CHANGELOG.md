@@ -13,7 +13,8 @@ All notable changes to Unique Band Name are documented here. The format is based
   with "More info" for the full result. A name can be changed and the variation checked in the
   same place (ADR-53).
 - A generator idea for verbs, "Small story" ("The Summer I Swam"): a typed verb now gives bright
-  names too, in one name and in a list (ADR-54).
+  names too, in one name and in a list. Everyday verbs such as "eat", "play" and "forget" count
+  as verbs when typed (ADR-54).
 
 ### Changed
 

@@ -1,0 +1,162 @@
+# Everyday verbs that the word lists (words/verbs.txt) lack, used only to understand a typed word
+# (SPEC §6.5, ADR-54): a typed "eat" or "ate" gives "Teach Me to Eat" and "The Night We Ate".
+# The names without a typed word never come from here.
+#
+# The word lists leave these out as too common, or for their kind of meaning (eating, thought,
+# contest, social life). Not here either: verbs that make no sense in the patterns (be, have,
+# can, must, get, put) and verbs that would be ugly in them.
+#
+# One verb per line: the plain form, the past, the third person, the -ing form, then any other
+# form. All lowercase. A * after the plain form marks a word that is practically only a verb: it
+# is never taken as a noun. Without it the word keeps its noun names ("Hello Dream") too.
+agree* agreed agrees agreeing
+answer answered answers answering
+apologise* apologised apologises apologising
+apologize* apologized apologizes apologizing
+argue* argued argues arguing
+ask* asked asks asking
+beg* begged begs begging
+begin* began begins beginning begun
+behave* behaved behaves behaving
+believe* believed believes believing
+bite bit bites biting bitten
+bleed* bled bleeds bleeding
+borrow* borrowed borrows borrowing
+break broke breaks breaking broken
+build* built builds building
+buy* bought buys buying
+call called calls calling
+carry* carried carries carrying
+catch caught catches catching
+celebrate* celebrated celebrates celebrating
+change changed changes changing
+cheat cheated cheats cheating
+cheer cheered cheers cheering
+chew chewed chews chewing
+choke choked chokes choking
+choose* chose chooses choosing chosen
+clean* cleaned cleans cleaning
+climb climbed climbs climbing
+close closed closes closing
+count counted counts counting
+cry cried cries crying
+cut cut cuts cutting
+date dated dates dating
+die* died dies dying
+dig dug digs digging
+dine* dined dines dining
+disappear* disappeared disappears disappearing
+doubt doubted doubts doubting
+draw drew draws drawing drawn
+dream dreamed dreams dreaming dreamt
+drink drank drinks drinking drunk
+drop dropped drops dropping
+drown* drowned drowns drowning
+eat* ate eats eating eaten
+end ended ends ending
+explain* explained explains explaining
+fade faded fades fading
+fail failed fails failing
+feast feasted feasts feasting
+fight fought fights fighting
+find* found finds finding
+fish fished fishes fishing
+forget* forgot forgets forgetting forgotten
+gamble gambled gambles gambling
+go went goes going gone
+greet greeted greets greeting
+grow* grew grows growing grown
+guess guessed guesses guessing
+hate hated hates hating
+hear* heard hears hearing
+help helped helps helping
+hibernate* hibernated hibernates hibernating
+hide hid hides hiding hidden
+hit hit hits hitting
+hold held holds holding
+hunt hunted hunts hunting
+hurt hurt hurts hurting
+juggle juggled juggles juggling
+keep* kept keeps keeping
+kick kicked kicks kicking
+kill* killed kills killing
+know* knew knows knowing known
+learn* learned learns learning learnt
+lie lied lies lying
+linger* lingered lingers lingering
+listen* listened listens listening
+live* lived lives living
+look looked looks looking
+lose* lost loses losing
+lurk* lurked lurks lurking
+make* made makes making
+marry* married marries marrying
+misbehave* misbehaved misbehaves misbehaving
+miss missed misses missing
+need needed needs needing
+open opened opens opening
+pack packed packs packing
+party partied parties partying
+pause paused pauses pausing
+pay paid pays paying
+plan planned plans planning
+plant planted plants planting
+play played plays playing
+pout pouted pouts pouting
+promise promised promises promising
+protest protested protests protesting
+pull pulled pulls pulling
+quit* quit quits quitting
+rage raged rages raging
+rebel rebelled rebels rebelling
+relax* relaxed relaxes relaxing
+remember* remembered remembers remembering
+rest rested rests resting
+retire* retired retires retiring
+riot rioted riots rioting
+rise rose rises rising risen
+save* saved saves saving
+say* said says saying
+seek* sought seeks seeking
+see* saw sees seeing seen
+sell* sold sells selling
+shake shook shakes shaking shaken
+share shared shares sharing
+shimmer shimmered shimmers shimmering
+shine shone shines shining shined
+shop shopped shops shopping
+sit* sat sits sitting
+skate skated skates skating
+skip skipped skips skipping
+ski skied skis skiing
+sneak sneaked sneaks sneaking snuck
+sneeze sneezed sneezes sneezing
+solve* solved solves solving
+speak* spoke speaks speaking spoken
+spend* spent spends spending
+stand stood stands standing
+start started starts starting
+starve* starved starves starving
+stay stayed stays staying
+steal* stole steals stealing stolen
+study studied studies studying
+succeed* succeeded succeeds succeeding
+sulk sulked sulks sulking
+surf surfed surfs surfing
+surrender surrendered surrenders surrendering
+take* took takes taking taken
+talk talked talks talking
+taste tasted tastes tasting
+tear tore tears tearing torn
+think* thought thinks thinking
+throw threw throws throwing thrown
+touch touched touches touching
+trust trusted trusts trusting
+try tried tries trying
+visit visited visits visiting
+vote voted votes voting
+wait waited waits waiting
+wash washed washes washing
+watch watched watches watching
+win won wins winning
+work worked works working

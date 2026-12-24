@@ -6,7 +6,7 @@ use proptest::prelude::*;
 
 use super::ideas::{Idea, Kind, Token, table};
 use super::include::Include;
-use super::lexicon::lexicon;
+use super::lexicon::{everyday_verbs, lexicon};
 use super::names::{Entry, is_person, names_of, plain_names};
 use super::safety::{is_avoided, is_refused_word, is_skin_colour, names_group};
 use super::*;
@@ -1225,6 +1225,8 @@ fn a_word_near_a_refused_one_still_gives_a_name() {
         "violate",
         "force",
         "linchpin",
+        "sodom",
+        "sodomy",
         "swan",
         "holy",
         "camp",
@@ -1308,6 +1310,8 @@ fn a_small_story_is_each_of_its_patterns_with_each_of_its_verbs() {
             (format!("{plain} in the Kitchen"), Level::Sentence),
         ]);
     }
+    // A song of that name.
+    expected.retain(|(name, _)| name != "Don't Forget to Dance");
     let index = IdeaId::parse("small-story").unwrap().0;
     let mut made: Vec<(String, Level)> = table()[index]
         .templates
@@ -1369,6 +1373,7 @@ fn a_typed_verb_takes_the_slots_of_a_small_story_in_the_right_form() {
             format!("Nobody Told Me to {plain}"),
             format!("{plain} in the Kitchen"),
         ];
+        names.retain(|name| name != "Don't Forget to Dance");
         names.sort();
         names
     };
@@ -1413,7 +1418,7 @@ fn a_typed_verb_takes_the_slots_of_a_small_story_in_the_right_form() {
 /// A noun, an adjective and an unknown word, which is a noun, are no verbs.
 #[test]
 fn a_word_that_is_no_verb_has_no_small_story() {
-    for include in ["wolf", "golden", "zephyrine", "kill"] {
+    for include in ["wolf", "golden", "zephyrine"] {
         let mut chosen = GenerateOptions {
             word: word(include),
             idea: id("small-story"),
@@ -1432,19 +1437,6 @@ fn a_word_that_is_no_verb_has_no_small_story() {
     }
 }
 
-/// A verb the word lists lack fits the slots of the list that has it, so it can be kept.
-#[test]
-fn an_own_verb_the_word_lists_lack_takes_its_form_only() {
-    for (include, name, not) in [
-        ("think", "Teach Me to Think", "The Night We"),
-        ("thought", "The Night We Thought", "Teach Me to"),
-    ] {
-        let names = small_stories_with(include);
-        assert!(names.iter().any(|n| n == name), "{names:?}");
-        assert!(!names.iter().any(|n| n.starts_with(not)), "{names:?}");
-    }
-}
-
 /// A typed verb that is a fixed word of a pattern is not set next to it.
 #[test]
 fn a_typed_verb_is_not_a_fixed_word_twice() {
@@ -1454,7 +1446,7 @@ fn a_typed_verb_is_not_a_fixed_word_twice() {
 }
 
 /// ADR-54: the words for rape, sexual abuse and lynching, in all their forms.
-const ABUSE: [&str; 44] = [
+const ABUSE: [&str; 52] = [
     "rape",
     "rapes",
     "Raped",
@@ -1499,6 +1491,14 @@ const ABUSE: [&str; 44] = [
     "lynchings",
     "lyncher",
     "lynchers",
+    "sodomize",
+    "sodomizes",
+    "Sodomized",
+    "sodomizing",
+    "sodomise",
+    "sodomises",
+    "sodomised",
+    "sodomising",
 ];
 
 #[test]
@@ -1522,5 +1522,110 @@ fn a_word_for_sexual_violence_or_lynching_is_refused_for_every_seed() {
                 assert_eq!(generate_list(&options, 20).map(drop), refused);
             }
         }
+    }
+}
+
+/// Every everyday verb, in each of its forms, is that verb in the plain and the past slots
+/// (ADR-54). "see" also has the form of another verb ("saw"), which gives its names besides.
+#[test]
+fn every_form_of_an_everyday_verb_gives_its_plain_and_past_names() {
+    let title = |word: &str| word[..1].to_uppercase() + &word[1..];
+    for verb in everyday_verbs() {
+        for &form in &verb.forms {
+            if is_refused_word(form) {
+                continue;
+            }
+            let names = small_stories_with(form);
+            for name in [
+                format!("Too Shy to {}", title(verb.base)),
+                format!("The Night We {}", title(verb.past)),
+            ] {
+                assert!(names.contains(&name), "{form}: {name} not in {names:?}");
+            }
+        }
+    }
+}
+
+/// A verb that is practically only a verb is no noun; one that is a noun too gives both.
+#[test]
+fn an_everyday_verb_is_a_noun_only_where_it_is_one() {
+    let ideas_of = |include: &str| -> HashSet<&str> {
+        (0..300)
+            .map(|seed| {
+                let generated = make(&GenerateOptions {
+                    word: word(include),
+                    ..options(seed)
+                });
+                generated.idea().as_str()
+            })
+            .collect()
+    };
+    let verb_ideas = HashSet::from(["small-story", "unfinished-scene"]);
+    for include in [
+        "eat",
+        "eats",
+        "eating",
+        "ate",
+        "eaten",
+        "forget",
+        "remember",
+        "believe",
+        "know",
+        "begin",
+        "lose",
+        "hear",
+        "speak",
+        "kill",
+        "think",
+        "thought",
+        "wait",
+        "waited",
+        "disappear",
+        "disappeared",
+        "fought",
+        "cried",
+    ] {
+        let ideas = ideas_of(include);
+        // "wait" is a noun too.
+        if include == "wait" {
+            assert!(ideas.contains("sunny-side"), "{include}: {ideas:?}");
+        } else if include != "waited" {
+            assert!(ideas.is_subset(&verb_ideas), "{include}: {ideas:?}");
+        }
+        assert!(ideas.contains("small-story"), "{include}: {ideas:?}");
+    }
+    for include in [
+        "dream", "dreams", "play", "fight", "cry", "rest", "call", "drink", "look", "touch", "end",
+    ] {
+        let ideas = ideas_of(include);
+        for idea in ["small-story", "shifted-saying", "sunny-side"] {
+            assert!(ideas.contains(idea), "{include}: {ideas:?}");
+        }
+    }
+}
+
+#[test]
+fn dont_forget_to_forget_never_comes_out() {
+    for include in ["forget", "forgot", "forgets", "forgetting", "forgotten"] {
+        let names = small_stories_with(include);
+        assert!(names.iter().any(|n| n == "Too Shy to Forget"), "{names:?}");
+        assert!(
+            !names.iter().any(|n| n == "Don't Forget to Forget"),
+            "{names:?}"
+        );
+    }
+}
+
+/// Titles that the small story could spell, with its own verbs or a typed one.
+#[test]
+fn a_well_known_title_of_the_small_story_never_comes_out() {
+    for (include, title) in [
+        ("dance", "Don't Forget to Dance"),
+        ("hurt", "Everybody Hurt"),
+        ("meet", "The Night We Met"),
+    ] {
+        let names = small_stories_with(include);
+        assert!(!names.is_empty(), "{include}");
+        assert!(!names.iter().any(|n| n == title), "{title}");
     }
 }

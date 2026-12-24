@@ -7,12 +7,14 @@ use std::sync::OnceLock;
 /// Well-known band names and titles the templates can spell word for word, some only with a word
 /// to include, and names that read as a symbol of hate (`Burning Cross`). A name that matches
 /// one, ignoring case, is not made.
-const AVOIDED_NAMES: [&str; 18] = [
+const AVOIDED_NAMES: [&str; 21] = [
     "after we fell",
     "before we vanish",
     "burning cross",
     "burning crosses",
     "cross burn",
+    "don't forget to dance",
+    "everybody hurt",
     "gentle giant",
     "golden earring",
     "holy wars",
@@ -22,6 +24,7 @@ const AVOIDED_NAMES: [&str; 18] = [
     "quiet riot",
     "sacred reich",
     "silent hill",
+    "the night we met",
     "velvet revolver",
     "where angels fear",
     "white patient",

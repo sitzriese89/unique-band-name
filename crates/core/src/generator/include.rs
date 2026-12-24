@@ -1,7 +1,7 @@
 //! The word to include: its validation, and which slots it fits (SPEC §6.5, ADR-47).
 
 use super::ideas::{Kind, List, table};
-use super::lexicon::lexicon;
+use super::lexicon::{everyday_verbs, lexicon};
 use super::safety::is_skin_colour;
 
 /// The most letters a word to include may have.
@@ -62,7 +62,8 @@ pub(super) struct Include {
     pub(super) typed: String,
     /// The forms of its parts of speech, as written in a name: from the word lists, with a skin
     /// colour, which they leave out, as an adjective; for a word they don't have (or only as an
-    /// adverb), from the idea lists that hold it; for any other, a noun as typed.
+    /// adverb), from the idea lists that hold it; for any other, a noun as typed. A form of an
+    /// everyday verb has its plain and past forms besides, and is a noun only if the verb is one.
     forms: Vec<(Kind, String)>,
 }
 
@@ -95,15 +96,25 @@ impl Include {
                 add(Kind::Past, verb.past);
             }
         }
-        if forms.is_empty() {
+        let everyday: Vec<_> = everyday_verbs()
+            .iter()
+            .filter(|verb| verb.forms.contains(&typed.as_str()))
+            .collect();
+        // An everyday verb needs no idea list to be known as a verb.
+        if forms.is_empty() && everyday.is_empty() {
             forms = table()
                 .iter()
                 .flat_map(|idea| &idea.lists)
                 .filter_map(|list| Some((list.kind, own(list, &typed)?.to_owned())))
                 .collect();
         }
-        if forms.is_empty() {
+        let only_a_verb = !everyday.is_empty() && !everyday.iter().any(|v| v.is_noun(&typed));
+        if forms.is_empty() && !only_a_verb {
             forms.push((Kind::Noun, word_case(word.as_str())));
+        }
+        for verb in everyday {
+            forms.push((Kind::Verb, title_case(verb.base)));
+            forms.push((Kind::Past, title_case(verb.past)));
         }
         forms.sort_by(|a, b| a.1.cmp(&b.1));
         Include { typed, forms }
@@ -226,6 +237,19 @@ mod tests {
         assert_eq!(forms("zephyrine", Kind::Noun), ["Zephyrine"]);
         assert_eq!(forms("gently", Kind::Noun), ["Gently"]);
         assert!(forms("zephyrine", Kind::Plural).is_empty());
+    }
+
+    /// The word lists lack these verbs (ADR-54).
+    #[test]
+    fn an_everyday_verb_has_its_forms_and_is_a_noun_only_if_marked_so() {
+        assert_eq!(forms("eaten", Kind::Verb), ["Eat"]);
+        assert_eq!(forms("eat", Kind::Past), ["Ate"]);
+        assert!(forms("eat", Kind::Noun).is_empty());
+        assert_eq!(forms("surfs", Kind::Noun), ["Surfs"]);
+        assert_eq!(forms("surfs", Kind::Verb), ["Surf"]);
+        assert!(forms("fought", Kind::Noun).is_empty());
+        // A noun of the word lists stays one.
+        assert_eq!(forms("thought", Kind::Past), ["Thought"]);
     }
 
     #[test]
