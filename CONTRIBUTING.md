@@ -68,8 +68,8 @@ On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short p
 
 The core crate lives in `crates/core` but its package is `ubn-core` (library `ubn_core`), since
 a crate called `core` would clash with Rust's built-in `core` crate. Run its tests with
-`cargo test -p ubn-core`. The other packages are named after their folders: `sources` and
-`server`.
+`cargo test -p ubn-core`. The logo crate in `crates/logo` is `ubn-logo`. The other packages
+are named after their folders: `sources` and `server`.
 
 ### Frontend notes
 
@@ -81,6 +81,7 @@ instead of `$lib`.
 
 ```
 crates/core/      pure logic: normalization, matching, verdict (no IO)
+crates/logo/      pure logic: draws logos by rules (no IO; also built for WebAssembly)
 crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
@@ -354,6 +355,17 @@ folders of SVG files. Each folder has a `key.tsv` with one line for each file, t
 # file	run	style	name	seed
 root-500.svg	first	root	Dead Ground	500
 ```
+
+The logo crate writes such a folder with its example, one logo for each name of a file (one name a
+line), with seeds in a row from `--seed` (default 500), white and without a background:
+
+```bash
+cargo run --release -p ubn-logo --example logo_sheet -- ../review/logos names.txt \
+  --run first --seed 500 --slider 0.5
+```
+
+`--run` (default `first`) goes into the key. It refuses a folder that already has one of the
+files.
 
 Every SVG file in a folder has to be listed. A file is drawn in one colour, white on black, so it
 needs a `viewBox` and no background. Only plain shapes are taken: a file with a script, an event

@@ -1,0 +1,107 @@
+//! Draws a logo for a band name by rules: no font, no model, no IO (ADR-56).
+//!
+//! [`draw`] takes a name, a [`Style`], a seed and a slider from readable (0) to extreme (1) and
+//! gives a [`Logo`]: outlines in layers, and an SVG of them. The same input gives the same logo,
+//! byte for byte, natively and as WebAssembly: the random numbers are the crate's own, sines and
+//! roots come from `libm`, and polygons are joined with integer arithmetic.
+
+mod brush;
+mod curve;
+mod geom;
+mod groove;
+mod letters;
+mod lines;
+mod path;
+mod random;
+mod shape;
+mod svg;
+
+pub use geom::Point;
+pub use shape::{Contour, Shape};
+
+/// The longest name that is drawn, in characters. The site accepts as many.
+pub const MAX_NAME_CHARS: usize = 100;
+
+/// The height of a capital letter in the units of a logo. The SVG is rounded to whole units.
+const LETTER_HEIGHT: f64 = 500.0;
+
+/// A way of drawing a name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Style {
+    /// Round letters of parallel lines, with a long last line under the word.
+    Groove,
+}
+
+/// What the lines of a layer are, so that colours can be given to them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    /// The outer lines and the marks of the letters.
+    Letter,
+    /// Lines inside the letters; several layers of them, outside first.
+    Line,
+}
+
+/// Filled contours of one role, under the non-zero rule, in the units of the logo.
+#[derive(Debug, Clone)]
+pub struct Layer {
+    pub role: Role,
+    pub shape: Shape,
+}
+
+/// A drawn name: `width` by `height` units, y down.
+#[derive(Debug, Clone)]
+pub struct Logo {
+    pub width: f64,
+    pub height: f64,
+    pub layers: Vec<Layer>,
+}
+
+impl Logo {
+    /// The logo as an SVG in one colour, `currentColor`, without a background: one path for
+    /// each layer, with the points rounded to whole units (no decimals).
+    pub fn svg(&self) -> String {
+        svg::write(self)
+    }
+}
+
+/// Why a name can't be drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogoError {
+    /// The name has no characters, or only spaces.
+    EmptyName,
+    /// The name has more than [`MAX_NAME_CHARS`] characters.
+    NameTooLong,
+    /// The style has no letter for this character of the name.
+    MissingLetter(char),
+}
+
+impl std::fmt::Display for LogoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LogoError::EmptyName => f.write_str("there is no name to draw"),
+            LogoError::NameTooLong => {
+                write!(f, "the name is longer than {MAX_NAME_CHARS} characters")
+            }
+            LogoError::MissingLetter(c) => write!(f, "this style has no letter for '{c}'"),
+        }
+    }
+}
+
+impl std::error::Error for LogoError {}
+
+/// Draws `name`. A slider outside 0 to 1 counts as its nearer end.
+pub fn draw(name: &str, style: Style, seed: u64, slider: f64) -> Result<Logo, LogoError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(LogoError::EmptyName);
+    }
+    if name.chars().count() > MAX_NAME_CHARS {
+        return Err(LogoError::NameTooLong);
+    }
+    // `max` and `min` give 0 for NaN, where `clamp` keeps it.
+    #[allow(clippy::manual_clamp)]
+    let slider = slider.max(0.0).min(1.0);
+    match style {
+        Style::Groove => groove::draw(name, seed, slider),
+    }
+}

@@ -157,6 +157,13 @@ describe('sheet', () => {
     );
   });
 
+  test('takes the SVG of the logo crate', () => {
+    // The golden file is what the crate draws (pinned by its tests).
+    const golden = new URL('../crates/logo/tests/golden/morra.svg', import.meta.url);
+    const clean = cleanSvg(readFileSync(golden, 'utf8'));
+    assert.match(clean, /^<svg viewBox="0 0 \d+ \d+" fill="currentColor"><path d="M/);
+  });
+
   test('refuses a dangerous or unknown SVG', () => {
     const inside = (body) => `<svg viewBox="0 0 9 9">${body}</svg>`;
     const cases = [

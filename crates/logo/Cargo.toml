@@ -1,0 +1,20 @@
+[package]
+name = "ubn-logo"
+description = "Draws a logo for a band name by rules. Pure logic, no IO."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "ubn_logo"
+
+# No IO, no async, no server types (ADR-2, ADR-56). It has to build for wasm32.
+[dependencies]
+i_overlay.workspace = true
+libm.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+ubn-core.workspace = true

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/nameshapes", "crates/sources", "crates/server", "crates/wordlist"]
+members = ["crates/core", "crates/logo", "crates/nameshapes", "crates/sources", "crates/server", "crates/wordlist"]
 
 [workspace.package]
 version = "0.9.0-dev"
@@ -20,8 +20,13 @@ dotenvy = "0.15.7"
 flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 http-body-util = "0.1.5"
+# Joins and cuts the polygons of a logo (`crates/logo`, ADR-56); its integer arithmetic draws the
+# same everywhere. Pinned: it releases often and a new version may draw differently.
+i_overlay = "=9.2.1"
 # Parses `Retry-After` HTTP-dates (MusicBrainz retries); already in the tree through hyper.
 httpdate = "1.0.3"
+# Sine, cosine and roots of `crates/logo`, the same code natively and as WebAssembly. Pinned.
+libm = "=0.2.16"
 # Reads the xz-compressed MusicBrainz sample dump in the name shape tool (`crates/nameshapes`); pure Rust.
 lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
 proptest = "1.12.0"
@@ -54,3 +59,19 @@ wiremock = "0.6.5"
 opt-level = 2
 debug-assertions = true
 overflow-checks = true
+
+# The logo tests draw thousands of logos; its polygon work is optimised for the same reason.
+[profile.test.package.ubn-logo]
+opt-level = 2
+debug-assertions = true
+overflow-checks = true
+[profile.test.package.i_overlay]
+opt-level = 2
+[profile.test.package.i_float]
+opt-level = 2
+[profile.test.package.i_shape]
+opt-level = 2
+[profile.test.package.i_tree]
+opt-level = 2
+[profile.test.package.i_key_sort]
+opt-level = 2
