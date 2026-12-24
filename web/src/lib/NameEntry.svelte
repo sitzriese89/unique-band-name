@@ -3,42 +3,57 @@
   shows and puts the answer on the same line. The name can be changed in place; an answer only
   ever stands next to the name it is for. A new list or leaving the page removes the box, and
   with it every answer still to come.
+
+  The shortlist page shows the same box for a saved name (ADR-55), with its own controls in place
+  of "Save", "Edit" and "Undo" (`actions`) and no words to keep.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, tick, type Snippet } from 'svelte';
   import { ApiError, type CheckResult, type ListedName } from './api';
   import { rateLimitMessage, sentence } from './format';
   import { answerFor, type NameBox } from './nameBox';
   import { MAX_NAME_LENGTH, checkSlug } from './paths';
+  import SaveButton from './SaveButton.svelte';
+  import SaveNote from './SaveNote.svelte';
+  import { linkStyle } from './styles';
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
     entry,
     box = $bindable(),
-    held,
+    held = false,
     waitLeft,
     waitId,
     load,
-    onkeep,
+    onkeep = () => {},
     onlimit,
     onsay,
+    heading = 'h3',
+    before,
+    actions,
   }: {
     entry: ListedName;
     box: NameBox;
     /** Whether Keep has to wait. */
-    held: boolean;
+    held?: boolean;
     /** Seconds until the next check may be asked for, `null` without a wait. */
     waitLeft: number | null;
     /** The id of the page's text about the wait. */
     waitId: string;
     load: (name: string) => Promise<CheckResult>;
-    onkeep: (word: string) => void;
+    onkeep?: (word: string) => void;
     /** A check was refused for this many seconds. */
     onlimit: (seconds: number) => void;
     /** Tells screen readers about an answer. */
     onsay: (message: string) => void;
+    /** The level of the name's heading. */
+    heading?: 'h2' | 'h3';
+    /** What stands before the name. */
+    before?: Snippet;
+    /** The controls after the name. With them the name can't be changed here. */
+    actions?: Snippet;
   } = $props();
 
   const id = $props.id();
@@ -50,7 +65,7 @@
 
   /** The name being checked, and the name whose check did not get an answer. */
   let pending = $state<string | null>(null);
-  let failure = $state<{ name: string; limited: boolean } | null>(null);
+  let failure = $state<{ name: string; limited: boolean; message?: string } | null>(null);
   const failed = $derived(failure?.name === shown ? failure : null);
 
   let editing = $state(false);
@@ -91,19 +106,21 @@
       onsay(`${name}: ${words}${confidence === 'partial' ? ', lower confidence' : ''}.`);
     } catch (error) {
       if (gone || shown !== name) return;
-      if (error instanceof ApiError && error.status === 400) {
+      const refused = error instanceof ApiError && error.status === 400;
+      if (refused && !actions) {
         box.changed = before;
         openField(name, sentence(error.message));
         return;
       }
       const limited = error instanceof ApiError && error.status === 429;
-      failure = { name, limited };
+      const message = refused ? sentence(error.message) : undefined;
+      failure = { name, limited, message };
       if (limited) {
         const seconds = error.retryAfter ?? 60;
         onlimit(seconds);
         onsay(`${name}: ${rateLimitMessage(seconds)}`);
       } else {
-        onsay(`${name}: Couldn't check.`);
+        onsay(`${name}: ${message ?? "Couldn't check."}`);
       }
     } finally {
       if (pending === name) pending = null;
@@ -154,8 +171,7 @@
     editButton?.focus({ preventScroll: true });
   }
 
-  const link =
-    'font-medium text-accent underline underline-offset-2 hover:text-paper focus-visible:outline-offset-2';
+  const link = `${linkStyle} focus-visible:outline-offset-2`;
   const action = `${link} cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
   const small =
     'rounded-sm border-2 border-line-strong px-2 py-0.5 text-sm text-paper hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
@@ -210,27 +226,38 @@
     </form>
   {:else}
     <div class="flex items-start justify-between gap-2">
-      <h3 class="min-w-0 font-display text-xl break-words text-paper uppercase">{shown}</h3>
+      {@render before?.()}
+      <svelte:element
+        this={heading}
+        class="min-w-0 flex-1 font-display text-xl break-words text-paper uppercase"
+      >
+        {shown}
+      </svelte:element>
       <div class="flex shrink-0 gap-2 pt-1 text-sm">
-        {#if box.changed !== null}
+        {#if actions}
+          {@render actions()}
+        {:else}
+          {#if box.changed !== null}
+            <button
+              type="button"
+              onclick={undo}
+              aria-label="Undo: back to {entry.name}"
+              class={action}
+            >
+              Undo
+            </button>
+          {/if}
+          <SaveButton name={shown} {id} />
           <button
             type="button"
-            onclick={undo}
-            aria-label="Undo: back to {entry.name}"
+            bind:this={editButton}
+            onclick={() => openField(shown)}
+            aria-label="Edit {shown}"
             class={action}
           >
-            Undo
+            Edit
           </button>
         {/if}
-        <button
-          type="button"
-          bind:this={editButton}
-          onclick={() => openField(shown)}
-          aria-label="Edit {shown}"
-          class={action}
-        >
-          Edit
-        </button>
       </div>
     </div>
     <!-- One element in every state, so that it can hold the focus while a check runs. -->
@@ -243,7 +270,7 @@
         <span class="text-paper">Checking…</span>
       {:else if failed}
         <span id="{id}-failure" class="text-paper">
-          {failed.limited ? rateLimitMessage(waitLeft) : "Couldn't check"}
+          {failed.limited ? rateLimitMessage(waitLeft) : (failed.message ?? "Couldn't check")}
         </span>
         <button
           type="button"
@@ -297,6 +324,9 @@
         </button>
       {/if}
     </div>
+  {/if}
+  {#if !actions}
+    <SaveNote name={shown} {id} />
   {/if}
   {#if box.changed === null && offered.length > 0}
     <ul class="flex max-w-full flex-wrap gap-1.5" aria-label="Keep a word of {entry.name}">
