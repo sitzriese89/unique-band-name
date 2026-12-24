@@ -2585,3 +2585,38 @@ names, of the small story and the unfinished scene ("dance" has 13, as its song 
 before, "sing" gave 4. A list of the small story alone has at most 13, one per verb. In a very
 long list the unfinished scene gets fewer names than before, as the small story has some of its
 verbs.
+
+## ADR-55: The shortlist stays in the browser, holds names only, and checks none by itself
+
+**Context.** A new list on the generator page replaces the old one, so a good name is lost
+unless the visitor writes it down (#171). Accounts were turned down for v1 (Q11).
+
+**Decision.**
+
+- **Where.** In `localStorage`, under one key, `ubn.shortlist`, as
+  `{"version": 1, "names": [...]}`. The server has no part in it and the API did not change.
+- **What.** Only the names, exactly as the visitor saw them, newest last. No verdict, date or
+  setup: a stored verdict would go out of date and pass for a current one. Names that differ
+  only in case or in spaces around and between them are one, and the first spelling stays. This
+  is not the matching of `crates/core`: "Black Bird" and "Blackbird" are two entries.
+- **A limit of 100.** "Save" refuses the next one and says why. A stored list that is longer is
+  kept whole.
+- **A value that can't be read** (no JSON, another shape, a blank or non-text name, or any
+  other version) is never written over. The shortlist starts empty and lives in memory, the
+  site says so, and only "Discard the stored list", after a question, removes the old value. So
+  a newer version of the site keeps its list when an older page is still open.
+- **A browser that stores nothing** (blocked, private, full) gets the same list in memory, with
+  a note. Every change reads the stored list first, so that tabs don't undo each other; a
+  change that could not be written is kept and applied again to what is stored at the next
+  change or event of another tab.
+- **No check by itself.** Twenty names checked on opening the page would use up the visitor's
+  20 new checks a minute (§8.2), for names they may not care about today. "Check" asks for one,
+  as in the generator's list, whose box the page uses (ADR-53).
+- **Back** brings back the answers and the chosen names with SvelteKit's `snapshot`, as on
+  `/generate` (ADR-51). It lives in the history entry and `sessionStorage`, for this visit only.
+
+**Consequences.** The list belongs to one browser: it does not follow the visitor to another
+device, clearing the site's data removes it, and there is no link to share it (a compare link
+does that for five names). A name with a comma can be saved but not compared (§7.2). A later
+format needs a new version number and code that reads version 1.
+

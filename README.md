@@ -4,7 +4,7 @@ Is your band name taken? Unique Band Name checks a name against music databases 
 and Discogs first) and gives you a traffic-light verdict with the evidence: how many artists
 already use the name or something close to it, and who they are. Shortlisting? Compare up to
 five names side by side at `/compare`. No name yet? `/generate` makes one up and checks it, or
-shows many at once.
+shows many at once. Names you save stay on your shortlist at `/shortlist`, in your browser.
 
 Status: it works and has regular releases ([CHANGELOG.md](CHANGELOG.md)), but there is no public
 site for now, so run it yourself as below. See [SPEC.md](SPEC.md) for what it does,

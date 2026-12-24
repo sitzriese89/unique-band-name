@@ -506,6 +506,10 @@ its own (ADR-13).
 - `/check/<slug>`: result page (§5.3).
 - `/compare?names=a,b,c`: compare view.
 - `/generate`: name generator (§6.5).
+- `/shortlist`: the names the visitor saved (§6.6).
+
+The header of every page links to compare, the generator and the shortlist, the last with the
+number of saved names.
 
 ### 6.5 Name generator
 
@@ -739,6 +743,35 @@ Generation (`crates/core`, ADR-47, ADR-49):
 A try counts as **green** only with a green verdict and a confidence other than `none` (§5.2):
 a name no source could answer is not offered. Each try counts against the per-IP limit like
 a check of that name (§8.2).
+
+### 6.6 Shortlist
+
+Names the visitor wants to keep (M11.2, ADR-55). There are no accounts: the list lives in the
+visitor's browser.
+
+- **Save.** A name of the list on the generator page, a try, the found name and the name of a
+  result page each have a "Save" button, which reads "Saved" once the name is on the shortlist
+  and removes it when pressed again. In a box of the list it saves the name the box shows, a
+  changed one too. A new list leaves the shortlist alone.
+- **The same name.** Names that differ only in case or in spaces around and between them are
+  one; the first spelling stays. The list holds up to **100** names; past that, "Save" says the
+  list is full and saves nothing.
+- **Storage.** Only the names, as the visitor saw them, newest last, in `localStorage` under
+  `ubn.shortlist` as `{"version": 1, "names": [...]}`. No verdict is stored. The names go to the
+  server only to be checked. Open tabs follow each other.
+- **A browser that stores nothing** (blocked, private, full): the list works until the page is
+  closed or reloaded, and the site says so under the pressed button and on `/shortlist`.
+- **A stored value that can't be read** (broken, foreign or of a newer version) is left as it
+  is. The list starts empty and is not stored, and `/shortlist` says so and offers to discard
+  the stored value.
+- **The page `/shortlist`** shows each name in the box of the generator's list, without "Edit"
+  and "Keep": "Check" answers in place, then "More info". No name is checked by itself, and one
+  rate-limit wait holds back every box. "Remove" leaves "Undo" in the name's place, for the
+  latest removal only. "Remove all" asks first. Without names the page links to the generator.
+  Back from a result page brings the answers and the chosen names back.
+- **Compare.** Each name has a checkbox; "Compare" opens `/compare?names=…` (§6.3) with up to
+  five chosen names. With up to five saved, all are chosen at the start, otherwise none. A sixth
+  is refused with an explanation. A name with a comma can't be chosen.
 
 ---
 
