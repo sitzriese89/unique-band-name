@@ -176,7 +176,7 @@
   const action = `${link} cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
 </script>
 
-<li class="ui-box flex min-w-0 flex-col gap-2 px-3 py-2" data-testid="name">
+<li class="ui-box ui-entry flex min-w-0 flex-col gap-2 px-3 py-2" data-testid="name">
   {#if editing}
     <form onsubmit={submit} novalidate class="flex flex-col gap-2">
       <input
