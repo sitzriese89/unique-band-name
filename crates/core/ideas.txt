@@ -17,6 +17,7 @@
 #
 #   phrase <words>      clause <words>
 #       A template: fixed words, and slots written {list} that take a word of a list of the idea.
+#       A fixed word may have an apostrophe inside (Can't); the words of lists may not.
 #       A noun phrase or a clause; with the word count this gives the level of the name. A list
 #       named twice in one template may give the same word twice, on purpose.
 #
@@ -29,11 +30,11 @@
 #   invented
 #       The name is one invented word (ADR-46), not made of lists.
 
-idea invented-word | Invented word | Moitu | 36
+idea invented-word | Invented word | Moitu | 33
 invented
 
 # The bright ideas stand first after the invented word, so the picker opens with them (ADR-52).
-idea sunny-side | Sunny side | Breakfast With Foxes | 14
+idea sunny-side | Sunny side | Breakfast With Foxes | 12
 noun one = Summer Lemon Moon Wolf Fox River Diamond Garden Ocean Mirror Radio Tiger Ghost Midnight Machine Robot Coffee Justice Thunder King* Silence
 plural many = Foxes Wolves Tigers Diamonds Rivers Lemons Summers Ghosts Robots Kings* Machines
 place at = Moon Garden Ocean River Lemon
@@ -56,6 +57,22 @@ idea colour-and-taste | Colour and taste | Honey Static | 6
 adjective colour = Butter Peach Honey Cherry Coconut Pink Velvet Lime Silver Golden Blue Cinnamon
 noun thing = Thunder Static Avalanche Gravity Sky Hiccup Carousel Satellite Echo Weather Parachute Telephone
 phrase {colour} {thing}
+
+# Patterns for a verb, plain and past, each judged by the maintainer (ADR-54). A verb stands at the
+# same place in both lists.
+idea small-story | Small story | The Summer I Swam | 8
+verb plain = Dance Sing Run Sleep Fall Wait Laugh Swim Drive Whisper Think Disappear Burn
+past past = Danced Sang Ran Slept Fell Waited Laughed Swam Drove Whispered Thought Disappeared Burned
+clause Robots Can't {plain}
+clause Teach Me to {plain}
+phrase The Night We {past}
+phrase The Summer I {past}
+phrase Too Shy to {plain}
+clause {plain} Before Breakfast
+clause Don't Forget to {plain}
+clause Everybody {past}
+clause Nobody Told Me to {plain}
+clause {plain} in the Kitchen
 
 idea state-falling-apart | State falling apart | Collapse of Mercy | 2
 noun fall = Erosion Collapse Anatomy Architecture Inheritance Burial Decline Weight Ruin Anthem Descent Fracture Absence Geometry Autopsy Remnants Silence Surrender Undoing Cost
@@ -87,7 +104,7 @@ clause Before They {before}
 clause After We {after}
 clause After They {after}
 
-idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 20
+idea shifted-saying | Shifted saying | Like Saints to the Slaughter | 18
 plural under = Bridges Oceans Ashes Stone
 plural fearing = Kings* Wolves Saints*
 noun before = Calm Silence Ruin
@@ -209,7 +226,7 @@ whole clause Practice Makes Trouble
 whole phrase Too Good to Be Blue
 
 # Whole phrases, approved and grouped the same way (ADR-49).
-idea found-phrase | Found phrase | Lemon Zest | 16
+idea found-phrase | Found phrase | Lemon Zest | 15
 # dark
 whole phrase False Dawn
 whole phrase Dead Ground

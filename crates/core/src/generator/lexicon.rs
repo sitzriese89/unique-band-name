@@ -38,6 +38,56 @@ pub(super) struct Verb {
     pub(super) ing: &'static str,
 }
 
+/// Everyday verbs the word lists lack, one per line:
+/// `plain[*] past third ing [other form ...]`.
+const EVERYDAY_VERBS_TXT: &str = include_str!("../../everyday_verbs.txt");
+
+/// An everyday verb, known only for a word to include (ADR-54). The generator's other uses of
+/// the lists don't see it, so it changes no name without a typed word.
+#[derive(Debug)]
+pub(super) struct EverydayVerb {
+    pub(super) base: &'static str,
+    pub(super) past: &'static str,
+    /// Every form, the plain and the past too.
+    pub(super) forms: Vec<&'static str>,
+    /// Whether the word is an everyday noun as well; false for one marked `*`.
+    noun: bool,
+}
+
+impl EverydayVerb {
+    /// Whether `typed` (lowercase) may be a noun: a verb that is one too, in a form a noun
+    /// takes (`dream`, `dreams`, `dreaming`, not `fought`).
+    pub(super) fn is_noun(&self, typed: &str) -> bool {
+        // The plain form, the third person and the -ing form.
+        self.noun && [0, 2, 3].iter().any(|&at| self.forms[at] == typed)
+    }
+}
+
+/// The everyday verbs, parsed once.
+pub(super) fn everyday_verbs() -> &'static [EverydayVerb] {
+    static VERBS: OnceLock<Vec<EverydayVerb>> = OnceLock::new();
+    VERBS.get_or_init(|| parse_all(EVERYDAY_VERBS_TXT, parse_everyday_verb))
+}
+
+fn parse_everyday_verb(line: &'static str) -> Result<EverydayVerb, String> {
+    let mut words = line.split_whitespace();
+    let first = words.next().ok_or("an empty line")?;
+    let base = first.strip_suffix('*').unwrap_or(first);
+    let forms = std::iter::once(base)
+        .chain(words)
+        .map(check_word)
+        .collect::<Result<Vec<_>, _>>()?;
+    let [_, past, _, _, ..] = forms[..] else {
+        return Err("expected plain, past, third person and -ing".into());
+    };
+    Ok(EverydayVerb {
+        base,
+        past,
+        forms,
+        noun: base == first,
+    })
+}
+
 /// The word lists, parsed once.
 pub(super) struct Lexicon {
     pub(super) adjectives: Vec<&'static str>,
@@ -142,6 +192,38 @@ mod tests {
             ("sleep", "sleeps", "slept", "sleeping")
         );
         assert!(parse_verb("sleep sleeps slept | intransitive").is_err());
+    }
+
+    #[test]
+    fn an_everyday_verb_has_its_forms_and_its_mark() {
+        let eat = parse_everyday_verb("eat* ate eats eating eaten").unwrap();
+        assert_eq!((eat.base, eat.past), ("eat", "ate"));
+        assert_eq!(eat.forms, ["eat", "ate", "eats", "eating", "eaten"]);
+        assert!(!eat.is_noun("eat"));
+        let fight = parse_everyday_verb("fight fought fights fighting").unwrap();
+        assert!(
+            ["fight", "fights", "fighting"]
+                .iter()
+                .all(|f| fight.is_noun(f))
+        );
+        assert!(!fight.is_noun("fought"));
+        assert!(parse_everyday_verb("eat ate eats").is_err(), "no -ing");
+        assert!(
+            parse_everyday_verb("Eat ate eats eating").is_err(),
+            "upper case"
+        );
+    }
+
+    /// Each only once, and only what the word lists lack.
+    #[test]
+    fn the_everyday_verbs_are_listed_once_and_are_not_in_the_word_lists() {
+        let listed: HashSet<&str> = lexicon().verbs.iter().map(|v| v.base).collect();
+        let mut seen = HashSet::new();
+        for verb in everyday_verbs() {
+            assert!(seen.insert(verb.base), "{} twice", verb.base);
+            assert!(!listed.contains(verb.base), "{} is in verbs.txt", verb.base);
+        }
+        assert!((100..=160).contains(&seen.len()), "{}", seen.len());
     }
 
     #[test]

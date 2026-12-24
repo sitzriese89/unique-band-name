@@ -5,6 +5,50 @@ The results of the blind reviews (SPEC §6.5; how to run one is in
 marks each name as good, fine or bad without seeing where it comes from. Add a section for each
 review, newest first.
 
+## M11.3, bright names for a typed verb (2026-12-24)
+
+192 names of the default draw, shuffled: 100 of `main` (seeds from 300000) and 100 of #177 (seeds from
+310000); eight names were made by both. **Before: 89 good, 10 fine, 1 bad. After: 90 good, 10 fine,
+none bad. The target, no larger share of bad names, is met.** The two don't differ beyond chance.
+
+- **Not fully blind:** the maintainer had marked the patterns of the new idea shortly before, and
+  could recognise them.
+- **Small story,** the new idea, made 7 of the 100 names, all good.
+- **Unfinished scene** is the weakest idea here: 1 of 4 good over both runs, 3 fine.
+- **Names with a typed verb** were not on this sheet.
+
+**The list.** Before that the maintainer marked 70 names, 14 patterns with 5 verbs each: 55 good, 10
+fine, 5 bad. The ten patterns with at least 4 of 5 good were built. "Let's X", "We Came to X",
+"X Until Monday" and "We Xed Anyway" were dropped, and so were the verbs "build" and "cook".
+
+```text
+Blind review: 192 names on the sheet, 192 marked, 0 unmarked, 8 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                    | main                                             | new
+                    | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names           |    100  89  (89%)  10  (10%)   1   (1%)        0 |    100  90  (90%)  10  (10%)   0   (0%)        0
+By idea (or pattern, of the old generator)
+clash               |      4   3  (75%)   0   (0%)   1  (25%)        0 |      1   1 (100%)   0   (0%)   0   (0%)        0
+colour-and-taste    |      5   4  (80%)   1  (20%)   0   (0%)        0 |      8   8 (100%)   0   (0%)   0   (0%)        0
+found-phrase        |     12  12 (100%)   0   (0%)   0   (0%)        0 |     11   9  (82%)   2  (18%)   0   (0%)        0
+invented-word       |     32  31  (97%)   1   (3%)   0   (0%)        0 |     26  26 (100%)   0   (0%)   0   (0%)        0
+shifted-saying      |     23  20  (87%)   3  (13%)   0   (0%)        0 |     18  16  (89%)   2  (11%)   0   (0%)        0
+small-story         |      0   0          0          0               0 |      7   7 (100%)   0   (0%)   0   (0%)        0
+state-falling-apart |      5   4  (80%)   1  (20%)   0   (0%)        0 |      3   2  (67%)   1  (33%)   0   (0%)        0
+sunny-side          |     15  12  (80%)   3  (20%)   0   (0%)        0 |     20  17  (85%)   3  (15%)   0   (0%)        0
+unfinished-scene    |      1   0   (0%)   1 (100%)   0   (0%)        0 |      3   1  (33%)   2  (67%)   0   (0%)        0
+world               |      3   3 (100%)   0   (0%)   0   (0%)        0 |      3   3 (100%)   0   (0%)   0   (0%)        0
+By level
+one                 |     32  31  (97%)   1   (3%)   0   (0%)        0 |     26  26 (100%)   0   (0%)   0   (0%)        0
+short               |     24  19  (79%)   4  (17%)   1   (4%)        0 |     24  22  (92%)   2   (8%)   0   (0%)        0
+phrase              |     28  27  (96%)   1   (4%)   0   (0%)        0 |     28  26  (93%)   2   (7%)   0   (0%)        0
+sentence            |     16  12  (75%)   4  (25%)   0   (0%)        0 |     22  16  (73%)   6  (27%)   0   (0%)        0
+By draw (how the name was asked for)
+default             |    100  89  (89%)  10  (10%)   1   (1%)        0 |    100  90  (90%)  10  (10%)   0   (0%)        0
+```
+
 ## M10.14, bright and neutral names (2026-12-24)
 
 195 names of the default draw, shuffled: 100 of `main` (seeds from 200000) and 100 of #167 (seeds from

@@ -581,15 +581,16 @@ Generation (`crates/core`, ADR-47, ADR-49):
 
   | Idea (`id`) | Weight | Example | Names |
   |---|---|---|---|
-  | Invented word (`invented-word`) | 36 | Moitu | one invented word |
-  | Sunny side (`sunny-side`) | 14 | Breakfast With Foxes | a friendly pattern with a noun: Hello *x*, *x* for Two, Weekend at the *place* |
+  | Invented word (`invented-word`) | 33 | Moitu | one invented word |
+  | Sunny side (`sunny-side`) | 12 | Breakfast With Foxes | a friendly pattern with a noun: Hello *x*, *x* for Two, Weekend at the *place* |
   | Colour and taste (`colour-and-taste`) | 6 | Honey Static | *colour or taste* *thing* |
+  | Small story (`small-story`) | 8 | The Summer I Swam | a friendly pattern with a verb: Teach Me to *verb*, The Night We *past* |
   | State falling apart (`state-falling-apart`) | 2 | Collapse of Mercy | *state* of *inner thing* |
   | Clash (`clash`) | 2 | Pale Rust | *soft word* *hard word* |
   | World (`world`) | 2 | Drowned Bells | a scene's *adjective* *noun*: a flooded town, a closed factory, a hospital at night |
   | Unfinished scene (`unfinished-scene`) | 2 | Before We Burn | Before We/They *verb*, After We/They *past* |
-  | Shifted saying (`shifted-saying`) | 20 | Like Saints to the Slaughter | a known saying with a slot, or a whole shifted saying ("Time Waits for No King") |
-  | Found phrase (`found-phrase`) | 16 | Lemon Zest | a whole phrase or scene ("We Took the Long Way") |
+  | Shifted saying (`shifted-saying`) | 18 | Like Saints to the Slaughter | a known saying with a slot, or a whole shifted saying ("Time Waits for No King") |
+  | Found phrase (`found-phrase`) | 15 | Lemon Zest | a whole phrase or scene ("We Took the Long Way") |
 
   A template is fixed words and slots, and each slot takes a word of one list of the idea. It is
   a phrase or a clause. A scene of the world idea has two lists of its own, never mixed with
@@ -598,6 +599,10 @@ Generation (`crates/core`, ADR-47, ADR-49):
   Half Past and Postcards From the *noun*; Breakfast With and A Pocket Full of *plural*; The
   *noun* Next Door; *noun* for Two, Parade, Season and on the Radio; Weekend at the *place*; and
   Club *noun*. Its nouns, plurals and places are its own lists.
+  The small story (M11.3, ADR-54) has 10 patterns for a verb: Robots Can't, Teach Me to, Too Shy
+  to, Don't Forget to and Nobody Told Me to *verb*; *verb* Before Breakfast and in the Kitchen;
+  The Night We, The Summer I and Everybody *past*. Its verbs, plain and past, are its own lists.
+  A fixed word of a template may have an apostrophe inside.
 - **Whole names** (ADR-49) are templates without a slot: each was read and approved by the
   maintainer, and was not found taken when added. A word of one may have an apostrophe inside
   ("Don't Stop the Sunrise"). None of its words can be kept, none counts as a content word, and
@@ -637,6 +642,11 @@ Generation (`crates/core`, ADR-47, ADR-49):
       of one of its parts of speech, in that form (`wolf` as "Wolf" or "Wolves", `slept` as
       "Sleep" or "Slept"). The typed form is preferred: when the drawn idea has a slot for it,
       half the draws take it.
+    - The word lists lack many everyday verbs (`eat`, `forget`, `play`). They are listed in
+      `crates/core/everyday_verbs.txt` with their forms, only for the word to include (ADR-54):
+      "eaten" takes a verb slot as "Eat" and a past slot as "Ate". One marked as only a verb is
+      never taken as a noun. One that is a noun too keeps its noun names, but for a past form
+      ("fought").
     - A word in a slot's own list always fits that slot, as the list writes it, so every
       `keepable` word can be used again.
     - A word the word lists lack takes the kind of the idea list that has it, and a skin colour
@@ -650,9 +660,10 @@ Generation (`crates/core`, ADR-47, ADR-49):
     group, a sexual orientation, a gender identity or a disability, in the singular or plural,
     whatever the case, and the slurs for them. The list is `crates/core/groups.txt`; its header
     says what belongs in it. It is refused with every idea and level and without either.
-  - **Some other words are refused the same way** (ADR-52): surnames of leading Nazis, "nazi"
-    and its forms, the names of the well-known concentration and extermination camps,
-    holocaust, shoah, genocide, swastika, gestapo and kkk. The list is
+  - **Some other words are refused the same way** (ADR-52, ADR-54): surnames of leading Nazis,
+    "nazi" and its forms, the names of the well-known concentration and extermination camps,
+    holocaust, shoah, genocide, swastika, gestapo, kkk, and the words for rape, sexual abuse of
+    adults and children, and lynching, in their usual forms and spellings. The list is
     `crates/core/refused.txt`, handled like the groups; the message only says that the word
     can't be used.
   - **Any other word never fails** without a chosen idea and level.
@@ -952,7 +963,7 @@ one is a `400` with the API error shape (`error` and `message`, as §7.1), and n
 | `unknown_idea` | Not the id of an idea in `GET /api/ideas`. |
 | `empty_level` | `level` is present but blank. |
 | `unknown_level` | Not one of `one`, `short`, `phrase`, `sentence` (case matters). |
-| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it (`invented-word` and `found-phrase` take none). With any `word` that names a group of people or is refused (§6.5, ADR-48, ADR-52), with or without `idea` and `level`. |
+| `word_does_not_fit` | With `idea` and `word`: no slot of the idea can take the word, so no name could have it (`invented-word` and `found-phrase` take none). With any `word` that names a group of people or is refused (§6.5, ADR-48, ADR-52, ADR-54), with or without `idea` and `level`. |
 | `level_does_not_fit` | With `level`: the chosen `idea` has no template of that level (`clash` is 2 words, so `short` only), or, without an idea, no name of the level can hold the `word`. |
 | `bad_query` | A query string that can't be read (e.g. `word` or `idea` twice). |
 
@@ -1028,7 +1039,8 @@ The ideas of §6.5, for the generator page. No parameters, always `200`:
 The `id` is the value of `idea` in §7.3; ids are short, lowercase and kebab-case. The `label` is
 short English UI text and the `example` a name of the idea. The weights are not part of the API.
 The ids, in order: `invented-word`, `sunny-side`, `colour-and-taste`,
-`state-falling-apart`, `clash`, `world`, `unfinished-scene`, `shifted-saying`, `found-phrase`.
+`small-story`, `state-falling-apart`, `clash`, `world`, `unfinished-scene`, `shifted-saying`,
+`found-phrase`.
 
 ### 7.5 `GET /api/levels`
 
