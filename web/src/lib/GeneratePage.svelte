@@ -43,8 +43,13 @@
   import { emptyBox, type NameBox } from './nameBox';
   import NameList from './NameList.svelte';
   import { checkSlug } from './paths';
+  import SaveButton from './SaveButton.svelte';
+  import SaveNote from './SaveNote.svelte';
+  import { scrollBack } from './scrollBack';
+  import { linkStyle } from './styles';
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
+  import { Wait } from './wait.svelte';
 
   let {
     idea: urlIdea = '',
@@ -185,7 +190,7 @@
     clearTries();
     names = null;
     listStatus = 'idle';
-    waitLeft = null;
+    wait.left = null;
     status = 'running';
     close = open(options, {
       onattempt(attempt) {
@@ -194,7 +199,7 @@
       ondone(done) {
         name = done.name;
         status = 'done';
-        waitLeft = limited?.retry_after ?? null;
+        wait.left = limited?.retry_after ?? null;
         close = null;
       },
       onerror(e) {
@@ -295,16 +300,6 @@
     if (taken.names) scrollBack(taken.scrollY);
   }
 
-  /** SvelteKit scrolls before it restores, while the page is still short (ADR-51). */
-  async function scrollBack(y: number) {
-    await tick();
-    // After a reload the names are first laid out in a fallback font, which wraps them
-    // differently. Reading the height starts the layout, and with it the loading of the fonts.
-    void document.body.offsetHeight;
-    await document.fonts?.ready; // jsdom has no `fonts`
-    window.scrollTo(0, y);
-  }
-
   // Leaving the page stops them too.
   $effect(() => stop);
 
@@ -321,27 +316,15 @@
     attempts.find((a): a is GenerateFailed => !checked(a) && a.error === 'rate_limited'),
   );
 
-  // Seconds until a new generation may start, counting down. It goes on when a list has
-  // replaced the refused try.
-  let waitLeft = $state<number | null>(null);
-  const waiting = $derived(waitLeft !== null && waitLeft > 0);
-  $effect(() => {
-    if (!waiting) return;
-    const timer = setInterval(() => {
-      if (waitLeft !== null) waitLeft -= 1;
-    }, 1000);
-    return () => clearInterval(timer);
-  });
-  /** A check in the list was refused. The limit is the visitor's, so everything waits. */
-  function limit(seconds: number) {
-    waitLeft = Math.max(waitLeft ?? 0, seconds);
-  }
+  // Holds back a new generation and every check. It goes on when a list has replaced the refused
+  // try.
+  const wait = new Wait();
 
   // A list is not to be had now: a generation is running, or an idea or level from the URL is
   // still loading.
   const listHeld = $derived(status === 'running' || holding || holdingLevel);
   // Not now to generate: the same, a list is loading, or a wait is on.
-  const busy = $derived(listHeld || listStatus === 'loading' || waiting);
+  const busy = $derived(listHeld || listStatus === 'loading' || wait.waiting);
 
   /** One try's outcome in words, for the announcement. */
   function outcome(attempt: GenerateAttempt): string {
@@ -395,8 +378,9 @@
     return 'Lost the connection to the server. Check your connection and try again.';
   });
 
-  const resultLink =
-    'font-medium text-accent underline underline-offset-2 hover:text-paper focus-visible:outline-offset-2';
+  const resultLink = `${linkStyle} focus-visible:outline-offset-2`;
+
+  const id = $props.id();
 </script>
 
 <svelte:head>
@@ -554,7 +538,7 @@
       <button
         type="submit"
         aria-disabled={busy ? 'true' : undefined}
-        aria-describedby={waiting
+        aria-describedby={wait.waiting
           ? status === 'done'
             ? 'generate-none-text'
             : 'generate-wait'
@@ -572,9 +556,9 @@
         Show many names
       </button>
     </div>
-    {#if waiting && status !== 'done'}
+    {#if wait.waiting && status !== 'done'}
       <!-- A list has replaced the refused try, which said how long to wait. -->
-      <p id="generate-wait" class="text-paper">{rateLimitMessage(waitLeft)}</p>
+      <p id="generate-wait" class="text-paper">{rateLimitMessage(wait.left)}</p>
     {/if}
   </form>
 
@@ -601,6 +585,8 @@
           </p>
         {/if}
       {/if}
+      <SaveButton {name} id="{id}-found" boxed />
+      <SaveNote {name} id="{id}-found" />
       <a href={resolve('/check/[slug]', { slug: checkSlug(name) })} class="text-lg {resultLink}">
         Full result for {name}
       </a>
@@ -622,7 +608,7 @@
       </h2>
       <p id="generate-none-text" class="text-xl text-paper" data-testid="no-name-text">
         {#if limited}
-          {rateLimitMessage(waitLeft)}
+          {rateLimitMessage(wait.left)}
         {:else}
           None of the names we tried looks free. Try again for new ones.
         {/if}
@@ -652,11 +638,11 @@
       {names}
       bind:boxes
       held={listHeld}
-      {waitLeft}
+      waitLeft={wait.left}
       waitId="generate-wait"
       load={loadCheck}
       onkeep={keepInList}
-      onlimit={limit}
+      onlimit={(seconds) => wait.limit(seconds)}
     />
   {/if}
 
@@ -717,13 +703,17 @@
                 {/each}
               </ul>
             {/if}
-            <a
-              href={resolve('/check/[slug]', { slug: checkSlug(attempt.query) })}
-              aria-label="Full result for {attempt.query}"
-              class={resultLink}
-            >
-              Full result
-            </a>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <a
+                href={resolve('/check/[slug]', { slug: checkSlug(attempt.query) })}
+                aria-label="Full result for {attempt.query}"
+                class={resultLink}
+              >
+                Full result
+              </a>
+              <SaveButton name={attempt.query} id="{id}-try-{attempt.index}" />
+            </div>
+            <SaveNote name={attempt.query} id="{id}-try-{attempt.index}" />
           </li>
         {/each}
         {#if status === 'running'}

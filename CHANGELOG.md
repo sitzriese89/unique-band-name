@@ -9,6 +9,9 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ### Added
 
+- A shortlist: "Save" a name from the generator or a result page, and find it on `/shortlist`,
+  linked in the header. Check the names there, remove them, or compare up to five. The list is
+  kept in your browser only, with no account (ADR-55).
 - Check a name in its box of the list on the generator page: the verdict shows on the same line,
   with "More info" for the full result. A name can be changed and the variation checked in the
   same place (ADR-53).

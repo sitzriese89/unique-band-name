@@ -17,6 +17,9 @@
     partialNote,
   } from './format';
   import MatchList from './MatchList.svelte';
+  import SaveButton from './SaveButton.svelte';
+  import SaveNote from './SaveNote.svelte';
+  import { buttonStyle } from './styles';
   import VerdictBadge from './VerdictBadge.svelte';
 
   let {
@@ -51,8 +54,7 @@
     ),
   );
 
-  const button =
-    'rounded-sm border-2 border-line-strong px-4 py-2 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent';
+  const id = $props.id();
 </script>
 
 <section aria-labelledby="result-name" class="flex flex-col items-start gap-5">
@@ -90,7 +92,7 @@
         None of the music databases answered, so we can't say whether this name is free. That is
         usually over in a minute.
       </p>
-      <button type="button" onclick={onretry} class={button}>Try again</button>
+      <button type="button" onclick={onretry} class={buttonStyle}>Try again</button>
     </div>
   {:else}
     <VerdictBadge level={verdict.level} size="lg" />
@@ -124,9 +126,13 @@
     </time>{#if result.cached}&nbsp;· from the cache{/if}
   </p>
 
-  {#if !unchecked}
-    <CopyLink {url} {clipboard} />
-  {/if}
+  <div class="flex flex-wrap items-start gap-3">
+    <SaveButton name={result.query} {id} boxed />
+    {#if !unchecked}
+      <CopyLink {url} {clipboard} />
+    {/if}
+  </div>
+  <SaveNote name={result.query} {id} />
 </section>
 
 <section aria-labelledby="sources-heading" class="mt-12">

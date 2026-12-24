@@ -366,7 +366,7 @@ describe('GeneratePage', () => {
       });
       expect(within(tries()[0]).queryByRole('button', { name: 'Keep The' })).toBeNull();
       expect(within(tries()[0]).getByRole('button', { name: 'Keep Blackbird' })).toBeVisible();
-      const keeps = within(tries()[1]).getAllByRole('button');
+      const keeps = within(tries()[1]).getAllByRole('button', { name: /^Keep/ });
       expect(keeps.map((b) => b.getAttribute('aria-label'))).toEqual(['Keep Lanterns', 'Keep Ash']);
     });
 
