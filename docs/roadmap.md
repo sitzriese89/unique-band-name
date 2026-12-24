@@ -235,9 +235,11 @@ each kind of band. Names get no genres: a theme changes only how the site looks 
 | M11.2 Shortlist: keep names in the browser | [#171][171] | M11.1 | Open |
 | M11.3 Bright names for a typed verb | [#172][172] | M10.14 | Open |
 | M11.4 Theme switcher: metal, rock, pop, jazz and hip-hop | [#173][173] | M11.2 | Open |
+| M11.5 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
 
 Suggested waves: (1) M11.1, M11.3 → (2) M11.2 → (3) M11.4. M11.3 starts with a list and M11.4 with
-sketches for the maintainer, and both can be prepared during the waves before.
+sketches for the maintainer, and both can be prepared during the waves before. M11.5 starts when the
+maintainer's Spotify export is there; it doesn't hold up the release.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -312,3 +314,4 @@ sketches for the maintainer, and both can be prepared during the waves before.
 [171]: https://github.com/sitzriese89/unique-band-name/issues/171
 [172]: https://github.com/sitzriese89/unique-band-name/issues/172
 [173]: https://github.com/sitzriese89/unique-band-name/issues/173
+[175]: https://github.com/sitzriese89/unique-band-name/issues/175
