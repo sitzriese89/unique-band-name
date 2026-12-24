@@ -254,7 +254,7 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 |---|---|---|---|
 | M12.1 Blind sheet for logos, and a first judgement | [#178][178] | | Done (#193) |
 | M12.2 Look at real band logos and learn from them | [#179][179] | | Open |
-| M12.3 The logo crate, with the Groove style | [#180][180] | M12.1 | Open |
+| M12.3 The logo crate, with the Groove style | [#180][180] | M12.1 | Done (#198) |
 | M12.4 Logo page, drawn in the browser | [#181][181] | M12.3, M11.2, M11.4 | Open |
 | M12.5 Metal letters: Thorn and Root | [#182][182] | M12.2, M12.3 | Open |
 | M12.6 Take it with you: SVG, PNG and the small mark | [#183][183] | M12.4 | Open |
