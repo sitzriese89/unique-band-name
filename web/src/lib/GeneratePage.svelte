@@ -2,7 +2,8 @@
   The generator page (`/generate`, SPEC §6.5). "Generate a name" starts a `GET /api/generate`
   stream: each try is listed as its `attempt` event arrives, and the `done` event says which
   name, if any, is offered. "Show many names" asks `GET /api/names` for a list of names that
-  were not checked (`NameList`, ADR-51). The page shows the tries or a list, never both.
+  were not checked (`NameList`, ADR-51), each of which can be checked in place (ADR-53). The page
+  shows the tries or a list, never both.
 
   The page decides nothing: the name comes from `done.name`, and "Keep" is offered on the words
   the server marks `keepable`. The idea (a picker, from `GET /api/ideas`, no copy here), the
@@ -11,18 +12,21 @@
   which fills the controls but asks for nothing.
 
   The route passes the URL's idea, level and word and `navigate`, and keeps `capture()` for
-  Back; tests pass their own `open` (the stream), `loadNames`, `loadIdeas` and `loadLevels`.
+  Back; tests pass their own `open` (the stream), `loadNames`, `loadCheck`, `loadIdeas` and
+  `loadLevels`.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import {
     ApiError,
+    getCheck,
     getLevels,
     getIdeas,
     type GenerateAttempt,
     type GenerateChecked,
     type GenerateFailed,
+    type CheckResult,
     type Level,
     type Idea,
     type ListedName,
@@ -36,6 +40,7 @@
     type OpenGenerate,
     type PageSnapshot,
   } from './generate';
+  import { emptyBox, type NameBox } from './nameBox';
   import NameList from './NameList.svelte';
   import { checkSlug } from './paths';
   import { VERDICTS } from './verdict';
@@ -48,6 +53,7 @@
     navigate = () => {},
     open = openGenerate,
     loadNames = getNames,
+    loadCheck = getCheck,
     loadIdeas = getIdeas,
     loadLevels = getLevels,
   }: {
@@ -61,6 +67,7 @@
     navigate?: (path: string) => unknown;
     open?: OpenGenerate;
     loadNames?: LoadNames;
+    loadCheck?: (name: string) => Promise<CheckResult>;
     loadIdeas?: () => Promise<Idea[]>;
     loadLevels?: () => Promise<Level[]>;
   } = $props();
@@ -128,6 +135,7 @@
 
   // The list of names, which stays until another one or a generation replaces it.
   let names = $state.raw<ListedName[] | null>(null);
+  let boxes = $state<NameBox[]>([]);
   let listStatus = $state<'idle' | 'loading' | 'failed'>('idle');
   let nameList = $state<ReturnType<typeof NameList>>();
   let request: AbortController | null = null;
@@ -219,6 +227,7 @@
       (list) => {
         if (request !== current) return;
         request = null;
+        boxes = list.map(emptyBox);
         names = list;
         listStatus = 'idle';
         clearTries();
@@ -243,7 +252,16 @@
 
   /** What Back brings back (ADR-51). The route keeps it in the history entry. */
   export function capture(): PageSnapshot {
-    return { idea, level, word, names, ideas, levels, scrollY: window.scrollY };
+    return {
+      idea,
+      level,
+      word,
+      names,
+      boxes: $state.snapshot(boxes),
+      ideas,
+      levels,
+      scrollY: window.scrollY,
+    };
   }
 
   /** Stops the stream and the request for a list. */
@@ -261,7 +279,10 @@
     status = 'idle';
     listStatus = 'idle';
     error = null;
-    ({ idea, level, word, names } = taken);
+    ({ idea, level, word } = taken);
+    // A snapshot from before the checks in the list has no boxes.
+    boxes = (taken.names ?? []).map((_, i) => taken.boxes?.[i] ?? emptyBox());
+    names = taken.names;
     // The controls take room above the list, so they come back with it and not when loaded.
     if (taken.ideas.length > 0) {
       ideas = taken.ideas;
@@ -311,6 +332,11 @@
     }, 1000);
     return () => clearInterval(timer);
   });
+  /** A check in the list was refused. The limit is the visitor's, so everything waits. */
+  function limit(seconds: number) {
+    waitLeft = Math.max(waitLeft ?? 0, seconds);
+  }
+
   // A list is not to be had now: a generation is running, or an idea or level from the URL is
   // still loading.
   const listHeld = $derived(status === 'running' || holding || holdingLevel);
@@ -332,6 +358,8 @@
       return rejected ? "Can't generate with these options." : "Couldn't make a list of names.";
     }
     if (names) {
+      // Once a name is checked this would not be true; the list says each answer itself.
+      if (boxes.some((box) => box.answers.length > 0)) return '';
       return `${names.length} ${names.length === 1 ? 'name' : 'names'}, not checked yet.`;
     }
     switch (status) {
@@ -619,7 +647,17 @@
   {/if}
 
   {#if names}
-    <NameList bind:this={nameList} {names} held={listHeld} onkeep={keepInList} />
+    <NameList
+      bind:this={nameList}
+      {names}
+      bind:boxes
+      held={listHeld}
+      {waitLeft}
+      waitId="generate-wait"
+      load={loadCheck}
+      onkeep={keepInList}
+      onlimit={limit}
+    />
   {/if}
 
   {#if attempts.length > 0 || status === 'running'}
