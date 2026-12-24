@@ -30,10 +30,11 @@ shows it, and each PR names its issue with `Fixes #n`.
 6. The rest of **M6**, then release **v0.5.0**. Released.
 7. **M7**, then release **v0.6.0**. Released.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
-9. **M9**: the site back online, on a host and a domain to be chosen. **Now**
-10. **M10**, then a release. It doesn't depend on M9 and can start before it.
-11. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
-   before work starts.
+9. **M10**, then release **v0.8.0**. Released.
+10. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+    before work starts. **Now**
+11. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
+    before it.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
 of issues that don't touch the same files (`implement` skill). Suggested waves, based on the
