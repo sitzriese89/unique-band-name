@@ -7,6 +7,16 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- Check a name in its box of the list on the generator page: the verdict shows on the same line,
+  with "More info" for the full result. A name can be changed and the variation checked in the
+  same place (ADR-53).
+
+### Changed
+
+- "Check" in the list no longer opens the result page at once (ADR-53).
+
 ## [0.8.0] - 2026-12-24
 
 Names worth keeping: the generator works from ideas and names approved by hand, dark and bright,

@@ -545,13 +545,31 @@ idea, length and word, without `count`, and puts them in the URL like "Generate 
 (ADR-51). The list is headed with how many names it has and that they are not checked (fewer
 than 20 is normal), and says that some may be taken and, if a name has a Keep button, what Keep
 does. Each name is marked "Not checked", with a
-"Check" link to its result page and a Keep button on every `keepable` word that is not
-`included`; there is no verdict. Keep fills "Include a word" and asks for a new list, and the
+"Check" button and a Keep button on every `keepable` word that is not
+`included`; no name has a verdict before it is checked. Keep fills "Include a word" and asks for a new list, and the
 focus moves to the new list's heading when it arrives. The list replaces the tries and the found
 name, and generating replaces the list; what is shown stays until a new list arrives, also when
 the request fails. A `400` is shown by its field as above. A rate-limit wait does not hold back
 lists, and goes on while one is shown. Going back to the page from a result page brings the
 list and the controls back without a request for names, at the same scroll position.
+
+**Checking in the list** (ADR-53). "Check" asks `GET /api/check` (§7.1) for that name and
+answers on the same line: "Checking…", then the verdict's icon and short words and a link "More
+info" to the result page. Lower confidence is marked "lower confidence". With confidence `none`
+the line says "Couldn't be checked" and offers a new try; a failed request says "Couldn't check"
+and does the same. The heading counts the checked names ("20 names, 3 checked", "all checked").
+
+"Edit" turns the name into a text field. "Check" or Enter checks what it says, Escape or
+"Cancel" leaves the name as it was, and "Undo" brings the generated name back. An answer is only
+shown next to the exact name it is for. A blank name is not checked, nor is one the box already
+has an answer for. The server's message for a `400` is shown at the field. A changed name has no
+Keep buttons.
+
+A rate-limited check says in its box how long to wait and counts down, and every "Check" and
+"Generate a name" waits that long; lists and Keep do not. Several checks may run at once. An
+answer for a name the box no longer shows, or for a list that is gone, is dropped. Back also
+brings the changed names and verdicts; a check that was running comes back as not checked. Each
+answer is announced with its name, and the focus stays in the box.
 
 Generation (`crates/core`, ADR-47, ADR-49):
 
