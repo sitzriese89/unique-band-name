@@ -31,9 +31,10 @@ shows it, and each PR names its issue with `Fixes #n`.
 7. **M7**, then release **v0.6.0**. Released.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
 9. **M10**, then release **v0.8.0**. Released.
-10. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
-    before work starts. **Now**
-11. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
+10. **M11**, then release **v0.9.0**. **Now**
+11. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+    before work starts.
+12. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
     before it.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -223,6 +224,23 @@ short lists of M10.5 repeat names, and longer ones made worse names (M10.11), so
 names, judged one by one by the maintainer. M10.12 and M10.13 come before the release. M10.12 and
 M10.14 show samples and the result of a blind review (M10.2).
 
+## M11 · Your names, your look
+
+Find a name without leaving the list, keep the good ones, and give the site a look of its own for
+each kind of band. Names get no genres: a theme changes only how the site looks (M10.8).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M11.1 Check a name, or a variation of it, in the list | [#170][170] | M10.10 | Open |
+| M11.2 Shortlist: keep names in the browser | [#171][171] | M11.1 | Open |
+| M11.3 Bright names for a typed verb | [#172][172] | M10.14 | Open |
+| M11.4 Theme switcher: metal, rock, pop, jazz and hip-hop | [#173][173] | M11.2 | Open |
+| M11.5 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
+
+Suggested waves: (1) M11.1, M11.3 → (2) M11.2 → (3) M11.4. M11.3 starts with a list and M11.4 with
+sketches for the maintainer, and both can be prepared during the waves before. M11.5 starts when the
+maintainer's Spotify export is there; it doesn't hold up the release.
+
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
 [3]: https://github.com/sitzriese89/unique-band-name/issues/3
@@ -292,3 +310,8 @@ M10.14 show samples and the result of a blind review (M10.2).
 [155]: https://github.com/sitzriese89/unique-band-name/issues/155
 [160]: https://github.com/sitzriese89/unique-band-name/issues/160
 [161]: https://github.com/sitzriese89/unique-band-name/issues/161
+[170]: https://github.com/sitzriese89/unique-band-name/issues/170
+[171]: https://github.com/sitzriese89/unique-band-name/issues/171
+[172]: https://github.com/sitzriese89/unique-band-name/issues/172
+[173]: https://github.com/sitzriese89/unique-band-name/issues/173
+[175]: https://github.com/sitzriese89/unique-band-name/issues/175

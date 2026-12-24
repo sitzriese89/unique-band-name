@@ -10,4 +10,4 @@ Not planned yet. An idea becomes a roadmap row and an issue before work starts.
   server into `index.html` (ADR-1).
 - **Phonetic near matches:** sounds-alike names (`Phish`/`Fish`) via Double Metaphone. Turned
   down for v1 as too noisy.
-- **Saved shortlists / accounts:** turned down for v1 (Q11).
+- **Accounts:** turned down for v1 (Q11). A shortlist without accounts is M11.2.
