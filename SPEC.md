@@ -615,10 +615,10 @@ Generation (`crates/core`, ADR-47, ADR-49):
     punctuation), trimmed, validated in core. It is always in the name, once marked `included`.
     - A slot takes a **noun**, a **plural noun**, an **adjective**, a **verb** (plain form), a
       **past** form or a **place**, as its list says. A place takes only the words of its list,
-      so no other typed word follows "Weekend at the". A word of the word lists goes into a slot of one of its
-      parts of speech, in that form (`wolf` as "Wolf" or "Wolves", `slept` as "Sleep" or
-      "Slept"). The typed form is preferred: when the drawn idea has a slot for it, half the
-      draws take it.
+      so no other typed word follows "Weekend at the". A word of the word lists goes into a slot
+      of one of its parts of speech, in that form (`wolf` as "Wolf" or "Wolves", `slept` as
+      "Sleep" or "Slept"). The typed form is preferred: when the drawn idea has a slot for it,
+      half the draws take it.
     - A word in a slot's own list always fits that slot, as the list writes it, so every
       `keepable` word can be used again.
     - A word the word lists lack takes the kind of the idea list that has it, and a skin colour

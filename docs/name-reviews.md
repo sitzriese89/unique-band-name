@@ -5,6 +5,56 @@ The results of the blind reviews (SPEC §6.5; how to run one is in
 marks each name as good, fine or bad without seeing where it comes from. Add a section for each
 review, newest first.
 
+## M10.14, bright and neutral names (2026-12-24)
+
+195 names of the default draw, shuffled: 100 of `main` (seeds from 200000) and 100 of #167 (seeds from
+210000); five names were made by both. **Before: 83 good, 9 fine, 8 bad. After: 86 good, 13 fine,
+1 bad. The target, no larger share of bad names, is met**: 7 points fewer bad names (95% interval:
+about 1 to 13 points). The shares of good names don't differ beyond chance.
+
+- **Not fully blind:** the maintainer had marked the patterns and whole names shortly before, and
+  could recognise them.
+- **The new ideas** made 24 of the 100 names: 19 good, 5 fine, none bad.
+- **Where the bad names come from:** all nine are of the four dark ideas with short lists, 8 of 19
+  names before and 1 of 7 after. Most of the gain is that these ideas come up less often.
+- **Invented words** are 78 of 79 good here over both runs, none bad.
+
+**The lists.** Before that the maintainer marked two lists, in the knowledge that they were candidates.
+
+| List | Good | Fine | Bad |
+|---|---|---|---|
+| 104 names: 14 patterns with easy words, and whole names | 90 | 10 | 4 |
+| 116 names: harder words, 4 new patterns, random colour pairs, whole names | 92 | 19 | 5 |
+
+"Kid X" (3 of 4 bad), "Planet X" and "Sunday X" were dropped. Of 59 good whole names 5 were taken.
+
+```text
+Blind review: 195 names on the sheet, 195 marked, 0 unmarked, 5 in more than one run.
+The shares are of the marked names. A few names say little: read the counts.
+
+                    | before                                           | after
+                    | marked       good       fine        bad unmarked | marked       good       fine        bad unmarked
+Total
+all names           |    100  83  (83%)   9   (9%)   8   (8%)        0 |    100  86  (86%)  13  (13%)   1   (1%)        0
+By idea (or pattern, of the old generator)
+clash               |      2   0   (0%)   1  (50%)   1  (50%)        0 |      2   1  (50%)   0   (0%)   1  (50%)        0
+colour-and-taste    |      0   0          0          0               0 |      5   3  (60%)   2  (40%)   0   (0%)        0
+found-phrase        |      9   8  (89%)   1  (11%)   0   (0%)        0 |     15  12  (80%)   3  (20%)   0   (0%)        0
+invented-word       |     44  43  (98%)   1   (2%)   0   (0%)        0 |     35  35 (100%)   0   (0%)   0   (0%)        0
+shifted-saying      |     28  26  (93%)   2   (7%)   0   (0%)        0 |     19  16  (84%)   3  (16%)   0   (0%)        0
+state-falling-apart |      4   0   (0%)   1  (25%)   3  (75%)        0 |      2   1  (50%)   1  (50%)   0   (0%)        0
+sunny-side          |      0   0          0          0               0 |     19  16  (84%)   3  (16%)   0   (0%)        0
+unfinished-scene    |      4   1  (25%)   2  (50%)   1  (25%)        0 |      0   0          0          0               0
+world               |      9   5  (56%)   1  (11%)   3  (33%)        0 |      3   2  (67%)   1  (33%)   0   (0%)        0
+By level
+one                 |     44  43  (98%)   1   (2%)   0   (0%)        0 |     35  35 (100%)   0   (0%)   0   (0%)        0
+short               |     19  12  (63%)   3  (16%)   4  (21%)        0 |     25  18  (72%)   6  (24%)   1   (4%)        0
+phrase              |     18  13  (72%)   2  (11%)   3  (17%)        0 |     30  26  (87%)   4  (13%)   0   (0%)        0
+sentence            |     19  15  (79%)   3  (16%)   1   (5%)        0 |     10   7  (70%)   3  (30%)   0   (0%)        0
+By draw (how the name was asked for)
+default             |    100  83  (83%)   9   (9%)   8   (8%)        0 |    100  86  (86%)  13  (13%)   1   (1%)        0
+```
+
 ## M10.12, found phrases and whole sayings (2026-12-23)
 
 197 names of the default draw, shuffled: 100 of `main` (seeds from 100000) and 100 of #164 (seeds from

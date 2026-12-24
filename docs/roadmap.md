@@ -215,7 +215,7 @@ found phrases. Follows from the review of the generator after M8 and two blind r
 | M10.11 Longer word lists for the ideas | [#154][154] | M10.5 | Dropped (#159 missed two blind reviews) |
 | M10.12 Found phrases and more sayings | [#155][155] | M10.5 | Done (#164) |
 | M10.13 Refuse a word that names a group of people | [#160][160] | M10.5 | Done (#163) |
-| M10.14 Ideas for bright and neutral names | [#161][161] | M10.12 | Done (#167) |
+| M10.14 Ideas for bright and neutral names | [#161][161] | M10.12 | Done (#167; review in [name-reviews.md](name-reviews.md)) |
 
 Suggested waves: (1) M10.7 → (2) M10.5 → (3) M10.13, M10.9 → (4) M10.12, M10.10 → (5) M10.14. The
 short lists of M10.5 repeat names, and longer ones made worse names (M10.11), so M10.12 adds whole

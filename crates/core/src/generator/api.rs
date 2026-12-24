@@ -100,8 +100,8 @@ pub struct GenerateOptions {
 
 impl GenerateOptions {
     /// Whether these options can give a name, whatever the seed: `Err` only for a word that
-    /// names a group of people or is refused, a chosen idea that cannot hold the word, or a level that no name
-    /// can have with the idea or the word (see [`GenerateError`]).
+    /// names a group of people or is refused, a chosen idea that cannot hold the word, or a level
+    /// that no name can have with the idea or the word (see [`GenerateError`]).
     /// [`generate_with`](super::generate_with) gives an error for exactly these options and for
     /// no others, so a caller can refuse a request before it starts.
     pub fn check(&self) -> Result<(), GenerateError> {
