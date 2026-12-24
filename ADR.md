@@ -2452,3 +2452,47 @@ generator page needs a place for them (M10.10) that never lets a name pass as fr
 
 **Consequences.** A list is lost with the tab, or by leaving the page other than by history.
 The picker's box and its focus ring are the page's to style.
+
+## ADR-52: Two ideas for bright and neutral names, and words that are never included
+
+**Context.** The maintainer finds that the names all seem a little dark and fit metal bands: the
+lists of the ideas are mostly ruin, grief and violence (#161). The reviews of #154 had shown
+that brighter words in the same free combinations would not help. And a typed `hitler` or
+`auschwitz` gave names such as "A House of Hitler", which friendly patterns would make worse.
+
+**Supersedes.** ADR-49: the weights; that found phrase has only phrases; and its counts. The
+rest stands. ADR-48: only that a word is refused for naming a group and for nothing else.
+ADR-47: only the kinds a list can have.
+
+**Decision.**
+
+- **Sunny side** (`sunny-side`, "Breakfast With Foxes"): 14 friendly patterns around a small
+  noun, with their own nouns, plurals and places. **Colour and taste** (`colour-and-taste`,
+  "Honey Static"): a colour or taste before a thing. Each pattern has a thought of its own, and
+  its words were judged in it.
+- **57 whole names** join found phrase: moments, places, scenes and three train names, none
+  taken on MusicBrainz and Discogs on 2026-12-24. "Last Train to Summer", "to Lemon" and "to
+  Silence" are whole names on purpose: a pattern "Last Train to *x*" would take a typed place
+  name, and that could be terrible.
+- **A `place` list** takes no typed word but its own, so no "Weekend at the Justice".
+- **How they were chosen.** The maintainer marked two lists. The first had 104 hand-written
+  names: 90 good, 10 fine, 4 bad. The second had 116 names with harder words and random colour
+  pairs: 92 good, 19 fine, 5 bad. The patterns "Kid X", "Planet X" and "Sunday X" were
+  dropped. Of 59 good whole names, 5 were taken.
+- **Weights:** invented word 36, shifted saying 20, found phrase 16, sunny side 14, colour and
+  taste 6, and 2 each for world, unfinished scene, state falling apart and clash. The four dark
+  ideas with short lists stay, seldom drawn. The new ideas stand after the invented word in the
+  file, and so in the picker.
+- **Refused words.** `crates/core/refused.txt`, next to `groups.txt` and read the same way:
+  surnames of leading Nazis without another common meaning, "nazi" and its forms, the names of
+  the well-known camps, holocaust, shoah, genocide, swastika, gestapo and kkk. The API answers
+  `400 word_does_not_fit` with "\"<word>\" can't be used in a generated name", as the group
+  message would not be true for them.
+- "Wolf Parade", which the sunny side can spell, is a band's name and never made.
+
+**Consequences.** Names for a seed all change. 10,000 seeds give 3,887 distinct names instead of
+4,192: there are fewer invented words, and whole names and short patterns repeat. The sunny side
+reuses about two dozen nouns, so a visitor who draws many names sees "Summer" and "Silence" often,
+and a list of 20 holds each noun once. Both lists of refused words are never complete: a name
+not on them, or a look-alike spelling, still goes into a name. A new idea word must not be on
+either list, which a test checks.
