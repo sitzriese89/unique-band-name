@@ -26,15 +26,10 @@
     data-testid="availability-row"
   >
     {#each chips as { entry, kind } (entry.platform + entry.handle)}
-      <li class="rounded-sm border border-line-strong px-2 py-0.5 text-xs">
+      <li class="ui-tag border border-line-strong px-2 py-0.5 text-xs">
         <!-- External address from the API, not a route to resolve(). -->
         <!-- eslint-disable svelte/no-navigation-without-resolve -->
-        <a
-          href={entry.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-accent underline underline-offset-2 hover:text-paper"
-        >
+        <a href={entry.url} target="_blank" rel="noopener noreferrer" class="ui-link font-normal">
           {chipLabel(entry)}
         </a>
         <!-- eslint-enable svelte/no-navigation-without-resolve -->

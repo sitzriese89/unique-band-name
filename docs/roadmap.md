@@ -235,7 +235,7 @@ each kind of band. Names get no genres: a theme changes only how the site looks 
 | M11.1 Check a name, or a variation of it, in the list | [#170][170] | M10.10 | Done (#176) |
 | M11.2 Shortlist: keep names in the browser | [#171][171] | M11.1 | Done (#194) |
 | M11.3 Bright names for a typed verb | [#172][172] | M10.14 | Done (#177) |
-| M11.4 Theme switcher, with the first theme: metal | [#173][173] | M11.2 | Open |
+| M11.4 Theme switcher, with the first theme: metal | [#173][173] | M11.2 | Done (#199) |
 | M11.5 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
 | M11.6 Four more themes: rock, pop, jazz and hip-hop | [#195][195] | M11.4 | Open |
 

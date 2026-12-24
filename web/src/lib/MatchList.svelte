@@ -34,24 +34,19 @@
 <ol class="flex flex-col gap-3" id="match-list">
   {#each shown as match, i (i)}
     {@const deciding = i === verdict.deciding_match}
-    <li
-      class={[
-        'rounded-sm border bg-surface px-4 py-3',
-        deciding ? 'border-verdict-red' : 'border-line-strong',
-      ]}
-    >
+    <li class={['ui-box ui-box-thin px-4 py-3', deciding && 'border-verdict-red-text']}>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 class="text-lg font-semibold break-words text-paper">{match.name}</h3>
         <span
           class={[
-            'rounded-sm border px-2 text-xs font-semibold tracking-wide uppercase',
+            'ui-tag border px-2 text-xs font-semibold tracking-wide uppercase',
             match.class === 'exact' ? 'border-paper text-paper' : 'border-line-strong text-muted',
           ]}
         >
           {match.class === 'exact' ? 'Same name' : 'Similar name'}
         </span>
         {#if deciding}
-          <span class="text-xs font-semibold tracking-wide text-verdict-red uppercase">
+          <span class="text-xs font-semibold tracking-wide text-verdict-red-text uppercase">
             Decides the verdict
           </span>
         {/if}
@@ -88,7 +83,7 @@
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${candidate.name} on ${SOURCE_NAMES[candidate.source]} (opens in a new tab)`}
-              class="font-medium text-accent underline underline-offset-2 hover:text-paper"
+              class="ui-link"
             >
               {SOURCE_NAMES[candidate.source]}
             </a>
@@ -96,7 +91,7 @@
             {#each numbers as number (number.metric)}
               {#if deciding && decider?.candidate === c && decider.number.metric === number.metric}
                 <span
-                  class="rounded-sm border border-verdict-red px-1.5 font-semibold text-paper"
+                  class="ui-tag border border-verdict-red-text px-1.5 font-semibold text-paper"
                   data-testid="deciding-number"
                 >
                   {number.label}<span class="sr-only"> (decides the verdict)</span>
@@ -117,7 +112,7 @@
     type="button"
     onclick={() => (expanded = true)}
     aria-controls="match-list"
-    class="mt-4 rounded-sm border-2 border-line-strong px-4 py-2 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent"
+    class="ui-button mt-4"
   >
     Show all {matches.length} matches
   </button>

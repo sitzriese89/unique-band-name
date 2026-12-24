@@ -46,7 +46,7 @@
   import SaveButton from './SaveButton.svelte';
   import SaveNote from './SaveNote.svelte';
   import { scrollBack } from './scrollBack';
-  import { linkStyle } from './styles';
+
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
   import { Wait } from './wait.svelte';
@@ -378,7 +378,7 @@
     return 'Lost the connection to the server. Check your connection and try again.';
   });
 
-  const resultLink = `${linkStyle} focus-visible:outline-offset-2`;
+  const resultLink = 'ui-link focus-visible:outline-offset-2';
 
   const id = $props.id();
 </script>
@@ -390,7 +390,7 @@
 <main class="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
   <p role="status" class="sr-only" data-testid="announcement">{announcement}</p>
 
-  <h1 class="font-display text-headline text-paper uppercase">Generate a name</h1>
+  <h1 class="ui-title text-headline">Generate a name</h1>
   <p class="mt-4 max-w-2xl text-lg text-muted">
     No name yet? We make up a random one and check it like any other, up to three times, until one
     looks free.
@@ -406,7 +406,7 @@
   >
     <div class="grid w-full gap-4 sm:grid-cols-[3fr_2fr] sm:items-start">
       <div class="min-w-0">
-        <label for="generate-idea" class="block text-sm font-semibold text-muted"> Idea </label>
+        <label for="generate-idea" class="ui-label"> Idea </label>
         <!--
           A select can't wrap its text, so long labels were cut off. The select stays, unseen,
           on top of a box that shows the chosen option and can wrap it.
@@ -433,7 +433,7 @@
           </select>
           <div
             aria-hidden="true"
-            class="flex min-h-[calc(var(--text-input)*1.1+1.5rem+4px)] items-center gap-3 rounded-sm border-2 border-line-strong bg-surface px-4 py-2 text-xl font-semibold text-paper peer-focus:border-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60 sm:text-2xl"
+            class="ui-field ui-picker flex min-h-[calc(var(--text-input)*1.1+1.5rem+4px)] items-center gap-3 px-4 py-2 text-xl font-semibold peer-focus:border-focus peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-disabled:opacity-60 sm:text-2xl"
             data-testid="chosen-idea"
           >
             <span class="min-w-0 flex-1 break-words">
@@ -448,7 +448,7 @@
           <p
             id="generate-idea-error"
             role="alert"
-            class="mt-2 text-base font-medium text-verdict-red"
+            class="mt-2 text-base font-medium text-verdict-red-text"
           >
             {ideaError}
           </p>
@@ -460,9 +460,7 @@
         {/if}
       </div>
       <div class="min-w-0">
-        <label for="generate-word" class="block text-sm font-semibold text-muted">
-          Include a word (optional)
-        </label>
+        <label for="generate-word" class="ui-label"> Include a word (optional) </label>
         <input
           id="generate-word"
           type="text"
@@ -473,13 +471,13 @@
           spellcheck="false"
           aria-invalid={wordError ? 'true' : undefined}
           aria-describedby={wordError ? 'generate-word-error' : undefined}
-          class="mt-1 w-full rounded-sm border-2 border-line-strong bg-surface px-4 py-3 text-input font-semibold text-paper placeholder:text-faint focus:border-accent focus-visible:outline-offset-2"
+          class="ui-field ui-field-entry mt-1 w-full px-4 py-3 text-input"
         />
         {#if wordError}
           <p
             id="generate-word-error"
             role="alert"
-            class="mt-2 text-base font-medium text-verdict-red"
+            class="mt-2 text-base font-medium text-verdict-red-text"
           >
             {wordError}
           </p>
@@ -495,14 +493,14 @@
         .filter(Boolean)
         .join(' ') || undefined}
     >
-      <legend class="block text-sm font-semibold text-muted">Length</legend>
+      <legend class="ui-label">Length</legend>
       <div class="mt-1 flex flex-wrap gap-2" data-testid="levels">
         {#each [{ id: '', label: 'Any', example: '', words: '' }, ...levels] as l (l.id)}
           <label
             title={l.id === ''
               ? undefined
               : `${l.words} word${l.words === '1' ? '' : 's'}, like ${l.example}`}
-            class="cursor-pointer rounded-sm border-2 border-line-strong bg-surface px-4 py-2 text-lg font-semibold text-paper has-checked:border-accent has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+            class="ui-choice"
           >
             <input
               type="radio"
@@ -521,7 +519,7 @@
         <p
           id="generate-level-error"
           role="alert"
-          class="mt-2 text-base font-medium text-verdict-red"
+          class="mt-2 text-base font-medium text-verdict-red-text"
         >
           {levelError}
         </p>
@@ -543,7 +541,7 @@
             ? 'generate-none-text'
             : 'generate-wait'
           : undefined}
-        class="rounded-sm bg-accent px-6 py-3 font-display text-input tracking-wide text-ink uppercase hover:bg-paper aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-accent"
+        class="ui-button-main"
       >
         {label}
       </button>
@@ -551,7 +549,7 @@
         type="button"
         onclick={() => showNames()}
         aria-disabled={listHeld ? 'true' : undefined}
-        class="rounded-sm border-2 border-line-strong px-4 py-3 font-display text-lg tracking-wide text-paper uppercase hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+        class="ui-button py-3"
       >
         Show many names
       </button>
@@ -568,11 +566,8 @@
       class="mt-10 flex flex-col items-start gap-4"
       data-testid="found"
     >
-      <p class="font-display text-xl tracking-wide text-muted uppercase">Your band name</p>
-      <h2
-        id="generate-found"
-        class="max-w-full font-display text-display break-words text-paper uppercase"
-      >
+      <p class="ui-display text-xl text-muted">Your band name</p>
+      <h2 id="generate-found" class="ui-name ui-name-big max-w-full text-display">
         {name}
       </h2>
       {#if foundResult}
@@ -599,10 +594,7 @@
     >
       <h2
         id="generate-none"
-        class={[
-          'font-display text-3xl tracking-wide uppercase',
-          limited ? 'text-verdict-red' : 'text-paper',
-        ]}
+        class={['ui-heading', limited ? 'text-verdict-red-text' : 'text-paper']}
       >
         {limited ? 'Slow down' : 'No free name this time'}
       </h2>
@@ -622,12 +614,7 @@
       class="mt-10 flex flex-col items-start gap-3"
       data-testid="generate-failed"
     >
-      <h2
-        id="generate-failed"
-        class="font-display text-3xl tracking-wide text-verdict-red uppercase"
-      >
-        Something went wrong
-      </h2>
+      <h2 id="generate-failed" class="ui-heading text-verdict-red-text">Something went wrong</h2>
       <p class="text-xl text-paper">{failureText}</p>
     </section>
   {/if}
@@ -648,26 +635,17 @@
 
   {#if attempts.length > 0 || status === 'running'}
     <section aria-labelledby="tries-heading" class="mt-12">
-      <h2 id="tries-heading" class="font-display text-3xl tracking-wide text-paper uppercase">
-        Tries
-      </h2>
+      <h2 id="tries-heading" class="ui-heading text-paper">Tries</h2>
       <ol class="mt-4 flex flex-col gap-3" data-testid="tries">
         {#each attempts as attempt (attempt.index)}
-          <li
-            class="flex flex-col items-start gap-2 rounded-sm border-2 border-line-strong bg-surface p-4"
-            data-testid="try"
-          >
-            <h3 class="max-w-full font-display text-2xl break-words text-paper uppercase">
+          <li class="ui-box flex flex-col items-start gap-2 p-4" data-testid="try">
+            <h3 class="ui-name max-w-full text-2xl">
               {attempt.query}
             </h3>
             {#if checked(attempt)}
               {@const { verdict } = attempt.result}
               {#if verdict.confidence === 'none'}
-                <p
-                  class="rounded-sm border-2 border-line-strong px-3 py-1 font-display text-lg tracking-wide text-paper uppercase"
-                >
-                  Couldn't be checked
-                </p>
+                <p class="ui-badge ui-badge-md ui-badge-none">Couldn't be checked</p>
               {:else}
                 <VerdictBadge level={verdict.level} />
               {/if}
@@ -676,7 +654,7 @@
                 <p class="text-sm text-muted">Lower confidence: {partialNote(verdict)}.</p>
               {/if}
             {:else}
-              <p class="font-display text-lg tracking-wide text-verdict-red uppercase">
+              <p class="ui-display text-lg text-verdict-red-text">
                 {attempt.error === 'rate_limited' ? 'Not checked' : "Couldn't check"}
               </p>
               <!-- The wait for a refused try counts down above, by the button. -->
@@ -695,7 +673,7 @@
                       onclick={() => keep(w.text)}
                       aria-label="Keep {w.text}"
                       aria-disabled={busy ? 'true' : undefined}
-                      class="rounded-sm border-2 border-line-strong px-2 py-0.5 font-display text-sm tracking-wide text-paper uppercase hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+                      class="ui-button-small ui-display"
                     >
                       Keep
                     </button>
@@ -718,7 +696,7 @@
         {/each}
         {#if status === 'running'}
           <li
-            class="flex items-center gap-3 rounded-sm border-2 border-dashed border-line-strong p-4 text-paper"
+            class="ui-note flex items-center gap-3 border-dashed p-4 text-paper"
             aria-busy="true"
             data-testid="trying"
           >

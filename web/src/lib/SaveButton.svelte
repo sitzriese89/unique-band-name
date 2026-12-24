@@ -5,7 +5,6 @@
 <script lang="ts">
   import { lastSave } from './saveNote.svelte';
   import { shortlist } from './shortlist.svelte';
-  import { buttonStyle, linkStyle } from './styles';
 
   let { name, id, boxed = false }: { name: string; id: string; boxed?: boolean } = $props();
 
@@ -25,7 +24,7 @@
   aria-label={saved ? `Saved ${name}, press to remove` : `Save ${name}`}
   class={[
     'inline-flex cursor-pointer items-center gap-1',
-    boxed ? buttonStyle : [linkStyle, 'focus-visible:outline-offset-2'],
+    boxed ? 'ui-button' : 'ui-link focus-visible:outline-offset-2',
   ]}
 >
   <svg

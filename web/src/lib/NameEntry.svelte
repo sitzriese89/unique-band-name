@@ -16,7 +16,7 @@
   import { MAX_NAME_LENGTH, checkSlug } from './paths';
   import SaveButton from './SaveButton.svelte';
   import SaveNote from './SaveNote.svelte';
-  import { linkStyle } from './styles';
+
   import { VERDICTS } from './verdict';
   import VerdictBadge from './VerdictBadge.svelte';
 
@@ -171,16 +171,12 @@
     editButton?.focus({ preventScroll: true });
   }
 
-  const link = `${linkStyle} focus-visible:outline-offset-2`;
+  const link = 'ui-link focus-visible:outline-offset-2';
+
   const action = `${link} cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
-  const small =
-    'rounded-sm border-2 border-line-strong px-2 py-0.5 text-sm text-paper hover:border-accent hover:text-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 </script>
 
-<li
-  class="flex min-w-0 flex-col gap-2 rounded-sm border-2 border-line-strong bg-surface px-3 py-2"
-  data-testid="name"
->
+<li class="ui-box ui-entry flex min-w-0 flex-col gap-2 px-3 py-2" data-testid="name">
   {#if editing}
     <form onsubmit={submit} novalidate class="flex flex-col gap-2">
       <input
@@ -196,10 +192,10 @@
         aria-label="New name for {shown}"
         aria-invalid={fieldError ? 'true' : undefined}
         aria-describedby={fieldError ? `${id}-error` : undefined}
-        class="w-full min-w-0 rounded-sm border-2 border-line-strong bg-ink px-2 py-1 text-base font-semibold text-paper focus:border-accent focus-visible:outline-offset-2"
+        class="ui-field ui-field-entry ui-field-small w-full min-w-0 px-2 py-1 text-base"
       />
       {#if fieldError}
-        <p id="{id}-error" role="alert" class="text-sm font-medium text-verdict-red">
+        <p id="{id}-error" role="alert" class="text-sm font-medium text-verdict-red-text">
           {fieldError}
         </p>
       {/if}
@@ -210,7 +206,7 @@
           aria-label="Check the new name for {shown}"
           aria-disabled={blocked ? 'true' : undefined}
           aria-describedby={waiting ? waitId : undefined}
-          class={small}
+          class="ui-button-small"
         >
           Check
         </button>
@@ -218,7 +214,7 @@
           type="button"
           onclick={closeField}
           aria-label="Cancel editing {shown}"
-          class={small}
+          class="ui-button-small"
         >
           Cancel
         </button>
@@ -227,10 +223,7 @@
   {:else}
     <div class="flex items-start justify-between gap-2">
       {@render before?.()}
-      <svelte:element
-        this={heading}
-        class="min-w-0 flex-1 font-display text-xl break-words text-paper uppercase"
-      >
+      <svelte:element this={heading} class="ui-name min-w-0 flex-1 text-xl">
         {shown}
       </svelte:element>
       <div class="flex shrink-0 gap-2 pt-1 text-sm">
@@ -336,7 +329,7 @@
             type="button"
             onclick={() => onkeep(w.text)}
             aria-disabled={held ? 'true' : undefined}
-            class="max-w-full break-words {small}"
+            class="ui-button-small max-w-full break-words"
           >
             Keep {w.text}
           </button>

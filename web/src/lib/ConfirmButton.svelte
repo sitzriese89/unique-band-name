@@ -4,7 +4,6 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { buttonStyle } from './styles';
 
   let {
     label,
@@ -43,11 +42,11 @@
     data-testid="confirm"
   >
     <p class="text-paper">{question}</p>
-    <button type="button" onclick={yes} class={buttonStyle}>{confirm}</button>
-    <button type="button" bind:this={cancelButton} onclick={cancel} class={buttonStyle}>
+    <button type="button" onclick={yes} class="ui-button">{confirm}</button>
+    <button type="button" bind:this={cancelButton} onclick={cancel} class="ui-button">
       Cancel
     </button>
   </div>
 {:else}
-  <button type="button" bind:this={first} onclick={ask} class={buttonStyle}>{label}</button>
+  <button type="button" bind:this={first} onclick={ask} class="ui-button">{label}</button>
 {/if}

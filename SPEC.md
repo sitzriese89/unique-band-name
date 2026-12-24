@@ -509,7 +509,7 @@ its own (ADR-13).
 - `/shortlist`: the names the visitor saved (§6.6).
 
 The header of every page links to compare, the generator and the shortlist, the last with the
-number of saved names.
+number of saved names. The footer of every page has the theme switcher (§9).
 
 ### 6.5 Name generator
 
@@ -1206,7 +1206,14 @@ sent to the browser.
 
 ## 9. Design (Q20)
 
-Bold, music-poster feel: dark theme, big display type, and a strong traffic-light colour for
+**Themes** (ADR-57). The footer has a select, "Theme", with "Classic", the default described
+below, and "Metal": washed black and bone with the verdicts as the only colour, own display
+letters and lists like tour dates. A theme changes only the look: no layout, no text, no names.
+The choice is kept in the browser and is there before the first paint; an unknown one, or a
+browser that stores nothing, gives Classic. A theme's stylesheet and fonts load only when it is
+chosen. Each theme meets the same contrast rules.
+
+**Classic.** Bold, music-poster feel: dark theme, big display type, and a strong traffic-light colour for
 the verdict. Tailwind with design tokens (colours, type scale) defined once. Accessible: the
 verdict is never shown by colour alone (icon plus words), and contrast meets WCAG AA.
 
