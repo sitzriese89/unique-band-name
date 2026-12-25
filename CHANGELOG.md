@@ -9,6 +9,8 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ### Added
 
+- Four more themes in the footer: Rock (a surf green camper van), Pop (a purple dance floor),
+  Jazz (a lead sheet, the first light theme) and Hip-hop (a silver boombox).
 - A theme switcher in the footer, with the first theme, Metal. Today's look, "Classic", stays
   the default. The choice is kept in your browser (ADR-57).
 - A crate that draws logos by rules, with a first style, Groove. The site has no page for it yet

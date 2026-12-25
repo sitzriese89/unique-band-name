@@ -109,15 +109,18 @@ is three things:
 1. **One stylesheet**, `web/static/themes/<id>.css`, plain CSS. First the tokens under
    `[data-theme='<id>']`: every `--color-*` of `web/src/app.css`, `--font-display`,
    `--font-sans` and `color-scheme`; the others where the look needs them
-   ([docs/design-tokens.md](docs/design-tokens.md) explains each). Boxes and notes with their
-   own colours go in one rule, `[data-theme='<id>'] :is(.ui-box, .ui-note)`, that sets the
-   colour tokens again. Then what tokens can't say, on the `ui-*` classes. Every selector
+   ([docs/design-tokens.md](docs/design-tokens.md) explains each). Colours are set again only
+   for boxes and notes (`[data-theme='<id>'] :is(.ui-box, .ui-note)`), a field or button on
+   them, and the header and footer ([docs/design-tokens.md](docs/design-tokens.md#colours) lists
+   the selectors); the test fails for any other place. A fill of the theme's own is
+   `--theme-x`, its text `--theme-on-x`. Then what tokens can't say, on the `ui-*` classes. Every selector
    starts with `[data-theme='<id>']`.
 2. **Its fonts.** From npm: add the `@fontsource` package
    (`pnpm --dir web add -D @fontsource/<name>`) and name the file in the stylesheet as
    `url('fontsource/<name>/<file>.woff2')` (`fontsource-variable/…` for a variable font). Only
    the files named are built, with the package's licence. A font of its own goes into
-   `web/static/themes/fonts/`; [tools/letters](tools/letters/README.md) draws Metal's. Give a
+   `web/static/themes/fonts/` with its licence; [tools/letters](tools/letters/README.md) draws
+   Metal's and makes the changed ones. Give a
    narrow or small face more size with `size-adjust` in its `@font-face`. A changed open font
    must not keep a reserved name.
 3. **One entry** in `web/src/lib/themes.ts`: id, name, `light` or `dark`, and the browser's
