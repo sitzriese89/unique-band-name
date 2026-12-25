@@ -849,7 +849,7 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
 
 | Style | Look |
 |---|---|
-| Rot | swollen soft letters with drops of uneven length that hang from their feet; a drop has a heavy end, and none hangs from the middle of a T, I, O, U or Q |
+| Rot | swollen soft letters with drops of uneven length that hang from their feet, never two close together; a drop has a heavy end, and none hangs from the middle of a T, I, O, U or Q |
 | Shards | letters of their own, cut straight like knives, a little crooked, with long sharp edges |
 | Claw | heavy letters with a clean edge, some ends ripped open, and a thick claw that reaches in under the word from each outer letter |
 

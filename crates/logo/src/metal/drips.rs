@@ -13,6 +13,18 @@ use super::pen::{self, Limb};
 /// The lengths of the drops in a row, in letter heights: never three alike side by side.
 const LENGTHS: [f64; 6] = [0.55, 0.14, 0.31, 0.09, 0.42, 0.19];
 
+/// The least room between the roots of two drops, in letter heights: closer ones read as a comb.
+const APART: f64 = 0.2;
+/// The same for the drops from bars and bowls, which are thinner and share one short edge.
+const APART_INSIDE: f64 = 0.3;
+
+/// Whether a drop from `root` has `room` to every one there is.
+fn free(roots: &[Point], root: Point, room: f64) -> bool {
+    roots
+        .iter()
+        .all(|r| libm::hypot(r[0] - root[0], r[1] - root[1]) >= room * H)
+}
+
 /// A drop that hangs from `from`: wide where it leaves, thin below and heavy at its end.
 fn drop(from: Point, long: f64, wide: f64) -> Limb {
     let n = ((long / STEP).ceil() as usize).max(12);
@@ -75,6 +87,7 @@ pub(crate) fn hang(body: Shape, page: &Page, amount: f64, x: f64, random: &mut R
     };
     let long = amount * grown(x) * H;
     let mut drops = Vec::new();
+    let mut roots: Vec<Point> = Vec::new();
     let mut at = random.between(0.02, 0.10) * H;
     let mut beat = random.pick(&[0usize, 1, 2, 3, 4, 5]);
     while at < page.half * 1.02 {
@@ -89,9 +102,11 @@ pub(crate) fn hang(body: Shape, page: &Page, amount: f64, x: f64, random: &mut R
             if let Some(&y) = edges
                 .last()
                 .filter(|&&y| y > base - 0.14 * H && broad(x, y, 0.065 * H))
+                .filter(|&&y| free(&roots, [x, y], APART))
             {
                 let wide = if length > 0.25 * H { 0.15 } else { 0.11 };
                 drops.push(drop([x, y - 0.07 * H], length + 0.1 * H, wide * H));
+                roots.push([x, y]);
                 placed = true;
             }
             // Short ones inside, from bars and bowls.
@@ -99,14 +114,16 @@ pub(crate) fn hang(body: Shape, page: &Page, amount: f64, x: f64, random: &mut R
                 if (beat + k).is_multiple_of(3)
                     && w[1] - w[0] > 0.34 * H
                     && broad(x, w[0], 0.04 * H)
+                    && free(&roots, [x, w[0]], APART_INSIDE)
                 {
                     let inner = (0.16 * long).min(w[1] - w[0] - 0.14 * H);
                     drops.push(drop([x, w[0] - 0.06 * H], inner + 0.06 * H, 0.09 * H));
+                    roots.push([x, w[0]]);
                 }
             }
         }
         at += if placed {
-            random.between(0.15, 0.27)
+            random.between(APART, 0.32)
         } else {
             0.05
         } * H;
@@ -120,6 +137,83 @@ pub(crate) fn hang(body: Shape, page: &Page, amount: f64, x: f64, random: &mut R
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::metal::layout::Row;
+
+    fn bar(top: f64, bottom: f64) -> Vec<Point> {
+        let half = 1.5 * H;
+        vec![[-half, top], [half, top], [half, bottom], [-half, bottom]]
+    }
+
+    /// A page with one line of large words that stands on `base`.
+    fn line(base: f64) -> Page {
+        let row = Row {
+            top: 0.0,
+            bottom: base,
+            small: false,
+        };
+        Page {
+            slots: Vec::new(),
+            rows: vec![row],
+            half: 1.5 * H,
+        }
+    }
+
+    /// Where the drops cross the height `y`, from left to right.
+    fn crossed(shape: &Shape, y: f64) -> Vec<f64> {
+        let step = 0.005 * H;
+        let mut middles = Vec::new();
+        let mut from = None;
+        for i in -320..=320 {
+            let x = f64::from(i) * step;
+            match (contains(shape, [x, y]), from) {
+                (true, None) => from = Some(x),
+                (false, Some(start)) => {
+                    middles.push((start + x) / 2.0);
+                    from = None;
+                }
+                _ => {}
+            }
+        }
+        middles
+    }
+
+    #[test]
+    fn drops_side_by_side_leave_room_between_them() {
+        for seed in 0..40 {
+            // One bar at the foot of the line, and two far above it with room between them.
+            for (bars, base, room) in [
+                (vec![bar(0.0, 0.2 * H)], 0.2 * H, APART),
+                (
+                    vec![bar(0.0, 0.2 * H), bar(0.7 * H, 0.9 * H)],
+                    2.0 * H,
+                    APART_INSIDE,
+                ),
+            ] {
+                let shape = hang(bars, &line(base), 1.0, 0.5, &mut Random::new(seed));
+                let drops = crossed(&shape, 0.235 * H);
+                for two in drops.windows(2) {
+                    let apart = (two[1] - two[0]) / H;
+                    assert!(apart > room - 0.02, "seed {seed}: {apart} of {room}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn drops_hang_from_a_foot_and_from_a_bar() {
+        // Without this the test above would pass with no drop at all.
+        let count = |bars: Shape, base: f64| {
+            (0..40)
+                .map(|seed| {
+                    let shape = hang(bars.clone(), &line(base), 1.0, 0.5, &mut Random::new(seed));
+                    crossed(&shape, 0.235 * H).len()
+                })
+                .max()
+        };
+        assert!(count(vec![bar(0.0, 0.2 * H)], 0.2 * H) >= Some(6));
+        let bars = vec![bar(0.0, 0.2 * H), bar(0.7 * H, 0.9 * H)];
+        assert!(count(bars, 2.0 * H) >= Some(4));
+    }
 
     #[test]
     fn a_drop_has_a_heavy_end_and_no_three_in_a_row_are_alike() {

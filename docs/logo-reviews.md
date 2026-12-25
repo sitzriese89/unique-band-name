@@ -24,6 +24,38 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Rot, Shards and Claw (M12.15, 2026-12-25)
+
+108 logos at the middle of the slider: 36 of each look, the same 36 names in all three, with seeds
+in a row.
+
+**All three meet the bar: 97 good, 11 fine and none bad.** Shards and Claw have 36 good of 36,
+Rot 25. Every name could be read.
+
+- **Shards and Claw go on as they are.**
+- **Rot goes on with one change.** All 11 logos marked fine are of Rot, and the reviewer named the
+  fault: drops close to each other. In places without room for a drop at the foot, small drops hung
+  from a bar in a row like the teeth of a comb, and two drops in the middle could nearly touch. Now
+  the roots of two drops are at least a fifth of the letter height apart, and three tenths inside
+  the letters. The changed Rot was compared with the sheet by eye, not reviewed blind again; the
+  counts below are from before the change.
+- **Not judged:** the ends of the slider.
+
+```text
+Logo sheet: 108 logos on the sheet, 108 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                   logos       good       fine        bad unmarked unreadable
+all logos                 108   97 (90%)   11 (10%)     0 (0%)        0     0 (0%)
+
+By style                logos       good       fine        bad unmarked unreadable
+claw                       36  36 (100%)     0 (0%)     0 (0%)        0     0 (0%)  meets the bar
+rot                        36   25 (69%)   11 (31%)     0 (0%)        0     0 (0%)  meets the bar
+shards                     36  36 (100%)     0 (0%)     0 (0%)        0     0 (0%)  meets the bar
+```
+
 ### Bat wing, Splinter and Spearhead (M12.5, 2026-12-25)
 
 108 logos at the middle of the slider: 36 of each look, the same 36 names in all three, with seeds

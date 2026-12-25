@@ -84,7 +84,7 @@ fn pinned_logos_are_drawn_as_before() {
             0.75,
             0x069f_07d4_0ba0_f126,
         ),
-        (Style::Rot, "Morra", 1, 0.5, 0x6e5b_0159_26b7_c11d),
+        (Style::Rot, "Morra", 1, 0.5, 0xf656_5e46_34f8_4510),
         (
             Style::Shards,
             "Ivelune 8 Bit",
