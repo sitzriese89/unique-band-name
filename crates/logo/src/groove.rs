@@ -12,6 +12,7 @@ mod long;
 mod words;
 
 use crate::geom::{Point, bounds};
+use crate::lines::Fit;
 use crate::random::Random;
 use crate::{LETTER_HEIGHT, Layer, Logo, LogoError, Role};
 
@@ -22,6 +23,13 @@ const SCALE: f64 = LETTER_HEIGHT / H;
 
 /// The distance between the outer edges of two letters, of the pen width.
 const LETTER_GAP: f64 = 0.12;
+
+/// Round letters are nearly as wide as high.
+pub(crate) const FIT: Fit = Fit {
+    short: 8,
+    letter: 0.9,
+    line: 1.5,
+};
 
 /// What the seed and the slider settle for a whole logo.
 struct Setup {

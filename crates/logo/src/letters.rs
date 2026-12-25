@@ -48,6 +48,8 @@ pub(crate) struct Mark {
 /// One letter of a word as it is drawn.
 #[derive(Debug, Clone)]
 pub(crate) struct Letter {
+    /// The capital without its accents, as which the letter is drawn: 'E' for é, 'O' for ø.
+    pub base: char,
     pub glyph: Glyph,
     pub marks: Vec<Mark>,
     /// A bar through the letter, as of Ø and Ł, in the units of the letter.
@@ -572,6 +574,7 @@ fn letter(c: char) -> Option<Letter> {
     };
     let marks = parts[1..].iter().map(|&m| mark(m)).collect::<Option<_>>()?;
     Some(Letter {
+        base,
         glyph: glyph(base)?,
         marks,
         bar,
