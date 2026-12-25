@@ -10,6 +10,7 @@ const SMALL: [&str; 14] = [
 const SHAPE: f64 = 2.4;
 
 /// How much room a style's letters take, for choosing the lines.
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct Fit {
     /// A name of up to this many characters is one line.
     pub short: usize,

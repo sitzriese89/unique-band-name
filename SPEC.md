@@ -791,7 +791,7 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
   background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`) and an English name.
+  `spearhead`, `rot`, `shards`, `claw`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -800,7 +800,8 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
   and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
   drawn as capitals. Every style draws all of them.
-- **Lines:** in Groove, a name of up to 8 characters is one line (in the metal looks, up to 11). A longer one is broken between words so
+- **Lines:** in Groove, a name of up to 8 characters is one line (in the black metal looks up to 11, in the death
+  metal looks up to 8). A longer one is broken between words so
   that the block is about 2.4 times as wide as high and its lines are about alike. "of", "the" and
   other small words stay with the word after them, or at the end of a name with the word before,
   so they never stand alone or at the end of a line that another follows.
@@ -836,10 +837,25 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
 | Splinter | the same letters, frayed: slivers peel off the strokes, thorns grow on the blades, and a long blade runs in under the word from each outer letter |
 | Spearhead | narrow spear letters with tall blades; a stem near the middle runs down into a point, or two letters meet in one |
 
-  In all three, 0 is a pointed word to read; up to about 0.5 the blades grow to their full
+  In these three, 0 is a pointed word to read; up to about 0.5 the blades grow to their full
   length; from 0.5 to 1 a tangle of thin blades crosses behind the letters, in mirrored pairs,
   with a gap round each letter. The seed picks one of six builds (six seeds in a row are all
   six: which strokes grow, how far, and the frame) and sets the weight and width of the pen.
+- **Death metal looks:** heavy letters pressed into each other. Each letter cuts a clear gap
+  into those behind it, and the letters with a hole (A, B, D, O, P, Q, R, 0, 4, 6, 8, 9) are in
+  front, so the holes stay open. The gap may cut a small piece off the letter behind, which stays
+  where it is; crumbs are left out. No horns, thorns, skin or tangle. Small words and signs stay
+  plain. What is never drawn holds here too.
+
+| Style | Look |
+|---|---|
+| Rot | swollen soft letters with drops of uneven length that hang from their feet; a drop has a heavy end, and none hangs from the middle of a T, I, O, U or Q |
+| Shards | letters of their own, cut straight like knives, a little crooked, with long sharp edges |
+| Claw | heavy letters with a clean edge, some ends ripped open, and a thick claw that reaches in under the word from each outer letter |
+
+  In all three the full look is there at 0, and the word reads. Up to 1 the horns and points get
+  longer and more ends are ripped, and in the last part the drops, knives and claws grow further.
+  The seed picks one of six builds, as in the black looks, with a stronger arch of the lines.
 
 **The page `/logo`.**
 

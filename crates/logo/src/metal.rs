@@ -1,8 +1,10 @@
 //! The metal looks: letters as curved strokes that run out into blades, the outer letters
 //! framing the word. Each look is a block of settings in [`look`].
 //!
-//! The slider goes from a readable, already pointed word to frame letters, joined strokes and
-//! a tangle. The seed picks one of the six builds of the look and varies it.
+//! In the black looks the slider goes from a readable, already pointed word to frame letters,
+//! joined strokes and a tangle. The death looks have heavy letters pressed into each other,
+//! with torn ends, drops or knife cuts; the slider takes those further. The seed picks one of
+//! the six builds of the look and varies it.
 //!
 //! What is never drawn, because the letters must not come near the signs of banned groups or
 //! read as something else (SPEC §6.7): crosses and pentagrams, an S as a jagged bolt,
@@ -10,15 +12,19 @@
 //! prongs.
 
 mod check;
+mod drips;
 mod extras;
 mod glyphs;
 mod growth;
+mod knives;
 mod layout;
 mod look;
 mod marks;
 mod pen;
+mod press;
+mod rips;
 
-pub(crate) use look::{BAT_WING, Look, SPEARHEAD, SPLINTER};
+pub(crate) use look::{BAT_WING, CLAW, Look, ROT, SHARDS, SPEARHEAD, SPLINTER};
 
 use crate::geom::{Point, area, bounds, distance};
 use crate::random::Random;
@@ -27,7 +33,7 @@ use crate::{LETTER_HEIGHT, Layer, Logo, LogoError, Role};
 
 use check::Guard;
 use extras::{Part, Scene, Stroked};
-use glyphs::Tip;
+use glyphs::{Set, Tip};
 use growth::{Growth, Lines};
 use pen::Limb;
 
@@ -119,7 +125,12 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         for (k, stroke) in slot.glyph.strokes.iter().enumerate() {
             let growth = &planned.plan[s][k];
             let sign = slot.glyph.sign;
-            let limb = growth::limb(&look, stroke, &lines[s][k], growth, size(s), sign);
+            let (points, size) = (&lines[s][k], size(s));
+            let limb = if look.set == Set::Hewn && !sign {
+                knives::limb(&look, stroke, points, growth, size, slot.small, &mut random)
+            } else {
+                growth::limb(&look, stroke, points, growth, size, sign)
+            };
             if slot.small {
                 little.push(limb);
             } else {
@@ -181,28 +192,39 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         })
         .collect();
 
-    // A point of every letter: what holds none of them floats free.
-    let spine: Vec<Point> = strokes
-        .iter()
-        .map(|(_, _, limb)| limb.line[limb.line.len() / 2])
-        .collect();
-    let pieces: Shape = strokes
-        .iter()
-        .map(|s| &s.2)
-        .chain(added.iter().map(|a| &a.1))
-        .map(|limb| limb.contour(0.0))
-        .chain(behind)
-        .collect();
-    // What is added never closes a counter. Then ink rounds the inner corners, so that the
-    // strokes flow into each other.
-    let body = difference(union(&pieces), &guard.holes);
-    let body = without_specks(body, 0.0006 * H * H);
-    let body = union(&pen::soften(&body, look.soften * H));
-    let mut body: Shape = parts(&body)
-        .into_iter()
-        .filter(|part| spine.iter().any(|&p| contains(part, p)))
-        .flatten()
-        .collect();
+    let body = if look.parting > 0.0 {
+        press::letters(&scene, &strokes, &added, &guard.holes, &mut random)
+    } else {
+        // A point of every letter: what holds none of them floats free.
+        let spine: Vec<Point> = strokes
+            .iter()
+            .map(|(_, _, limb)| limb.line[limb.line.len() / 2])
+            .collect();
+        let pieces: Shape = strokes
+            .iter()
+            .map(|s| &s.2)
+            .chain(added.iter().map(|a| &a.1))
+            .map(|limb| limb.contour(0.0))
+            .chain(behind)
+            .collect();
+        // What is added never closes a counter. Then ink rounds the inner corners, so that the
+        // strokes flow into each other.
+        let body = difference(union(&pieces), &guard.holes);
+        let body = without_specks(body, 0.0006 * H * H);
+        let body = union(&pen::soften(&body, look.soften * H));
+        let body: Shape = parts(&body)
+            .into_iter()
+            .filter(|part| spine.iter().any(|&p| contains(part, p)))
+            .flatten()
+            .collect();
+        body
+    };
+    let mut body = if look.drips > 0.0 {
+        let amount = look.drips * (1.0 + look.surge * pen::smooth(slider, 0.6, 1.0));
+        drips::hang(body, &page, amount, slider, &mut random)
+    } else {
+        body
+    };
 
     // Small words and accents keep clear of the blades around them.
     let mut over: Vec<Limb> = little;
@@ -225,13 +247,14 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         body.extend(over.iter().map(|l| l.contour(0.0)));
         body = union(&body);
     }
-    finish(body)
+    // Heavy letters leave wider pinholes, which would close in print.
+    let pinhole = if look.parting > 0.0 { 0.007 } else { 0.0035 };
+    finish(body, pinhole * H * H)
 }
 
 /// The logo of the drawn shape: without specks and pinholes, in a box with a margin.
-fn finish(body: Shape) -> Result<Logo, LogoError> {
+fn finish(body: Shape, pinhole: f64) -> Result<Logo, LogoError> {
     // Holes turn the other way than outer contours. The smallest would close in print.
-    let pinhole = 0.0035 * H * H;
     let mut shape = without_specks(body, 0.0006 * H * H);
     shape.retain(|c: &Contour| area(c) > 0.0 || -area(c) >= pinhole);
     // Points that all but meet become one: a sharp notch between them would fold when the SVG

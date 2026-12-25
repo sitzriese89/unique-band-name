@@ -2,6 +2,8 @@
 //! from another. A later look is one more block here, with a letter set of its own if its
 //! letters differ.
 
+use crate::lines::Fit;
+
 use super::glyphs::Set;
 
 /// How long the blades along one edge get, in letter heights. `reach` is the outline they fill
@@ -35,6 +37,8 @@ pub(crate) struct Build {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Look {
     pub set: Set,
+    /// How the name is broken into lines.
+    pub fit: Fit,
     /// Width of a main stroke, in letter heights.
     pub weight: f64,
     /// Width of a letter against its height.
@@ -75,6 +79,16 @@ pub(crate) struct Look {
     pub web: f64,
     /// Splinters stand this far off the strokes.
     pub fray: f64,
+    /// Every letter cuts a gap this wide into those behind it; 0: they melt together.
+    pub parting: f64,
+    /// Pointed ends are torn open over about this length.
+    pub rip: f64,
+    /// Drops run down from the feet; how long.
+    pub drips: f64,
+    /// Knives are cut crooked by this much.
+    pub crooked: f64,
+    /// At the far end of the slider the blades and the claw grow this much longer.
+    pub surge: f64,
     pub builds: [Build; 6],
 }
 
@@ -122,9 +136,48 @@ const BUILDS: [Build; 6] = [
     },
 ];
 
+/// The builds of the heavy looks: their letters fill the word, so the builds differ more in
+/// their frame, and all of them have the long claw.
+const HEAVY_BUILDS: [Build; 6] = [
+    build([0, 0], [1.0, 1.0], 0.0, [0.0, 0.0]),
+    Build {
+        bow: [0.48, -0.2],
+        sweep_to: -0.15,
+        ..build([1, 2], [1.35, 0.8], 0.14, [0.24, -0.09])
+    },
+    Build {
+        bow: [-0.41, 0.31],
+        under: 1.3,
+        sweep_to: 0.15,
+        ..build([2, 4], [0.7, 1.4], -0.16, [-0.24, 0.18])
+    },
+    Build {
+        bow: [0.07, 0.44],
+        sweep_to: -0.2,
+        ..build([4, 1], [1.1, 1.3], 0.22, [0.0, 0.3])
+    },
+    Build {
+        bow: [-0.07, 0.37],
+        under: 1.15,
+        ..build([3, 3], [1.4, 0.7], -0.08, [0.42, 0.12])
+    },
+    Build {
+        bow: [-0.24, -0.27],
+        under: 0.9,
+        sweep_to: 0.15,
+        ..build([2, 5], [1.5, 1.2], 0.06, [-0.12, -0.12])
+    },
+];
+
 /// Sickle letters with high horns, blades that lean out, and skin between the lower ones.
 pub(crate) const BAT_WING: Look = Look {
     set: Set::Sickle,
+    // Metal letters are narrow, and a name of two words still fits one line.
+    fit: Fit {
+        short: 11,
+        letter: 0.55,
+        line: 1.25,
+    },
     weight: 0.112,
     aspect: 0.50,
     gap: -0.06,
@@ -153,6 +206,11 @@ pub(crate) const BAT_WING: Look = Look {
     weave: 8,
     web: 0.6,
     fray: 0.0,
+    parting: 0.0,
+    rip: 0.0,
+    drips: 0.0,
+    crooked: 0.0,
+    surge: 0.0,
     builds: BUILDS,
 };
 
@@ -213,4 +271,107 @@ pub(crate) const SPEARHEAD: Look = Look {
     weave: 9,
     web: 0.0,
     ..BAT_WING
+};
+
+/// What the death metal looks share: heavy letters pressed into each other, without the thorns,
+/// skin and tangle of the black ones.
+const DEATH: Look = Look {
+    set: Set::Heavy,
+    // Heavy letters are wide: two words that are not both short get a line each.
+    fit: Fit {
+        short: 8,
+        letter: 0.68,
+        line: 1.25,
+    },
+    builds: HEAVY_BUILDS,
+    horn: 0.0,
+    rim_wide: 1.12,
+    slash: 0.0,
+    barbs: 0.0,
+    weave: 0,
+    web: 0.0,
+    ..BAT_WING
+};
+
+/// Swollen letters that lean on each other and run down at the feet.
+pub(crate) const ROT: Look = Look {
+    weight: 0.245,
+    aspect: 0.70,
+    gap: -0.02,
+    parting: 0.022,
+    taper: 0.26,
+    belly: 1.0,
+    top: |u| 0.12 * (1.0 - u * u),
+    bottom: |u| 0.05 * u,
+    rim: [0.12, 0.10],
+    up: Comb {
+        reach: |_| 0.16,
+        beat: &[1.0, 0.0, 0.7, 0.0, 0.5],
+    },
+    down: Comb {
+        reach: |_| 0.0,
+        beat: &[0.0],
+    },
+    lean: 0.1,
+    soften: 0.13,
+    drips: 1.0,
+    surge: 0.6,
+    ..DEATH
+};
+
+/// Letters of straight knives.
+pub(crate) const SHARDS: Look = Look {
+    set: Set::Hewn,
+    weight: 0.2,
+    aspect: 0.74,
+    gap: 0.0,
+    parting: 0.022,
+    taper: 0.22,
+    belly: 0.5,
+    top: |u| 0.10 * u,
+    bottom: |u| 0.10 * u,
+    rim: [0.14, 0.2],
+    up: Comb {
+        reach: |u| 0.1 + 0.16 * u,
+        beat: &[1.0, 0.0, 0.8],
+    },
+    down: Comb {
+        reach: |u| 0.2 + 0.2 * u,
+        beat: &[1.0, 0.3, 0.8, 0.0],
+    },
+    lean: 0.15,
+    soften: 0.0,
+    crooked: 0.05,
+    surge: 1.2,
+    ..DEATH
+};
+
+/// Heavy letters with a clean edge, some ends torn open, and a claw under the word from each
+/// side.
+pub(crate) const CLAW: Look = Look {
+    weight: 0.22,
+    aspect: 0.68,
+    gap: -0.02,
+    taper: 0.42,
+    belly: 0.6,
+    top: |u| 0.22 * (1.0 - u * u),
+    bottom: |u| -0.06 * (1.0 - u * u),
+    rim: [0.22, 0.2],
+    rim_wide: 1.2,
+    up: Comb {
+        reach: |_| 0.26,
+        beat: &[1.0, 0.3, 0.8, 0.0],
+    },
+    down: Comb {
+        reach: |_| 0.2,
+        beat: &[0.6, 1.0, 0.2, 0.8],
+    },
+    under: 0.44,
+    sweep_to: 0.7,
+    lean: 0.15,
+    soften: 0.06,
+    parting: 0.028,
+    rip: 0.27,
+    surge: 0.9,
+    ..DEATH
 };

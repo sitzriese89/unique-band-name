@@ -15,6 +15,8 @@ All notable changes to Unique Band Name are documented here. The format is based
   WebAssembly (ADR-58).
 - Three black metal styles for logos: Bat wing, Splinter and Spearhead. The slider takes each
   from a pointed word to blades and tangle.
+- Three death metal styles for logos: Rot with dripping letters, Shards with letters like knives,
+  and Claw with torn ends and a claw under the word.
 
 ## [0.9.0] - 2026-12-25
 
