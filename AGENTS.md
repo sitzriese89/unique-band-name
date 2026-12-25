@@ -17,6 +17,8 @@ this session as coordinator that reviews every PR: use the `implement` skill. It
 
 - `crates/core` is pure logic: normalization, matching, verdict. No IO, no HTTP, no
   async, no Axum. Everything in it is unit-testable with `cargo test` (ADR-2).
+- `crates/logo` draws logos and is pure in the same way; `crates/logo-wasm` is its thin edge
+  for the browser (ADR-58), built by `pnpm --dir web engine` into a file that is not committed.
 - `crates/sources` has one module per external source behind the `Source` trait. It turns an
   API's responses into core types. No matching or verdict rules in it.
 - `crates/server` orchestrates: sources, cache, rate limits, API, static files. No matching

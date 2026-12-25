@@ -5,7 +5,8 @@ and Discogs first) and gives you a traffic-light verdict with the evidence: how 
 already use the name or something close to it, and who they are. Shortlisting? Compare up to
 five names side by side at `/compare`. No name yet? `/generate` makes one up and checks it, or
 shows many at once. Names you save stay on your shortlist at `/shortlist`, in your browser.
-The footer has other looks to choose: Metal, Rock, Pop, Jazz and Hip-hop.
+The footer has other looks to choose: Metal, Rock, Pop, Jazz and Hip-hop. `/logo` draws logos
+for a name, in your browser.
 
 Status: it works and has regular releases ([CHANGELOG.md](CHANGELOG.md)), but there is no public
 site for now, so run it yourself as below. See [SPEC.md](SPEC.md) for what it does,
@@ -15,7 +16,8 @@ to help.
 ## Quick start
 
 You need [Rust](https://rustup.rs) stable, [Node.js](https://nodejs.org) 24 and
-[pnpm](https://pnpm.io).
+[pnpm](https://pnpm.io), and Rust's WebAssembly target for the logo engine
+(`rustup target add wasm32-unknown-unknown`).
 
 ```bash
 pnpm --dir web install
