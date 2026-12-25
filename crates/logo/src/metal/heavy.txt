@@ -1,0 +1,9 @@
+// Signs that the heavy curved looks draw otherwise: their wide pen would close the counter of
+// the plain 4 and 9. The format is that of `sickle.txt`.
+4 108
+ jj 60 60 50 : 76,0 40,34 4,72
+ jj 45 55 45 : 4,73 50,72 94,70
+ jd 90 100 80 : 76,0 74,50 76,100
+9 112
+ jj 55 65 65 : 36,101 74,90 90,58 90,26 72,2 40,2
+ jj 70 65 50 : 56,0 18,8 6,36 26,61 62,64 90,46

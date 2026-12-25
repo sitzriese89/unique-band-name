@@ -4,19 +4,12 @@
 use crate::LogoError;
 use crate::geom::Point;
 use crate::letters::{Letter, spell};
-use crate::lines::{Fit, is_small, lines};
+use crate::lines::{is_small, lines};
 
 use super::H;
 use super::glyphs::{Glyph, glyph};
 use super::look::{Build, Look};
 use super::pen::{lerp, smooth};
-
-/// Metal letters are narrow, and a name of two words still fits one line.
-const FIT: Fit = Fit {
-    short: 11,
-    letter: 0.55,
-    line: 1.25,
-};
 
 /// The space between two words, and the space and width of the letters of a small word.
 const SPACE: f64 = 0.6;
@@ -93,6 +86,8 @@ fn rows(text: &[String]) -> Vec<Vec<Word<'_>>> {
 struct Item {
     letter: Option<(Letter, Glyph)>,
     width: f64,
+    /// Of the width, what the letter itself takes; the rest is its space.
+    own: f64,
     small: bool,
 }
 
@@ -104,14 +99,22 @@ fn items(words: &[Word], look: &Look, gap: f64) -> Result<Vec<Item>, LogoError> 
             line.push(Item {
                 letter: None,
                 width: if all_small { 0.6 } else { SPACE },
+                own: 0.0,
                 small: all_small,
             });
         }
         for letter in spell(word).map_err(LogoError::MissingLetter)? {
             let glyph =
                 glyph(look.set, letter.base).ok_or(LogoError::MissingLetter(letter.base))?;
+            // Heavy digits that overlap read as other signs.
+            let gap = if look.parting > 0.0 && letter.base.is_ascii_digit() {
+                gap.max(0.1)
+            } else {
+                gap
+            };
             line.push(Item {
                 width: glyph.width + gap,
+                own: glyph.width / (glyph.width + gap),
                 letter: Some((letter, glyph)),
                 small,
             });
@@ -137,7 +140,7 @@ fn pair_widths(line: &mut [Item]) {
 
 /// Places the letters of `name` at the setting `x` of the slider.
 pub(crate) fn place(name: &str, look: &Look, x: f64) -> Result<Page, LogoError> {
-    let text = lines(name, &FIT);
+    let text = lines(name, &look.fit);
     let rows = rows(&text);
     // A letter by itself is drawn plain, not as the frame of a word.
     let alone = name.chars().count() == 1;
@@ -204,7 +207,7 @@ pub(crate) fn place(name: &str, look: &Look, x: f64) -> Result<Page, LogoError> 
                     Some(_) => last,
                     None => true,
                 });
-                let own = glyph.width / (glyph.width + gap);
+                let own = item.own;
                 let middle = left + width / 2.0;
                 page.slots.push(Slot {
                     flip: glyph.flips && middle > 0.02 * H,

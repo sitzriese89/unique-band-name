@@ -67,7 +67,7 @@ pub(crate) struct Planned {
 }
 
 /// What the slider makes of the length of a blade.
-fn grown(x: f64) -> f64 {
+pub(crate) fn grown(x: f64) -> f64 {
     lerp(0.22, 1.0, smooth(x, 0.0, 0.5)) + 0.7 * smooth(x, 0.5, 1.0)
 }
 
@@ -92,7 +92,7 @@ fn ends(page: &Page, lines: &Lines) -> Vec<End> {
                         let points = &stroke.points;
                         end == 0 || points[1][1] < 0.2 && points[points.len() - 2][1] < 0.2
                     }
-                    Tip::Short | Tip::Joined => continue,
+                    Tip::Short | Tip::Joined | Tip::Cut | Tip::Round => continue,
                 };
                 ends.push(End {
                     slot: s,
@@ -119,7 +119,7 @@ fn sweeps(
 ) {
     let frame = smooth(x, 0.05, 0.4);
     let shape = smooth(x, 0.0, 0.45);
-    let reach = look.under * build.under;
+    let reach = look.under * build.under * (1.0 + look.surge * smooth(x, 0.6, 1.0));
     if reach <= 0.0 || frame <= 0.05 {
         return;
     }
@@ -354,7 +354,7 @@ pub(crate) fn plan(
                     // Next to the spear they stay short, or the three make a fork.
                     long = long.min(0.1);
                 }
-                let long = long * grown(x) * H;
+                let long = long * grown(x) * (1.0 + look.surge * smooth(x, 0.6, 1.0)) * H;
                 if long < 0.03 * H {
                     continue;
                 }

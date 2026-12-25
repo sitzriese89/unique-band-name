@@ -8,6 +8,9 @@ use crate::geom::Point;
 pub(crate) enum Set {
     Sickle,
     Spear,
+    Hewn,
+    /// The sickle letters with a few signs of their own for a wide pen.
+    Heavy,
 }
 
 /// Which way an end of a stroke may grow into a blade.
@@ -21,6 +24,10 @@ pub(crate) enum Tip {
     Horn,
     /// It stays where it is, in another stroke or as the end of a sign.
     Joined,
+    /// Of a knife: a point that is cut, and does not grow.
+    Cut,
+    /// Of a knife that is bent round: it stays in another stroke.
+    Round,
 }
 
 #[derive(Debug, Clone)]
@@ -61,6 +68,8 @@ pub(crate) struct Glyph {
 
 const SICKLE: &str = include_str!("sickle.txt");
 const SPEAR: &str = include_str!("spear.txt");
+const HEWN: &str = include_str!("hewn.txt");
+const HEAVY: &str = include_str!("heavy.txt");
 const SIGNS: &str = include_str!("signs.txt");
 
 /// The letter `base` of `set`, or nothing where no file has it.
@@ -68,8 +77,15 @@ pub(crate) fn glyph(set: Set, base: char) -> Option<Glyph> {
     let own = match set {
         Set::Sickle => SICKLE,
         Set::Spear => SPEAR,
+        Set::Hewn => HEWN,
+        Set::Heavy => HEAVY,
     };
-    read(own, base).or_else(|| {
+    let shared = if set == Set::Heavy {
+        read(SICKLE, base)
+    } else {
+        None
+    };
+    read(own, base).or(shared).or_else(|| {
         let sign = read(SIGNS, base)?;
         Some(Glyph { sign: true, ..sign })
     })
@@ -125,6 +141,8 @@ fn stroke(line: &str) -> Option<Stroke> {
         't' => Some(Tip::Short),
         'j' => Some(Tip::Joined),
         'h' => Some(Tip::Horn),
+        'c' => Some(Tip::Cut),
+        'r' => Some(Tip::Round),
         _ => None,
     });
     let ends = [ends.next()??, ends.next()??];
@@ -154,12 +172,13 @@ fn stroke(line: &str) -> Option<Stroke> {
 mod tests {
     use super::*;
 
+    const SETS: [Set; 4] = [Set::Sickle, Set::Spear, Set::Hewn, Set::Heavy];
     const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const OTHERS: &str = "0123456789&+-_=.,:;…!?'\"/\\()#*%$ẞÞÆŒ";
 
     #[test]
     fn every_set_has_every_letter_and_sign() {
-        for set in [Set::Sickle, Set::Spear] {
+        for set in SETS {
             for c in LETTERS.chars().chain(OTHERS.chars()) {
                 let glyph = glyph(set, c).unwrap_or_else(|| panic!("{set:?} lacks {c}"));
                 assert!(!glyph.strokes.is_empty() && glyph.width > 0.0, "{c}");
@@ -170,7 +189,7 @@ mod tests {
     /// A stem that goes on past a bar, with the bar going on to both sides of it, is a cross.
     #[test]
     fn no_bar_runs_through_a_stem() {
-        for set in [Set::Sickle, Set::Spear] {
+        for set in SETS {
             // A plus and a number sign are what they are; an X is two diagonals.
             for c in LETTERS.chars().chain("0123456789&ẞÞÆŒ".chars()) {
                 let strokes = glyph(set, c).unwrap().strokes;
@@ -204,10 +223,16 @@ mod tests {
 
     #[test]
     fn the_s_and_the_z_have_no_bar_or_straight_bolt() {
-        for set in [Set::Sickle, Set::Spear] {
+        for set in SETS {
             let s = glyph(set, 'S').unwrap();
-            // Round bowls: the main stroke has many points, never a zigzag of four.
-            assert!(s.strokes[0].points.len() >= 9);
+            // Round bowls: the main stroke has many points, never a zigzag of four. A knife
+            // is straight, so there the bowls are bent strokes.
+            if set == Set::Hewn {
+                let bent = s.strokes.iter().filter(|s| s.ends.contains(&Tip::Round));
+                assert!(bent.map(|s| s.points.len()).sum::<usize>() >= 9);
+            } else {
+                assert!(s.strokes[0].points.len() >= 9);
+            }
             let z = glyph(set, 'Z').unwrap();
             assert!(z.strokes.iter().all(|s| {
                 let y: f64 = s.points.iter().map(|p| p[1]).sum::<f64>() / s.points.len() as f64;

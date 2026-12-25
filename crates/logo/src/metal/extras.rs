@@ -78,7 +78,7 @@ impl Scene<'_> {
     pub(crate) fn horns(&self, plan: &mut Plan, guard: &mut Guard) -> Vec<Part> {
         let mut parts = Vec::new();
         let frame = smooth(self.x, 0.05, 0.4);
-        if frame <= 0.0 {
+        if frame <= 0.0 || self.look.horn <= 0.0 {
             return parts;
         }
         for (s, side) in self.frame(0) {

@@ -37,6 +37,12 @@ pub enum Style {
     Splinter,
     /// Black metal: tall narrow letters that run down into one point.
     Spearhead,
+    /// Death metal: swollen letters pressed together, with drops from their feet.
+    Rot,
+    /// Death metal: letters of straight knives.
+    Shards,
+    /// Death metal: heavy letters, torn ends and a claw under the word.
+    Claw,
 }
 
 impl Style {
@@ -46,6 +52,9 @@ impl Style {
         Style::BatWing,
         Style::Splinter,
         Style::Spearhead,
+        Style::Rot,
+        Style::Shards,
+        Style::Claw,
     ];
 
     /// The name of the style in URLs and calls. It never changes once published.
@@ -55,6 +64,9 @@ impl Style {
             Style::BatWing => "bat-wing",
             Style::Splinter => "splinter",
             Style::Spearhead => "spearhead",
+            Style::Rot => "rot",
+            Style::Shards => "shards",
+            Style::Claw => "claw",
         }
     }
 
@@ -65,6 +77,9 @@ impl Style {
             Style::BatWing => "Bat wing",
             Style::Splinter => "Splinter",
             Style::Spearhead => "Spearhead",
+            Style::Rot => "Rot",
+            Style::Shards => "Shards",
+            Style::Claw => "Claw",
         }
     }
 }
@@ -143,5 +158,8 @@ pub fn draw(name: &str, style: Style, seed: u64, slider: f64) -> Result<Logo, Lo
         Style::BatWing => metal::draw(&metal::BAT_WING, name, seed, slider),
         Style::Splinter => metal::draw(&metal::SPLINTER, name, seed, slider),
         Style::Spearhead => metal::draw(&metal::SPEARHEAD, name, seed, slider),
+        Style::Rot => metal::draw(&metal::ROT, name, seed, slider),
+        Style::Shards => metal::draw(&metal::SHARDS, name, seed, slider),
+        Style::Claw => metal::draw(&metal::CLAW, name, seed, slider),
     }
 }

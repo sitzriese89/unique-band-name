@@ -4,7 +4,18 @@ use ubn_logo::{Logo, MAX_NAME_CHARS, Style, draw};
 
 mod outline;
 
-const METAL: [Style; 3] = [Style::BatWing, Style::Splinter, Style::Spearhead];
+const METAL: [Style; 6] = [
+    Style::BatWing,
+    Style::Splinter,
+    Style::Spearhead,
+    Style::Rot,
+    Style::Shards,
+    Style::Claw,
+];
+
+/// The looks of heavy letters pressed into each other, where a gap parts one letter from the
+/// next, and may part a piece of a letter from the rest of it.
+const PRESSED: [Style; 3] = [Style::Rot, Style::Shards, Style::Claw];
 
 const SLIDERS: [f64; 3] = [0.0, 0.5, 1.0];
 
@@ -73,6 +84,15 @@ fn pinned_logos_are_drawn_as_before() {
             0.75,
             0x069f_07d4_0ba0_f126,
         ),
+        (Style::Rot, "Morra", 1, 0.5, 0xf656_5e46_34f8_4510),
+        (
+            Style::Shards,
+            "Ivelune 8 Bit",
+            2,
+            1.0,
+            0x6d7b_e3cd_6f13_ea9c,
+        ),
+        (Style::Claw, "Mörk Tånd", 3, 0.75, 0x66f4_43dd_8499_fc62),
     ];
     for (style, name, seed, slider, expected) in pinned {
         let svg = drawn(name, style, seed, slider).svg();
@@ -94,7 +114,7 @@ fn every_character_draws() {
 
 #[test]
 fn every_letter_and_digit_is_one_piece() {
-    for style in METAL {
+    for style in METAL.into_iter().filter(|s| !PRESSED.contains(s)) {
         for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".chars() {
             for (seed, slider) in (0..2).flat_map(|seed| SLIDERS.map(|x| (seed, x))) {
                 // Small beside large letters too, where the pen is finest.
@@ -116,7 +136,7 @@ fn every_letter_and_digit_is_one_piece() {
 /// something floats free. Some letters and signs are of parts; names with them are left out.
 #[test]
 fn nothing_floats_free() {
-    for style in METAL {
+    for style in METAL.into_iter().filter(|s| !PRESSED.contains(s)) {
         for seed in 20..70 {
             let name = ubn_core::generate_name(seed);
             let name = name.as_str();
@@ -134,6 +154,116 @@ fn nothing_floats_free() {
                     "{what}: {parts} parts of {letters} letters"
                 );
             }
+        }
+    }
+}
+
+/// How far the nearest point of another contour is from a point of `piece`.
+fn near(piece: &[[f64; 2]], others: &[&Vec<[f64; 2]>]) -> f64 {
+    let to_edge = |p: [f64; 2], a: [f64; 2], b: [f64; 2]| {
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-9);
+        let t = t.clamp(0.0, 1.0);
+        (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+    };
+    let mut best = f64::MAX;
+    for other in others {
+        for i in 0..other.len() {
+            let (a, b) = (other[i], other[(i + 1) % other.len()]);
+            for &p in piece {
+                best = best.min(to_edge(p, a, b));
+            }
+        }
+    }
+    best
+}
+
+/// Where letters are pressed together, a piece is a letter or what the gap of a letter in front
+/// cuts off one: no crumb, and no farther from the rest than the gap is wide. A drop is one with
+/// its letter.
+#[test]
+fn pressed_letters_leave_no_crumbs_and_nothing_free() {
+    for style in PRESSED {
+        for seed in 20..45 {
+            let name = ubn_core::generate_name(seed);
+            let name = name.as_str();
+            // A line of its own for a small word stands apart from the others.
+            if name.split(' ').count() > 1 || !name.chars().all(|c| c.is_ascii_alphabetic()) {
+                continue;
+            }
+            for slider in SLIDERS {
+                let what = format!("{} {name:?} (seed {seed}, slider {slider})", style.id());
+                let logo = drawn(name, style, seed, slider);
+                outline::check(&logo, &what);
+                let pieces: Vec<_> = contours(&logo, true).collect();
+                for (i, piece) in pieces.iter().enumerate() {
+                    // Of the square of the height of a letter, 500 units. A piece as large
+                    // as a letter may stand by itself.
+                    let size = area(piece).abs() / (500.0 * 500.0);
+                    assert!(size > 0.008, "{what}: a crumb");
+                    if size > 0.15 {
+                        continue;
+                    }
+                    let mut others = pieces.clone();
+                    others.remove(i);
+                    assert!(
+                        near(piece, &others) < 0.09 * 500.0,
+                        "{what}: a piece floats free"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// One letter or digit is one piece, drops and all.
+#[test]
+fn a_pressed_letter_by_itself_is_one_piece() {
+    for style in PRESSED {
+        for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".chars() {
+            for (seed, slider) in (0..2).flat_map(|seed| SLIDERS.map(|x| (seed, x))) {
+                let logo = drawn(&c.to_string(), style, seed, slider);
+                let parts = contours(&logo, true).count();
+                assert_eq!(parts, 1, "{} {c} seed {seed} slider {slider}", style.id());
+            }
+        }
+    }
+}
+
+/// The counters of D, O, P, 4, 6, 9 and & too, each on its own.
+#[test]
+fn heavy_counters_stay_open() {
+    for style in PRESSED {
+        for (c, holes) in "ABDOPR4689&".chars().zip([1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1]) {
+            for slider in SLIDERS {
+                let logo = drawn(&format!("M{c}M"), style, 1, slider);
+                let pixel = logo.width / 160.0;
+                let open = contours(&logo, false)
+                    .filter(|c| area(c).abs() > pixel * pixel)
+                    .count();
+                assert!(
+                    open >= holes,
+                    "{} {c} slider {slider}: {open} holes",
+                    style.id()
+                );
+            }
+        }
+    }
+}
+
+/// The slider still does something in its last quarter.
+#[test]
+fn the_end_of_the_slider_changes_the_drawing() {
+    for style in PRESSED {
+        for name in ["Morra", "Gesishel", "Fox"] {
+            let (a, b) = (
+                cells(&drawn(name, style, 1, 0.75)),
+                cells(&drawn(name, style, 1, 1.0)),
+            );
+            let either = a.iter().zip(&b).filter(|(a, b)| **a || **b).count();
+            let one = a.iter().zip(&b).filter(|(a, b)| a != b).count();
+            let part = one as f64 / either as f64;
+            assert!(part > 0.2, "{} {name}: {part:.2}", style.id());
         }
     }
 }
