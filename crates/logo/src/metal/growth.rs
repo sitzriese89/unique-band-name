@@ -459,60 +459,72 @@ fn knot(
     planned: &mut Planned,
 ) {
     let sign = if up { -1.0 } else { 1.0 };
-    let both = pairs.iter().any(|p| p.1.is_some());
+    let paired = pairs.iter().any(|p| p.1.is_some());
     // Two boughs close beside the middle would look like one arm with a hand.
     let least = if up { 0.25 } else { 0.05 };
     let mut taken: Vec<(f64, f64)> = Vec::new();
-    for pair in pairs {
-        let (a, b) = pair;
-        let far = far(&pair);
-        let side = b.is_none().then(|| if a.at[0] < 0.0 { -1.0 } else { 1.0 });
-        if far < least * H
-            || taken
-                .iter()
-                .any(|&(f, s)| side.unwrap_or(s) == s && libm::fabs(f - far) < apart(net) * H)
-        {
-            continue;
+    // Where every partner and tie fails, single ends grow after all, or a whole edge is bare.
+    for both in [paired, false] {
+        if !taken.is_empty() {
+            break;
         }
-        taken.push((far, side.unwrap_or(1.0)));
-        let level = b.map_or(a.at[1], |b| {
-            if up {
-                a.at[1].min(b.at[1])
-            } else {
-                a.at[1].max(b.at[1])
-            }
-        });
-        let at = [far, level + sign * 0.14 * H];
-        // Where the whole edge has partners somewhere, a single end gets a tie to the letter
-        // that stands where its partner would be.
-        let mut ties = Vec::new();
-        if b.is_none() {
-            let target = [if a.at[0] < 0.0 { far } else { -far }, level];
-            let tie = tied(page, lines, row, up, target);
-            if both && tie.is_none() {
-                taken.pop();
+        for &pair in &pairs {
+            let (a, b) = pair;
+            let far = far(&pair);
+            let side = b.is_none().then(|| if a.at[0] < 0.0 { -1.0 } else { 1.0 });
+            if far < least * H
+                || taken
+                    .iter()
+                    .any(|&(f, s)| side.unwrap_or(s) == s && libm::fabs(f - far) < apart(net) * H)
+            {
                 continue;
             }
-            ties.extend(tie);
-        }
-        let side = side.filter(|_| !both && ties.is_empty());
-        for e in [Some(a), b].into_iter().flatten() {
-            let side = if e.at[0] < 0.0 { -1.0 } else { 1.0 };
-            if !up && corner(page.slots[e.slot].letter.base) {
-                ties.push(e.at);
-            } else {
-                planned.plan[e.slot][e.stroke][e.end] = Growth::Knot([side * far, at[1]]);
+            taken.push((far, side.unwrap_or(1.0)));
+            let level = b.map_or(a.at[1], |b| {
+                if up {
+                    a.at[1].min(b.at[1])
+                } else {
+                    a.at[1].max(b.at[1])
+                }
+            });
+            let at = [far, level + sign * 0.14 * H];
+            // Where the whole edge has partners somewhere, a single end gets a tie to the letter
+            // that stands where its partner would be.
+            let mut ties = Vec::new();
+            if b.is_none() {
+                let target = [if a.at[0] < 0.0 { far } else { -far }, level];
+                let tie = tied(page, lines, row, up, target);
+                if both && tie.is_none() {
+                    taken.pop();
+                    continue;
+                }
+                ties.extend(tie);
             }
+            let side = side.filter(|_| !both && ties.is_empty());
+            for e in [Some(a), b].into_iter().flatten() {
+                let side = if e.at[0] < 0.0 { -1.0 } else { 1.0 };
+                if !up && corner(page.slots[e.slot].letter.base) {
+                    ties.push(e.at);
+                } else {
+                    planned.plan[e.slot][e.stroke][e.end] = Growth::Knot([side * far, at[1]]);
+                }
+            }
+            planned.knots.push(Knot { at, up, side, ties });
         }
-        planned.knots.push(Knot { at, up, side, ties });
     }
-    if taken.is_empty() && !up {
-        let outer = page.slots.iter().enumerate().filter(|(_, s)| s.row == row);
-        for (s, slot) in outer.filter(|(_, s)| (s.first || s.last) && ROUND.contains(s.letter.base))
-        {
+    if taken.is_empty() {
+        for (s, slot) in page.slots.iter().enumerate() {
+            let may = if up {
+                takes(page, s, up)
+            } else {
+                ROUND.contains(slot.letter.base)
+            };
+            if slot.row != row || !(slot.first || slot.last) || !may {
+                continue;
+            }
             let side = if slot.first { -1.0 } else { 1.0 };
-            // Low and far out.
-            let score = |p: &Point| p[1] + 0.5 * side * p[0];
+            // Far out, and low or high.
+            let score = |p: &Point| sign * p[1] + 0.5 * side * p[0];
             if let Some(&p) = lines[s]
                 .iter()
                 .flatten()
