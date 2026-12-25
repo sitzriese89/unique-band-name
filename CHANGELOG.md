@@ -7,28 +7,31 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+Your names, your look: check, change and save names right in the list, and choose the site's look.
+
 ### Added
 
-- Four more themes in the footer: Rock (a surf green camper van), Pop (a purple dance floor),
-  Jazz (a lead sheet, the first light theme) and Hip-hop (a silver boombox).
-- A theme switcher in the footer, with the first theme, Metal. Today's look, "Classic", stays
-  the default. The choice is kept in your browser (ADR-57).
-- A crate that draws logos by rules, with a first style, Groove. The site has no page for it yet
-  (ADR-56).
-- A shortlist: "Save" a name from the generator or a result page, and find it on `/shortlist`,
-  linked in the header. Check the names there, remove them, or compare up to five. The list is
-  kept in your browser only, with no account (ADR-55).
 - Check a name in its box of the list on the generator page: the verdict shows on the same line,
   with "More info" for the full result. A name can be changed and the variation checked in the
   same place (ADR-53).
+- A shortlist: "Save" a name from the generator or a result page, and find it on `/shortlist`,
+  linked in the header. Check the names there, remove them, or compare up to five. The list is
+  kept in your browser only, with no account (ADR-55).
+- Themes, chosen in the footer: Metal, Rock (a surf green camper van), Pop (a purple dance
+  floor), Jazz (a lead sheet) and Hip-hop (a silver boombox). Today's look, "Classic", stays the
+  default. The choice is kept in your browser (ADR-57).
 - A generator idea for verbs, "Small story" ("The Summer I Swam"): a typed verb now gives bright
   names too, in one name and in a list. Everyday verbs such as "eat", "play" and "forget" count
   as verbs when typed (ADR-54).
+- A crate that draws logos by rules, with a first style, Groove. The site has no page for it yet
+  (ADR-56).
 
 ### Changed
 
 - "Check" in the list no longer opens the result page at once (ADR-53).
-- The weights of the generator's ideas, so names for a seed differ.
+- The weights of the generator's ideas, so a seed gives different names than in 0.8.0.
 - Words for rape, sexual abuse and lynching can't be used as the word to include.
 
 ## [0.8.0] - 2026-12-24
