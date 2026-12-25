@@ -20,15 +20,16 @@ mod pen;
 
 pub(crate) use look::{BAT_WING, Look, SPEARHEAD, SPLINTER};
 
-use crate::geom::{Point, area, bounds};
+use crate::geom::{Point, area, bounds, distance};
 use crate::random::Random;
 use crate::shape::{Contour, Shape, contains, difference, parts, union, without_specks};
 use crate::{LETTER_HEIGHT, Layer, Logo, LogoError, Role};
 
 use check::Guard;
-use extras::{Part, Scene};
-use growth::Lines;
-use pen::{Limb, smooth};
+use extras::{Part, Scene, Stroked};
+use glyphs::Tip;
+use growth::{Growth, Lines};
+use pen::Limb;
 
 /// The height of a letter: the metal looks draw in the units of the logo.
 const H: f64 = LETTER_HEIGHT;
@@ -38,40 +39,69 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     let mut look = *look;
     look.weight *= random.between(0.94, 1.06);
     look.aspect *= random.between(0.9, 1.1);
-    let build = look.builds[(seed % 6) as usize];
-    let turn = (seed / 6 % 16) as usize + (seed % 6) as usize;
+    // Six seeds in a row are the six builds; the next six start their combs elsewhere.
+    let mut build = look.builds[(seed % 6) as usize];
+    build.shift = build.shift.map(|s| s + (seed / 6 % 16) as usize);
     let page = layout::place(name, &look, slider)?;
+    let how = (&look, &build);
 
     let lines: Lines = page
         .slots
         .iter()
         .map(|slot| {
-            slot.glyph
-                .strokes
-                .iter()
+            // In a small word a bar through a stem would be a little cross: it ends in the
+            // stem.
+            let base = slot.letter.base;
+            let low = if slot.small && "BDEFHPR".contains(base) {
+                0.2
+            } else {
+                f64::MIN
+            };
+            let high = if slot.small && base == 'H' {
+                0.8
+            } else {
+                f64::MAX
+            };
+            let strokes = slot.glyph.strokes.iter();
+            strokes
                 .map(|s| {
+                    let (a, b) = (s.points[0], s.points[s.points.len() - 1]);
+                    // A bar that joins another stroke stays level, or it comes off it.
+                    let level = !s.ends.contains(&Tip::Joined)
+                        && libm::fabs(a[0] - b[0]) > 1.2 * libm::fabs(a[1] - b[1]);
                     s.points
                         .iter()
-                        .map(|&p| page.warp(slot, p, &build, slider))
+                        .map(|&[px, py]| {
+                            page.warp(slot, [px.clamp(low, high), py], how, slider, level)
+                        })
                         .collect()
                 })
                 .collect()
         })
         .collect();
-    let (mut plan, spear) = growth::plan(&page, &lines, &build, slider, turn, &mut random);
+    let mut planned = growth::plan(&page, &lines, how, slider, &mut random);
 
-    let mut guard = Guard::default();
-    let tips = plan.iter().flatten().flatten().flatten().copied();
-    guard.tips = tips.collect();
+    let tips = planned
+        .plan
+        .iter()
+        .flatten()
+        .flatten()
+        .filter_map(|growth| match growth {
+            Growth::Blade(tip) => Some(*tip),
+            _ => None,
+        });
+    let mut guard = Guard {
+        tips: tips.collect(),
+        ..Guard::default()
+    };
     let scene = Scene {
         page: &page,
         look: &look,
-        build: &build,
         lines: &lines,
         x: slider,
     };
     // Before the strokes are drawn: a horn may be the blade of one of their ends.
-    let mut added: Vec<Part> = scene.horns(&mut plan, &mut guard);
+    let mut added: Vec<Part> = scene.horns(&mut planned.plan, &mut guard);
     // The strokes of the letters with their blades.
     let size = |s: usize| {
         let slot = &page.slots[s];
@@ -83,11 +113,13 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
             libm::sqrt(height / H)
         }
     };
-    let mut strokes: Vec<(usize, usize, Limb)> = Vec::new();
+    let mut strokes: Vec<Stroked> = Vec::new();
     let mut little: Vec<Limb> = Vec::new();
     for (s, slot) in page.slots.iter().enumerate() {
         for (k, stroke) in slot.glyph.strokes.iter().enumerate() {
-            let limb = growth::limb(&look, stroke, &lines[s][k], plan[s][k], size(s));
+            let growth = &planned.plan[s][k];
+            let sign = slot.glyph.sign;
+            let limb = growth::limb(&look, stroke, &lines[s][k], growth, size(s), sign);
             if slot.small {
                 little.push(limb);
             } else {
@@ -97,7 +129,7 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     }
 
     for (s, slot) in page.slots.iter().enumerate() {
-        if slot.letter.base == 'S' {
+        if "SOQ0DU".contains(slot.letter.base) {
             guard.ess(s, &lines[s]);
         }
         let own: Shape = strokes
@@ -114,28 +146,58 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         }
     }
 
-    added.extend(scene.sweeps(&strokes, &mut guard));
-    if !spear && build.spear > 0.0 && page.slots.len() > 1 && slider > 0.12 {
+    for (s, way, heel) in &planned.beaks {
+        added.push((*s, growth::beak(&look, way, *heel)));
+    }
+    if !planned.spear && look.pendant > 0.0 && page.slots.len() > 1 && slider > 0.15 {
         added.extend(scene.yoke(&strokes, &mut guard));
     }
-    added.extend(scene.splinters(&strokes, &mut guard, &mut random));
-    added.extend(scene.thorns(&strokes, &plan, &mut guard));
-    added.extend(scene.skin(&strokes, &plan, &mut guard));
+    added.extend(scene.splinters(&strokes, &mut random));
+    added.extend(scene.thorns(&strokes, &planned.plan));
+    added.extend(scene.skin(&strokes, &planned.plan));
+    let tangle = scene.tangle(&planned.partners, &mut guard, &mut random);
+    // The tangle passes behind every letter but the one it springs from, with a gap.
+    let gaps: Vec<(usize, [f64; 4], Contour)> = strokes
+        .iter()
+        .filter_map(|(s, _, limb)| {
+            let contour = limb.contour(0.022 * H);
+            Some((*s, bounds(&contour)?, contour))
+        })
+        .collect();
+    let behind: Shape = tangle
+        .iter()
+        .flat_map(|(root, limb)| {
+            let blade = limb.contour(0.0);
+            let [left, top, right, bottom] = bounds(&blade).unwrap_or_default();
+            // Only the outlines near the blade, or a long name takes seconds.
+            let others: Shape = gaps
+                .iter()
+                .filter(|(s, [l, t, r, b], _)| {
+                    s != root && *l <= right && left <= *r && *t <= bottom && top <= *b
+                })
+                .map(|g| g.2.clone())
+                .collect();
+            difference(vec![blade], &others)
+        })
+        .collect();
 
     // A point of every letter: what holds none of them floats free.
     let spine: Vec<Point> = strokes
         .iter()
         .map(|(_, _, limb)| limb.line[limb.line.len() / 2])
         .collect();
-    let front: Vec<Part> = strokes
-        .into_iter()
-        .map(|(s, _, limb)| (s, limb))
-        .chain(added)
+    let pieces: Shape = strokes
+        .iter()
+        .map(|s| &s.2)
+        .chain(added.iter().map(|a| &a.1))
+        .map(|limb| limb.contour(0.0))
+        .chain(behind)
         .collect();
-    let mut pieces: Shape = front.iter().map(|(_, limb)| limb.contour(0.0)).collect();
-    pieces.extend(scene.tangle(&front, &plan, &mut guard, &mut random));
-    // What is added never closes a counter.
+    // What is added never closes a counter. Then ink rounds the inner corners, so that the
+    // strokes flow into each other.
     let body = difference(union(&pieces), &guard.holes);
+    let body = without_specks(body, 0.0006 * H * H);
+    let body = union(&pen::soften(&body, look.soften * H));
     let mut body: Shape = parts(&body)
         .into_iter()
         .filter(|part| spine.iter().any(|&p| contains(part, p)))
@@ -146,12 +208,13 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     let mut over: Vec<Limb> = little;
     for (s, slot) in page.slots.iter().enumerate() {
         let pen = look.weight * H * size(s);
+        let warp = |p: Point| page.warp(slot, p, how, slider, false);
         if let Some(ends) = slot.letter.bar {
-            over.push(marks::bar(ends, |p| page.warp(slot, p, &build, slider)));
+            over.push(marks::bar(ends, warp));
         }
         for mark in &slot.letter.marks {
             let y = if mark.below { 1.0 } else { 0.0 };
-            let flat = page.warp(slot, [0.5, y], &build, slider)[1];
+            let flat = warp([0.5, y])[1];
             let edge = marks::edge(slot, &lines[s], mark.below, flat);
             over.extend(marks::accent(mark, slot.middle(), edge, pen));
         }
@@ -162,15 +225,21 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         body.extend(over.iter().map(|l| l.contour(0.0)));
         body = union(&body);
     }
-    finish(body, smooth(slider, 0.5, 1.0))
+    finish(body)
 }
 
 /// The logo of the drawn shape: without specks and pinholes, in a box with a margin.
-fn finish(body: Shape, wild: f64) -> Result<Logo, LogoError> {
+fn finish(body: Shape) -> Result<Logo, LogoError> {
     // Holes turn the other way than outer contours. The smallest would close in print.
-    let pinhole = (0.0025 + 0.002 * wild) * H * H;
+    let pinhole = 0.0035 * H * H;
     let mut shape = without_specks(body, 0.0006 * H * H);
     shape.retain(|c: &Contour| area(c) > 0.0 || -area(c) >= pinhole);
+    // Points that all but meet become one: a sharp notch between them would fold when the SVG
+    // rounds it to whole units and draws curves through it.
+    for c in &mut shape {
+        c.dedup_by(|p, q| distance(*p, *q) < 0.01 * H);
+    }
+    let shape = without_specks(union(&shape), 0.0006 * H * H);
     // Never nothing: every letter has a stroke.
     let [left, top, right, bottom] = bounds(shape.iter().flatten()).unwrap_or_default();
     let margin = 0.06 * H;

@@ -1,8 +1,8 @@
 //! The pen of the metal looks: a stroke with its own width at every point, which may run out to
 //! nothing, as one contour. [`brush`](crate::brush) draws lines of one width; this one tapers.
 
-use crate::geom::{Point, add, area, distance, mul, normal, sub, unit};
-use crate::shape::Contour;
+use crate::geom::{Point, add, angle, area, distance, mul, normal, sub, unit};
+use crate::shape::{Contour, Shape};
 
 pub(crate) fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
@@ -81,6 +81,11 @@ pub(crate) fn bezier(b: [Point; 4], step: f64) -> Vec<Point> {
 pub(crate) fn heading(line: &[Point], i: usize) -> Point {
     let n = line.len();
     unit(sub(line[(i + 1).min(n - 1)], line[i.saturating_sub(1)]))
+}
+
+/// The direction across a line at point `i`.
+pub(crate) fn normal_at(line: &[Point], i: usize) -> Point {
+    normal(heading(line, i))
 }
 
 /// The length from the start of a line to each of its points.
@@ -181,6 +186,93 @@ impl Limb {
         }
         left
     }
+}
+
+/// Fills the corners between strokes a little, as ink does: every inner corner becomes a curve
+/// that starts `size` before it and ends as far behind.
+pub(crate) fn soften(shape: &Shape, size: f64) -> Shape {
+    shape.iter().map(|c| soften_one(c, size)).collect()
+}
+
+fn soften_one(contour: &Contour, size: f64) -> Contour {
+    let n = contour.len();
+    if n < 4 {
+        return contour.clone();
+    }
+    // i_overlay turns outer contours one way and holes the other, so ink is always on one side.
+    let inner = |i: usize| {
+        let (a, b, c) = (contour[(i + n - 1) % n], contour[i], contour[(i + 1) % n]);
+        let t = angle(sub(b, a), sub(c, b));
+        t < -0.5
+    };
+    let corners: Vec<usize> = (0..n).filter(|&i| inner(i)).collect();
+    if corners.is_empty() {
+        return contour.clone();
+    }
+    let step: Vec<f64> = (0..n)
+        .map(|i| distance(contour[i], contour[(i + 1) % n]))
+        .collect();
+    let mut out = Vec::with_capacity(n + corners.len() * 6);
+    let m = corners.len();
+    // How far one may walk from corner k to the next one: half of the way.
+    let room = |k: usize| {
+        let (a, b) = (corners[k], corners[(k + 1) % m]);
+        let mut i = a;
+        let mut l = 0.0;
+        loop {
+            l += step[i];
+            i = (i + 1) % n;
+            if i == b {
+                break;
+            }
+        }
+        l * 0.48
+    };
+    let rooms: Vec<f64> = (0..m).map(room).collect();
+    for k in 0..m {
+        let c = corners[k];
+        let next = corners[(k + 1) % m];
+        let (back, ahead) = (size.min(rooms[(k + m - 1) % m]), size.min(rooms[k]));
+        // Walk back and ahead along the outline.
+        let walk = |mut i: usize, mut left: f64, forward: bool| {
+            loop {
+                let j = if forward {
+                    (i + 1) % n
+                } else {
+                    (i + n - 1) % n
+                };
+                let l = if forward { step[i] } else { step[j] };
+                if l >= left {
+                    return (mix(contour[i], contour[j], left / l.max(1e-9)), i);
+                }
+                left -= l;
+                i = j;
+            }
+        };
+        let (from, _) = walk(c, back, false);
+        let (to, last) = walk(c, ahead, true);
+        for j in 0..=5 {
+            let t = f64::from(j) / 5.0;
+            let s = 1.0 - t;
+            out.push(add(
+                add(mul(from, s * s), mul(contour[c], 2.0 * s * t)),
+                mul(to, t * t),
+            ));
+        }
+        // The outline up to where the next corner's curve starts.
+        let (_, stop) = walk(next, size.min(rooms[k]), false);
+        let mut i = (last + 1) % n;
+        let mut walked = 0;
+        while i != stop && walked < n {
+            out.push(contour[i]);
+            i = (i + 1) % n;
+            walked += 1;
+        }
+        if walked < n && stop != last {
+            out.push(contour[stop]);
+        }
+    }
+    out
 }
 
 #[cfg(test)]

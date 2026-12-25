@@ -1,5 +1,5 @@
-//! What is added to the letters by chance or by rule, splinters, skin, horns and blades, is
-//! looked at first, and thrown out where it would sit badly.
+//! Blades that are no stroke of a letter carried on, horns, the spear of two letters and the
+//! tangle, are looked at first, and thrown out where they would sit badly.
 
 use crate::geom::{Point, angle, bounds, distance, sub};
 use crate::shape::{Shape, contains};
@@ -10,7 +10,8 @@ use super::pen::{Limb, along};
 /// What an addition has to keep off.
 #[derive(Debug, Default)]
 pub(crate) struct Guard {
-    /// The inner boxes of the letters S, by letter: a line through one reads as a dollar sign.
+    /// The inner boxes of the letters S and of round bowls, by letter: a line through one reads
+    /// as a dollar sign or another sign.
     pub esses: Vec<(usize, [f64; 4])>,
     /// The counters of all letters, which stay open.
     pub holes: Shape,
@@ -27,8 +28,8 @@ impl Guard {
         }
     }
 
-    /// Whether `limb` sits well: without a kink, clear of the counters and of every S but its
-    /// own `owner`, and with its points clear of other points. The first `from` and last `to`
+    /// Whether `limb` sits well: without a kink, clear of the counters and of every S and
+    /// bowl but its own `owner`, and with its points clear of other points. The first `from` and last `to`
     /// of its length are where it is rooted in a letter and are not asked. Points of an
     /// accepted limb are taken from then on.
     pub(crate) fn accepts(

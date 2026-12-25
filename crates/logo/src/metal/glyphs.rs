@@ -17,6 +17,8 @@ pub(crate) enum Tip {
     Down,
     /// A short point that sticks out.
     Short,
+    /// A horn: it grows only on the outer side of the first or last letter.
+    Horn,
     /// It stays where it is, in another stroke or as the end of a sign.
     Joined,
 }
@@ -32,6 +34,19 @@ pub(crate) struct Stroke {
     pub points: Vec<Point>,
 }
 
+/// Where the long stroke of a first or last letter starts, over or under the word.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Sweep {
+    pub over: bool,
+    pub first: bool,
+    pub stroke: usize,
+    /// 0 is the start of the stroke, 1 its end.
+    pub end: usize,
+    /// So many points are left out before the sweep goes on; 9: it springs back from the tip
+    /// like a beak.
+    pub drop: usize,
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct Glyph {
     /// Of the width of a plain letter.
@@ -39,6 +54,9 @@ pub(crate) struct Glyph {
     /// Turned over right of the middle of a word, so that it mirrors its partner.
     pub flips: bool,
     pub strokes: Vec<Stroke>,
+    pub sweeps: Vec<Sweep>,
+    /// From the file of signs: its joined ends can be seen and are pointed a little.
+    pub sign: bool,
 }
 
 const SICKLE: &str = include_str!("sickle.txt");
@@ -51,7 +69,10 @@ pub(crate) fn glyph(set: Set, base: char) -> Option<Glyph> {
         Set::Sickle => SICKLE,
         Set::Spear => SPEAR,
     };
-    read(own, base).or_else(|| read(SIGNS, base))
+    read(own, base).or_else(|| {
+        let sign = read(SIGNS, base)?;
+        Some(Glyph { sign: true, ..sign })
+    })
 }
 
 fn read(text: &str, base: char) -> Option<Glyph> {
@@ -63,14 +84,33 @@ fn read(text: &str, base: char) -> Option<Glyph> {
     let mut head = head.split(' ').skip(1);
     let width = head.next()?.parse::<f64>().ok()? / 100.0;
     let flips = head.next() == Some("~");
-    let strokes = lines
-        .take_while(|line| line.starts_with(' '))
-        .map(stroke)
-        .collect::<Option<_>>()?;
+    let (mut strokes, mut sweeps) = (Vec::new(), Vec::new());
+    for line in lines.take_while(|line| line.starts_with(' ')) {
+        match line.trim().strip_prefix("> ") {
+            Some(text) => sweeps.push(sweep(text)?),
+            None => strokes.push(stroke(line)?),
+        }
+    }
     Some(Glyph {
         width,
         flips,
         strokes,
+        sweeps,
+        sign: false,
+    })
+}
+
+/// `of 0a9`: over, on a first letter, stroke 0 from its start, as a beak.
+fn sweep(text: &str) -> Option<Sweep> {
+    let &[over, first, b' ', stroke, end, drop] = text.as_bytes() else {
+        return None;
+    };
+    Some(Sweep {
+        over: over == b'o',
+        first: first == b'f',
+        stroke: usize::from(stroke - b'0'),
+        end: usize::from(end == b'b'),
+        drop: usize::from(drop - b'0'),
     })
 }
 
@@ -84,6 +124,7 @@ fn stroke(line: &str) -> Option<Stroke> {
         'd' => Some(Tip::Down),
         't' => Some(Tip::Short),
         'j' => Some(Tip::Joined),
+        'h' => Some(Tip::Horn),
         _ => None,
     });
     let ends = [ends.next()??, ends.next()??];
@@ -144,7 +185,12 @@ mod tests {
                     for bar in &strokes {
                         let [p, q] = ends(bar);
                         let level = (p[0] - q[0]).abs() > 2.0 * (p[1] - q[1]).abs();
-                        let y = (p[1] + q[1]) / 2.0;
+                        // Where the bar passes the stem: a bow may end lower than that.
+                        let y = bar
+                            .points
+                            .windows(2)
+                            .find(|w| (w[0][0] - x) * (w[1][0] - x) <= 0.0)
+                            .map_or(p[1], |w| (w[0][1] + w[1][1]) / 2.0);
                         let through = p[0].min(q[0]) < x - 0.2 && p[0].max(q[0]) > x + 0.2;
                         assert!(
                             !(level && through && y > top + 0.2 && y < bottom - 0.2),

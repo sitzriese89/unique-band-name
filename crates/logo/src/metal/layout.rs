@@ -19,7 +19,7 @@ const FIT: Fit = Fit {
 };
 
 /// The space between two words, and the space and width of the letters of a small word.
-const SPACE: f64 = 0.75;
+const SPACE: f64 = 0.6;
 const LITTLE: f64 = 0.36;
 
 /// A letter in its place. The middle of the logo is at x = 0.
@@ -142,7 +142,8 @@ pub(crate) fn place(name: &str, look: &Look, x: f64) -> Result<Page, LogoError> 
     // A letter by itself is drawn plain, not as the frame of a word.
     let alone = name.chars().count() == 1;
     let frame = smooth(x, 0.05, 0.4);
-    let gap = lerp(0.12, look.gap, smooth(x, 0.1, 0.5)) - 0.06 * smooth(x, 0.55, 0.9);
+    // Letters touch at every setting, and overlap from the middle on.
+    let gap = lerp(0.0, look.gap, smooth(x, 0.0, 0.5));
     let mut lines = Vec::new();
     for words in &rows {
         let mut line = items(words, look, gap)?;
@@ -233,8 +234,16 @@ pub(crate) fn place(name: &str, look: &Look, x: f64) -> Result<Page, LogoError> 
 
 impl Page {
     /// Where the point `p` of the box of a letter is in the logo: the cap line and the base
-    /// line are bent by the build, and the outer letters are higher.
-    pub(crate) fn warp(&self, slot: &Slot, p: Point, build: &Build, x: f64) -> Point {
+    /// line are bent, and the outer letters rise to the outside. A `level` stroke, such as a
+    /// bar, can rise towards the middle of the word.
+    pub(crate) fn warp(
+        &self,
+        slot: &Slot,
+        p: Point,
+        (look, build): (&Look, &Build),
+        x: f64,
+        level: bool,
+    ) -> Point {
         let frame = smooth(x, 0.05, 0.4);
         let shape = smooth(x, 0.0, 0.45);
         let px = if slot.flip { 1.0 - p[0] } else { p[0] };
@@ -247,26 +256,32 @@ impl Page {
             (top, bottom) = (top + 0.31 * h, bottom - 0.31 * h);
         } else if !row.small {
             let u = (at / self.half.max(H)).abs().min(1.15);
-            let mid = |v: f64| v * shape * H;
+            let bow = |v: f64| v * (u * u - 0.4);
             if slot.row == 0 {
-                top -= mid((build.top)(u));
+                top -= ((look.top)(u) + bow(build.bow[0])) * shape * H;
             }
             if slot.row + 1 == self.rows.len() {
-                bottom += mid((build.bottom)(u));
+                bottom += ((look.bottom)(u) + bow(build.bow[1])) * shape * H;
             }
             if slot.first || slot.last {
                 // Higher to the outside, so that the letter opens like a horn.
                 let out = if slot.first { 1.0 - px } else { px };
                 let k = (0.35 + 0.65 * out) * frame * H;
                 if slot.row == 0 {
-                    top -= build.rim[0] * k;
+                    top -= (look.rim[0] + build.rim[0]).max(0.0) * k;
                 }
                 if slot.row + 1 == self.rows.len() {
-                    bottom += build.rim[1] * k;
+                    bottom += (look.rim[1] + build.rim[1]).max(0.0) * k;
                 }
             }
         }
-        [at, lerp(top, bottom, p[1])]
+        let mut y = lerp(top, bottom, p[1]);
+        if level && !slot.small {
+            let side = if at < 0.0 { -1.0 } else { 1.0 };
+            let near = (at / self.half.max(H)).abs().min(0.35) / 0.35;
+            y += look.slash * h * (px - 0.5) * side * near;
+        }
+        [at, y]
     }
 }
 
@@ -281,8 +296,7 @@ mod tests {
             for x in [0.0, 0.5, 1.0] {
                 let page = place(name, &BAT_WING, x).unwrap();
                 // The width a letter takes with the space after it.
-                let gap =
-                    lerp(0.12, BAT_WING.gap, smooth(x, 0.1, 0.5)) - 0.06 * smooth(x, 0.55, 0.9);
+                let gap = lerp(0.0, BAT_WING.gap, smooth(x, 0.0, 0.5));
                 let taken: Vec<f64> = page
                     .slots
                     .iter()

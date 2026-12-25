@@ -54,7 +54,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
       slider: 0.75,
     });
     if (drawing.kind !== 'logo') throw new Error(drawing.kind);
-    expect(print(drawing.svg)).toBe(0xefd72dfc52d918c3n);
+    expect(print(drawing.svg)).toBe(0x069f07d40ba0f126n);
   });
 
   it('says why it cannot draw a name, and goes on drawing', () => {

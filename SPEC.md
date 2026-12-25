@@ -821,23 +821,25 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   weight of the pen, the width of the letters, how round they are, the gap between the lines and
   the way of the wave (arch, bowl or swing).
 - **Metal looks:** letters of single strokes that swell and run out into points, drawn for
-  black metal. Partners left and right of the middle have the same width, the letters at the rim
-  are wider, and small words ("of", "the") are small and plain, like signs, from which nothing
-  grows. Every blade is a stroke of a letter carried on, and everything added is one piece with
-  a letter; a check throws out what would kink, clot, cross an S or close a hole. Never drawn:
-  crosses, pentagrams, an S as a jagged bolt, letters like runes, a Z with a bar, hooked
-  verticals, and a stem that ends in three even prongs.
+  black metal. The letters touch and overlap, ink rounds the corners between their strokes,
+  partners left and right of the middle have the same width, and the letters at the rim are
+  wider and rise into horns. Small words ("of", "the") are small and plain, like signs, from
+  which nothing grows. A blade is the letter's own stroke carried on, and everything added is one
+  piece with a letter; horns, the spear of two letters and the tangle are thrown out where they
+  would kink, clot or cross an S or a round bowl. Never drawn: crosses, pentagrams, an S as a
+  jagged bolt, letters like runes, a Z with a bar, hooked verticals, and a stem that ends in
+  three even prongs.
 
 | Style | Look |
 |---|---|
-| Bat wing | slim sickle letters, horns, long blades under and over the word, thin skin between the blades below |
-| Splinter | the same letters, frayed: slivers peel off the strokes, and thorns grow on the blades |
-| Spearhead | narrow spear letters; a stem near the middle runs down into a point, and where there is none, two letters meet in one |
+| Bat wing | slim sickle letters, high horns, blades that lean outwards, thin skin hung between the lower blades |
+| Splinter | the same letters, frayed: slivers peel off the strokes, thorns grow on the blades, and a long blade runs in under the word from each outer letter |
+| Spearhead | narrow spear letters with tall blades; a stem near the middle runs down into a point, or two letters meet in one |
 
-  In all three, 0 is a pointed word to read; up to about 0.5 the frame letters grow their horns
-  and blades; from 0.5 to 1 the strokes are joined and a tangle grows behind the word, drawn in
-  mirrored pairs. The seed picks one of six builds (six seeds in a row are all six) and sets
-  the weight and width of the pen.
+  In all three, 0 is a pointed word to read; up to about 0.5 the blades grow to their full
+  length; from 0.5 to 1 a tangle of thin blades crosses behind the letters, in mirrored pairs,
+  with a gap round each letter. The seed picks one of six builds (six seeds in a row are all
+  six: which strokes grow, how far, and the frame) and sets the weight and width of the pen.
 
 **The page `/logo`.**
 

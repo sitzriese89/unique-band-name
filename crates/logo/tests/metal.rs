@@ -64,14 +64,14 @@ fn print(text: &str) -> u64 {
 #[test]
 fn pinned_logos_are_drawn_as_before() {
     let pinned = [
-        (Style::BatWing, "Morra", 1, 0.5, 0xed24_69d9_da2d_7560),
-        (Style::Splinter, "Café Größe", 2, 1.0, 0x9423_f572_c364_cd68),
+        (Style::BatWing, "Morra", 1, 0.5, 0x4b8a_45ae_72fb_8f78),
+        (Style::Splinter, "Café Größe", 2, 1.0, 0xadb5_9a77_ee9e_a96e),
         (
             Style::Spearhead,
             "Fall & Rise of the 1000 Suns",
             3,
             0.75,
-            0xefd7_2dfc_52d9_18c3,
+            0x069f_07d4_0ba0_f126,
         ),
     ];
     for (style, name, seed, slider, expected) in pinned {
