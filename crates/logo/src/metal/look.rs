@@ -14,6 +14,37 @@ pub(crate) struct Comb {
     pub beat: &'static [f64],
 }
 
+/// What grows under, and over, the word of a root look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Net {
+    None,
+    /// Roots that run down from the feet and knit into one under the middle.
+    Deep,
+    /// The roots of a tree under every foot, and its boughs above.
+    Tree,
+    /// The roots of a tree under every foot, and short bare blades above.
+    Roots,
+}
+
+impl Net {
+    /// How wide a stroke is where it goes over into what grows from it, in letter heights.
+    pub(crate) fn stem(self, up: bool) -> f64 {
+        match (self, up) {
+            (Net::Tree | Net::Roots, false) => 0.15,
+            _ => 0.062,
+        }
+    }
+
+    /// Whether the edge `up` ends in roots or boughs, and not in blades.
+    pub(crate) fn knots(self, up: bool) -> bool {
+        match self {
+            Net::None => false,
+            Net::Tree => true,
+            Net::Deep | Net::Roots => !up,
+        }
+    }
+}
+
 /// One of the six builds of a look, what the seed changes: all have the full look, and differ
 /// in which strokes grow, how far, and in the frame.
 #[derive(Debug, Clone, Copy)]
@@ -89,6 +120,9 @@ pub(crate) struct Look {
     pub crooked: f64,
     /// At the far end of the slider the blades and the claw grow this much longer.
     pub surge: f64,
+    pub net: Net,
+    /// The edge of the letters is torn this deep, in patches with a clean edge between.
+    pub ragged: f64,
     pub builds: [Build; 6],
 }
 
@@ -211,6 +245,8 @@ pub(crate) const BAT_WING: Look = Look {
     drips: 0.0,
     crooked: 0.0,
     surge: 0.0,
+    net: Net::None,
+    ragged: 0.0,
     builds: BUILDS,
 };
 
@@ -374,4 +410,81 @@ pub(crate) const CLAW: Look = Look {
     rip: 0.27,
     surge: 0.9,
     ..DEATH
+};
+
+/// What the root looks share: heavy sickle letters, and nothing of the black looks' own.
+const ROOTED: Look = Look {
+    // With the 4 and the 9 of a wide pen, whose counters would close.
+    set: Set::Heavy,
+    // A long word gets a line of its own.
+    fit: Fit {
+        short: 8,
+        letter: 0.75,
+        line: 1.25,
+    },
+    horn: 0.0,
+    rim_wide: 1.12,
+    builds: HEAVY_BUILDS,
+    barbs: 0.0,
+    weave: 0,
+    web: 0.0,
+    lean: 0.15,
+    ..BAT_WING
+};
+
+/// The feet grow down and knit into one root under the word.
+pub(crate) const DEEP_ROOTS: Look = Look {
+    weight: 0.17,
+    aspect: 0.60,
+    gap: -0.05,
+    belly: 0.6,
+    top: |u| 0.15 * (1.0 - u * u),
+    bottom: |_| 0.0,
+    rim: [0.2, 0.2],
+    up: Comb {
+        reach: |u| 0.3 - 0.1 * u,
+        beat: &[1.0, 0.0, 0.6],
+    },
+    down: Comb {
+        reach: |_| 0.0,
+        beat: &[0.0],
+    },
+    surge: 0.3,
+    net: Net::Deep,
+    ..ROOTED
+};
+
+/// Every foot stands on the roots of a tree, with free boughs above.
+pub(crate) const TREE: Look = Look {
+    weight: 0.185,
+    aspect: 0.62,
+    gap: -0.03,
+    belly: 0.9,
+    taper: 0.3,
+    soften: 0.08,
+    ragged: 0.008,
+    top: |_| 0.0,
+    bottom: |_| 0.0,
+    rim: [0.08, 0.08],
+    up: Comb {
+        reach: |_| 0.0,
+        beat: &[0.0],
+    },
+    down: Comb {
+        reach: |_| 0.0,
+        beat: &[0.0],
+    },
+    net: Net::Tree,
+    ..ROOTED
+};
+
+/// The same roots, with only short bare points above.
+pub(crate) const TREE_ROOTS: Look = Look {
+    up: Comb {
+        reach: |u| 0.22 + 0.1 * u,
+        beat: &[1.0, 0.0, 0.7, 0.3],
+    },
+    surge: 0.8,
+    net: Net::Roots,
+    ..TREE
 };

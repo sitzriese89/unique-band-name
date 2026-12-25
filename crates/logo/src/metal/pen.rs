@@ -2,6 +2,7 @@
 //! nothing, as one contour. [`brush`](crate::brush) draws lines of one width; this one tapers.
 
 use crate::geom::{Point, add, angle, area, distance, mul, normal, sub, unit};
+use crate::random::Random;
 use crate::shape::{Contour, Shape};
 
 pub(crate) fn lerp(a: f64, b: f64, t: f64) -> f64 {
@@ -273,6 +274,86 @@ fn soften_one(contour: &Contour, size: f64) -> Contour {
         }
     }
     out
+}
+
+fn hash(x: i64, y: i64, seed: u64) -> f64 {
+    let z = (x as u64)
+        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        .wrapping_add((y as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F))
+        .wrapping_add(seed);
+    Random::new(z).between(-1.0, 1.0)
+}
+
+/// Smooth noise from -1 to 1 that is the same left and right of the middle.
+fn noise(p: Point, size: f64, seed: u64) -> f64 {
+    let (x, y) = (p[0].abs() / size, p[1] / size);
+    let (i, j) = (x.floor(), y.floor());
+    let f = |t: f64| t * t * (3.0 - 2.0 * t);
+    let (u, v) = (f(x - i), f(y - j));
+    let at = |a: f64, b: f64| hash((i + a) as i64, (j + b) as i64, seed);
+    lerp(
+        lerp(at(0.0, 0.0), at(1.0, 0.0), u),
+        lerp(at(0.0, 1.0), at(1.0, 1.0), u),
+        v,
+    )
+}
+
+/// An edge like bark: every point moves in or out by up to `depth`, in steps about `size` long,
+/// in patches about `patch` long with a clean edge between.
+pub(crate) fn ragged(shape: &Shape, depth: f64, size: f64, patch: f64, seed: u64) -> Shape {
+    shape
+        .iter()
+        .map(|c| {
+            let n = c.len();
+            let mut fine = Vec::new();
+            for i in 0..n {
+                let (a, b) = (c[i], c[(i + 1) % n]);
+                let k = (distance(a, b) / size).round().max(1.0) as usize;
+                for j in 0..k {
+                    // Uneven steps, or the edge looks machined.
+                    let t = j as f64 / k as f64;
+                    let slip = if j == 0 {
+                        0.0
+                    } else {
+                        0.35 * noise(mix(a, b, t), size * 1.7, seed ^ 5) / k as f64
+                    };
+                    fine.push(mix(a, b, t + slip));
+                }
+            }
+            let m = fine.len();
+            // Towards the tip of a blade the edge gets smooth, or the tip is chewed off.
+            const REACH: usize = 14;
+            let tip: Vec<bool> = (0..m)
+                .map(|i| {
+                    let a = sub(fine[i], fine[(i + 3 * m - 3) % m]);
+                    let b = sub(fine[(i + 3) % m], fine[i]);
+                    libm::fabs(angle(a, b)) > 1.9
+                })
+                .collect();
+            let calm = |i: usize| {
+                (0..REACH)
+                    .find(|&k| tip[(i + k) % m] || tip[(i + m * REACH - k) % m])
+                    .map_or(1.0, |k| k as f64 / REACH as f64)
+            };
+            (0..m)
+                .map(|i| {
+                    let d = unit(sub(fine[(i + 1) % m], fine[(i + m - 1) % m]));
+                    // Mostly a calm wave; here and there a small thorn, more seldom a bite.
+                    let n = noise(fine[i], size * 1.1, seed);
+                    let tooth = if n > 0.3 {
+                        (n - 0.3) * 2.6
+                    } else if n < -0.45 {
+                        (n + 0.45) * 1.8
+                    } else {
+                        0.0
+                    };
+                    let e = tooth + noise(fine[i], size * 7.0, seed ^ 9) * 0.45;
+                    let torn = smooth(noise(fine[i], patch, seed ^ 21), -0.15, 0.3);
+                    sub(fine[i], mul(normal(d), depth * e * calm(i) * torn))
+                })
+                .collect()
+        })
+        .collect()
 }
 
 #[cfg(test)]

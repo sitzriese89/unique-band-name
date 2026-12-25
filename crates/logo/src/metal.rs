@@ -23,8 +23,11 @@ mod marks;
 mod pen;
 mod press;
 mod rips;
+mod roots;
 
-pub(crate) use look::{BAT_WING, CLAW, Look, ROT, SHARDS, SPEARHEAD, SPLINTER};
+pub(crate) use look::{
+    BAT_WING, CLAW, DEEP_ROOTS, Look, ROT, SHARDS, SPEARHEAD, SPLINTER, TREE, TREE_ROOTS,
+};
 
 use crate::geom::{Point, area, bounds, distance};
 use crate::random::Random;
@@ -35,6 +38,7 @@ use check::Guard;
 use extras::{Part, Scene, Stroked};
 use glyphs::{Set, Tip};
 use growth::{Growth, Lines};
+use look::Net;
 use pen::Limb;
 
 /// The height of a letter: the metal looks draw in the units of the logo.
@@ -51,7 +55,7 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     let page = layout::place(name, &look, slider)?;
     let how = (&look, &build);
 
-    let lines: Lines = page
+    let mut lines: Lines = page
         .slots
         .iter()
         .map(|slot| {
@@ -85,6 +89,9 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
                 .collect()
         })
         .collect();
+    if look.net != Net::None {
+        roots::crook(&page, &mut lines, &mut random);
+    }
     let mut planned = growth::plan(&page, &lines, how, slider, &mut random);
 
     let tips = planned
@@ -219,6 +226,19 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
             .collect();
         body
     };
+    let body = if look.net == Net::None {
+        body
+    } else {
+        let scene = roots::Ground {
+            page: &page,
+            look: &look,
+            build: &build,
+            knots: &planned.knots,
+            holes: &guard.holes,
+            x: slider,
+        };
+        scene.grow(body, seed, &mut random)
+    };
     let mut body = if look.drips > 0.0 {
         let amount = look.drips * (1.0 + look.surge * pen::smooth(slider, 0.6, 1.0));
         drips::hang(body, &page, amount, slider, &mut random)
@@ -248,19 +268,25 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         body = union(&body);
     }
     // Heavy letters leave wider pinholes, which would close in print.
-    let pinhole = if look.parting > 0.0 { 0.007 } else { 0.0035 };
-    finish(body, pinhole * H * H)
+    let pinhole = if look.parting > 0.0 || look.ragged > 0.0 {
+        0.007
+    } else {
+        0.0035
+    };
+    // The fine ends of roots come closer together than blades do.
+    let near = if look.net == Net::None { 0.01 } else { 0.018 };
+    finish(body, pinhole * H * H, near * H)
 }
 
 /// The logo of the drawn shape: without specks and pinholes, in a box with a margin.
-fn finish(body: Shape, pinhole: f64) -> Result<Logo, LogoError> {
+fn finish(body: Shape, pinhole: f64, near: f64) -> Result<Logo, LogoError> {
     // Holes turn the other way than outer contours. The smallest would close in print.
     let mut shape = without_specks(body, 0.0006 * H * H);
     shape.retain(|c: &Contour| area(c) > 0.0 || -area(c) >= pinhole);
     // Points that all but meet become one: a sharp notch between them would fold when the SVG
     // rounds it to whole units and draws curves through it.
     for c in &mut shape {
-        c.dedup_by(|p, q| distance(*p, *q) < 0.01 * H);
+        c.dedup_by(|p, q| distance(*p, *q) < near);
     }
     let shape = without_specks(union(&shape), 0.0006 * H * H);
     // Never nothing: every letter has a stroke.

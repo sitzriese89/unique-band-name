@@ -4,14 +4,19 @@ use ubn_logo::{Logo, MAX_NAME_CHARS, Style, draw};
 
 mod outline;
 
-const METAL: [Style; 6] = [
+const METAL: [Style; 9] = [
     Style::BatWing,
     Style::Splinter,
     Style::Spearhead,
     Style::Rot,
     Style::Shards,
     Style::Claw,
+    Style::DeepRoots,
+    Style::Tree,
+    Style::TreeRoots,
 ];
+
+const ROOTS: [Style; 3] = [Style::DeepRoots, Style::Tree, Style::TreeRoots];
 
 /// The looks of heavy letters pressed into each other, where a gap parts one letter from the
 /// next, and may part a piece of a letter from the rest of it.
@@ -93,6 +98,15 @@ fn pinned_logos_are_drawn_as_before() {
             0x6d7b_e3cd_6f13_ea9c,
         ),
         (Style::Claw, "Mörk Tånd", 3, 0.75, 0x66f4_43dd_8499_fc62),
+        (Style::DeepRoots, "Morra", 1, 0.5, 0xce3d_f160_91a8_87ad),
+        (Style::Tree, "Dead Ground", 2, 0.75, 0x2d9a_14a2_540f_0b1a),
+        (
+            Style::TreeRoots,
+            "Glass Moss",
+            3,
+            1.0,
+            0xb859_c4ba_4f9b_fee7,
+        ),
     ];
     for (style, name, seed, slider, expected) in pinned {
         let svg = drawn(name, style, seed, slider).svg();
@@ -116,7 +130,9 @@ fn every_character_draws() {
 fn every_letter_and_digit_is_one_piece() {
     for style in METAL.into_iter().filter(|s| !PRESSED.contains(s)) {
         for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".chars() {
-            for (seed, slider) in (0..2).flat_map(|seed| SLIDERS.map(|x| (seed, x))) {
+            // One seed of the root looks: they take longer to draw in a test build.
+            let seeds = if ROOTS.contains(&style) { 1 } else { 2 };
+            for (seed, slider) in (0..seeds).flat_map(|seed| SLIDERS.map(|x| (seed, x))) {
                 // Small beside large letters too, where the pen is finest.
                 for (name, letters) in [(c.to_string(), 1), (format!("Mo the{c} Mo"), 8)] {
                     let logo = drawn(&name, style, seed, slider);
@@ -137,7 +153,9 @@ fn every_letter_and_digit_is_one_piece() {
 #[test]
 fn nothing_floats_free() {
     for style in METAL.into_iter().filter(|s| !PRESSED.contains(s)) {
-        for seed in 20..70 {
+        // The root looks draw more and take longer in a test build.
+        let last = if ROOTS.contains(&style) { 36 } else { 70 };
+        for seed in 20..last {
             let name = ubn_core::generate_name(seed);
             let name = name.as_str();
             if !name.chars().all(|c| c.is_ascii_alphabetic() || c == ' ') {
@@ -233,7 +251,7 @@ fn a_pressed_letter_by_itself_is_one_piece() {
 /// The counters of D, O, P, 4, 6, 9 and & too, each on its own.
 #[test]
 fn heavy_counters_stay_open() {
-    for style in PRESSED {
+    for style in PRESSED.into_iter().chain(ROOTS) {
         for (c, holes) in "ABDOPR4689&".chars().zip([1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1]) {
             for slider in SLIDERS {
                 let logo = drawn(&format!("M{c}M"), style, 1, slider);
@@ -254,7 +272,7 @@ fn heavy_counters_stay_open() {
 /// The slider still does something in its last quarter.
 #[test]
 fn the_end_of_the_slider_changes_the_drawing() {
-    for style in PRESSED {
+    for style in PRESSED.into_iter().chain(ROOTS) {
         for name in ["Morra", "Gesishel", "Fox"] {
             let (a, b) = (
                 cells(&drawn(name, style, 1, 0.75)),
