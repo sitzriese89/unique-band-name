@@ -12,7 +12,7 @@ All notable changes to Unique Band Name are documented here. The format is based
 - A logo page, `/logo`: type a name and choose from six logos, move a slider from readable to
   extreme, ask for six more, and see your choice large on black and on white. "Make a logo"
   leads there from a result and from the generator. The logos are drawn in your browser, by
-  WebAssembly; the name is not sent anywhere for them (ADR-58).
+  WebAssembly (ADR-58).
 
 ## [0.9.0] - 2026-12-25
 

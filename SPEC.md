@@ -840,7 +840,8 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   which is named; an engine that didn't load, stopped, or can't run for want of WebAssembly,
   with "Try again".
 - Each logo is a picture with the name and style as its text, and every control works by
-  keyboard. No name is sent to the server, and nothing is saved.
+  keyboard. Drawing sends nothing to the server, and nothing is saved. The name is in the URL, so
+  opening a link or a reload names it to the server.
 
 ---
 

@@ -2704,7 +2704,8 @@ logos, and a band's name need not go anywhere for them.
 **Decision.**
 
 - **In the browser.** `/logo` asks the server for nothing but its files. Drawing costs the
-  server nothing and no name is sent for it.
+  server nothing and no name is sent for it. (The name is in the page's URL, so opening a link
+  or a reload does name it to the server, as with any page.)
 - **A crate at the edge, `crates/logo-wasm`,** with a few exports written by hand around
   `ubn-logo`, and `web/src/lib/logo/wasm.ts` as the other side. Compared (December 2026):
   - Hand-written exports: two calls, strings through two buffers. No dependency, no tool beyond

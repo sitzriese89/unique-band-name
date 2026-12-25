@@ -222,8 +222,7 @@
 <main class="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
   <h1 class="ui-title text-headline">Make a logo</h1>
   <p class="mt-4 max-w-2xl text-lg text-muted">
-    Type your band's name and choose a logo. It is drawn here in your browser: the name is not sent
-    to us for it.
+    Type your band's name and choose a logo. It is drawn right here in your browser.
   </p>
 
   <form onsubmit={submit} novalidate class="mt-8 flex flex-col items-start gap-4">
