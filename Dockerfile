@@ -4,9 +4,18 @@
 #   docker build -t unique-band-name .
 #   docker run --rm -p 8080:8080 unique-band-name     # then open http://localhost:8080
 #
-# Stages: `web` builds the SPA, `rust-plan` and `rust` build the server (dependencies in their
-# own cached layer), and the final stage is a slim Debian with just the binary and the files.
+# Stages: `engine` builds the logo engine as WebAssembly, `web` builds the SPA with it,
+# `rust-plan` and `rust` build the server (dependencies in their own cached layer), and the final
+# stage is a slim Debian with just the binary and the files.
 # The Rust and runtime stages share a Debian release, so the binary finds the same glibc.
+
+# ---- The logo engine (ADR-58) ----------------------------------------------------------------
+FROM rust:1-slim-trixie AS engine
+WORKDIR /src
+RUN rustup target add wasm32-unknown-unknown
+COPY Cargo.toml Cargo.lock ./
+COPY crates crates
+RUN cargo build --locked -p ubn-logo-wasm --target wasm32-unknown-unknown --profile wasm
 
 # ---- Frontend ------------------------------------------------------------------------------
 FROM node:24-trixie-slim AS web
@@ -16,7 +25,9 @@ COPY web/package.json web/pnpm-lock.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")" \
     && pnpm install --frozen-lockfile
 COPY web/ ./
-RUN pnpm build
+COPY --from=engine /src/target/wasm32-unknown-unknown/wasm/ubn_logo_wasm.wasm src/lib/logo/engine.wasm
+# Not `pnpm build`: that builds the engine first, and this stage has no Rust.
+RUN pnpm exec vite build
 
 # ---- Rust: the dependency plan ---------------------------------------------------------------
 # Copies only the manifests, plus a stub for every lib.rs and main.rs, to /plan. Edits to the

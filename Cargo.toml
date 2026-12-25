@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/logo", "crates/nameshapes", "crates/sources", "crates/server", "crates/wordlist"]
+members = ["crates/core", "crates/logo", "crates/logo-wasm", "crates/nameshapes", "crates/sources", "crates/server", "crates/wordlist"]
 
 [workspace.package]
 version = "0.9.0"
@@ -50,6 +50,7 @@ tower-http = { version = "0.7.1", features = ["fs"] }
 tracing = "0.1"
 tracing-subscriber = "0.3.23"
 ubn-core = { path = "crates/core" }
+ubn-logo = { path = "crates/logo" }
 unicode-normalization = "0.1.26"
 wiremock = "0.6.5"
 
@@ -75,3 +76,13 @@ opt-level = 2
 opt-level = 2
 [profile.test.package.i_key_sort]
 opt-level = 2
+
+# The logo engine for the browser (`web/build-engine.mjs`, ADR-58). Speed before size: it is
+# far under its 600 KB.
+[profile.wasm]
+inherits = "release"
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

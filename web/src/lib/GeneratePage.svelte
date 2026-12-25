@@ -42,7 +42,7 @@
   } from './generate';
   import { emptyBox, type NameBox } from './nameBox';
   import NameList from './NameList.svelte';
-  import { checkSlug } from './paths';
+  import { checkSlug, logoNameQuery } from './paths';
   import SaveButton from './SaveButton.svelte';
   import SaveNote from './SaveNote.svelte';
   import { scrollBack } from './scrollBack';
@@ -584,6 +584,9 @@
       <SaveNote {name} id="{id}-found" />
       <a href={resolve('/check/[slug]', { slug: checkSlug(name) })} class="text-lg {resultLink}">
         Full result for {name}
+      </a>
+      <a href="{resolve('/logo')}{logoNameQuery(name)}" class="text-lg {resultLink}">
+        Make a logo
       </a>
     </section>
   {:else if status === 'done'}
