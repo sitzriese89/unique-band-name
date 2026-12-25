@@ -22,6 +22,7 @@ describe('ThemeSwitcher', () => {
       'Rock',
       'Pop',
       'Jazz',
+      'Hip-hop',
     ]);
     expect(select()).toHaveDisplayValue('Classic');
   });
