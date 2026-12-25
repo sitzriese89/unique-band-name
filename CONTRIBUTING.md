@@ -87,6 +87,14 @@ A new style is made in `crates/logo` alone: a variant of `Style`, its id and nam
 `Style::ALL` and its arm in `draw`. The page takes the list from the engine. The tests that name
 the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get the new one.
 
+A new **metal look** (`crates/logo/src/metal/`) is one more block of settings in `look.rs`: the
+set of letters, the weight and width of the pen, how it tapers, what frays and grows, and six
+builds, one for each seed in a row. A letter set is a text file of strokes (`sickle.txt`,
+`spear.txt`; `glyphs.rs` describes the format), with the digits and signs shared in `signs.txt`.
+Code is needed only for a part that no look has yet (`extras.rs`). Look at sheets of many names
+at every slider step before trusting a change: the tests find what floats or closes, not what is
+ugly.
+
 ### Frontend notes
 
 The frontend uses SvelteKit 3: its config lives in `web/vite.config.ts` (there is no
@@ -381,7 +389,7 @@ line), with seeds in a row from `--seed` (default 500), white and without a back
 
 ```bash
 cargo run --release -p ubn-logo --example logo_sheet -- ../review/logos names.txt \
-  --run first --seed 500 --slider 0.5
+  --run first --seed 500 --slider 0.5 --style groove
 ```
 
 `--run` (default `first`) goes into the key. It refuses a folder that already has one of the

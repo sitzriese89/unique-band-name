@@ -13,6 +13,8 @@ All notable changes to Unique Band Name are documented here. The format is based
   extreme, ask for six more, and see your choice large on black and on white. "Make a logo"
   leads there from a result and from the generator. The logos are drawn in your browser, by
   WebAssembly (ADR-58).
+- Three black metal styles for logos: Bat wing, Splinter and Spearhead. The slider takes each
+  from a pointed word to blades and tangle.
 
 ## [0.9.0] - 2026-12-25
 

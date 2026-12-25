@@ -790,7 +790,8 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   counts as the nearer end. **Out:** outlines in layers, each with a role (the outer lines and
   marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
   background, with nothing of the name in it.
-- **Styles:** each has an id that never changes (`groove`) and an English name.
+- **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
+  `spearhead`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -798,12 +799,12 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
 - **Letters (grid set):** A to Z, digits, `& + - _ = . , : ; … ! ? ' " / \ ( ) # * % $`, the other
   forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
   and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
-  drawn as capitals.
-- **Lines:** a name of up to 8 characters is one line. A longer one is broken between words so
+  drawn as capitals. Every style draws all of them.
+- **Lines:** in Groove, a name of up to 8 characters is one line (in the metal looks, up to 11). A longer one is broken between words so
   that the block is about 2.4 times as wide as high and its lines are about alike. "of", "the" and
   other small words stay with the word after them, or at the end of a name with the word before,
   so they never stand alone or at the end of a line that another follows.
-- **Groove**, the only style so far: round letters of parallel lines, every line of words
+- **Groove**, the default: round letters of parallel lines, every line of words
   stretched to about one width, and a long line that grows out of a stem of the last letter (or
   else the first) and runs under the word. A plain round bowl (O, 0, Q) is left alone, so that an O
   does not read as a Q, and so is a letter that ends flat at the bottom (E, S, L), where the line
@@ -819,6 +820,24 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   Along the way the pen gets a little finer and the letters a little narrower. The seed sets the
   weight of the pen, the width of the letters, how round they are, the gap between the lines and
   the way of the wave (arch, bowl or swing).
+- **Metal looks:** letters of single strokes that swell and run out into points, drawn for
+  black metal. Partners left and right of the middle have the same width, the letters at the rim
+  are wider, and small words ("of", "the") are small and plain, like signs, from which nothing
+  grows. Every blade is a stroke of a letter carried on, and everything added is one piece with
+  a letter; a check throws out what would kink, clot, cross an S or close a hole. Never drawn:
+  crosses, pentagrams, an S as a jagged bolt, letters like runes, a Z with a bar, hooked
+  verticals, and a stem that ends in three even prongs.
+
+| Style | Look |
+|---|---|
+| Bat wing | slim sickle letters, horns, long blades under and over the word, thin skin between the blades below |
+| Splinter | the same letters, frayed: slivers peel off the strokes, and thorns grow on the blades |
+| Spearhead | narrow spear letters; a stem near the middle runs down into a point, and where there is none, two letters meet in one |
+
+  In all three, 0 is a pointed word to read; up to about 0.5 the frame letters grow their horns
+  and blades; from 0.5 to 1 the strokes are joined and a tangle grows behind the word, drawn in
+  mirrored pairs. The seed picks one of six builds (six seeds in a row are all six) and sets
+  the weight and width of the pen.
 
 **The page `/logo`.**
 
