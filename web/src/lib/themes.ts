@@ -14,6 +14,7 @@ export interface Theme {
 export const THEMES: readonly Theme[] = [
   { id: 'classic', name: 'Classic', scheme: 'dark' },
   { id: 'metal', name: 'Metal', scheme: 'dark', color: '#1b1a1a' },
+  { id: 'rock', name: 'Rock', scheme: 'light', color: '#80c9bc' },
 ];
 
 /** The ids with a stylesheet, for the script of `app.html`. */
