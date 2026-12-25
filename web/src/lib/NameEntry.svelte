@@ -299,7 +299,7 @@
           bind:this={next}
           href={resolve('/check/[slug]', { slug: checkSlug(shown) })}
           aria-label="More info about {shown}"
-          class={link}
+          class="ui-more {link}"
         >
           More info
         </a>
