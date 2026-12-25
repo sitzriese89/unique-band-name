@@ -32,19 +32,6 @@ pub(crate) enum Growth {
     Blade(Point),
     /// It drops its last `drop` points and goes on along `way`, under the word.
     Sweep { drop: usize, way: Vec<Point> },
-    /// It bends to this point, where a root or a bough takes over.
-    Knot(Point),
-}
-
-/// Where roots or boughs start: given for the right side of the middle.
-#[derive(Debug, Clone)]
-pub(crate) struct Knot {
-    pub at: Point,
-    pub up: bool,
-    /// Grown on both sides of the middle, or only on this one (-1 left, 1 right).
-    pub side: Option<f64>,
-    /// Where no stroke bends to it on one side, it is tied to the ink of a letter from here.
-    pub ties: Vec<Point>,
 }
 
 /// What grows from the start and the end of every stroke, by letter and stroke.
@@ -75,7 +62,6 @@ pub(crate) struct Planned {
     /// the line, and whether it is a heel.
     pub beaks: Vec<(usize, Vec<Point>, bool)>,
     pub partners: Vec<Partners>,
-    pub knots: Vec<Knot>,
     /// Whether a stem carries the spear.
     pub spear: bool,
 }
@@ -286,7 +272,6 @@ pub(crate) fn plan(
             .collect(),
         beaks: Vec::new(),
         partners: Vec::new(),
-        knots: Vec::new(),
         spear: false,
     };
     let ends = ends(page, lines);
@@ -310,19 +295,15 @@ pub(crate) fn plan(
                 let free = matches!(planned.plan[e.slot][e.stroke][e.end], Growth::Bare);
                 // A long tail under an O would make a Q of it, one under a U a y.
                 let tail = !up && look.net == Net::None && "OU".contains(slot.letter.base);
-                let bare = look.net.knots(up) && outer && !takes(page, e.slot, up);
-                if e.up == up && slot.row == row && !slot.plain() && !tail && !bare && free {
+                if e.up == up && slot.row == row && !slot.plain() && !tail && free {
                     sides[usize::from(e.at[0] > 0.0)].push(e);
                 }
             }
-            let pairs = pairs(sides);
+            // Where roots or boughs grow, the strokes end plain.
             if outer && look.net.knots(up) {
-                // Two roots of one letter that knit would close a ring under it, as a rune.
-                if x > 0.0 && !(look.net == Net::Deep && page.slots.len() == 1) {
-                    knot(page, lines, row, up, look.net, pairs, &mut planned);
-                }
                 continue;
             }
+            let pairs = pairs(sides);
             if outer {
                 planned.partners.extend(pairs.iter().filter_map(|&(a, b)| {
                     let b = b?;
@@ -414,176 +395,6 @@ pub(crate) fn plan(
     planned
 }
 
-/// Whether roots, or boughs when `up`, may grow from the letter of a slot without making
-/// something else of it.
-///
-/// Never from under the point of a V, W or Y or the middle of a T: with a root there they are
-/// other letters or a cross. A root makes a J of an I, and under an O or a U a Q or a y. No
-/// boughs on an I, T or Y, where a lone stem with arms is a rune, nor on an S, which with
-/// jagged ends reads as a bolt.
-fn takes(page: &Page, slot: usize, up: bool) -> bool {
-    let base = page.slots[slot].letter.base;
-    // A stem with a bow or a foot to its right: a root on the right of the middle makes a K,
-    // a p or a b of it, so only one left of the middle carries roots.
-    if !up && corner(base) {
-        return page.slots[slot].middle() < 0.0;
-    }
-    !if up { "ITYS" } else { "IJVWYTOQUS0" }.contains(base)
-}
-
-/// Whether the foot of the stem is a corner, where a bow or a foot bar leaves. The stem stays
-/// there, and the root springs from the corner: a stem that went on below it would make a p of
-/// a D and an F of a C.
-fn corner(base: char) -> bool {
-    "BCDEL".contains(base)
-}
-
-/// The letters without an end at their foot that a root may still spring from.
-const ROUND: &str = "SCJZ";
-
-/// So far apart at least are two knots along an edge, in letter heights: boughs, which are
-/// thin, stand closer than the roots of a tree.
-fn apart(net: Net, up: bool) -> f64 {
-    if net == Net::Deep {
-        0.2
-    } else if up {
-        0.27
-    } else {
-        0.34
-    }
-}
-
-/// The knots of one edge of a row: partners bend to one point left and right of the middle.
-/// Where the whole edge has no partners, single ends do so on their own side; where it has no
-/// end at all, the outer letters stand on something that grows from beside their lowest ink.
-fn knot(
-    page: &Page,
-    lines: &Lines,
-    row: usize,
-    up: bool,
-    net: Net,
-    pairs: Vec<(End, Option<End>)>,
-    planned: &mut Planned,
-) {
-    let sign = if up { -1.0 } else { 1.0 };
-    let paired = pairs.iter().any(|p| p.1.is_some());
-    // Two boughs close beside the middle would look like one arm with a hand.
-    let least = if up { 0.25 } else { 0.05 };
-    let mut taken: Vec<(f64, f64)> = Vec::new();
-    // Where every partner and tie fails, single ends grow after all, or a whole edge is bare.
-    for both in [paired, false] {
-        if !taken.is_empty() {
-            break;
-        }
-        for &pair in &pairs {
-            let (a, b) = pair;
-            let far = far(&pair);
-            let side = b.is_none().then(|| if a.at[0] < 0.0 { -1.0 } else { 1.0 });
-            if far < least * H
-                || taken.iter().any(|&(f, s)| {
-                    side.unwrap_or(s) == s && libm::fabs(f - far) < apart(net, up) * H
-                })
-            {
-                continue;
-            }
-            taken.push((far, side.unwrap_or(1.0)));
-            let level = b.map_or(a.at[1], |b| {
-                if up {
-                    a.at[1].min(b.at[1])
-                } else {
-                    a.at[1].max(b.at[1])
-                }
-            });
-            let at = [far, level + sign * 0.14 * H];
-            // Where the whole edge has partners somewhere, a single end gets a tie to the letter
-            // that stands where its partner would be.
-            let mut ties = Vec::new();
-            if b.is_none() {
-                let target = [if a.at[0] < 0.0 { far } else { -far }, level];
-                let tie = tied(page, lines, row, up, target);
-                if both && tie.is_none() {
-                    taken.pop();
-                    continue;
-                }
-                ties.extend(tie);
-            }
-            let side = side.filter(|_| !both && ties.is_empty());
-            for e in [Some(a), b].into_iter().flatten() {
-                let side = if e.at[0] < 0.0 { -1.0 } else { 1.0 };
-                if !up && corner(page.slots[e.slot].letter.base) {
-                    ties.push(e.at);
-                } else {
-                    planned.plan[e.slot][e.stroke][e.end] = Growth::Knot([side * far, at[1]]);
-                }
-            }
-            planned.knots.push(Knot { at, up, side, ties });
-        }
-    }
-    if taken.is_empty() {
-        for (s, slot) in page.slots.iter().enumerate() {
-            let may = if up {
-                takes(page, s, up)
-            } else {
-                ROUND.contains(slot.letter.base)
-            };
-            if slot.row != row || !(slot.first || slot.last) || !may {
-                continue;
-            }
-            let side = if slot.first { -1.0 } else { 1.0 };
-            // Far out, and low or high.
-            let score = |p: &Point| sign * p[1] + 0.5 * side * p[0];
-            if let Some(&p) = lines[s]
-                .iter()
-                .flatten()
-                .max_by(|a, b| score(a).total_cmp(&score(b)))
-            {
-                planned.knots.push(Knot {
-                    at: [side * p[0], p[1]],
-                    up,
-                    side: Some(side),
-                    ties: Vec::new(),
-                });
-            }
-        }
-    }
-}
-
-/// The point of a letter near `target` that may carry a root, or a bough when `up`.
-fn tied(page: &Page, lines: &Lines, row: usize, up: bool, target: Point) -> Option<Point> {
-    let off = |p: &Point| libm::fabs(p[0] - target[0]) + libm::fabs(p[1] - target[1]);
-    page.slots
-        .iter()
-        .enumerate()
-        .filter(|&(s, slot)| {
-            // A tie leaves a stroke as it is, so that the foot of a round stroke may have
-            // one. Never a corner right of the middle: a root out to the right of an L makes
-            // a K of it, and of a D an R.
-            let may = takes(page, s, up) || !up && ROUND.contains(slot.letter.base);
-            // Only the letter that stands where the knot is: a root that reaches over from
-            // its neighbour would seem to grow from the letter above it.
-            let above =
-                target[0] > slot.left - 0.1 * H && target[0] < slot.left + slot.width + 0.1 * H;
-            slot.row == row && !slot.plain() && may && above
-        })
-        // Not from near the end of a stroke, where there is too little ink to leave from.
-        .flat_map(|(s, _)| {
-            lines[s].iter().flat_map(|line| {
-                let skip = line.len() / 6;
-                line[skip..line.len() - skip].iter()
-            })
-        })
-        .filter(|p| {
-            libm::fabs(p[0] - target[0]) < 0.3 * H
-                && if up {
-                    p[1] < target[1] + 0.15 * H
-                } else {
-                    p[1] > target[1] - 0.15 * H
-                }
-        })
-        .min_by(|a, b| off(a).total_cmp(&off(b)))
-        .copied()
-}
-
 /// The middle line of a stroke with what grows from it, and its width along it. `sign` marks
 /// a sign, whose joined ends can be seen.
 pub(crate) fn limb(
@@ -633,20 +444,6 @@ pub(crate) fn limb(
                 )
             }
             Growth::Sweep { way, .. } => way.clone(),
-            Growth::Knot(tip) => {
-                let tip = *tip;
-                let l = distance(from, tip);
-                let upright = [0.0, if tip[1] < from[1] { -1.0 } else { 1.0 }];
-                bezier(
-                    [
-                        from,
-                        add(from, mul(going, 0.4 * l)),
-                        sub(tip, mul(upright, 0.4 * l)),
-                        tip,
-                    ],
-                    STEP,
-                )
-            }
             Growth::Bare => Vec::new(),
         };
         let mut before = from;
@@ -663,9 +460,8 @@ pub(crate) fn limb(
     let l = along(&line);
     let total = l[l.len() - 1];
     let weight = look.weight * H * size / 2.0;
-    let knot = [0, 1].map(|end| matches!(growth[end], Growth::Knot(_)));
     let over = [0, 1].map(|end| {
-        if knot[end] || stroke.ends[end] == Tip::Joined && grown[end] == 0.0 {
+        if stroke.ends[end] == Tip::Joined && grown[end] == 0.0 {
             return 0.0;
         }
         let short = if matches!(stroke.ends[end], Tip::Short | Tip::Horn) {
@@ -700,16 +496,6 @@ pub(crate) fn limb(
                 } else if sign {
                     w *= lerp(0.45, 1.0, smooth(d, 0.0, 0.16 * H * size));
                 }
-                if let Growth::Knot(tip) = growth[end] {
-                    // Down to the width of what goes on from here.
-                    let other = if end == 0 {
-                        points[points.len() - 1]
-                    } else {
-                        points[0]
-                    };
-                    let stem = look.net.stem(tip[1] < other[1]) * H / 2.0;
-                    w = lerp(stem, w, smooth(d, 0.0, grown[end] + 0.2 * H));
-                }
             }
             w
         })
@@ -736,7 +522,7 @@ pub(crate) fn beak(look: &Look, way: &[Point], heel: bool) -> Limb {
 mod tests {
     use super::*;
     use crate::metal::layout::place;
-    use crate::metal::look::{BAT_WING, DEEP_ROOTS, SPEARHEAD, TREE};
+    use crate::metal::look::{BAT_WING, SPEARHEAD};
 
     fn lines(page: &Page, look: (&Look, &Build), x: f64) -> Lines {
         page.slots
@@ -749,36 +535,6 @@ mod tests {
                     .collect()
             })
             .collect()
-    }
-
-    #[test]
-    fn no_root_grows_where_it_would_make_another_letter() {
-        for (look, name) in [(&TREE, "MVIWYTOUJ Living"), (&DEEP_ROOTS, "Ivy Vivid")] {
-            let build = look.builds[0];
-            let page = place(name, look, 0.5).unwrap();
-            let lines = lines(&page, (look, &build), 0.5);
-            let planned = plan(&page, &lines, (look, &build), 0.5, &mut Random::new(1));
-            for (s, strokes) in planned.plan.iter().enumerate() {
-                let slot = &page.slots[s];
-                let base = slot.letter.base;
-                for (k, ends) in strokes.iter().enumerate() {
-                    for (end, growth) in ends.iter().enumerate() {
-                        let down = slot.glyph.strokes[k].ends[end] == Tip::Down;
-                        if down && matches!(growth, Growth::Knot(_)) {
-                            assert!(!"IJVWYTOQUS".contains(base), "{name}: {base}");
-                        }
-                    }
-                }
-            }
-        }
-        // The stem of a D or an L does not go on below its corner: a tie leaves from there.
-        let build = TREE.builds[0];
-        let page = place("DMM", &TREE, 0.5).unwrap();
-        let lines = lines(&page, (&TREE, &build), 0.5);
-        let planned = plan(&page, &lines, (&TREE, &build), 0.5, &mut Random::new(1));
-        let bent_down = |g: &Growth| matches!(g, Growth::Knot(tip) if tip[1] > 0.5 * H);
-        assert!(!planned.plan[0].iter().flatten().any(bent_down), "D");
-        assert!(planned.knots.iter().any(|k| !k.up && !k.ties.is_empty()));
     }
 
     #[test]

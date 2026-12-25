@@ -1,6 +1,7 @@
 //! The random numbers of a seed: SplitMix64, written out here so that a seed gives the same logo
 //! on every platform and whatever a dependency does later.
 
+#[derive(Clone)]
 pub(crate) struct Random(u64);
 
 impl Random {

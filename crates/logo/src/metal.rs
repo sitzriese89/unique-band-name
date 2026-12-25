@@ -231,13 +231,13 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     } else {
         let scene = roots::Ground {
             page: &page,
+            lines: &lines,
             look: &look,
             build: &build,
-            knots: &planned.knots,
             holes: &guard.holes,
             x: slider,
         };
-        scene.grow(body, seed, &mut random)
+        scene.grow(body, seed)
     };
     let mut body = if look.drips > 0.0 {
         let amount = look.drips * (1.0 + look.surge * pen::smooth(slider, 0.6, 1.0));

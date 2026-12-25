@@ -418,7 +418,7 @@ const ROOTED: Look = Look {
     set: Set::Heavy,
     // A long word gets a line of its own.
     fit: Fit {
-        short: 8,
+        short: 9,
         letter: 0.75,
         line: 1.25,
     },
