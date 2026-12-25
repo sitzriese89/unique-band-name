@@ -218,7 +218,7 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         // strokes flow into each other.
         let body = difference(union(&pieces), &guard.holes);
         let body = without_specks(body, 0.0006 * H * H);
-        let body = union(&pen::soften(&body, look.soften * H));
+        let body = pen::soften(&body, look.soften * H);
         let body: Shape = parts(&body)
             .into_iter()
             .filter(|part| spine.iter().any(|&p| contains(part, p)))
@@ -231,10 +231,10 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     } else {
         let scene = roots::Ground {
             page: &page,
-            lines: &lines,
             look: &look,
             build: &build,
-            holes: &guard.holes,
+            knots: &planned.knots,
+            ties: planned.ties,
             x: slider,
         };
         scene.grow(body, seed)
@@ -265,14 +265,13 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         let gap: Shape = over.iter().map(|l| l.contour(0.028 * H)).collect();
         body = difference(body, &union(&gap));
         body.extend(over.iter().map(|l| l.contour(0.0)));
-        body = union(&body);
+        // `finish` joins them once more: roots have so many points that once has to do.
+        if look.net == Net::None {
+            body = union(&body);
+        }
     }
     // Heavy letters leave wider pinholes, which would close in print.
-    let pinhole = if look.parting > 0.0 || look.ragged > 0.0 {
-        0.007
-    } else {
-        0.0035
-    };
+    let pinhole = if look.parting > 0.0 { 0.007 } else { 0.0035 };
     // The fine ends of roots come closer together than blades do.
     let near = if look.net == Net::None { 0.01 } else { 0.018 };
     finish(body, pinhole * H * H, near * H)

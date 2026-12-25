@@ -17,8 +17,8 @@ All notable changes to Unique Band Name are documented here. The format is based
   from a pointed word to blades and tangle.
 - Three death metal styles for logos: Rot with dripping letters, Shards with letters like knives,
   and Claw with torn ends and a claw under the word.
-- Three root styles for logos: Deep roots, where the letters knit into one root under the word,
-  Tree with the roots and boughs of a tree, and Tree roots with the roots alone.
+- Three root styles for logos: Deep roots, where the strokes of the letters run on and knit under
+  the word, Tree with roots below and boughs above, and Tree roots with the roots alone.
 
 ## [0.9.0] - 2026-12-25
 

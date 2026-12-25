@@ -31,6 +31,7 @@ impl Net {
     pub(crate) fn stem(self, up: bool) -> f64 {
         match (self, up) {
             (Net::Tree | Net::Roots, false) => 0.15,
+            (Net::Deep, _) => 0.08,
             _ => 0.062,
         }
     }
@@ -203,6 +204,32 @@ const HEAVY_BUILDS: [Build; 6] = [
     },
 ];
 
+/// The builds of the root looks. Under a base line that is nearly level the word stands on one
+/// ground; the builds differ in the cap line and in what grows.
+const ROOT_BUILDS: [Build; 6] = [
+    build([0, 0], [1.0, 1.0], 0.0, [0.0, 0.0]),
+    Build {
+        bow: [0.26, -0.08],
+        ..build([1, 1], [0.8, 1.2], 0.12, [0.14, -0.04])
+    },
+    Build {
+        bow: [-0.26, 0.1],
+        ..build([2, 0], [1.15, 0.85], -0.12, [-0.08, 0.06])
+    },
+    Build {
+        bow: [0.06, 0.12],
+        ..build([3, 1], [1.2, 1.1], 0.18, [0.0, 0.08])
+    },
+    Build {
+        bow: [-0.14, -0.1],
+        ..build([1, 0], [0.9, 1.3], -0.06, [0.3, 0.04])
+    },
+    Build {
+        bow: [0.18, 0.0],
+        ..build([2, 1], [1.3, 0.8], 0.06, [-0.08, -0.08])
+    },
+];
+
 /// Sickle letters with high horns, blades that lean out, and skin between the lower ones.
 pub(crate) const BAT_WING: Look = Look {
     set: Set::Sickle,
@@ -211,6 +238,7 @@ pub(crate) const BAT_WING: Look = Look {
         short: 11,
         letter: 0.55,
         line: 1.25,
+        stacked: false,
     },
     weight: 0.112,
     aspect: 0.50,
@@ -318,6 +346,7 @@ const DEATH: Look = Look {
         short: 8,
         letter: 0.68,
         line: 1.25,
+        stacked: false,
     },
     builds: HEAVY_BUILDS,
     horn: 0.0,
@@ -416,15 +445,16 @@ pub(crate) const CLAW: Look = Look {
 const ROOTED: Look = Look {
     // With the 4 and the 9 of a wide pen, whose counters would close.
     set: Set::Heavy,
-    // A long word gets a line of its own.
+    // Two words stand on each other and fill a block; a long word gets a line of its own.
     fit: Fit {
         short: 9,
         letter: 0.75,
         line: 1.25,
+        stacked: true,
     },
     horn: 0.0,
     rim_wide: 1.12,
-    builds: HEAVY_BUILDS,
+    builds: ROOT_BUILDS,
     barbs: 0.0,
     weave: 0,
     web: 0.0,
