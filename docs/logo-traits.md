@@ -1,8 +1,10 @@
 # What band logos of each scene have in common
 
 For roadmap item M12.2, 2026-12-24. It is meant to be enough to build M12.5 and M12.10 from without
-seeing any picture. No picture, band name or outline of a real logo is in the repo. The lists of
-changes are a **proposal**: the maintainer has not marked the logos or agreed yet.
+seeing any picture. No picture, band name or outline of a real logo is in the repo. The maintainer
+has marked the logos and **agreed to the lists of changes**; they are copied into M12.5
+([#182](https://github.com/sitzriese89/unique-band-name/issues/182)) and M12.10
+([#187](https://github.com/sitzriese89/unique-band-name/issues/187)), where they are binding.
 
 ## In short
 
@@ -26,6 +28,21 @@ changes are a **proposal**: the maintainer has not marked the logos or agreed ye
 
 Nothing was judged blind: I knew each logo's scene while looking. The maintainer's marks count more
 than these numbers.
+
+## What the marks say
+
+The maintainer marked 287 logos with "like" or "not for me". Next to the traits coded by eye (144 of
+the metal logos):
+
+| Trait | Liked with it | Liked without it |
+|---|---|---|
+| Black metal: outline mirrored | 20 of 24 | 19 of 44 |
+| Black metal: a sign built in | 20 of 22 | 19 of 46 |
+| Hand-drawn, black or death: hairline strokes | 11 of 20 | 28 of 30 |
+
+So the black look is mirrored, and thin but never hairline (0.06 to 0.08 lh). **Crosses and pentagrams
+are off for now:** no style draws them. They may come later as an option that is off by default, and
+never in a ring.
 
 ## What was looked at
 
@@ -145,7 +162,7 @@ outline 0.69, long points 0.27.
 | 5 | Letters touch, cross and share strokes | Letters stand apart | **Layout:** close the gaps, let crossbars and legs reach into neighbours, ink in outline from 0.46 to at least 0.52 |
 | 6 | Bowls are pointed ovals, crossbars slant and stick out, stems curve and lean | Upright letters, round bowls, level crossbars | **Strokes:** draw each letter on a curved skeleton; mirror the lean left and right |
 | 7 | Halves answer each other (ink mirrored 0.75) | 0.66 | **Growth:** use the same blade set, mirrored, on partner letters |
-| 8 | Black: a sign or pendant in the middle is common. Death: rare | None | **Layout:** an optional long pendant from a middle stem, black only. No cross or pentagram unless the maintainer wants them |
+| 8 | Black: a sign or pendant in the middle is common. Death: rare | None | **Layout:** an optional long pendant from a middle stem, black only. No cross or pentagram for now |
 | 9 | Death is ragged or drips | Smooth edges, clean curves | **Strokes:** death looks get an uneven edge (0.02 to 0.04 lh), drips as an option |
 | 10 | Less hangs below: black 0.53, death 0.30 | 0.69 | **Growth:** shorten what hangs below, more for death (0.3) |
 
@@ -247,5 +264,4 @@ M12.2 is done.
 - How unreadable underground logos of the last twenty years are built. Neither source has many.
 - Letter spacing, shared strokes and the treatment of stems and bowls as counted numbers. They are
   described from looking, not measured.
-- Whether the maintainer likes what is common. That needs the marks.
 - Funk and disco, jazz and hip-hop acts in useful numbers.
