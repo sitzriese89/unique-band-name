@@ -22,7 +22,7 @@ use super::pen::{self, Limb, along, lerp, relaxed, smooth, through};
 const STARTS: f64 = 0.08 * H;
 const TIPS: f64 = 0.065 * H;
 /// The room a root or bough keeps to everything else in the looks of a tree.
-const CLEAR: f64 = 0.008 * H;
+const CLEAR: f64 = 0.025 * H;
 /// How far a root or bough is from its knot, or from the one it springs from, before it has to
 /// keep clear.
 const ROOTED: f64 = 0.24 * H;
@@ -47,7 +47,7 @@ pub(crate) fn crook(page: &Page, lines: &mut Lines, random: &mut Random) {
 type Ink = (Point, f64, usize);
 
 /// What has been grown so far, and where the letters are, to keep off them.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(crate) struct Field {
     /// Points with their half width and whom they belong to, by the cell they are in. The
     /// letters are 0, folded onto the right half.
@@ -101,7 +101,8 @@ impl Field {
             (y - 2..=y + 2).any(|j| {
                 self.cells.get(&(i, j)).is_some_and(|points| {
                     points.iter().any(|&(q, other, owner)| {
-                        owner != parent
+                        // Off its parent too, once it has left it, or the two close a loop.
+                        (owner != parent || !rooted)
                             && !(rooted && owner == 0)
                             && distance(p, q) < half + other + CLEAR
                     })
@@ -318,40 +319,47 @@ impl Ground<'_> {
         let mut letters = body.clone();
         letters.extend(self.holes.iter().cloned());
         let net = self.look.net;
-        let mut field = Field::new(&letters, net != Net::Deep);
-        // What grows on one side only is kept apart, or it would be mirrored.
-        let mut single = Field::new(&Shape::new(), false);
-        for both in [true, false] {
-            for (i, knot) in self.knots.iter().enumerate() {
-                if knot.side.is_none() != both {
-                    continue;
-                }
-                let into = if both { &mut field } else { &mut single };
-                let first = into.limbs.len();
-                if knot.up {
-                    self.crown(knot, i, random, into);
-                } else if net == Net::Deep {
-                    self.deep(knot, i, random, into);
-                } else {
-                    self.stand(knot, i, random, into);
-                }
-                // A knot on the left grows as one on the right, turned over.
-                if knot.side == Some(-1.0) {
-                    for limb in &mut into.limbs[first..] {
-                        limb.line.iter_mut().for_each(|p| p[0] = -p[0]);
-                    }
-                }
+        // What grows on one side only keeps off the mirrored growth and off its own side,
+        // each side in a field of its own.
+        let mut mirrored = Field::new(&letters, net != Net::Deep);
+        let grow = |i: usize, knot: &Knot, random: &mut Random, field: &mut Field| {
+            if knot.up {
+                self.crown(knot, i, random, field);
+            } else if net == Net::Deep {
+                self.deep(knot, i, random, field);
+            } else {
+                self.stand(knot, i, random, field);
+            }
+        };
+        for (i, knot) in self.knots.iter().enumerate() {
+            if knot.side.is_none() {
+                grow(i, knot, random, &mut mirrored);
             }
         }
-        let mut ink: Shape = Vec::new();
-        for limb in &field.limbs {
-            let right: Contour = limb.contour(0.0);
-            let mut left: Contour = right.iter().map(|p| [-p[0], p[1]]).collect();
-            left.reverse();
-            ink.push(right);
-            ink.push(left);
+        let mut sides = [(-1.0, mirrored.clone()), (1.0, mirrored.clone())];
+        for (i, knot) in self.knots.iter().enumerate() {
+            if let Some(side) = knot.side {
+                grow(i, knot, random, &mut sides[usize::from(side > 0.0)].1);
+            }
         }
-        ink.extend(single.limbs.iter().map(|l| l.contour(0.0)));
+        // A limb on the left grows as one on the right, turned over.
+        let turned = |limb: &Limb, side: f64| -> Contour {
+            let mut contour = limb.contour(0.0);
+            if side < 0.0 {
+                contour.iter_mut().for_each(|p| p[0] = -p[0]);
+                contour.reverse();
+            }
+            contour
+        };
+        let mut ink: Shape = Vec::new();
+        for limb in &mirrored.limbs {
+            ink.push(turned(limb, -1.0));
+            ink.push(turned(limb, 1.0));
+        }
+        for (side, field) in &sides {
+            let own = &field.limbs[mirrored.limbs.len()..];
+            ink.extend(own.iter().map(|limb| turned(limb, *side)));
+        }
         for knot in self.knots {
             for &from in &knot.ties {
                 ink.push(self.tie(knot, from).contour(0.0));

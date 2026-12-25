@@ -99,13 +99,13 @@ fn pinned_logos_are_drawn_as_before() {
         ),
         (Style::Claw, "Mörk Tånd", 3, 0.75, 0x66f4_43dd_8499_fc62),
         (Style::DeepRoots, "Morra", 1, 0.5, 0x81cf_785b_c264_60b0),
-        (Style::Tree, "Dead Ground", 2, 0.75, 0x8ad2_8803_270e_7978),
+        (Style::Tree, "Dead Ground", 2, 0.75, 0x5e03_b2ab_1acb_f60b),
         (
             Style::TreeRoots,
             "Glass Moss",
             3,
             1.0,
-            0x342d_5d4d_dea4_01f5,
+            0xfceb_6427_5b4a_a876,
         ),
     ];
     for (style, name, seed, slider, expected) in pinned {
@@ -270,6 +270,22 @@ fn heavy_counters_stay_open() {
 }
 
 /// The slider still does something in its last quarter.
+/// The roots of a letter on one side keep off those of the others, so that the only holes in
+/// these are the counters of their O and R. A speck of two pixels at 160 px is no ring.
+#[test]
+fn roots_of_a_tree_close_no_ring() {
+    for name in ["TORK", "UORK", "YORK"] {
+        for seed in [1, 2] {
+            let logo = drawn(name, Style::TreeRoots, seed, 0.5);
+            let pixel = logo.width / 160.0;
+            let holes = contours(&logo, false)
+                .filter(|c| area(c).abs() > 4.0 * pixel * pixel)
+                .count();
+            assert_eq!(holes, 2, "{name} seed {seed}");
+        }
+    }
+}
+
 #[test]
 fn the_end_of_the_slider_changes_the_drawing() {
     for style in PRESSED.into_iter().chain(ROOTS) {
