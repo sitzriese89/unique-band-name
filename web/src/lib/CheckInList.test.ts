@@ -117,6 +117,11 @@ describe('check in the list', () => {
     expect(box()).not.toHaveTextContent(result.verdict.reason);
     expect(box()).not.toHaveTextContent('lower confidence');
     expect(moreInfo('Pale Rust')).toHaveAttribute('href', '/check/Pale%20Rust');
+    expect(screen.getByRole('link', { name: 'Make a logo for Pale Rust' })).toHaveAttribute(
+      'href',
+      '/logo?name=Pale%20Rust',
+    );
+    expect(screen.queryByRole('link', { name: 'Make a logo for Quiet Moon' })).toBeNull();
     expect(said()).toHaveTextContent(`Pale Rust: ${words}.`);
     expect(box(1)).toHaveTextContent('Not checked');
   });

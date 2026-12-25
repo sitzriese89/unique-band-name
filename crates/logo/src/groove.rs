@@ -1,10 +1,9 @@
 //! Groove: round letters of parallel lines. The words are set in lines of one width, and a long
 //! line grows out of a letter and runs back under the word.
 //!
-//! The slider goes from two broad lines in wide letters, without more, to four fine lines, a
-//! second long line over the word and a word that waves. The seed gives the weight of the pen,
-//! the width of the letters, how round they are, the gaps between the lines and the way of the
-//! wave.
+//! The slider goes from two broad lines in wide letters, without more, to four fine lines and
+//! a word that waves. The seed gives the weight of the pen, the width of the letters, how round
+//! they are, the gaps between the lines and the way of the wave.
 
 mod bend;
 mod ink;
@@ -36,8 +35,8 @@ struct Setup {
     count: usize,
     /// The gap between two lines, of the width of a line with its gap.
     gap: f64,
+    /// Whether the long line runs under the word.
     tail: bool,
-    lead: bool,
     /// How far the base line waves, and in which way.
     wave: f64,
     way: Way,
@@ -66,7 +65,6 @@ fn setup(seed: u64, slider: f64) -> Setup {
         },
         gap: random.between(0.32, 0.4),
         tail: slider >= 0.2,
-        lead: slider > 0.75,
         wave: H * 0.5 * ((slider - 0.6) / 0.4).max(0.0),
         way: random.pick(&[Way::Arch, Way::Bowl, Way::Swing]),
     }
@@ -126,7 +124,7 @@ mod tests {
             x: 0.0,
             wide: setup.wide,
         };
-        ink::drawn(&piece(&placed, 0.0, &[], setup).paths, setup.pen)
+        ink::drawn(&piece(&placed, 0.0, None, setup).paths, setup.pen)
     }
 
     #[test]

@@ -5,7 +5,7 @@ use crate::letters::{Letter, spell};
 use crate::lines::lines;
 
 use super::letter::{Piece, Placed, mark_pen, piece};
-use super::long::{Course, Long, grow};
+use super::long::{Course, grow};
 use super::{H, LETTER_GAP, Setup};
 
 /// How far up and down a line of words reaches from the top of its letters.
@@ -86,7 +86,7 @@ pub(super) fn place<'a>(row: &'a Row, wide: f64, start: f64, setup: &Setup) -> V
         .collect()
 }
 
-/// All letters of the name in their places, with the long lines.
+/// All letters of the name in their places, with the long line.
 pub(super) fn set(rows: &[Row], setup: &Setup) -> Vec<Piece> {
     let width = |row: &Row| {
         let (units, fixed) = measure(row, setup);
@@ -111,23 +111,16 @@ pub(super) fn set(rows: &[Row], setup: &Setup) -> Vec<Piece> {
         gap = setup.pen * if hangs { 0.6 } else { 0.3 };
 
         let placed = place(row, wide, start, setup);
-        let course = |below, level| Course {
-            below,
-            level,
+        let course = Course {
+            level: floor + setup.pen * 0.8,
             block: (0.0, block),
         };
-        let off = setup.pen * 0.8;
-        let mut grown = Vec::new();
-        if setup.tail && i + 1 == rows.len() {
-            grown.extend(grow(&placed, top, course(true, floor + off), setup));
-        }
-        if setup.lead && i == 0 {
-            grown.extend(grow(&placed, top, course(false, top - up - off), setup));
-        }
+        let long = (setup.tail && i + 1 == rows.len())
+            .then(|| grow(&placed, top, course, setup))
+            .flatten();
         for (j, letter) in placed.iter().enumerate() {
-            let own = grown.iter().position(|g| g.0 == j);
-            let own: Vec<Long> = own.map(|k| grown.remove(k).1).into_iter().collect();
-            pieces.push(piece(letter, top, &own, setup));
+            let own = long.as_ref().filter(|(from, _)| *from == j);
+            pieces.push(piece(letter, top, own.map(|(_, line)| line), setup));
         }
     }
     pieces

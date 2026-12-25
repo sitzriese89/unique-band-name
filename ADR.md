@@ -2694,3 +2694,39 @@ are not minified or hashed, and a font file of a theme keeps its name, so a chan
 needs a new name to get past a browser's cache. A visitor who chooses in the footer sees the
 page change around the switcher, which stays where it was on screen. The policy of the site
 would have to allow the inline script, if it ever gets one.
+
+## ADR-58: Logos are drawn in the browser, by the crate as WebAssembly
+
+**Context.** Visitors need a way to the logos of ADR-56 (M12.4). The server could draw them, or
+the browser. Hosting is a free small server (ADR-40), a slider and "Six more" ask for many
+logos, and a band's name need not go anywhere for them.
+
+**Decision.**
+
+- **In the browser.** `/logo` asks the server for nothing but its files. Drawing costs the
+  server nothing and no name is sent for it. (The name is in the page's URL, so opening a link
+  or a reload does name it to the server, as with any page.)
+- **A crate at the edge, `crates/logo-wasm`,** with a few exports written by hand around
+  `ubn-logo`, and `web/src/lib/logo/wasm.ts` as the other side. Compared (December 2026):
+  - Hand-written exports: two calls, strings through two buffers. No dependency, no tool beyond
+    Rust's `wasm32-unknown-unknown` target, no `unsafe` block; about 100 lines on each side,
+    which have to be kept in step (a test runs them against the built file).
+  - `wasm-bindgen` 0.2: generates both sides and their types. It adds about ten crates, and its
+    command line tool has to be installed at the crate's exact version, locally, in CI and in
+    the image. Worth it for a larger surface than this one.
+- **In a worker,** off the main thread. The page asks for one logo at a time and chooses the next
+  only when that one is there, so a dragged slider never queues up work.
+- **Built by one command,** `pnpm --dir web engine` (`web/build-engine.mjs`), which `pnpm dev`,
+  `build` and `test` run first. The file is not committed. The Dockerfile builds it in a Rust
+  stage of its own. Profile `wasm`: optimised for speed, link-time optimised.
+- **As a picture.** The page shows the SVG as the source of an `<img>`, where it can run nothing
+  and become no markup of the page.
+- **The styles come from the engine,** each with a stable id and its name. The page has no list
+  of its own.
+
+**Consequences.** Contributors who build the frontend need the WebAssembly target (without it
+`pnpm dev` and `pnpm test` warn and go on, without the logo page). The engine with Groove is
+about 425 KB, 160 KB compressed, loaded on `/logo` only; the server sends it uncompressed, as it
+does every file. A browser without WebAssembly gets no logos, and the page says so. The page's
+seeds are its own choice from 0 to 999999999, a part of the crate's 64 bits, since a JavaScript
+number holds no more than 53.

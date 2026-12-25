@@ -13,7 +13,7 @@
   import { ApiError, type CheckResult, type ListedName } from './api';
   import { rateLimitMessage, sentence } from './format';
   import { answerFor, type NameBox } from './nameBox';
-  import { MAX_NAME_LENGTH, checkSlug } from './paths';
+  import { MAX_NAME_LENGTH, checkSlug, logoNameQuery } from './paths';
   import SaveButton from './SaveButton.svelte';
   import SaveNote from './SaveNote.svelte';
 
@@ -303,6 +303,15 @@
         >
           More info
         </a>
+        {#if answer.confidence !== 'none'}
+          <a
+            href="{resolve('/logo')}{logoNameQuery(shown)}"
+            aria-label="Make a logo for {shown}"
+            class={link}
+          >
+            Make a logo
+          </a>
+        {/if}
       {:else}
         <span class="text-muted">Not checked</span>
         <button

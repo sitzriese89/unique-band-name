@@ -1,0 +1,15 @@
+[package]
+name = "ubn-logo-wasm"
+description = "The logo engine for the browser: a few WebAssembly exports around ubn-logo."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "ubn_logo_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ubn-logo.workspace = true

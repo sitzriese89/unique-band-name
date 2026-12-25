@@ -4,6 +4,7 @@
   With confidence `none` no source answered: it says so and never shows "Likely free" (§5.2).
 -->
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { CheckResult } from './api';
   import AvailabilityPanel from './AvailabilityPanel.svelte';
   import CopyLink from './CopyLink.svelte';
@@ -17,6 +18,7 @@
     partialNote,
   } from './format';
   import MatchList from './MatchList.svelte';
+  import { logoNameQuery } from './paths';
   import SaveButton from './SaveButton.svelte';
   import SaveNote from './SaveNote.svelte';
 
@@ -126,6 +128,7 @@
 
   <div class="flex flex-wrap items-start gap-3">
     <SaveButton name={result.query} {id} boxed />
+    <a href="{resolve('/logo')}{logoNameQuery(result.query)}" class="ui-button"> Make a logo </a>
     {#if !unchecked}
       <CopyLink {url} {clipboard} />
     {/if}

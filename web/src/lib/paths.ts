@@ -14,6 +14,11 @@ export function checkSlug(name: string): string {
   return encodeURIComponent(name.trim());
 }
 
+/** The logo page for a name (SPEC §6.7): `/logo?name=Black%20Bird`, after `/logo`. */
+export function logoNameQuery(name: string): string {
+  return `?name=${encodeURIComponent(name.trim())}`;
+}
+
 /**
  * The shareable compare URL for some names: `/compare?names=a,b,c`, each name trimmed and
  * URL-encoded, blank ones left out (SPEC §6.4). Names can't contain commas (SPEC §7.2).

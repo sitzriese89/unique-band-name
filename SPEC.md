@@ -34,6 +34,7 @@ Monorepo: a Cargo workspace plus a pnpm frontend.
 crates/
   core/      # Pure logic: normalization, matching, verdict. No IO.
   logo/      # Pure logic: draws a logo for a name by rules (§6.7). No IO.
+  logo-wasm/ # The logo crate for the browser: a few WebAssembly exports (ADR-58).
   sources/   # One client per external source (MusicBrainz, Discogs, …). HTTP only.
   server/    # Axum app: API, cache, rate limits, orchestration; serves the built frontend.
 web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
@@ -63,7 +64,8 @@ web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
 ### 2.4 CI
 
 GitHub Actions on every PR and on push to main: `cargo fmt --check`, `cargo clippy -D warnings`,
-`cargo test`, frontend type check, lint, tests and build, and a Docker build. Tests never call
+`cargo test`, the logo engine (also on Windows), frontend type check, lint, tests and build, and
+a Docker build. Tests never call
 real external APIs (§7).
 
 ---
@@ -510,6 +512,9 @@ its own (ADR-13).
 - `/compare?names=a,b,c`: compare view.
 - `/generate`: name generator (§6.5).
 - `/shortlist`: the names the visitor saved (§6.6).
+- `/logo?name=…`: logos for a name (§6.7). The header has no link to it: "Make a logo" leads
+  there from a result page, from the generator's found name and from a checked name in a box of
+  a list.
 
 The header of every page links to compare, the generator and the shortlist, the last with the
 number of saved names. The footer of every page has the theme switcher (§9).
@@ -778,13 +783,14 @@ visitor's browser.
 
 ### 6.7 Logos
 
-A logo is drawn for a name by rules, without a font or a model (ADR-56). So far this is the crate
-`crates/logo` alone: the site has no page for it.
+A logo is drawn for a name by rules, without a font or a model (ADR-56), by the crate
+`crates/logo`. The page `/logo` runs it in the browser (ADR-58).
 
 - **In:** a name, a style, a seed and a slider from 0 (readable) to 1 (extreme); a value outside
   counts as the nearer end. **Out:** outlines in layers, each with a role (the outer lines and
   marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
   background, with nothing of the name in it.
+- **Styles:** each has an id that never changes (`groove`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -803,16 +809,39 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56). So far 
   does not read as a Q, and so is a letter that ends flat at the bottom (E, S, L), where the line
   would have to loop back. Where no letter can take the line, there is none.
 
-| Slider | Lines side by side | Long line under | Line over the word | Base line |
-|---|---|---|---|---|
-| 0 to under 0.2 | 2 | no | no | straight |
-| 0.2 to under 0.25 | 2 | yes | no | straight |
-| 0.25 to 0.75 | 3 | yes | no | straight up to 0.6, then waving |
-| over 0.75 | 4 | yes | where the first or last letter has a flat bar at the top | waves more, up to 1 |
+| Slider | Lines side by side | Long line under | Base line |
+|---|---|---|---|
+| 0 to under 0.2 | 2 | no | straight |
+| 0.2 to under 0.25 | 2 | yes | straight |
+| 0.25 to 0.75 | 3 | yes | straight up to 0.6, then waving |
+| over 0.75 | 4 | yes | waves more, up to 1 |
 
   Along the way the pen gets a little finer and the letters a little narrower. The seed sets the
   weight of the pen, the width of the letters, how round they are, the gap between the lines and
   the way of the wave (arch, bowl or swing).
+
+**The page `/logo`.**
+
+- A field for the name with "Draw", a slider from "Readable" to "Extreme" (a native range input,
+  0 to 100 in steps of 5) and six logos of the name, with "Six more" for the next six. One is
+  chosen and shown large, white on black and black on white, whatever the theme. No verdict.
+- With more than one style, the styles are offered as pictures of the name. With one there is no
+  chooser.
+- **The URL** is `/logo?name=Morra&style=groove&seed=8&slider=50`. `seed` is that of the chosen
+  logo, a whole number from 0 to 999999999; the six shown are the six seeds in a row around it
+  (`seed` 8 is the third of 6 to 11). `slider` is in per cent. A missing or unfit `seed` is 0, a
+  missing or unfit `slider` 50, a missing or unknown `style` the first. So a link shows the same
+  logos, until a new version of the crate draws differently. A new name and "Six more" add a
+  history entry; choosing, the style and the slider replace it.
+- **Drawing** runs in a worker, one logo at a time, the chosen one first. The page says
+  "Drawing…", stays usable, and shows only what answers its newest question. While only the
+  slider has moved on, the older logos stay, dimmed.
+- **Errors** are shown in words: no name; a name that is too long; a letter the style lacks,
+  which is named; an engine that didn't load, stopped, or can't run for want of WebAssembly,
+  with "Try again".
+- Each logo is a picture with the name and style as its text, and every control works by
+  keyboard. Drawing sends nothing to the server, and nothing is saved. The name is in the URL, so
+  opening a link or a reload names it to the server.
 
 ---
 
@@ -1243,6 +1272,13 @@ doesn't know, or a list with no TLD, stops the server at startup. The
 tokens, secrets and keys are never logged (the config's `Debug` output redacts them) and never
 sent to the browser.
 
+### 8.4 The logo engine
+
+The logo page (§6.7) costs the server only static files: a worker script and the engine as
+WebAssembly, at most 600 KB compressed, served as `application/wasm` and requested by `/logo`
+alone. It is built with the frontend (`pnpm --dir web engine`, and a stage of the Dockerfile;
+ADR-58) and needs no configuration.
+
 ---
 
 ## 9. Design (Q20)
@@ -1272,6 +1308,8 @@ verdict is never shown by colour alone (icon plus words), and contrast meets WCA
   calls a real API. Fixtures are recorded with a documented script.
 - `crates/server`: integration tests with fake sources (trait objects): caching, partial
   failure, rate limits, SSE.
+- `crates/logo-wasm`: the style ids and the statuses, and a vitest test that loads the built
+  file and gets the crate's pinned SVGs.
 - `crates/logo`: written test-first. The same input gives the same SVG (pinned), every letter
   draws, and no outline is empty, broken or crosses itself over 1,000 names of the generator at
   three settings of the slider.

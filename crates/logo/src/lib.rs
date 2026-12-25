@@ -32,6 +32,25 @@ pub enum Style {
     Groove,
 }
 
+impl Style {
+    /// Every style, in the order a chooser shows them.
+    pub const ALL: &[Style] = &[Style::Groove];
+
+    /// The name of the style in URLs and calls. It never changes once published.
+    pub fn id(self) -> &'static str {
+        match self {
+            Style::Groove => "groove",
+        }
+    }
+
+    /// The English name a person reads.
+    pub fn name(self) -> &'static str {
+        match self {
+            Style::Groove => "Groove",
+        }
+    }
+}
+
 /// What the lines of a layer are, so that colours can be given to them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {

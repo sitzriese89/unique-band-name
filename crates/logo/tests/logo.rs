@@ -52,7 +52,7 @@ fn pinned_logos_are_drawn_as_before() {
             "Fall & Rise of the 1000 Suns",
             3,
             1.0,
-            0x808b_b364_fd0f_9673,
+            0x39d8_012b_aa7e_9d1e,
         ),
     ];
     for (name, seed, slider, expected) in pinned {

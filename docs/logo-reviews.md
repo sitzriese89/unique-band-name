@@ -39,8 +39,8 @@ could be read. The prototype had 12 good of 12. (The report's "meets the bar" is
 - **The loop is taken out:** the long line under the word leaves only a stem, of the last letter or
   else of the first. Without such a stem there is no line. The other 19 logos are drawn as before;
   the 17 redrawn ones have not been marked again.
-- **Not judged:** the ends of the slider. Near the extreme end a line over the word still loops out
-  of a flat bar at the top.
+- **Not judged:** the ends of the slider. Near the extreme end a second line looped over the word,
+  out of a flat bar at the top. The maintainer saw pictures of it (#206), and it is taken out too.
 
 ```text
 Logo sheet: 48 logos on the sheet, 48 marked, 0 unmarked.

@@ -38,10 +38,6 @@ jobs:
       - name: cargo test
         run: cargo test --workspace
 
-      # The logo crate draws in the browser too (ADR-56).
-      - name: cargo build (logo, WebAssembly)
-        run: cargo build -p ubn-logo --target wasm32-unknown-unknown
-
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: web/package.json
@@ -54,6 +50,11 @@ jobs:
 
       - name: pnpm install
         run: pnpm --dir web install --frozen-lockfile
+
+      # The logo crate draws in the browser too (ADR-56, ADR-58). `pnpm test` and
+      # `pnpm build` build it again; this step shows its failure by name.
+      - name: pnpm engine (logo, WebAssembly)
+        run: pnpm --dir web engine
 
       - name: pnpm check
         run: pnpm --dir web check
@@ -112,11 +113,14 @@ jobs:
           echo "$health"
           echo "$health" | jq -e '.status == "ok"' >/dev/null
 
-          for path in / /check/x; do
+          for path in / /check/x /logo; do
             echo "GET $path"
             page=$(curl -fsS "http://localhost:8080$path")
             grep -qi '<!doctype html>' <<<"$page"
           done
+
+          echo "The logo engine is in the image"
+          docker exec ubn sh -c 'ls /app/web/_app/immutable/workers/assets/*.wasm'
 
           echo "GET /api/nope (404)"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/nope)" = 404
@@ -140,6 +144,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
 
@@ -148,3 +153,7 @@ jobs:
 
       - name: cargo test
         run: cargo test --workspace
+
+      # The command `pnpm dev`, `build` and `test` run first, on Windows too.
+      - name: Build the logo engine
+        run: node web/build-engine.mjs

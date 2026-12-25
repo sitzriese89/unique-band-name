@@ -11,6 +11,8 @@ Prerequisites:
 1. [Rust](https://rustup.rs) stable.
 2. [Node.js](https://nodejs.org) LTS (24) and [pnpm](https://pnpm.io). The version is pinned in
    `web/package.json`.
+3. For the logo page, Rust's WebAssembly target: `rustup target add wasm32-unknown-unknown`
+   (Rust from a Linux distribution: its package, e.g. `rust-wasm` on Arch).
 
 From a fresh clone:
 
@@ -58,6 +60,7 @@ On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short p
 | Format Rust | `cargo fmt --all` |
 | Lint Rust | `cargo clippy --workspace --all-targets -- -D warnings` |
 | Test Rust | `cargo test --workspace` |
+| Build the logo engine (WebAssembly) | `pnpm --dir web engine` |
 | Type check the frontend | `pnpm --dir web check` |
 | Lint the frontend (ESLint + Prettier) | `pnpm --dir web lint` |
 | Format the frontend | `pnpm --dir web format` |
@@ -68,8 +71,21 @@ On Windows, if linking fails with `LNK1104`, set `CARGO_TARGET_DIR` to a short p
 
 The core crate lives in `crates/core` but its package is `ubn-core` (library `ubn_core`), since
 a crate called `core` would clash with Rust's built-in `core` crate. Run its tests with
-`cargo test -p ubn-core`. The logo crate in `crates/logo` is `ubn-logo`. The other packages
-are named after their folders: `sources` and `server`.
+`cargo test -p ubn-core`. The logo crate in `crates/logo` is `ubn-logo`, and `crates/logo-wasm`
+is `ubn-logo-wasm`. The other packages are named after their folders: `sources` and `server`.
+
+### The logo engine
+
+The logo page runs `crates/logo` in the browser, through `crates/logo-wasm` (ADR-58).
+`pnpm --dir web engine` builds it into `web/src/lib/logo/engine.wasm`, which is not committed.
+`pnpm dev`, `build` and `test` run that first. Without the WebAssembly target `build` fails,
+while `dev` and `test` say what is missing and go on: the logo page then can't draw, and the
+test of the built engine is skipped (not in CI). `pnpm dev` builds the engine once, at its
+start: after a change of the crates, run `pnpm --dir web engine` again.
+
+A new style is made in `crates/logo` alone: a variant of `Style`, its id and name, its entry in
+`Style::ALL` and its arm in `draw`. The page takes the list from the engine. The tests that name
+the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get the new one.
 
 ### Frontend notes
 
@@ -82,6 +98,7 @@ instead of `$lib`.
 ```
 crates/core/      pure logic: normalization, matching, verdict (no IO)
 crates/logo/      pure logic: draws logos by rules (no IO; also built for WebAssembly)
+crates/logo-wasm/ the logo engine for the browser: WebAssembly exports around crates/logo
 crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)

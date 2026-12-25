@@ -2586,6 +2586,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ubn-logo-wasm"
+version = "0.10.0-dev"
+dependencies = [
+ "ubn-logo",
+]
+
+[[package]]
 name = "unarray"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

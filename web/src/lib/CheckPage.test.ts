@@ -389,6 +389,14 @@ describe('CheckPage around the result', () => {
     expect(await screen.findByText(/Link copied/)).toBeInTheDocument();
   });
 
+  it('links to the logo page with the name', async () => {
+    renderPage(async () => fixtures.redFull, 'The Blackbird');
+    expect(await screen.findByRole('link', { name: 'Make a logo' })).toHaveAttribute(
+      'href',
+      '/logo?name=The%20Blackbird',
+    );
+  });
+
   it('shows the link to copy by hand when the clipboard fails', async () => {
     const writeText = vi.fn(() => Promise.reject(new Error('denied')));
     renderPage(async () => fixtures.redFull, 'The Blackbird', { clipboard: { writeText } });

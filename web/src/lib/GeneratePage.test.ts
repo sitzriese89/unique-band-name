@@ -190,7 +190,13 @@ describe('GeneratePage', () => {
     expect(within(found).getByTestId('partial-note')).toHaveTextContent(
       'Lower confidence. Based on MusicBrainz only — Discogs could not be checked.',
     );
-    expect(within(found).getByRole('link')).toHaveAttribute('href', '/check/Zorblaxian%20Quintet');
+    expect(
+      within(found).getByRole('link', { name: 'Full result for Zorblaxian Quintet' }),
+    ).toHaveAttribute('href', '/check/Zorblaxian%20Quintet');
+    expect(within(found).getByRole('link', { name: 'Make a logo' })).toHaveAttribute(
+      'href',
+      '/logo?name=Zorblaxian%20Quintet',
+    );
     expect(screen.queryByTestId('trying')).not.toBeInTheDocument();
     expect(announcement()).toHaveTextContent('Found a name: Zorblaxian Quintet.');
     expect(button('Another one')).not.toHaveAttribute('aria-disabled');
