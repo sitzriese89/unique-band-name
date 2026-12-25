@@ -130,7 +130,7 @@ mod tests {
         // A published link names a style by its id: an id may be added, never changed.
         assert_eq!(
             styles(),
-            "groove\tGroove\nbat-wing\tBat wing\nsplinter\tSplinter\nspearhead\tSpearhead\nrot\tRot\nshards\tShards\nclaw\tClaw\n"
+            "groove\tGroove\nbat-wing\tBat wing\nsplinter\tSplinter\nspearhead\tSpearhead\nrot\tRot\nshards\tShards\nclaw\tClaw\ndeep-roots\tDeep roots\ntree\tTree\ntree-roots\tTree roots\n"
         );
     }
 

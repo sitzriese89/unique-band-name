@@ -93,7 +93,7 @@ builds, one for each seed in a row. A letter set is a text file of strokes (`sic
 `spear.txt`, `hewn.txt`; `glyphs.rs` describes the format), with the digits and signs shared in
 `signs.txt`; `heavy.txt` is the sickle letters with a few drawn anew for a heavy pen. Code is
 needed only for a part that no look has yet (`extras.rs`, and for the death metal looks
-`press.rs`, `rips.rs`, `drips.rs` and `knives.rs`). Look at sheets of many names
+`press.rs`, `rips.rs`, `drips.rs` and `knives.rs`, and for the root looks `roots.rs`). Look at sheets of many names
 at every slider step before trusting a change: the tests find what floats or closes, not what is
 ugly.
 

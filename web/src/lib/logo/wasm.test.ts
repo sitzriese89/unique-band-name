@@ -39,6 +39,9 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
       { id: 'rot', name: 'Rot' },
       { id: 'shards', name: 'Shards' },
       { id: 'claw', name: 'Claw' },
+      { id: 'deep-roots', name: 'Deep roots' },
+      { id: 'tree', name: 'Tree' },
+      { id: 'tree-roots', name: 'Tree roots' },
     ]);
   });
 

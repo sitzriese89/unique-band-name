@@ -791,7 +791,7 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
   background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`, `rot`, `shards`, `claw`) and an English name.
+  `spearhead`, `rot`, `shards`, `claw`, `deep-roots`, `tree`, `tree-roots`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -801,7 +801,7 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
   drawn as capitals. Every style draws all of them.
 - **Lines:** in Groove, a name of up to 8 characters is one line (in the black metal looks up to 11, in the death
-  metal looks up to 8). A longer one is broken between words so
+  metal and the root looks up to 8). A longer one is broken between words so
   that the block is about 2.4 times as wide as high and its lines are about alike. "of", "the" and
   other small words stay with the word after them, or at the end of a name with the word before,
   so they never stand alone or at the end of a line that another follows.
@@ -856,6 +856,26 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   In all three the full look is there at 0, and the word reads. Up to 1 the horns and points get
   longer and more ends are ripped, and in the last part the drops, knives and claws grow further.
   The seed picks one of six builds, as in the black looks, with a stronger arch of the lines.
+- **Root looks:** heavy sickle letters that touch, from whose feet roots grow. Everything that
+  grows is made for one half and mirrored, and is one piece with a letter; nothing passes behind
+  or through a letter. No two side roots or twigs start or end close beside each other. Only the
+  lowest line of large words has roots, so none runs into a line below.
+
+| Style | Look |
+|---|---|
+| Deep roots | the feet grow down, knit, holes and all, and end in one root under the middle; above, the letters' own blades |
+| Tree | every foot stands on the roots of a tree, thick at the letter and thin at the ends, spreading outwards; free forked boughs above, with no arch over the word |
+| Tree roots | the same roots, with only short bare blades above |
+
+  At 0 each is a heavy word to read, and nothing grows yet. Up to 1 the roots and boughs get
+  longer and take more side roots; with many feet they grow less, so that a long name is no
+  thicket. In Tree and Tree roots a root or bough stops short of whatever is in its way, so no
+  two close to a ring. A root never changes a letter: none grows from under a V, W, Y, T, I, J,
+  O, U, Q or 0, the stem of a B, C, D, E or L stays where it is and its root springs from the
+  corner, only left of the middle; no bough grows from an I, T, Y or S. Where a root has no
+  partner on the other side it is tied to the letter that stands there. A name of nothing but
+  such letters has no roots, and only a few have them on one side. In Deep roots a single letter
+  has none, since two roots that knit under it would be a rune.
 
 **The page `/logo`.**
 
