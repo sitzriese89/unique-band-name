@@ -256,7 +256,7 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.1 Blind sheet for logos, and a first judgement | [#178][178] | | Done (#193) |
 | M12.2 Look at real band logos and learn from them | [#179][179] | | Done (#197) |
 | M12.3 The logo crate, with the Groove style | [#180][180] | M12.1 | Done (#198) |
-| M12.4 Logo page, drawn in the browser | [#181][181] | M12.3, M11.2, M11.4 | Open |
+| M12.4 Logo page, drawn in the browser | [#181][181] | M12.3, M11.2, M11.4 | Done (#206) |
 | M12.5 Metal letters, with the black metal looks | [#182][182] | M12.2, M12.3 | Open |
 | M12.6 Take it with you: SVG, PNG and the small mark | [#183][183] | M12.4 | Open |
 | M12.7 Styles from open fonts: Stack, Script, Paper and Bubble | [#184][184] | M12.3 | Open |
