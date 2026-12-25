@@ -16,7 +16,14 @@ describe('ThemeSwitcher', () => {
     render(ThemeSwitcher);
     expect(select().tagName).toBe('SELECT');
     expect(select()).not.toHaveAttribute('tabindex');
-    expect([...select().options].map((o) => o.text)).toEqual(['Classic', 'Metal']);
+    expect([...select().options].map((o) => o.text)).toEqual([
+      'Classic',
+      'Metal',
+      'Rock',
+      'Pop',
+      'Jazz',
+      'Hip-hop',
+    ]);
     expect(select()).toHaveDisplayValue('Classic');
   });
 

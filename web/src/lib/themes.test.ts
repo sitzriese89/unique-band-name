@@ -44,8 +44,16 @@ const themes = THEMES.slice(1);
 const file = (id: string) => `static/themes/${id}.css`;
 const sheet = (id: string) => rules(readFileSync(file(id), 'utf8'));
 const root = (id: string) => `[data-theme='${id}']`;
-/** The rule that gives boxes and notes their own set of colours. */
-const inBox = (id: string) => `[data-theme='${id}'] :is(.ui-box, .ui-note)`;
+/**
+ * The parts where a theme may give colours new values, with what is checked there: boxes and
+ * notes take every pair, the others those that are used in them.
+ */
+const PARTS = {
+  box: ':is(.ui-box, .ui-note)',
+  field: ':is(.ui-box, .ui-note) .ui-field',
+  button: ':is(.ui-box, .ui-note) .ui-button',
+  edges: ':is(.ui-header, .ui-footer)',
+};
 
 const own = (id: string, selector: string) =>
   declarations(
@@ -55,11 +63,21 @@ const own = (id: string, selector: string) =>
       .join(''),
   );
 
-function tokensOf(id: string): { page: Tokens; box: Tokens } {
-  const theme = id === THEMES[0].id ? new Map<string, string>() : own(id, root(id));
-  const page = computed(new Map([...classic, ...theme]));
-  const box = id === THEMES[0].id ? new Map<string, string>() : own(id, inBox(id));
-  return { page, box: computed(box, page) };
+/** The computed tokens on the page and in each part; a part inside a box inherits the box's. */
+function tokensOf(id: string) {
+  const set = (selector: string) =>
+    id === THEMES[0].id ? new Map<string, string>() : own(id, selector);
+  const page = computed(new Map([...classic, ...set(root(id))]));
+  const part = (name: keyof typeof PARTS, parent: Tokens) =>
+    computed(set(`${root(id)} ${PARTS[name]}`), parent);
+  const box = part('box', page);
+  return {
+    page,
+    box,
+    field: part('field', box),
+    button: part('button', box),
+    edges: part('edges', page),
+  };
 }
 
 const rgb = (hex: string) => {
@@ -135,6 +153,37 @@ function pairs(tokens: Tokens, ground: 'ink' | 'box'): Pair[] {
   ];
 }
 
+/** The pairs of a field or a button on a box, and of the header and footer. */
+function partPairs(tokens: Tokens, part: 'field' | 'button' | 'edges'): Pair[] {
+  const t = (name: string) => tokens.get(`--color-${name}`)!;
+  const on = (bg: string, names: string[], needed: number): Pair[] =>
+    names.map((name) => [t(name), t(bg), needed]);
+  if (part === 'field') {
+    return [
+      ...on('surface', ['paper', 'faint'], TEXT),
+      ...on('surface', ['field-invalid', 'focus'], EDGE),
+    ];
+  }
+  if (part === 'button') return on('surface', ['paper', 'on-hover'], TEXT);
+  return [
+    ...on('ink', ['paper', 'muted', 'faint', 'accent', 'link-hover'], TEXT),
+    ...on('surface', ['paper'], TEXT),
+    ...on('ink', ['line-strong', 'focus'], EDGE),
+  ];
+}
+
+/** `--theme-x` with `--theme-on-x`: a fill of the theme's own and the text on it. */
+function ownPairs(tokens: Tokens): Pair[] {
+  return [...tokens]
+    .filter(([name]) => name.startsWith('--theme-on-'))
+    .map(([name, fg]) => [fg, tokens.get(name.replace('--theme-on-', '--theme-'))!, TEXT]);
+}
+
+const poor = (checked: Pair[]) =>
+  checked
+    .map(([fg, bg, needed]) => ({ fg, bg, needed, ratio: contrast(fg, bg) }))
+    .filter(({ ratio, needed }) => ratio < needed);
+
 describe('the list of themes', () => {
   it('has a stylesheet for every theme but Classic, and no other', () => {
     expect(themes.every((theme) => existsSync(file(theme.id)))).toBe(true);
@@ -168,6 +217,18 @@ describe.each(themes)('the theme $name', ({ id, scheme, color }) => {
     expect(loose.map((rule) => rule.selector)).toEqual([]);
   });
 
+  it('sets colours again only where the contrast is checked', () => {
+    const allowed = [root(id), ...Object.values(PARTS).map((part) => `${root(id)} ${part}`)];
+    const elsewhere = sheet(id)
+      .filter((rule) => !allowed.includes(rule.selector))
+      .filter((rule) => [...declarations(rule.body).keys()].some((n) => n.startsWith('--color-')))
+      // Only the colour of a box's own border, which carries no text.
+      .filter(
+        (rule) => ![...declarations(rule.body).keys()].every((n) => n === '--color-box-line'),
+      );
+    expect(elsewhere.map((rule) => rule.selector)).toEqual([]);
+  });
+
   it('says whether it is light or dark, and the colour of the browser around it', () => {
     const tokens = own(id, root(id));
     expect(tokens.get('color-scheme')).toBe(scheme);
@@ -177,16 +238,27 @@ describe.each(themes)('the theme $name', ({ id, scheme, color }) => {
 });
 
 describe.each(THEMES)('the colours of $name', ({ id }) => {
-  const { page, box } = tokensOf(id);
+  const { page, box, field, button, edges } = tokensOf(id);
 
   it.each([
     ['on the page', page, 'ink'],
     ['in a box', box, 'box'],
   ] as const)('have enough contrast %s', (_, tokens, ground) => {
-    const poor = pairs(tokens, ground)
-      .map(([fg, bg, needed]) => ({ fg, bg, needed, ratio: contrast(fg, bg) }))
-      .filter(({ ratio, needed }) => ratio < needed);
-    expect(poor).toEqual([]);
+    expect(poor(pairs(tokens, ground))).toEqual([]);
+  });
+
+  it.each([
+    ['in a field on a box', field, 'field'],
+    ['on a button on a box', button, 'button'],
+    ['in the header and footer', edges, 'edges'],
+  ] as const)('have enough contrast %s', (_, tokens, part) => {
+    // Without colours of its own the part has those of what it is on.
+    if (tokens.get('--color-surface') === page.get('--color-surface')) return;
+    expect(poor(partPairs(tokens, part))).toEqual([]);
+  });
+
+  it("have enough contrast on fills of the theme's own", () => {
+    expect(poor(ownPairs(page))).toEqual([]);
   });
 
   it('keep the verdicts green, amber and red, and clearly apart from the accent', () => {

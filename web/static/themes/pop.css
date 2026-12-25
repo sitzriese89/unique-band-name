@@ -1,0 +1,245 @@
+/*
+ * Pop, "Dance Floor" (ADR-57): purple, a lit floor under the header, a mirror ball, and boxes
+ * with borders in changing colours. Tokens first, then what tokens can't say. It changes no
+ * layout and no text, and none of its ornament sits behind text.
+ *
+ * Fonts, loaded only with this file (SIL OFL 1.1): Righteous (@fontsource/righteous) and Outfit
+ * (@fontsource-variable/outfit).
+ */
+@font-face {
+  font-family: 'Floor Righteous';
+  src: url('fontsource/righteous/righteous-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  size-adjust: 92%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Floor Righteous';
+  src: url('fontsource/righteous/righteous-latin-ext-400-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  size-adjust: 92%;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Floor Outfit';
+  src: url('fontsource-variable/outfit/outfit-latin-wght-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  size-adjust: 104%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Floor Outfit';
+  src: url('fontsource-variable/outfit/outfit-latin-ext-wght-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  size-adjust: 104%;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+[data-theme='pop'] {
+  color-scheme: dark;
+
+  --color-ink: #531dc8;
+  --color-surface: #390d99;
+  --color-line: #8a5cf0;
+  --color-line-strong: #c2a6ff;
+  --color-paper: #ffffff;
+  --color-muted: #e8dcff;
+  --color-faint: #ddceff;
+  --color-accent: #8cecff;
+  --color-focus: #8cecff;
+  --color-link-hover: #ffffff;
+  --color-link-hover-fill: transparent;
+
+  --color-button: #ffe23d;
+  --color-on-button: #1d0457;
+  --color-button-hover: #ffffff;
+  --color-on-button-hover: #1d0457;
+  --color-hover-fill: transparent;
+  --color-hover-line: #8cecff;
+  --color-on-hover: #8cecff;
+
+  --color-chosen: #ff8be0;
+  --color-on-chosen: #1d0457;
+  --color-chosen-line: #ffffff;
+  --color-choice-focus: #ffffff;
+
+  --color-box: #390d99;
+  --color-box-line: #ff6ad5;
+  --color-field-invalid: #ffa79c;
+
+  --color-verdict-green: #3fe28a;
+  --color-verdict-amber: #ffb01f;
+  --color-verdict-red: #ff6e5e;
+  --color-verdict-red-text: #ffa79c;
+  --color-on-verdict: #180347;
+
+  --font-display: 'Floor Righteous', 'Trebuchet MS', sans-serif;
+  --font-sans: 'Floor Outfit', 'Trebuchet MS', sans-serif;
+
+  --text-display--line-height: 1.06;
+  --text-headline--line-height: 1.1;
+
+  --display-case: none;
+  --display-tracking: 0.005em;
+  --name-case: none;
+  --badge-case: none;
+  --badge-tracking: normal;
+
+  --radius-control: 12px;
+  --radius-box: 14px;
+  --radius-badge: 999px;
+  --radius-small: 8px;
+
+  --box-border: 3px;
+  --box-border-thin: 3px;
+  --note-border: 2px;
+
+  /* The unchosen tiles of a choice. */
+  --theme-tile: #7034e4;
+  --theme-on-tile: #ffffff;
+}
+
+/* The boxes take turns: pink, blue, yellow, violet. Matches and tries are all violet. */
+[data-theme='pop'] li:nth-child(4n + 2):is(.ui-box),
+[data-theme='pop'] li:nth-child(4n + 2) > .ui-box {
+  --color-box-line: #7ce8ff;
+}
+
+[data-theme='pop'] li:nth-child(4n + 3):is(.ui-box),
+[data-theme='pop'] li:nth-child(4n + 3) > .ui-box {
+  --color-box-line: #ffe23d;
+}
+
+[data-theme='pop'] li:nth-child(4n):is(.ui-box),
+[data-theme='pop'] li:nth-child(4n) > .ui-box {
+  --color-box-line: #b48cff;
+}
+
+[data-theme='pop'] ol > li.ui-box {
+  --color-box-line: #b48cff;
+}
+
+[data-theme='pop'] .border-verdict-red-text {
+  border-width: 5px;
+}
+
+[data-theme='pop'] :is(.ui-title, .ui-name-big) {
+  --theme-edge: 0.034em;
+  text-shadow:
+    var(--theme-edge) var(--theme-edge) 0 var(--color-ink),
+    calc(var(--theme-edge) * 2) calc(var(--theme-edge) * 2) 0 #ff6ad5,
+    calc(var(--theme-edge) * 3) calc(var(--theme-edge) * 3) 0 var(--color-ink),
+    calc(var(--theme-edge) * 4) calc(var(--theme-edge) * 4) 0 #7ce8ff;
+  padding-bottom: 0.08em;
+}
+
+[data-theme='pop'] .ui-title-mark,
+[data-theme='pop'] .ui-heading:not(.text-verdict-red-text) {
+  color: #ffe23d;
+}
+
+[data-theme='pop'] .ui-button-main {
+  box-shadow: 0 5px 0 #ff6ad5;
+}
+
+[data-theme='pop'] .ui-button-main:hover:not([aria-disabled='true']) {
+  box-shadow: 0 5px 0 #7ce8ff;
+}
+
+[data-theme='pop'] .ui-choice:not(:has(:checked)) {
+  background-color: var(--theme-tile);
+}
+
+[data-theme='pop'] .ui-badge:not(.ui-badge-none) {
+  padding-inline: 0.75em 0.95em;
+}
+
+[data-theme='pop'] .ui-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+[data-theme='pop'] .ui-header {
+  position: relative;
+  border: 0;
+  background-color: var(--color-surface);
+}
+
+/* The floor changes its lights slowly, by fading in a second still picture. It never flashes. */
+[data-theme='pop'] .ui-header::before,
+[data-theme='pop'] .ui-header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 100% 0 auto;
+  height: 31px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='288' height='31' viewBox='0 0 288 31'%3E%3Crect x='1' y='1' width='34' height='13' rx='2' fill='%23ff6ad5'/%3E%3Crect x='3' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='37' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='39' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='73' y='1' width='34' height='13' rx='2' fill='%23ffe23d'/%3E%3Crect x='75' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='109' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='111' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='145' y='1' width='34' height='13' rx='2' fill='%237ce8ff'/%3E%3Crect x='147' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='181' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='183' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='217' y='1' width='34' height='13' rx='2' fill='%23b48cff'/%3E%3Crect x='219' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='253' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='255' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='1' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='3' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='37' y='16' width='34' height='13' rx='2' fill='%237ce8ff'/%3E%3Crect x='39' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='73' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='75' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='109' y='16' width='34' height='13' rx='2' fill='%23b48cff'/%3E%3Crect x='111' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='145' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='147' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='181' y='16' width='34' height='13' rx='2' fill='%23ff6ad5'/%3E%3Crect x='183' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='217' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='219' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='253' y='16' width='34' height='13' rx='2' fill='%23ffe23d'/%3E%3Crect x='255' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3C/svg%3E")
+    center 0 / 288px 31px repeat-x;
+  pointer-events: none;
+}
+
+[data-theme='pop'] .ui-header::before {
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='288' height='31' viewBox='0 0 288 31'%3E%3Crect x='1' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='3' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='37' y='1' width='34' height='13' rx='2' fill='%237ce8ff'/%3E%3Crect x='39' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='73' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='75' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='109' y='1' width='34' height='13' rx='2' fill='%23ff6ad5'/%3E%3Crect x='111' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='145' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='147' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='181' y='1' width='34' height='13' rx='2' fill='%23ffe23d'/%3E%3Crect x='183' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='217' y='1' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='219' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='253' y='1' width='34' height='13' rx='2' fill='%23b48cff'/%3E%3Crect x='255' y='2.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='1' y='16' width='34' height='13' rx='2' fill='%23ff6ad5'/%3E%3Crect x='3' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='37' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='39' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='73' y='16' width='34' height='13' rx='2' fill='%23ffe23d'/%3E%3Crect x='75' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='109' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='111' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='145' y='16' width='34' height='13' rx='2' fill='%23b48cff'/%3E%3Crect x='147' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='181' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='183' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='217' y='16' width='34' height='13' rx='2' fill='%237ce8ff'/%3E%3Crect x='219' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3Crect x='253' y='16' width='34' height='13' rx='2' fill='%237034e4'/%3E%3Crect x='255' y='17.5' width='30' height='4' rx='2' fill='%23fff' opacity='.28'/%3E%3C/svg%3E");
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='pop'] .ui-header::before {
+    animation: theme-floor 9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes theme-floor {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  [data-theme='pop'] .ui-header::before,
+  [data-theme='pop'] .ui-header::after {
+    right: auto;
+    width: calc(100% / 0.67);
+    transform: scale(0.67);
+    transform-origin: 0 0;
+  }
+}
+
+/* The mirror ball hangs in the right margin of a wide screen. */
+@media (min-width: 75rem) {
+  [data-theme='pop'] .ui-page::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 62px;
+    right: max(0px, calc(50vw - 690px));
+    width: min(150px, calc(50vw - 500px));
+    height: 434px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='520' viewBox='0 0 180 520'%3E%3Cpath d='M90 0v160' stroke='%23d9c8ff' stroke-width='2.500'/%3E%3Crect x='82' y='152' width='16' height='12' fill='%23d9c8ff'/%3E%3Cg stroke='%232b0a70' stroke-width='1.100'%3E%3Cpath d='M90 162h0l-15.5 3.2h-6.5z' fill='%23b9f4ff'/%3E%3Cpath d='M90 162h0v3.2h-15.5z' fill='%23ff7ad9'/%3E%3Cpath d='M90 162h0l15.5 3.2h-15.5z' fill='%235a2bd0'/%3E%3Cpath d='M90 162h0l22 3.2h-6.5z' fill='%23d9c8ff'/%3E%3Cpath d='M68 165.2h2.2l-18.2 9.2h-4.2z' fill='%23d9c8ff'/%3E%3Cpath d='M70.2 165.2h6.1l-12.6 9.2h-11.7z' fill='%23b9f4ff'/%3E%3Cpath d='M76.3 165.2h8.8l-4.5 9.2h-16.9z' fill='%23b9f4ff'/%3E%3Cpath d='M85.1 165.2h9.8l4.5 9.2h-18.8z' fill='%23ff7ad9'/%3E%3Cpath d='M94.9 165.2h8.8l12.6 9.2h-16.9z' fill='%235a2bd0'/%3E%3Cpath d='M103.7 165.2h6.1l18.2 9.2h-11.7z' fill='%238f6bff'/%3E%3Cpath d='M109.8 165.2h2.2l20.2 9.2h-4.2z' fill='%235a2bd0'/%3E%3Cpath d='M47.8 174.4h1.5l-16.2 14.5h-2z' fill='%235a2bd0'/%3E%3Cpath d='M49.3 174.4h4.2l-14.6 14.5h-5.8z' fill='%23b9f4ff'/%3E%3Cpath d='M53.5 174.4h6.7l-11.9 14.5h-9.4z' fill='%23ffd9f4'/%3E%3Cpath d='M60.2 174.4h8.7l-8.4 14.5h-12.2z' fill='%23ff7ad9'/%3E%3Cpath d='M68.9 174.4h10.2l-4.4 14.5h-14.2z' fill='%23b9f4ff'/%3E%3Cpath d='M79.1 174.4h10.9v14.5h-15.3z' fill='%23b9f4ff'/%3E%3Cpath d='M90 174.4h10.9l4.4 14.5h-15.3z' fill='%23d9c8ff'/%3E%3Cpath d='M100.9 174.4h10.2l8.4 14.5h-14.2z' fill='%23ff7ad9'/%3E%3Cpath d='M111.1 174.4h8.7l11.9 14.5h-12.2z' fill='%233b1596'/%3E%3Cpath d='M119.8 174.4h6.7l14.6 14.5h-9.4z' fill='%233b1596'/%3E%3Cpath d='M126.5 174.4h4.2l16.2 14.5h-5.8z' fill='%235a2bd0'/%3E%3Cpath d='M130.7 174.4h1.5l16.7 14.5h-2z' fill='%23d9c8ff'/%3E%3Cpath d='M31.1 188.9h1.2l-11.7 18.7h-1.6z' fill='%23d9c8ff'/%3E%3Cpath d='M32.3 188.9h3.8l-10.9 18.7h-4.6z' fill='%23b9f4ff'/%3E%3Cpath d='M36.1 188.9h6.2l-9.7 18.7h-7.4z' fill='%23ff7ad9'/%3E%3Cpath d='M42.3 188.9h8.3l-8.1 18.7h-9.9z' fill='%23ffd9f4'/%3E%3Cpath d='M50.6 188.9h9.9l-6 18.7h-12z' fill='%23b9f4ff'/%3E%3Cpath d='M60.5 188.9h11.3l-3.7 18.7h-13.6z' fill='%23b9f4ff'/%3E%3Cpath d='M71.8 188.9h12l-1.2 18.7h-14.5z' fill='%23ff7ad9'/%3E%3Cpath d='M83.8 188.9h12.4l1.2 18.7h-14.8z' fill='%23ff7ad9'/%3E%3Cpath d='M96.2 188.9h12l3.7 18.7h-14.5z' fill='%23ff7ad9'/%3E%3Cpath d='M108.2 188.9h11.3l6 18.7h-13.6z' fill='%23d9c8ff'/%3E%3Cpath d='M119.5 188.9h9.9l8.1 18.7h-12z' fill='%23d9c8ff'/%3E%3Cpath d='M129.4 188.9h8.3l9.7 18.7h-9.9z' fill='%238f6bff'/%3E%3Cpath d='M137.7 188.9h6.2l10.9 18.7h-7.4z' fill='%235a2bd0'/%3E%3Cpath d='M143.9 188.9h3.8l11.7 18.7h-4.6z' fill='%238f6bff'/%3E%3Cpath d='M147.7 188.9h1.2l12.1 18.7h-1.6z' fill='%23d9c8ff'/%3E%3Cpath d='M19 207.6h1.3l-6.2 21.3h-1.3z' fill='%235a2bd0'/%3E%3Cpath d='M20.3 207.6h3.5l-5.8 21.3h-3.9z' fill='%23ff7ad9'/%3E%3Cpath d='M23.8 207.6h5.9l-5.3 21.3h-6.4z' fill='%23ff7ad9'/%3E%3Cpath d='M29.7 207.6h7.9l-4.7 21.3h-8.5z' fill='%23ffd9f4'/%3E%3Cpath d='M37.6 207.6h9.6l-3.7 21.3h-10.6z' fill='%23ff7ad9'/%3E%3Cpath d='M47.2 207.6h11.2l-2.8 21.3h-12.1z' fill='%23b9f4ff'/%3E%3Cpath d='M58.4 207.6h12.2l-1.7 21.3h-13.3z' fill='%23ffd9f4'/%3E%3Cpath d='M70.6 207.6h12.9l-.6 21.3h-14z' fill='%23ffd9f4'/%3E%3Cpath d='M83.5 207.6h13l.6 21.3h-14.2z' fill='%23ffffff'/%3E%3Cpath d='M96.5 207.6h12.9l1.7 21.3h-14z' fill='%238f6bff'/%3E%3Cpath d='M109.4 207.6h12.2l2.8 21.3h-13.3z' fill='%235a2bd0'/%3E%3Cpath d='M121.6 207.6h11.2l3.7 21.3h-12.1z' fill='%23ffe23d'/%3E%3Cpath d='M132.8 207.6h9.6l4.7 21.3h-10.6z' fill='%235a2bd0'/%3E%3Cpath d='M142.4 207.6h7.9l5.3 21.3h-8.5z' fill='%23d9c8ff'/%3E%3Cpath d='M150.3 207.6h5.9l5.8 21.3h-6.4z' fill='%233b1596'/%3E%3Cpath d='M156.2 207.6h3.5l6.2 21.3h-3.9z' fill='%23d9c8ff'/%3E%3Cpath d='M159.7 207.6h1.3l6.2 21.3h-1.3z' fill='%238f6bff'/%3E%3Cpath d='M12.8 228.9h1.2v22.2h-1.2z' fill='%23d9c8ff'/%3E%3Cpath d='M14 228.9h3.5v22.2h-3.5z' fill='%23ff7ad9'/%3E%3Cpath d='M17.5 228.9h5.6v22.2h-5.6z' fill='%23ff7ad9'/%3E%3Cpath d='M23.1 228.9h7.8v22.2h-7.8z' fill='%235a2bd0'/%3E%3Cpath d='M30.9 228.9h9.5v22.2h-9.5z' fill='%23ff7ad9'/%3E%3Cpath d='M40.4 228.9h11v22.2h-11z' fill='%23b9f4ff'/%3E%3Cpath d='M51.4 228.9h12.2v22.2h-12.2z' fill='%23ffd9f4'/%3E%3Cpath d='M63.6 228.9h13v22.2h-13z' fill='%23b9f4ff'/%3E%3Cpath d='M76.6 228.9h13.4v22.2h-13.4z' fill='%23b9f4ff'/%3E%3Cpath d='M90 228.9h13.4v22.2h-13.4z' fill='%23ffe23d'/%3E%3Cpath d='M103.4 228.9h13v22.2h-13z' fill='%23ff7ad9'/%3E%3Cpath d='M116.4 228.9h12.2v22.2h-12.2z' fill='%23ffe23d'/%3E%3Cpath d='M128.6 228.9h11v22.2h-11z' fill='%23d9c8ff'/%3E%3Cpath d='M139.6 228.9h9.5v22.2h-9.5z' fill='%235a2bd0'/%3E%3Cpath d='M149.1 228.9h7.8v22.2h-7.8z' fill='%238f6bff'/%3E%3Cpath d='M156.9 228.9h5.6v22.2h-5.6z' fill='%23d9c8ff'/%3E%3Cpath d='M162.5 228.9h3.5v22.2h-3.5z' fill='%235a2bd0'/%3E%3Cpath d='M166 228.9h1.2v22.2h-1.2z' fill='%23d9c8ff'/%3E%3Cpath d='M12.8 251.1h1.3l6.2 21.3h-1.3z' fill='%23b9f4ff'/%3E%3Cpath d='M14.1 251.1h3.9l5.8 21.3h-3.5z' fill='%23ff7ad9'/%3E%3Cpath d='M18 251.1h6.4l5.3 21.3h-5.9z' fill='%23ff7ad9'/%3E%3Cpath d='M24.4 251.1h8.5l4.7 21.3h-7.9z' fill='%23ffe23d'/%3E%3Cpath d='M32.9 251.1h10.6l3.7 21.3h-9.6z' fill='%23ff7ad9'/%3E%3Cpath d='M43.5 251.1h12.1l2.8 21.3h-11.2z' fill='%238f6bff'/%3E%3Cpath d='M55.6 251.1h13.3l1.7 21.3h-12.2z' fill='%23ffe23d'/%3E%3Cpath d='M68.9 251.1h14l.6 21.3h-12.9z' fill='%23d9c8ff'/%3E%3Cpath d='M82.9 251.1h14.2l-.6 21.3h-13z' fill='%23d9c8ff'/%3E%3Cpath d='M97.1 251.1h14l-1.7 21.3h-12.9z' fill='%23ffe23d'/%3E%3Cpath d='M111.1 251.1h13.3l-2.8 21.3h-12.2z' fill='%23d9c8ff'/%3E%3Cpath d='M124.4 251.1h12.1l-3.7 21.3h-11.2z' fill='%233b1596'/%3E%3Cpath d='M136.5 251.1h10.6l-4.7 21.3h-9.6z' fill='%238f6bff'/%3E%3Cpath d='M147.1 251.1h8.5l-5.3 21.3h-7.9z' fill='%233b1596'/%3E%3Cpath d='M155.6 251.1h6.4l-5.8 21.3h-5.9z' fill='%233b1596'/%3E%3Cpath d='M162 251.1h3.9l-6.2 21.3h-3.5z' fill='%235a2bd0'/%3E%3Cpath d='M165.9 251.1h1.3l-6.2 21.3h-1.3z' fill='%233b1596'/%3E%3Cpath d='M19 272.4h1.6l11.7 18.7h-1.2z' fill='%235a2bd0'/%3E%3Cpath d='M20.6 272.4h4.6l10.9 18.7h-3.8z' fill='%233b1596'/%3E%3Cpath d='M25.2 272.4h7.4l9.7 18.7h-6.2z' fill='%23d9c8ff'/%3E%3Cpath d='M32.6 272.4h9.9l8.1 18.7h-8.3z' fill='%233b1596'/%3E%3Cpath d='M42.5 272.4h12l6 18.7h-9.9z' fill='%23d9c8ff'/%3E%3Cpath d='M54.5 272.4h13.6l3.7 18.7h-11.3z' fill='%233b1596'/%3E%3Cpath d='M68.1 272.4h14.5l1.2 18.7h-12z' fill='%238f6bff'/%3E%3Cpath d='M82.6 272.4h14.8l-1.2 18.7h-12.4z' fill='%235a2bd0'/%3E%3Cpath d='M97.4 272.4h14.5l-3.7 18.7h-12z' fill='%233b1596'/%3E%3Cpath d='M111.9 272.4h13.6l-6 18.7h-11.3z' fill='%233b1596'/%3E%3Cpath d='M125.5 272.4h12l-8.1 18.7h-9.9z' fill='%235a2bd0'/%3E%3Cpath d='M137.5 272.4h9.9l-9.7 18.7h-8.3z' fill='%235a2bd0'/%3E%3Cpath d='M147.4 272.4h7.4l-10.9 18.7h-6.2z' fill='%235a2bd0'/%3E%3Cpath d='M154.8 272.4h4.6l-11.7 18.7h-3.8z' fill='%233b1596'/%3E%3Cpath d='M159.4 272.4h1.6l-12.1 18.7h-1.2z' fill='%23d9c8ff'/%3E%3Cpath d='M31.1 291.1h2l16.2 14.5h-1.5z' fill='%238f6bff'/%3E%3Cpath d='M33.1 291.1h5.8l14.6 14.5h-4.2z' fill='%23d9c8ff'/%3E%3Cpath d='M38.9 291.1h9.4l11.9 14.5h-6.7z' fill='%238f6bff'/%3E%3Cpath d='M48.3 291.1h12.2l8.4 14.5h-8.7z' fill='%235a2bd0'/%3E%3Cpath d='M60.5 291.1h14.2l4.4 14.5h-10.2z' fill='%235a2bd0'/%3E%3Cpath d='M74.7 291.1h15.3v14.5h-10.9z' fill='%238f6bff'/%3E%3Cpath d='M90 291.1h15.3l-4.4 14.5h-10.9z' fill='%23d9c8ff'/%3E%3Cpath d='M105.3 291.1h14.2l-8.4 14.5h-10.2z' fill='%23d9c8ff'/%3E%3Cpath d='M119.5 291.1h12.2l-11.9 14.5h-8.7z' fill='%23d9c8ff'/%3E%3Cpath d='M131.7 291.1h9.4l-14.6 14.5h-6.7z' fill='%235a2bd0'/%3E%3Cpath d='M141.1 291.1h5.8l-16.2 14.5h-4.2z' fill='%233b1596'/%3E%3Cpath d='M146.9 291.1h2l-16.7 14.5h-1.5z' fill='%23d9c8ff'/%3E%3Cpath d='M47.8 305.6h4.2l18.2 9.2h-2.2z' fill='%238f6bff'/%3E%3Cpath d='M52 305.6h11.7l12.6 9.2h-6.1z' fill='%23d9c8ff'/%3E%3Cpath d='M63.7 305.6h16.9l4.5 9.2h-8.8z' fill='%233b1596'/%3E%3Cpath d='M80.6 305.6h18.8l-4.5 9.2h-9.8z' fill='%238f6bff'/%3E%3Cpath d='M99.4 305.6h16.9l-12.6 9.2h-8.8z' fill='%23d9c8ff'/%3E%3Cpath d='M116.3 305.6h11.7l-18.2 9.2h-6.1z' fill='%238f6bff'/%3E%3Cpath d='M128 305.6h4.2l-20.2 9.2h-2.2z' fill='%235a2bd0'/%3E%3Cpath d='M68 314.8h6.5l15.5 3.2h0z' fill='%238f6bff'/%3E%3Cpath d='M74.5 314.8h15.5v3.2h0z' fill='%235a2bd0'/%3E%3Cpath d='M90 314.8h15.5l-15.5 3.2h0z' fill='%23d9c8ff'/%3E%3Cpath d='M105.5 314.8h6.5l-22 3.2h0z' fill='%235a2bd0'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Cpath d='M52 178l3 14 14 3-14 3-3 14-3-14-14-3 14-3z'/%3E%3Cpath d='M124 268l2 9 9 2-9 2-2 9-2-9-9-2 9-2z'/%3E%3C/g%3E%3Cg opacity='.9'%3E%3Crect x='30' y='372' width='14' height='11' rx='2' fill='%23ff6ad5' transform='rotate(-14 37 377)'/%3E%3Crect x='96' y='352' width='11' height='9' rx='2' fill='%237ce8ff' transform='rotate(12 101 356)'/%3E%3Crect x='140' y='404' width='15' height='11' rx='2' fill='%23ffe23d' transform='rotate(20 147 409)'/%3E%3Crect x='66' y='426' width='16' height='12' rx='2' fill='%23b48cff' transform='rotate(-6 74 432)'/%3E%3Crect x='116' y='466' width='12' height='9' rx='2' fill='%23ff6ad5' transform='rotate(-18 122 470)'/%3E%3Crect x='18' y='474' width='13' height='10' rx='2' fill='%237ce8ff' transform='rotate(10 24 479)'/%3E%3C/g%3E%3C/svg%3E")
+      0 0 / 150px auto no-repeat;
+    pointer-events: none;
+  }
+}

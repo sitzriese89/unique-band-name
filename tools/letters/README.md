@@ -16,3 +16,19 @@ python3 -m venv /tmp/letters
 Commit the script and the new WOFF2 together, then look at names with é, ö, ø, ß, ł, č and an
 apostrophe. The font has capitals and small capitals (ß is drawn as SS); a letter it doesn't
 have falls back to the text font.
+
+## Changed fonts
+
+`changed_fonts.py` makes **Bandstand Hand** (Jazz), **Deck Display** and **Black Book Tag**
+(Hip-hop) from open fonts (SIL OFL 1.1) and writes them to `web/static/themes/fonts/`, where
+their licences are too. A changed font never keeps a reserved name. It takes Jersey 25 and
+Sedgwick Ave Display from `web/node_modules` and downloads Petaluma Script from its repository,
+at a fixed commit and checked against its hash.
+
+```bash
+pnpm --dir web install
+/tmp/letters/bin/python tools/letters/changed_fonts.py
+```
+
+The files of a theme keep their names, so a changed font needs a new one to get past a
+browser's cache (ADR-57).

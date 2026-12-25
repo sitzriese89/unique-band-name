@@ -237,7 +237,7 @@ each kind of band. Names get no genres: a theme changes only how the site looks 
 | M11.3 Bright names for a typed verb | [#172][172] | M10.14 | Done (#177) |
 | M11.4 Theme switcher, with the first theme: metal | [#173][173] | M11.2 | Done (#199) |
 | M11.5 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
-| M11.6 Four more themes: rock, pop, jazz and hip-hop | [#195][195] | M11.4 | Open |
+| M11.6 Four more themes: rock, pop, jazz and hip-hop | [#195][195] | M11.4 | Done (#201) |
 
 Suggested waves: (1) M11.1, M11.3 → (2) M11.2 → (3) M11.4 → (4) M11.6. M11.3 starts with a list and M11.4 with
 sketches for the maintainer, and both can be prepared during the waves before. M11.5 starts when the
