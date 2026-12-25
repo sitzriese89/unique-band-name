@@ -1270,7 +1270,7 @@ dependencies = [
 
 [[package]]
 name = "nameshapes"
-version = "0.9.0"
+version = "0.10.0-dev"
 dependencies = [
  "lzma-rust2",
  "sha2",
@@ -1891,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "0.9.0"
+version = "0.10.0-dev"
 dependencies = [
  "async-trait",
  "axum",
@@ -2008,7 +2008,7 @@ dependencies = [
 
 [[package]]
 name = "sources"
-version = "0.9.0"
+version = "0.10.0-dev"
 dependencies = [
  "async-trait",
  "httpdate",
@@ -2567,7 +2567,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "ubn-core"
-version = "0.9.0"
+version = "0.10.0-dev"
 dependencies = [
  "proptest",
  "serde",
@@ -2577,7 +2577,7 @@ dependencies = [
 
 [[package]]
 name = "ubn-logo"
-version = "0.9.0"
+version = "0.10.0-dev"
 dependencies = [
  "i_overlay",
  "libm",
@@ -2943,7 +2943,7 @@ dependencies = [
 
 [[package]]
 name = "wordlist"
-version = "0.9.0"
+version = "0.10.0-dev"
 dependencies = [
  "flate2",
  "quick-xml",
