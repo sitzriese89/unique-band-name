@@ -396,7 +396,8 @@
 
   .style {
     display: flex;
-    width: 10rem;
+    /* Two beside each other on the narrowest phones. */
+    width: min(10rem, calc(50% - 0.25rem));
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
@@ -423,6 +424,11 @@
 
   .large .ground {
     padding: 1rem;
+  }
+
+  /* A logo of one letter is far higher than wide. */
+  .large .ground :global(img) {
+    max-height: 28rem;
   }
 
   .stale {
