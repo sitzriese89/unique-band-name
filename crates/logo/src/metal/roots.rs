@@ -19,15 +19,15 @@ use super::look::{Build, Look, Net};
 use super::pen::{self, Limb, along, lerp, relaxed, smooth, through};
 
 /// The least room between the starts of two side roots or twigs, and between their tips.
-const STARTS: f64 = 0.1 * H;
-const TIPS: f64 = 0.08 * H;
+const STARTS: f64 = 0.08 * H;
+const TIPS: f64 = 0.065 * H;
 /// The room a root or bough keeps to everything else in the looks of a tree.
-const CLEAR: f64 = 0.014 * H;
+const CLEAR: f64 = 0.008 * H;
 /// How far a root or bough is from its knot, or from the one it springs from, before it has to
 /// keep clear.
-const ROOTED: f64 = 0.22 * H;
+const ROOTED: f64 = 0.24 * H;
 /// Shorter than this a root or bough that was stopped is left out.
-const SHORT: f64 = 0.1 * H;
+const SHORT: f64 = 0.075 * H;
 const CELL: f64 = 0.1 * H;
 
 /// Moves the points of the large letters a little, or the roots have machined letters over them.

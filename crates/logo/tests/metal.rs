@@ -98,14 +98,14 @@ fn pinned_logos_are_drawn_as_before() {
             0x6d7b_e3cd_6f13_ea9c,
         ),
         (Style::Claw, "Mörk Tånd", 3, 0.75, 0x66f4_43dd_8499_fc62),
-        (Style::DeepRoots, "Morra", 1, 0.5, 0xce3d_f160_91a8_87ad),
-        (Style::Tree, "Dead Ground", 2, 0.75, 0x2d9a_14a2_540f_0b1a),
+        (Style::DeepRoots, "Morra", 1, 0.5, 0x81cf_785b_c264_60b0),
+        (Style::Tree, "Dead Ground", 2, 0.75, 0x8ad2_8803_270e_7978),
         (
             Style::TreeRoots,
             "Glass Moss",
             3,
             1.0,
-            0xb859_c4ba_4f9b_fee7,
+            0x342d_5d4d_dea4_01f5,
         ),
     ];
     for (style, name, seed, slider, expected) in pinned {

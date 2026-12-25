@@ -441,9 +441,16 @@ fn corner(base: char) -> bool {
 /// The letters without an end at their foot that a root may still spring from.
 const ROUND: &str = "SCJZ";
 
-/// So far apart at least are two knots along an edge, in letter heights.
-fn apart(net: Net) -> f64 {
-    if net == Net::Deep { 0.2 } else { 0.36 }
+/// So far apart at least are two knots along an edge, in letter heights: boughs, which are
+/// thin, stand closer than the roots of a tree.
+fn apart(net: Net, up: bool) -> f64 {
+    if net == Net::Deep {
+        0.2
+    } else if up {
+        0.27
+    } else {
+        0.34
+    }
 }
 
 /// The knots of one edge of a row: partners bend to one point left and right of the middle.
@@ -473,9 +480,9 @@ fn knot(
             let far = far(&pair);
             let side = b.is_none().then(|| if a.at[0] < 0.0 { -1.0 } else { 1.0 });
             if far < least * H
-                || taken
-                    .iter()
-                    .any(|&(f, s)| side.unwrap_or(s) == s && libm::fabs(f - far) < apart(net) * H)
+                || taken.iter().any(|&(f, s)| {
+                    side.unwrap_or(s) == s && libm::fabs(f - far) < apart(net, up) * H
+                })
             {
                 continue;
             }
