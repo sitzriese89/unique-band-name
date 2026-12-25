@@ -11,6 +11,7 @@ mod geom;
 mod groove;
 mod letters;
 mod lines;
+mod metal;
 mod path;
 mod random;
 mod shape;
@@ -30,16 +31,30 @@ const LETTER_HEIGHT: f64 = 500.0;
 pub enum Style {
     /// Round letters of parallel lines, with a long last line under the word.
     Groove,
+    /// Black metal: outer letters that rise like horns, and thin skin between the blades.
+    BatWing,
+    /// Black metal: strokes split like broken wood, and long blades under the word.
+    Splinter,
+    /// Black metal: tall narrow letters that run down into one point.
+    Spearhead,
 }
 
 impl Style {
     /// Every style, in the order a chooser shows them.
-    pub const ALL: &[Style] = &[Style::Groove];
+    pub const ALL: &[Style] = &[
+        Style::Groove,
+        Style::BatWing,
+        Style::Splinter,
+        Style::Spearhead,
+    ];
 
     /// The name of the style in URLs and calls. It never changes once published.
     pub fn id(self) -> &'static str {
         match self {
             Style::Groove => "groove",
+            Style::BatWing => "bat-wing",
+            Style::Splinter => "splinter",
+            Style::Spearhead => "spearhead",
         }
     }
 
@@ -47,6 +62,9 @@ impl Style {
     pub fn name(self) -> &'static str {
         match self {
             Style::Groove => "Groove",
+            Style::BatWing => "Bat wing",
+            Style::Splinter => "Splinter",
+            Style::Spearhead => "Spearhead",
         }
     }
 }
@@ -122,5 +140,8 @@ pub fn draw(name: &str, style: Style, seed: u64, slider: f64) -> Result<Logo, Lo
     let slider = slider.max(0.0).min(1.0);
     match style {
         Style::Groove => groove::draw(name, seed, slider),
+        Style::BatWing => metal::draw(&metal::BAT_WING, name, seed, slider),
+        Style::Splinter => metal::draw(&metal::SPLINTER, name, seed, slider),
+        Style::Spearhead => metal::draw(&metal::SPEARHEAD, name, seed, slider),
     }
 }

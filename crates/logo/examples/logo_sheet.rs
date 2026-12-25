@@ -3,7 +3,7 @@
 //! in a row.
 //!
 //!     cargo run --release -p ubn-logo --example logo_sheet -- FOLDER NAMES.txt \
-//!         [--run first] [--seed 500] [--slider 0.5]
+//!         [--style groove] [--run first] [--seed 500] [--slider 0.5]
 //!
 //! An existing file is never overwritten.
 
@@ -15,11 +15,13 @@ use std::process::ExitCode;
 
 use ubn_logo::{Style, draw};
 
-const USAGE: &str = "usage: logo_sheet FOLDER NAMES.txt [--run first] [--seed 500] [--slider 0.5]";
+const USAGE: &str = "usage: logo_sheet FOLDER NAMES.txt [--style groove] [--run first] \
+[--seed 500] [--slider 0.5]";
 
 struct Order {
     folder: String,
     names: String,
+    style: Style,
     run: String,
     seed: u64,
     slider: f64,
@@ -28,10 +30,15 @@ struct Order {
 fn order(arguments: impl Iterator<Item = String>) -> Result<Order, Box<dyn Error>> {
     let mut arguments = arguments;
     let (mut run, mut seed, mut slider) = ("first".to_string(), 500, 0.5);
+    let mut style = Style::Groove;
     let mut plain = Vec::new();
     while let Some(argument) = arguments.next() {
         let mut value = || arguments.next().ok_or(USAGE);
         match argument.as_str() {
+            "--style" => {
+                let id = value()?;
+                style = *Style::ALL.iter().find(|s| s.id() == id).ok_or(USAGE)?;
+            }
             "--run" => run = value()?,
             "--seed" => seed = value()?.parse()?,
             "--slider" => slider = value()?.parse()?,
@@ -42,6 +49,7 @@ fn order(arguments: impl Iterator<Item = String>) -> Result<Order, Box<dyn Error
     Ok(Order {
         folder,
         names,
+        style,
         run,
         seed,
         slider,
@@ -67,12 +75,13 @@ fn write(order: &Order) -> Result<usize, Box<dyn Error>> {
     let mut key = String::from("# file\trun\tstyle\tname\tseed\n");
     // Every logo is drawn before the first file is written.
     for (name, seed) in names.zip(order.seed..) {
-        let svg = draw(name, Style::Groove, seed, order.slider)
+        let style = order.style.id();
+        let svg = draw(name, order.style, seed, order.slider)
             .map_err(|e| format!("{name}: {e}"))?
             .svg()
             .replacen("currentColor", "#fff", 1);
-        let file = format!("groove-{seed}.svg");
-        key += &format!("{file}\t{}\tgroove\t{name}\t{seed}\n", order.run);
+        let file = format!("{style}-{seed}.svg");
+        key += &format!("{file}\t{}\t{style}\t{name}\t{seed}\n", order.run);
         files.push((file, svg));
     }
     let folder = Path::new(&order.folder);

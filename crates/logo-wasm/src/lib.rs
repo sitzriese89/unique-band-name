@@ -128,7 +128,10 @@ mod tests {
     #[test]
     fn style_ids_are_stable() {
         // A published link names a style by its id: an id may be added, never changed.
-        assert_eq!(styles(), "groove\tGroove\n");
+        assert_eq!(
+            styles(),
+            "groove\tGroove\nbat-wing\tBat wing\nsplinter\tSplinter\nspearhead\tSpearhead\n"
+        );
     }
 
     #[test]

@@ -1,0 +1,216 @@
+//! The settings of the metal looks: everything that makes one look or one build of it differ
+//! from another. A later look is one more block here, with a letter set of its own if its
+//! letters differ.
+
+use super::glyphs::Set;
+
+/// How long the blades along one edge get, in letter heights. `reach` is the outline they fill
+/// (0 the middle of the word, 1 its rim); `beat` is which of them are long, from the rim inwards.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Comb {
+    pub reach: fn(f64) -> f64,
+    pub beat: &'static [f64],
+}
+
+/// One of the six builds of a look, what the seed changes: all have the full look, and differ
+/// in which strokes grow, how far, and in the frame.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Build {
+    /// Where the beat of the upper and the lower comb starts.
+    pub shift: [usize; 2],
+    /// Of the length of the upper and the lower blades.
+    pub reach: [f64; 2],
+    /// More lean outwards.
+    pub lean: f64,
+    /// More height of the first and last letter, over and under.
+    pub rim: [f64; 2],
+    /// Bends cap and base line: above 0 the rim goes out and the middle in, below 0 the other
+    /// way, in letter heights.
+    pub bow: [f64; 2],
+    /// Of the long blades under the word, and how much further or less far in they go.
+    pub under: f64,
+    pub sweep_to: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Look {
+    pub set: Set,
+    /// Width of a main stroke, in letter heights.
+    pub weight: f64,
+    /// Width of a letter against its height.
+    pub aspect: f64,
+    /// Space between letters from the middle of the slider on, in letter widths; below 0 they
+    /// overlap.
+    pub gap: f64,
+    /// Length of the taper inside the letter, and its shape (`pen::taper`).
+    pub taper: f64,
+    pub belly: f64,
+    /// How far cap and base line are pushed out, from 0 (middle) to 1 (rim).
+    pub top: fn(f64) -> f64,
+    pub bottom: fn(f64) -> f64,
+    /// How much higher the first and last letter are, up and down, and how much wider.
+    pub rim: [f64; 2],
+    pub rim_wide: f64,
+    /// The horn of a first or last letter that has no stroke to rise by itself.
+    pub horn: f64,
+    pub up: Comb,
+    pub down: Comb,
+    /// The long blades from the first and last letter under the word: how deep, and how far
+    /// they go in (0 the rim, 1 the middle).
+    pub under: f64,
+    pub sweep_to: f64,
+    /// Blades lean outwards by this much of their length.
+    pub lean: f64,
+    /// The length of the blade under the middle of the word.
+    pub pendant: f64,
+    /// Bars rise towards the middle of the word.
+    pub slash: f64,
+    /// How round ink makes the inner corners, in letter heights.
+    pub soften: f64,
+    /// Short thorns on the long blades.
+    pub barbs: f64,
+    /// So many pairs of blades cross behind the letters at the far end of the slider.
+    pub weave: usize,
+    /// Thin arcs hang between the lower blades; how high they rise against their width.
+    pub web: f64,
+    /// Splinters stand this far off the strokes.
+    pub fray: f64,
+    pub builds: [Build; 6],
+}
+
+const fn build(shift: [usize; 2], reach: [f64; 2], lean: f64, rim: [f64; 2]) -> Build {
+    Build {
+        shift,
+        reach,
+        lean,
+        rim,
+        bow: [0.0, 0.0],
+        under: 1.0,
+        sweep_to: 0.0,
+    }
+}
+
+const BUILDS: [Build; 6] = [
+    build([0, 0], [1.0, 1.0], 0.0, [0.0, 0.0]),
+    Build {
+        bow: [0.22, -0.08],
+        under: 0.75,
+        sweep_to: -0.25,
+        ..build([1, 2], [1.25, 0.8], 0.12, [0.14, -0.04])
+    },
+    Build {
+        bow: [-0.2, 0.14],
+        under: 1.3,
+        sweep_to: 0.2,
+        ..build([2, 4], [0.75, 1.3], -0.18, [-0.14, 0.1])
+    },
+    Build {
+        bow: [0.04, 0.2],
+        sweep_to: -0.3,
+        ..build([4, 1], [1.1, 1.2], 0.2, [0.02, 0.16])
+    },
+    Build {
+        bow: [0.16, 0.12],
+        under: 1.15,
+        ..build([3, 3], [0.85, 0.7], -0.08, [0.24, 0.06])
+    },
+    Build {
+        bow: [-0.1, -0.12],
+        under: 0.9,
+        sweep_to: 0.15,
+        ..build([2, 5], [1.35, 1.15], 0.05, [-0.06, -0.06])
+    },
+];
+
+/// Sickle letters with high horns, blades that lean out, and skin between the lower ones.
+pub(crate) const BAT_WING: Look = Look {
+    set: Set::Sickle,
+    weight: 0.112,
+    aspect: 0.50,
+    gap: -0.06,
+    taper: 0.5,
+    belly: 0.35,
+    top: |u| 0.26 * u * u * u,
+    bottom: |u| 0.16 * (1.0 - u) - 0.05,
+    rim: [0.24, 0.10],
+    rim_wide: 1.25,
+    horn: 0.5,
+    up: Comb {
+        reach: |u| 0.16 + 0.42 * u * u,
+        beat: &[1.0, 0.25, 0.7, 0.0, 0.9],
+    },
+    down: Comb {
+        reach: |u| 0.62 - 0.3 * u,
+        beat: &[0.9, 0.0, 0.7, 0.2, 1.0, 0.15],
+    },
+    under: 0.0,
+    sweep_to: 0.0,
+    lean: 0.36,
+    pendant: 0.0,
+    slash: 0.0,
+    soften: 0.06,
+    barbs: 1.0,
+    weave: 8,
+    web: 0.6,
+    fray: 0.0,
+    builds: BUILDS,
+};
+
+/// The same letters frayed, with a long blade from each outer letter in under the word.
+pub(crate) const SPLINTER: Look = Look {
+    weight: 0.105,
+    aspect: 0.58,
+    taper: 0.7,
+    belly: 0.1,
+    top: |u| 0.10 * (1.0 - u),
+    bottom: |u| 0.05 * u,
+    rim: [0.25, 0.2],
+    rim_wide: 1.2,
+    up: Comb {
+        reach: |u| 0.3 + 0.2 * u,
+        beat: &[0.9, 0.3, 0.0, 0.8, 0.2],
+    },
+    down: Comb {
+        reach: |_| 0.22,
+        beat: &[0.5, 1.0, 0.0, 0.8],
+    },
+    under: 0.42,
+    sweep_to: 0.75,
+    lean: 0.5,
+    soften: 0.035,
+    fray: 0.11,
+    barbs: 0.7,
+    weave: 9,
+    web: 0.0,
+    ..BAT_WING
+};
+
+/// Narrow letters of lances, tall blades, and a spear under the middle.
+pub(crate) const SPEARHEAD: Look = Look {
+    set: Set::Spear,
+    weight: 0.125,
+    aspect: 0.43,
+    gap: -0.05,
+    taper: 0.6,
+    belly: 0.3,
+    top: |u| 0.12 * (1.0 - u),
+    bottom: |u| 0.10 * (1.0 - u),
+    rim: [0.22, 0.12],
+    rim_wide: 1.12,
+    up: Comb {
+        reach: |u| 0.55 - 0.2 * u,
+        beat: &[1.1, 0.15, 0.55, 0.0, 1.0, 0.2],
+    },
+    down: Comb {
+        reach: |u| 0.65 - 0.4 * u,
+        beat: &[0.9, 0.2, 0.8, 0.0, 1.0, 0.25],
+    },
+    lean: 0.03,
+    pendant: 0.9,
+    slash: 0.16,
+    soften: 0.05,
+    barbs: 0.8,
+    weave: 9,
+    web: 0.0,
+    ..BAT_WING
+};

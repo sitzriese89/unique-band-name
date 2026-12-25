@@ -40,7 +40,7 @@ pub(super) struct Row {
 }
 
 pub(super) fn rows(name: &str) -> Result<Vec<Row>, LogoError> {
-    lines(name)
+    lines(name, &super::FIT)
         .iter()
         .map(|line| {
             let mut row = Row {

@@ -24,6 +24,37 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Bat wing, Splinter and Spearhead (M12.5, 2026-12-25)
+
+108 logos at the middle of the slider: 36 of each look, the same 36 names in all three, with seeds
+in a row.
+
+**All three meet the bar: 100 good, 8 fine and none bad.** Splinter has 35 good of 36, Bat wing 33,
+Spearhead 32. One name of 108 could not be read (3 % of Spearhead; the issue allows 15 %).
+
+- **They go on as they are.** The 8 logos marked fine have no fault in common.
+- **The weakest case is a row of thin upright letters:** "Ivelune" was the one that could not be
+  read, in Spearhead, and was fine in Bat wing.
+- **Not judged:** the ends of the slider. At the extreme end very short names, such as "TILT",
+  close up into a tangle.
+- **An earlier version was not put on a sheet.** Next to the sketches its letters stood apart like
+  those of a font, and it was drawn again.
+
+```text
+Logo sheet: 108 logos on the sheet, 108 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                    logos       good       fine        bad unmarked unreadable
+all logos                  108  100 (93%)     8 (7%)     0 (0%)        0     1 (1%)
+
+By style                 logos       good       fine        bad unmarked unreadable
+bat-wing                    36   33 (92%)     3 (8%)     0 (0%)        0     0 (0%)  meets the bar
+spearhead                   36   32 (89%)    4 (11%)     0 (0%)        0     1 (3%)  meets the bar
+splinter                    36   35 (97%)     1 (3%)     0 (0%)        0     0 (0%)  meets the bar
+```
+
 ### Groove from the logo crate (M12.3, 2026-12-24)
 
 48 logos at the middle of the slider: 36 of the crate (run `first`) and, to compare, 12 of the

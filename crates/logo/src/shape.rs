@@ -4,7 +4,7 @@ use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 
-use crate::geom::{Point, area, bounds};
+use crate::geom::{Point, area, bounds, cross, sub};
 
 /// A closed line; the last point joins the first.
 pub type Contour = Vec<Point>;
@@ -17,6 +17,33 @@ fn overlay(a: &Shape, b: &Shape, rule: OverlayRule) -> Shape {
         .into_iter()
         .flatten()
         .collect()
+}
+
+/// What [`union`] covers, part by part: each an outer contour and then its holes.
+pub(crate) fn parts(pieces: &Shape) -> Vec<Shape> {
+    if pieces.is_empty() {
+        return Vec::new();
+    }
+    pieces.overlay(&Shape::new(), OverlayRule::Union, FillRule::NonZero)
+}
+
+/// Whether `p` is inside `shape`, under the non-zero rule.
+pub(crate) fn contains(shape: &[Contour], p: Point) -> bool {
+    let mut turns = 0;
+    for c in shape {
+        for i in 0..c.len() {
+            let (a, b) = (c[i], c[(i + 1) % c.len()]);
+            if (a[1] <= p[1]) != (b[1] <= p[1]) {
+                let side = cross(sub(b, a), sub(p, a));
+                if b[1] > a[1] && side > 0.0 {
+                    turns += 1;
+                } else if b[1] <= a[1] && side < 0.0 {
+                    turns -= 1;
+                }
+            }
+        }
+    }
+    turns != 0
 }
 
 /// Everything that any contour of `pieces` covers, as one shape.

@@ -31,7 +31,12 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
   };
 
   it('has the styles of the crate', () => {
-    expect(engine.styles()).toEqual([{ id: 'groove', name: 'Groove' }]);
+    expect(engine.styles()).toEqual([
+      { id: 'groove', name: 'Groove' },
+      { id: 'bat-wing', name: 'Bat wing' },
+      { id: 'splinter', name: 'Splinter' },
+      { id: 'spearhead', name: 'Spearhead' },
+    ]);
   });
 
   it('gives the same SVG as the crate does natively', () => {
@@ -39,6 +44,17 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     expect(print(svg('Mörk Tånd', 7, 0))).toBe(0xc178b62fcf09e957n);
     expect(print(svg('Café Größe', 2, 0.5))).toBe(0x57e5316e5a7d110en);
     expect(print(svg('Fall & Rise of the 1000 Suns', 3, 1))).toBe(0x39d8012baa7e9d1en);
+  });
+
+  it('draws a metal logo as the crate does natively', () => {
+    const drawing = engine.draw({
+      name: 'Fall & Rise of the 1000 Suns',
+      style: 'spearhead',
+      seed: 3,
+      slider: 0.75,
+    });
+    if (drawing.kind !== 'logo') throw new Error(drawing.kind);
+    expect(print(drawing.svg)).toBe(0x069f07d40ba0f126n);
   });
 
   it('says why it cannot draw a name, and goes on drawing', () => {

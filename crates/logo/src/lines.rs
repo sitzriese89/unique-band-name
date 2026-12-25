@@ -9,7 +9,17 @@ const SMALL: [&str; 14] = [
 /// The width of a block of lines to its height that the lines are chosen for.
 const SHAPE: f64 = 2.4;
 
-fn is_small(word: &str) -> bool {
+/// How much room a style's letters take, for choosing the lines.
+pub(crate) struct Fit {
+    /// A name of up to this many characters is one line.
+    pub short: usize,
+    /// The width of a letter with its gap, of the height of a letter.
+    pub letter: f64,
+    /// The height of a line, of the height of a letter.
+    pub line: f64,
+}
+
+pub(crate) fn is_small(word: &str) -> bool {
     SMALL.contains(&word.to_lowercase().as_str())
 }
 
@@ -73,17 +83,16 @@ fn split(units: &[String], count: usize) -> Vec<String> {
 
 /// The lines a name is drawn in: one for a short name, and otherwise the count that gives the
 /// block its shape.
-pub(crate) fn lines(name: &str) -> Vec<String> {
+pub(crate) fn lines(name: &str, fit: &Fit) -> Vec<String> {
     let units = units(name);
-    if name.chars().count() <= 8 {
+    if name.chars().count() <= fit.short {
         return vec![units.join(" ")];
     }
     let cost = |lines: &Vec<String>| {
         let lengths = lines.iter().map(|l| l.chars().count() as f64);
         let long = lengths.clone().fold(1.0, f64::max);
         let short = lengths.fold(f64::MAX, f64::min);
-        // A letter is about 0.9 of its height wide with its gap, and a line 1.5 high.
-        let shape = long * 0.9 / (lines.len() as f64 * 1.5);
+        let shape = long * fit.letter / (lines.len() as f64 * fit.line);
         libm::fabs(libm::log(shape / SHAPE)) + 1.5 * (1.0 - short / long)
     };
     (1..=units.len())
@@ -95,6 +104,10 @@ pub(crate) fn lines(name: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn lines(name: &str) -> Vec<String> {
+        super::lines(name, &crate::groove::FIT)
+    }
 
     #[test]
     fn a_short_name_is_one_line() {
