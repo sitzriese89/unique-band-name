@@ -16,6 +16,7 @@ export const THEMES: readonly Theme[] = [
   { id: 'metal', name: 'Metal', scheme: 'dark', color: '#1b1a1a' },
   { id: 'rock', name: 'Rock', scheme: 'light', color: '#80c9bc' },
   { id: 'pop', name: 'Pop', scheme: 'dark', color: '#531dc8' },
+  { id: 'jazz', name: 'Jazz', scheme: 'light', color: '#faf6e9' },
 ];
 
 /** The ids with a stylesheet, for the script of `app.html`. */
