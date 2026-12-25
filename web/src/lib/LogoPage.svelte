@@ -383,13 +383,15 @@
   .choice {
     width: 100%;
     aspect-ratio: 3 / 2;
-    padding: 0.5rem;
-    border: 4px solid transparent;
+    padding: 0.75rem;
     cursor: pointer;
   }
 
   .choice[aria-pressed='true'] {
-    border-color: var(--color-accent);
+    /* Outside the black ground: the accent of a light theme is too dark to see on it. */
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      0 0 0 6px var(--color-accent);
   }
 
   .style {
