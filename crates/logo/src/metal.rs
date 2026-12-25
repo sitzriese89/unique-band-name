@@ -219,25 +219,19 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         let body = difference(union(&pieces), &guard.holes);
         let body = without_specks(body, 0.0006 * H * H);
         let body = pen::soften(&body, look.soften * H);
-        let body: Shape = parts(&body)
-            .into_iter()
-            .filter(|part| spine.iter().any(|&p| contains(part, p)))
-            .flatten()
-            .collect();
-        body
-    };
-    let body = if look.net == Net::None {
-        body
-    } else {
-        let scene = roots::Ground {
-            page: &page,
-            look: &look,
-            build: &build,
-            knots: &planned.knots,
-            ties: planned.ties,
-            x: slider,
-        };
-        scene.grow(body, seed)
+        if look.net == Net::None {
+            held(&body, &spine)
+        } else {
+            let ground = roots::Ground {
+                page: &page,
+                look: &look,
+                build: &build,
+                knots: &planned.knots,
+                ties: planned.ties,
+                x: slider,
+            };
+            ground.grow(body, &spine, seed)
+        }
     };
     let mut body = if look.drips > 0.0 {
         let amount = look.drips * (1.0 + look.surge * pen::smooth(slider, 0.6, 1.0));
@@ -272,20 +266,27 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     }
     // Heavy letters leave wider pinholes, which would close in print.
     let pinhole = if look.parting > 0.0 { 0.007 } else { 0.0035 };
-    // The fine ends of roots come closer together than blades do.
-    let near = if look.net == Net::None { 0.01 } else { 0.018 };
-    finish(body, pinhole * H * H, near * H)
+    finish(body, pinhole * H * H)
+}
+
+/// The parts of `pieces` that hold one of the points of `spine`.
+fn held(pieces: &Shape, spine: &[Point]) -> Shape {
+    parts(pieces)
+        .into_iter()
+        .filter(|part| spine.iter().any(|&p| contains(part, p)))
+        .flatten()
+        .collect()
 }
 
 /// The logo of the drawn shape: without specks and pinholes, in a box with a margin.
-fn finish(body: Shape, pinhole: f64, near: f64) -> Result<Logo, LogoError> {
+fn finish(body: Shape, pinhole: f64) -> Result<Logo, LogoError> {
     // Holes turn the other way than outer contours. The smallest would close in print.
     let mut shape = without_specks(body, 0.0006 * H * H);
     shape.retain(|c: &Contour| area(c) > 0.0 || -area(c) >= pinhole);
     // Points that all but meet become one: a sharp notch between them would fold when the SVG
     // rounds it to whole units and draws curves through it.
     for c in &mut shape {
-        c.dedup_by(|p, q| distance(*p, *q) < near);
+        c.dedup_by(|p, q| distance(*p, *q) < 0.01 * H);
     }
     let shape = without_specks(union(&shape), 0.0006 * H * H);
     // Never nothing: every letter has a stroke.

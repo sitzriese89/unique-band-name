@@ -7,15 +7,15 @@
 
 use std::collections::BTreeMap;
 
-use crate::geom::{Point, add, area, distance, dot, mul, rotate, sub, unit};
+use crate::geom::{Point, add, distance, dot, mul, rotate, sub, unit};
 use crate::random::Random;
-use crate::shape::{Contour, Shape, contains, parts, without_specks};
+use crate::shape::{Contour, Shape, without_specks};
 
-use super::H;
 use super::growth::{End, Growth, Lines, Plan, STEP};
 use super::layout::Page;
 use super::look::{Build, Look, Net};
 use super::pen::{self, Limb, along, bezier, heading, lerp, relaxed, smooth, through};
+use super::{H, held};
 
 /// Moves the points of the large letters a little, or the roots have machined letters over them.
 pub(crate) fn crook(page: &Page, lines: &mut Lines, random: &mut Random) {
@@ -505,14 +505,14 @@ pub(crate) struct Ground<'a> {
 }
 
 impl Ground<'_> {
-    /// `body` with its torn edge, the roots and the boughs.
-    pub(crate) fn grow(self, body: Shape, seed: u64) -> Shape {
-        let body = if self.look.ragged > 0.0 {
+    /// `body` with its torn edge, the roots and the boughs: all that hangs together with a
+    /// point of `spine`.
+    pub(crate) fn grow(self, body: Shape, spine: &[Point], seed: u64) -> Shape {
+        let mut ink = if self.look.ragged > 0.0 {
             pen::ragged(&body, self.look.ragged * H, 0.024 * H, 0.3 * H, seed)
         } else {
             body
         };
-        let mut ink: Shape = body.clone();
         let grown = self.sprout(seed);
         ink.extend(grown.iter().map(|limb| sparse(limb).contour(0.0)));
         ink.extend(self.ties.iter().map(|limb| limb.contour(0.0)));
@@ -522,31 +522,21 @@ impl Ground<'_> {
             let sides: &[f64] = if knot.one { &[1.0] } else { &[-1.0, 1.0] };
             ink.extend(sides.iter().map(|side| disc([side * knot.x, knot.y], r)));
         }
-        // Nothing floats free: every part holds some of a letter.
-        let anchors: Vec<Point> = body
-            .iter()
-            .filter(|c| area(c) > 0.0)
-            .filter_map(|c| c.first().copied())
-            .collect();
-        let mut all: Shape = parts(&ink)
-            .into_iter()
-            .filter(|part| {
-                anchors.iter().any(|&p| {
-                    contains(part, p) || part.iter().flatten().any(|&q| distance(p, q) < 0.05 * H)
-                })
-            })
-            .flatten()
-            .collect();
-        // Points this close together only cost time, and all that follows takes long names.
-        for c in &mut all {
-            c.dedup_by(|p, q| distance(*p, *q) < 0.024 * H);
-        }
+        let all = held(&ink, spine);
+        // Points this close together only cost time, which a long name has none to spare of.
+        let thinned = |mut shape: Shape, near: f64| {
+            for c in &mut shape {
+                c.dedup_by(|p, q| distance(*p, *q) < near * H);
+            }
+            shape
+        };
+        let all = thinned(without_specks(all, 0.0006 * H * H), 0.024);
         let round = if self.look.net == Net::Deep {
             0.035
         } else {
             0.05
         };
-        pen::soften(&without_specks(all, 0.0006 * H * H), round * H)
+        thinned(pen::soften(&all, round * H), 0.018)
     }
 
     /// Everything that grows, both sides.
