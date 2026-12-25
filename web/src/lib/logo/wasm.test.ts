@@ -38,7 +38,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     expect(svg('Morra', 1, 0.5)).toBe(readFileSync(golden, 'utf8').trimEnd());
     expect(print(svg('Mörk Tånd', 7, 0))).toBe(0xc178b62fcf09e957n);
     expect(print(svg('Café Größe', 2, 0.5))).toBe(0x57e5316e5a7d110en);
-    expect(print(svg('Fall & Rise of the 1000 Suns', 3, 1))).toBe(0x808bb364fd0f9673n);
+    expect(print(svg('Fall & Rise of the 1000 Suns', 3, 1))).toBe(0x39d8012baa7e9d1en);
   });
 
   it('says why it cannot draw a name, and goes on drawing', () => {

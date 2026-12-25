@@ -269,9 +269,10 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.14 Crest: a symbol that grows with the metal letters | [#191][191] | M12.5, M12.11 | Open |
 | M12.15 Death metal looks: Rot, Shards and Claw | [#203][203] | M12.5 | Open |
 | M12.16 Root looks: Deep roots, Tree and Tree roots | [#204][204] | M12.5 | Open |
+| M12.17 More variety in Groove | [#207][207] | M12.4 | Open |
 
 Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7, M12.15,
-M12.16 → (5) M12.8 → release **v0.10.0** → (6) M12.9, M12.10 → (7) M12.11, M12.12 → (8) M12.13 →
+M12.16 → (5) M12.8 → release **v0.10.0** → (6) M12.9, M12.10, M12.17 → (7) M12.11, M12.12 → (8) M12.13 →
 (9) M12.14. M12.8 has to be done before the release. After it, the logo page is complete and M12
 could stop there; the rest goes into v0.11.0. M12.5, M12.15 and M12.16 follow sketches that the
 maintainer picked; the metal looks are styles of their own, without a switch.
@@ -367,3 +368,4 @@ maintainer picked; the metal looks are styles of their own, without a switch.
 [195]: https://github.com/sitzriese89/unique-band-name/issues/195
 [203]: https://github.com/sitzriese89/unique-band-name/issues/203
 [204]: https://github.com/sitzriese89/unique-band-name/issues/204
+[207]: https://github.com/sitzriese89/unique-band-name/issues/207

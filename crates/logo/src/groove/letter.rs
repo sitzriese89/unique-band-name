@@ -47,12 +47,12 @@ fn path(
     mut spots: Vec<(Point, bool)>,
     stroke: usize,
     placed: &Placed,
-    grown: &[Long],
+    long: Option<&Long>,
     setup: &Setup,
 ) -> Path {
     // A long line that leaves at an end of the stroke is the same stroke, carried on: drawn on
     // its own, the flat end of the letter would stick out of the bend.
-    for long in grown {
+    if let Some(long) = long {
         match long.from {
             From::Start(s) if s == stroke => {
                 spots.splice(..1, long.way.iter().rev().copied());
@@ -96,7 +96,7 @@ fn filled(points: &[Point], width: f64) -> Path {
     }
 }
 
-pub(super) fn piece(placed: &Placed, top: f64, grown: &[Long], setup: &Setup) -> Piece {
+pub(super) fn piece(placed: &Placed, top: f64, long: Option<&Long>, setup: &Setup) -> Piece {
     let letter = placed.letter;
     let mut piece = Piece::default();
     for (i, stroke) in letter.glyph.strokes.iter().enumerate() {
@@ -107,16 +107,16 @@ pub(super) fn piece(placed: &Placed, top: f64, grown: &[Long], setup: &Setup) ->
             Kind::Open | Kind::Closed => {
                 piece
                     .paths
-                    .push(path(spots.collect(), i, placed, grown, setup));
+                    .push(path(spots.collect(), i, placed, long, setup));
             }
             Kind::Dot => piece.solid.push(filled(&points, setup.pen * 0.9)),
             Kind::Tick => piece.solid.push(filled(&points, setup.pen * 0.6)),
         }
     }
     // A long line that leaves beside the letter's ends is drawn on its own.
-    for long in grown.iter().filter(|l| l.from == From::Beside) {
+    if let Some(long) = long.filter(|l| l.from == From::Beside) {
         piece.paths.push(Path {
-            nodes: rounded(&long.way, false, long.round, setup.pen / 2.0),
+            nodes: rounded(&long.way, false, setup.round, setup.pen / 2.0),
             closed: false,
             end: End::Flat,
             width: setup.pen,

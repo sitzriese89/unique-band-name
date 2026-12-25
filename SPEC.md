@@ -809,12 +809,12 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   does not read as a Q, and so is a letter that ends flat at the bottom (E, S, L), where the line
   would have to loop back. Where no letter can take the line, there is none.
 
-| Slider | Lines side by side | Long line under | Line over the word | Base line |
-|---|---|---|---|---|
-| 0 to under 0.2 | 2 | no | no | straight |
-| 0.2 to under 0.25 | 2 | yes | no | straight |
-| 0.25 to 0.75 | 3 | yes | no | straight up to 0.6, then waving |
-| over 0.75 | 4 | yes | where the first or last letter has a flat bar at the top | waves more, up to 1 |
+| Slider | Lines side by side | Long line under | Base line |
+|---|---|---|---|
+| 0 to under 0.2 | 2 | no | straight |
+| 0.2 to under 0.25 | 2 | yes | straight |
+| 0.25 to 0.75 | 3 | yes | straight up to 0.6, then waving |
+| over 0.75 | 4 | yes | waves more, up to 1 |
 
   Along the way the pen gets a little finer and the letters a little narrower. The seed sets the
   weight of the pen, the width of the letters, how round they are, the gap between the lines and
