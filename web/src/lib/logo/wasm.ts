@@ -7,13 +7,18 @@ interface Exports {
   ubn_input: (length: number) => number;
   ubn_styles: () => void;
   ubn_draw: (seed: number, slider: number) => number;
+  ubn_font: () => number;
   ubn_output: () => number;
   ubn_output_len: () => number;
   ubn_width: () => number;
   ubn_height: () => number;
 }
 
-export async function instantiate(bytes: BufferSource) {
+/** Gives the file of a font of `crates/logo/fonts`, by the name of its folder. */
+export type LoadFont = (id: string) => Promise<Uint8Array>;
+
+/** `loadFont` is called for a font when the first logo needs it, and not again. */
+export async function instantiate(bytes: BufferSource, loadFont: LoadFont) {
   const { instance } = await WebAssembly.instantiate(bytes);
   const wasm = instance.exports as unknown as Exports;
   const encoder = new TextEncoder();
@@ -23,6 +28,21 @@ export async function instantiate(bytes: BufferSource) {
   function output(): string {
     const start = wasm.ubn_output() >>> 0;
     return decoder.decode(new Uint8Array(wasm.memory.buffer, start, wasm.ubn_output_len() >>> 0));
+  }
+
+  function input(bytes: Uint8Array) {
+    const start = wasm.ubn_input(bytes.length) >>> 0;
+    new Uint8Array(wasm.memory.buffer, start, bytes.length).set(bytes);
+  }
+
+  async function addFont(id: string) {
+    const file = await loadFont(id);
+    const head = encoder.encode(`${id}\n`);
+    const message = new Uint8Array(head.length + file.length);
+    message.set(head);
+    message.set(file, head.length);
+    input(message);
+    if (!wasm.ubn_font()) throw new Error(`the font "${id}" can't be read`);
   }
 
   function styles(): LogoStyle[] {
@@ -36,10 +56,9 @@ export async function instantiate(bytes: BufferSource) {
       });
   }
 
-  function draw({ style, name, seed, slider }: DrawRequest): Drawing {
-    const input = encoder.encode(`${style}\n${name}`);
-    const start = wasm.ubn_input(input.length) >>> 0;
-    new Uint8Array(wasm.memory.buffer, start, input.length).set(input);
+  async function draw(request: DrawRequest): Promise<Drawing> {
+    const { style, name, seed, slider } = request;
+    input(encoder.encode(`${style}\n${name}`));
     // The statuses of the crate.
     switch (wasm.ubn_draw(seed, slider)) {
       case 0:
@@ -50,6 +69,9 @@ export async function instantiate(bytes: BufferSource) {
         return { kind: 'too-long' };
       case 3:
         return { kind: 'missing-letter', letter: output() };
+      case 5:
+        await addFont(output());
+        return draw(request);
       default:
         throw new Error(`the engine has no style "${style}"`);
     }

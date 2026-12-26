@@ -49,7 +49,7 @@ spacing) win over it.
 
 All are self-hosted (no requests to a font CDN). Classic's two come from npm packages under the
 SIL Open Font License 1.1, imported in `web/src/routes/+layout.svelte`; a theme's come with its
-stylesheet.
+stylesheet. The page `/licences` lists them all, with the fonts of the logos.
 
 | Token | Role | Classic | Metal | Rock | Pop | Jazz | Hip-hop |
 |---|---|---|---|---|---|---|---|

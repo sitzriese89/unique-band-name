@@ -25,6 +25,8 @@ COPY web/package.json web/pnpm-lock.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")" \
     && pnpm install --frozen-lockfile
 COPY web/ ./
+# The logo styles' fonts and their licences are beside the crate that draws with them.
+COPY crates/logo/fonts /src/crates/logo/fonts
 COPY --from=engine /src/target/wasm32-unknown-unknown/wasm/ubn_logo_wasm.wasm src/lib/logo/engine.wasm
 # Not `pnpm build`: that builds the engine first, and this stage has no Rust.
 RUN pnpm exec vite build

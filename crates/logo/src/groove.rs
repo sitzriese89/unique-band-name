@@ -30,6 +30,7 @@ pub(crate) const FIT: Fit = Fit {
     letter: 0.9,
     line: 1.5,
     stacked: false,
+    uneven: 1.5,
 };
 
 /// What the seed and the slider settle for a whole logo.

@@ -512,12 +512,15 @@ its own (ADR-13).
 - `/compare?names=a,b,c`: compare view.
 - `/generate`: name generator (§6.5).
 - `/shortlist`: the names the visitor saved (§6.6).
+- `/licences`: every font the site ships, for its pages, themes and logos, with its copyright
+  line and its whole licence, linked from the footer (ADR-59).
 - `/logo?name=…`: logos for a name (§6.7). The header has no link to it: "Make a logo" leads
   there from a result page, from the generator's found name and from a checked name in a box of
   a list.
 
 The header of every page links to compare, the generator and the shortlist, the last with the
-number of saved names. The footer of every page has the theme switcher (§9).
+number of saved names. The footer of every page has the theme switcher (§9) and
+a link to the licences.
 
 ### 6.5 Name generator
 
@@ -783,23 +786,26 @@ visitor's browser.
 
 ### 6.7 Logos
 
-A logo is drawn for a name by rules, without a font or a model (ADR-56), by the crate
-`crates/logo`. The page `/logo` runs it in the browser (ADR-58).
+A logo is drawn for a name by rules, without a model (ADR-56), by the crate `crates/logo`. Most
+styles have letters of their own; four start from open fonts (ADR-59). The page `/logo` runs the
+crate in the browser (ADR-58).
 
 - **In:** a name, a style, a seed and a slider from 0 (readable) to 1 (extreme); a value outside
   counts as the nearer end. **Out:** outlines in layers, each with a role (the outer lines and
-  marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
-  background, with nothing of the name in it.
+  marks of the letters, lines inside them, a solid shadow, or pieces of paper), and an SVG in one
+  colour (`currentColor`) without a background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`) and an English name.
+  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`, `stack`, `script`, `paper`,
+  `bubble`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
   for, which the error names.
 - **Letters (grid set):** A to Z, digits, `& + - _ = . , : ; … ! ? ' " / \ ( ) # * % $`, the other
   forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
-  and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
-  drawn as capitals. Every style draws all of them.
+  and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Every
+  style draws all of them and refuses the same others, whatever a font has. Lower case is drawn as
+  capitals, except in Script, Paper and Bubble.
 - **Lines:** in Groove, a name of up to 8 characters is one line (in the black metal looks up to
   11, in the death metal up to 8, in the root looks up to 9, but two words always get a line
   each there). A longer one is broken between words so that the block is about 2.4 times as wide
@@ -877,6 +883,27 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   longer and take more side roots and twigs. Main roots run their full length; a side root or twig
   stops short of what is in its way, and is left out where it would start or end close beside
   another.
+- **Styles from open fonts:** the letters come from a font, and everything else is drawn: they are
+  set by the room between them and not by the font's table, small words are smaller or in lower
+  case, and an accent that a font lacks is the crate's own. A shadow or a piece of paper is a layer
+  of its own, with a clear gap to the letters, so that the logo works in one colour. A shadow never
+  shows through the hole of a letter, and what is too small to print is left out.
+
+| Style | Look | Fonts |
+|---|---|---|
+| Stack | capitals in lines of one width, bent as one block, with a solid shadow | Anton, Shrikhand, Bevan, Dela Gothic One |
+| Script | a rising line of joined letters with a tail drawn out of the last or the first letter, and a shadow | Oleo Script, Shrikhand |
+| Paper | letters cut out of paper, one piece for each letter or a strip for each word, with scissors or torn; on dark paper only the rim is drawn | Anton, Bevan, Dela Gothic One |
+| Bubble | fat letters that lie over each other, with a shadow and a shine | Bagel Fat One, Coiny |
+
+  At 0 all four are a plain word to read. Up to 1 Stack bends more and its shadow gets deeper,
+  Script gets steeper with a heavier tail, Paper gets crooked and jumps, and Bubble turns, jumps
+  and overlaps more. The seed picks one of six builds (six seeds in a row are all six): in Stack
+  the bend (fan, rise, vault, waist, flag, bulge) and the shadow, in Script the tail (sweep, band,
+  turn, forwards, fork, wave) and the shadow, in Paper the pieces and how they lie, in Bubble the
+  case, the line and the shadow. It also picks the font; Stack takes no narrow font for a short
+  line and no wide one for a long line. In Stack no line is stretched so far that an O looks like a
+  D. In Bubble the holes of the letters and the slots of an E stay open: no letter covers them.
 
 **The page `/logo`.**
 
@@ -1338,8 +1365,9 @@ sent to the browser.
 ### 8.4 The logo engine
 
 The logo page (§6.7) costs the server only static files: a worker script and the engine as
-WebAssembly, at most 600 KB compressed, served as `application/wasm` and requested by `/logo`
-alone. It is built with the frontend (`pnpm --dir web engine`, and a stage of the Dockerfile;
+WebAssembly, served as `application/wasm` and requested by `/logo` alone. The fonts of the logo
+styles are files of their own, each requested when the first logo needs it. Engine and fonts
+together are at most 600 KB compressed. It is built with the frontend (`pnpm --dir web engine`, and a stage of the Dockerfile;
 ADR-58) and needs no configuration.
 
 ---

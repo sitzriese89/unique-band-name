@@ -49,6 +49,9 @@ tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
 tracing = "0.1"
 tracing-subscriber = "0.3.23"
+# Reads the outlines of the open fonts of `crates/logo` (ADR-59): pure Rust without dependencies.
+# Without its layout features, since the crate sets the letters itself. Pinned.
+ttf-parser = { version = "=0.25.1", default-features = false, features = ["std"] }
 ubn-core = { path = "crates/core" }
 ubn-logo = { path = "crates/logo" }
 unicode-normalization = "0.1.26"
@@ -75,6 +78,8 @@ opt-level = 2
 [profile.test.package.i_tree]
 opt-level = 2
 [profile.test.package.i_key_sort]
+opt-level = 2
+[profile.test.package.ttf-parser]
 opt-level = 2
 
 # The logo engine for the browser (`web/build-engine.mjs`, ADR-58). Speed before size: it is

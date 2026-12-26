@@ -11,3 +11,4 @@
 *.ico binary
 *.icns binary
 *.wasm binary
+*.ttf binary

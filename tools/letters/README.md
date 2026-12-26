@@ -32,3 +32,14 @@ pnpm --dir web install
 
 The files of a theme keep their names, so a changed font needs a new one to get past a
 browser's cache (ADR-57).
+
+## Fonts of the logos
+
+`logo_fonts.py` fetches the open fonts that some logo styles are drawn with (ADR-59) and writes them
+with their licences to `crates/logo/fonts/`. They come from the repository of Google Fonts, at a fixed
+commit and checked against their hashes. It cuts each down to the letters a logo can have; one with a
+reserved name is written as it was published.
+
+```bash
+/tmp/letters/bin/python tools/letters/logo_fonts.py
+```
