@@ -19,6 +19,10 @@ All notable changes to Unique Band Name are documented here. The format is based
   and Claw with torn ends and a claw under the word.
 - Two root styles for logos: Tree, whose letters stand on roots and carry boughs, and Tree roots
   with the roots alone.
+- Four styles for logos that start from open fonts: Stack, a bent poster with a solid shadow;
+  Script, a rising line with a drawn tail; Paper, letters cut from newspapers; and Bubble, fat
+  letters that lie over each other (ADR-59).
+- A page with every font of the site and its licence, `/licences`, linked in the footer.
 
 ## [0.9.0] - 2026-12-25
 
