@@ -99,6 +99,53 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     );
   });
 
+  /** A file of the engine as a document: XML that is not well-formed fails. */
+  function parsed(svg: string) {
+    const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+    expect(root.nodeName).toBe('svg');
+    return root;
+  }
+
+  it('gives files with a title, a size and nothing but shapes', async () => {
+    const request = { name: 'Rock & Roll', style: 'tree', seed: 3, slider: 0.5 };
+    const files = await engine.files(request);
+    const drawing = await engine.draw(request);
+    if (drawing.kind !== 'logo') throw new Error(drawing.kind);
+    expect(files).toMatchObject({ width: drawing.width, height: drawing.height, thin: false });
+
+    for (const svg of [...Object.values(files.logo), ...Object.values(files.mark)]) {
+      const root = parsed(svg);
+      expect([...root.children].map((child) => child.nodeName).slice(0, 2)).toEqual([
+        'title',
+        'desc',
+      ]);
+      expect(root.querySelector('title')?.textContent).toBe('Rock & Roll');
+      expect([...root.children].slice(2).every((child) => child.nodeName === 'path')).toBe(true);
+      expect(root.querySelectorAll('*')).toHaveLength(root.children.length);
+      const size = [root.getAttribute('width'), root.getAttribute('height')];
+      expect(root.getAttribute('viewBox')).toBe(`0 0 ${size.join(' ')}`);
+    }
+    const fill = (svg: string) => parsed(svg).querySelector('path')!.getAttribute('fill');
+    expect(fill(files.logo.black)).toBe('#000000');
+    expect(fill(files.logo.white)).toBe('#ffffff');
+    expect(fill(files.mark.colour)).toMatch(/^#(?!000000|ffffff)[0-9a-f]{6}$/);
+    const mark = parsed(files.mark.black);
+    expect(mark.getAttribute('width')).toBe(mark.getAttribute('height'));
+  });
+
+  it('gives files of a name of marks and digits', async () => {
+    for (const name of ['1349', '!!!', '24-7', '...']) {
+      const files = await engine.files({ name, style: 'groove', seed: 0, slider: 0.5 });
+      expect(parsed(files.logo.colour).querySelector('title')?.textContent).toBe(name);
+      expect(parsed(files.mark.black).querySelectorAll('path').length).toBeGreaterThan(0);
+    }
+  });
+
+  it('has no files of a name it cannot draw', async () => {
+    const files = engine.files({ name: 'A<B', style: 'groove', seed: 0, slider: 0.5 });
+    await expect(files).rejects.toThrow();
+  });
+
   it('is at most 600 KB compressed, with every font', async () => {
     const files = [new Uint8Array(readFileSync(file))];
     for (const id of readdirSync(fonts)) files.push(await readFont(id));

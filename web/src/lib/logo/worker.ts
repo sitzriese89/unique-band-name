@@ -27,10 +27,11 @@ let engine: ReturnType<typeof load> | undefined;
 
 const reply = (message: EngineReply) => self.postMessage(message);
 
-self.onmessage = async ({ data: { id, request } }: MessageEvent<EngineCall>) => {
+self.onmessage = async ({ data }: MessageEvent<EngineCall>) => {
+  const { id } = data;
   try {
-    const { styles, draw } = await (engine ??= load());
-    reply({ id, value: request ? await draw(request) : styles() });
+    const { styles, ...calls } = await (engine ??= load());
+    reply({ id, value: data.call === 'styles' ? styles() : await calls[data.call](data.request) });
   } catch (error) {
     reply({ id, failed: String(error) });
   }

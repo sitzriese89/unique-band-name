@@ -1,12 +1,13 @@
 // The calls into `crates/logo-wasm`, whose comment describes them. Run by the worker, and by a
 // test that loads the built file.
-import type { DrawRequest, Drawing, LogoStyle } from './engine';
+import type { DrawRequest, Drawing, LogoFiles, LogoStyle } from './engine';
 
 interface Exports {
   memory: WebAssembly.Memory;
   ubn_input: (length: number) => number;
   ubn_styles: () => void;
   ubn_draw: (seed: number, slider: number) => number;
+  ubn_take: (seed: number, slider: number) => number;
   ubn_font: () => number;
   ubn_output: () => number;
   ubn_output_len: () => number;
@@ -56,11 +57,12 @@ export async function instantiate(bytes: BufferSource, loadFont: LoadFont) {
       });
   }
 
-  async function draw(request: DrawRequest): Promise<Drawing> {
+  /** Runs a call that draws, and gives its output as the `svg`. */
+  async function run(call: 'ubn_draw' | 'ubn_take', request: DrawRequest): Promise<Drawing> {
     const { style, name, seed, slider } = request;
     input(encoder.encode(`${style}\n${name}`));
     // The statuses of the crate.
-    switch (wasm.ubn_draw(seed, slider)) {
+    switch (wasm[call](seed, slider)) {
       case 0:
         return { kind: 'logo', svg: output(), width: wasm.ubn_width(), height: wasm.ubn_height() };
       case 1:
@@ -71,11 +73,27 @@ export async function instantiate(bytes: BufferSource, loadFont: LoadFont) {
         return { kind: 'missing-letter', letter: output() };
       case 5:
         await addFont(output());
-        return draw(request);
+        return run(call, request);
       default:
         throw new Error(`the engine has no style "${style}"`);
     }
   }
 
-  return { styles, draw };
+  const draw = (request: DrawRequest) => run('ubn_draw', request);
+
+  async function files(request: DrawRequest): Promise<LogoFiles> {
+    const taken = await run('ubn_take', request);
+    if (taken.kind !== 'logo') throw new Error(`no files of a name that can't be drawn`);
+    const [thin, ...svgs] = taken.svg.split('\n');
+    const [black, white, colour, ...mark] = svgs;
+    return {
+      logo: { black, white, colour },
+      width: taken.width,
+      height: taken.height,
+      mark: { black: mark[0], white: mark[1], colour: mark[2] },
+      thin: thin === 'thin',
+    };
+  }
+
+  return { styles, draw, files };
 }
