@@ -11,6 +11,9 @@ pub(crate) enum Set {
     Hewn,
     /// The sickle letters with a few signs of their own for a wide pen.
     Heavy,
+    /// The sickle letters with the S as a zigzag, which the test for forbidden signs has to find.
+    #[cfg(test)]
+    Bolt,
 }
 
 /// Which way an end of a stroke may grow into a blade.
@@ -71,6 +74,13 @@ const SPEAR: &str = include_str!("spear.txt");
 const HEWN: &str = include_str!("hewn.txt");
 const HEAVY: &str = include_str!("heavy.txt");
 const SIGNS: &str = include_str!("signs.txt");
+#[cfg(test)]
+const BOLT: &str = "\
+S 80
+ ud 80 100 90 : 74,0 14,58
+ jj 80 90 80 : 14,56 72,44
+ jd 90 100 80 : 72,42 12,100
+";
 
 /// The letter `base` of `set`, or nothing where no file has it.
 pub(crate) fn glyph(set: Set, base: char) -> Option<Glyph> {
@@ -79,11 +89,14 @@ pub(crate) fn glyph(set: Set, base: char) -> Option<Glyph> {
         Set::Spear => SPEAR,
         Set::Hewn => HEWN,
         Set::Heavy => HEAVY,
+        #[cfg(test)]
+        Set::Bolt => BOLT,
     };
-    let shared = if set == Set::Heavy {
-        read(SICKLE, base)
-    } else {
-        None
+    let shared = match set {
+        Set::Heavy => read(SICKLE, base),
+        #[cfg(test)]
+        Set::Bolt => read(SICKLE, base),
+        _ => None,
     };
     read(own, base).or(shared).or_else(|| {
         let sign = read(SIGNS, base)?;

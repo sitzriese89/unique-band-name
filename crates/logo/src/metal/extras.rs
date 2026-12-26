@@ -269,7 +269,10 @@ impl Scene<'_> {
                             * taper((1.0 - t) * long, 0.5 * long, 0.3),
                     );
                 }
-                if line.len() > 4 {
+                // Barbs on the long stroke of these make an arrow, a third prong or the bar of a
+                // Wolfsangel (ADR-61).
+                let barbed = matches!((slot.letter.base, k), ('Z', 1) | ('T', 0) | ('Y' | '1', _));
+                if line.len() > 4 && !barbed {
                     out.push((s, Limb { line, half }));
                 }
             }

@@ -107,8 +107,8 @@ X 94
 Y 92 ~
  uj 85 85 35 : 8,0 26,32 52,56
  ud 85 105 80 : 92,0 72,32 53,60 49,101
-// No bar through the Z (Wolfsangel).
+// No bar through the Z, and its two bars nearly level: ends that hook back make a Wolfsangel of it.
 Z 92
- tj 20 80 60 : -8,16 42,6 96,-2
+ tj 20 80 60 : -8,6 42,1 96,-2
  jj 60 105 70 : 93,0 52,48 8,97
- jt 90 85 20 : 6,95 50,96 110,80
+ jt 90 85 20 : 6,95 50,98 110,92

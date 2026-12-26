@@ -20,6 +20,8 @@ mod path;
 mod print;
 mod random;
 mod shape;
+#[cfg(test)]
+mod signs;
 mod svg;
 
 pub use colours::{Colour, Ink};

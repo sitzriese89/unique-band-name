@@ -7,6 +7,7 @@
 use std::f64::consts::PI;
 
 use crate::geom::Point;
+use crate::letters::spell;
 use crate::lines::{Fit, is_small};
 use crate::random::Random;
 use crate::shape::Shape;
@@ -235,7 +236,12 @@ pub(crate) fn letter(
     let [left, top, right, bottom] = frame(&block);
     let high = bottom - top;
     let amount = (0.2 + 0.9 * slider) * random.between(0.9, 1.1);
-    let half = ((right - left) / 2.0).max(0.6 * H);
+    let mut half = ((right - left) / 2.0).max(0.6 * H);
+    // A T by itself under a round bend is an arrow (a Tyr rune, ADR-61): it is bent as it is in the
+    // middle of a wide word.
+    if lone_t(letter) && matches!(build.bend, Bend::Fan | Bend::Vault | Bend::Bulge) {
+        half = half.max(2.0 * H);
+    }
     let face = bent(&block, curve(build.bend, amount, half, high));
     let depth = H * (0.12 + 0.44 * slider) * random.between(0.9, 1.15);
     let way = match build.fall {
@@ -253,6 +259,11 @@ pub(crate) fn letter(
     };
     let shade = shadow(&face, &how);
     Ok(finish(vec![(Role::Letter, face), (Role::Shadow, shade)]))
+}
+
+/// Whether `text` is a T by itself, with or without an accent.
+fn lone_t(text: &str) -> bool {
+    matches!(spell(text).as_deref(), Ok([letter]) if letter.base == 'T')
 }
 
 #[cfg(test)]
