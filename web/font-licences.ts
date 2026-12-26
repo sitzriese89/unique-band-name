@@ -45,10 +45,24 @@ function fromPackage(path: string, use: string): Source {
   return { name: family, uses: [use], file: join(packages, path, 'LICENSE') };
 }
 
+/** The `@fontsource` packages that the code and stylesheets of a folder name, its tests aside. */
+export function importedFonts(folder: string): string[] {
+  const packages = new Set<string>();
+  for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
+    if (!/\.(svelte|ts|css)$/.test(file) || /\.test\.ts$/.test(file)) continue;
+    for (const [, path] of read(folder, file).matchAll(
+      /['"`(]\s*(@fontsource(?:-variable)?\/[a-z0-9-]+)/g,
+    )) {
+      packages.add(path);
+    }
+  }
+  return [...packages];
+}
+
 function sources(): Source[] {
   const found: Source[] = [];
-  const layout = read(import.meta.dirname, 'src/routes/+layout.svelte');
-  for (const [, path] of layout.matchAll(/import '(@fontsource[a-z-]*\/[a-z0-9-]+)/g)) {
+  // What the app itself imports is there whatever the theme, for Classic.
+  for (const path of importedFonts(join(import.meta.dirname, 'src'))) {
     found.push(fromPackage(path, 'Theme Classic'));
   }
   for (const { id, name } of THEMES.slice(1)) {
@@ -76,16 +90,19 @@ function sources(): Source[] {
 }
 
 /** Every font once, by name, with the text of its licence. */
-export function fontLicences(): Source[] {
+export function fontLicences(from: Source[] = sources()): Source[] {
   const byName = new Map<string, Source>();
-  for (const source of sources()) {
+  for (const source of from) {
+    // Also for a font that is on the list already: each copy needs its licence.
+    if (source.file && !existsSync(source.file)) {
+      throw new Error(`${source.name} has no licence: ${source.file}`);
+    }
     const known = byName.get(source.name);
     if (known) {
       if (!known.uses.includes(source.uses[0])) known.uses.push(source.uses[0]);
       continue;
     }
     if (source.file) {
-      if (!existsSync(source.file)) throw new Error(`${source.name} has no licence`);
       const text = readFileSync(source.file, 'utf8');
       const terms = text.indexOf('This Font Software is licensed');
       if (terms < 0) throw new Error(`the licence of ${source.name} has no terms`);

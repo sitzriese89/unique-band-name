@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/svelte';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fontLicences } from '../../../font-licences.ts';
+import { fontLicences, importedFonts } from '../../../font-licences.ts';
 import Page from './+page.svelte';
 
 const box = (name: string) => {
@@ -47,6 +49,32 @@ describe('/licences', () => {
       expect(text, name).toContain('SIL OPEN FONT LICENSE Version 1.1');
       expect(copyright, name).toMatch(/^(Copyright|©) [^\n]+$/);
       expect(text?.startsWith(`\uFEFF${copyright}\n`), name).toBe(true);
+    }
+  });
+
+  it('stops for a font without its licence, also one that is on the list already', () => {
+    const file = '../crates/logo/fonts/anton/OFL.txt';
+    const anton = { name: 'Anton', uses: ['Theme Classic'], file };
+    const copy = { name: 'Anton', uses: ['Logos'], file: '../crates/logo/fonts/none/OFL.txt' };
+    expect(fontLicences([anton])).toHaveLength(1);
+    expect(() => fontLicences([{ ...anton }, copy])).toThrow('Anton has no licence');
+  });
+
+  it('finds an imported font in any file and with any quotes', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'fonts-'));
+    try {
+      mkdirSync(join(folder, 'lib'));
+      writeFileSync(join(folder, 'a.css'), '@import "@fontsource/one/400.css";');
+      writeFileSync(join(folder, 'lib/b.ts'), "import '@fontsource-variable/two';");
+      writeFileSync(join(folder, 'lib/C.svelte'), 'import "@fontsource/three";');
+      writeFileSync(join(folder, 'lib/b.test.ts'), "import '@fontsource/four';");
+      expect(importedFonts(folder).toSorted()).toEqual([
+        '@fontsource-variable/two',
+        '@fontsource/one',
+        '@fontsource/three',
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true });
     }
   });
 });

@@ -50,19 +50,24 @@ fn records(face: &Face, kind: u16) -> String {
     texts.collect::<Vec<_>>().join("\n")
 }
 
-/// Whether a text reserves a name in what stands before the terms, which explain the phrase.
+/// What stands in a licence before its terms, which explain what a reserved name is.
+fn head(licence: &str) -> &str {
+    let terms = licence.find("This Font Software is licensed");
+    &licence[..terms.unwrap_or(licence.len())]
+}
+
+/// Whether a text reserves a name.
 fn reserves(text: &str) -> bool {
     let text = text
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase();
-    let head = text.split("this font software is licensed").next().unwrap();
     ["reserved font name", "reserved fontname"]
         .iter()
         .any(|phrase| {
-            head.match_indices(phrase)
-                .any(|(at, _)| !head[..at].ends_with("no "))
+            text.match_indices(phrase)
+                .any(|(at, _)| !text[..at].ends_with("no "))
         })
 }
 
@@ -83,15 +88,20 @@ fn is_cut_down(face: &Face) -> bool {
 /// What is wrong with shipping this font beside this licence.
 fn fault(font: &[u8], licence: &str) -> Option<String> {
     let face = Face::parse(font, 0).expect("a font");
-    let head = licence.split("This Font Software").next().unwrap();
-    if !licence.contains("SIL OPEN FONT LICENSE Version 1.1") || !head.contains("Copyright") {
+    if !licence.contains("SIL OPEN FONT LICENSE Version 1.1")
+        || !head(licence).contains("Copyright")
+    {
         return Some("the licence is not whole".into());
     }
     if !records(&face, COPYRIGHT).contains("Copyright") {
         return Some("the font has lost its copyright line".into());
     }
+    // A reservation may stand only there, so a font without it could hide one.
+    if records(&face, LICENCE).is_empty() {
+        return Some("the font has lost its licence record".into());
+    }
     let reserved = [
-        licence.to_string(),
+        head(licence).to_string(),
         records(&face, COPYRIGHT),
         records(&face, LICENCE),
     ];
@@ -196,16 +206,37 @@ fn cut(font: &[u8], letters: &str, keep_text: bool) -> Vec<u8> {
     out
 }
 
+/// The font without its records of one kind, as some tools leave them out.
+fn without_record(font: &[u8], kind: u16) -> Vec<u8> {
+    let mut out = font.to_vec();
+    let entry = (12..).step_by(16).find(|&at| &font[at..at + 4] == b"name");
+    let entry = entry.unwrap();
+    let at = u32::from_be_bytes(font[entry + 8..entry + 12].try_into().unwrap()) as usize;
+    let word = |at: usize| u16::from_be_bytes([font[at], font[at + 1]]);
+    let entries = font[at + 6..at + 6 + 12 * usize::from(word(at + 2))].chunks(12);
+    let kept: Vec<&[u8]> = entries.filter(|e| e[6..8] != kind.to_be_bytes()).collect();
+    // The texts stay where they are; nothing names them any more.
+    out[at + 2..at + 4].copy_from_slice(&number(kept.len(), 2));
+    out[at + 6..at + 6 + 12 * kept.len()].copy_from_slice(&kept.concat());
+    out
+}
+
 #[test]
 fn a_cut_down_coiny_or_oleo_script_would_be_found() {
     for (name, own_only) in [("coiny", true), ("oleoscript", false)] {
         let (_, font, licence) = fonts().into_iter().find(|f| f.0 == name).unwrap();
         // Coiny's licence says nothing of a reserved name; the font itself does.
-        assert_eq!(!reserves(&licence), own_only, "{name}");
+        assert_eq!(!reserves(head(&licence)), own_only, "{name}");
         let fault_of = |font: &[u8]| fault(font, &licence).unwrap_or_default();
         let cut_down = "it has a reserved name and is cut down";
         assert_eq!(fault_of(&cut(&font, LETTERS, false)), cut_down, "{name}");
         assert_eq!(fault_of(&cut(&font, LETTERS, true)), cut_down, "{name}");
+        let silent = without_record(&cut(&font, LETTERS, false), LICENCE);
+        assert_eq!(
+            fault_of(&silent),
+            "the font has lost its licence record",
+            "{name}"
+        );
         // Cut to other letters, it is still not what was published.
         let other = cut(&font, &format!("{LETTERS}€©"), true);
         assert!(
@@ -218,12 +249,16 @@ fn a_cut_down_coiny_or_oleo_script_would_be_found() {
 #[test]
 fn a_name_is_reserved_in_any_wording() {
     let rest = "This Font Software is licensed under … \"Reserved Font Name\" refers to";
-    for (head, expected) in [
+    for (line, expected) in [
         ("Copyright 2020 A", false),
         ("Copyright 2020 A, with Reserved\nFont Names \"B\".", true),
         ("Copyright 2020 A, with reserved fontname 'B'", true),
         ("Copyright 2020 A,\nwith no Reserved Font Name.", false),
     ] {
-        assert_eq!(reserves(&format!("{head}\n{rest}")), expected, "{head}");
+        assert_eq!(
+            reserves(head(&format!("{line}\n{rest}"))),
+            expected,
+            "{line}"
+        );
     }
 }
