@@ -5,7 +5,8 @@
   The page asks the engine for one logo at a time and picks the next one only when that answer is
   there, by what it wants to show then. So a dragged slider or a new name never queues up work,
   and an answer to an older question is dropped. The styles and their names come from the engine;
-  a chooser with pictures of the name appears once it has more than one.
+  a chooser with pictures of the name appears once it has more than one: a row to swipe, or on a
+  wide screen two. A picture out of view is drawn when it comes near.
 
   The route passes the URL's name, style, seed and slider and `navigate`; tests pass their own
   `createEngine`.
@@ -60,11 +61,18 @@
   const style = $derived(styles.find((s) => s.id === styleId) ?? styles[0]);
   const first = $derived(seed - (seed % LOGOS));
   const places = Array.from({ length: LOGOS }, (_, i) => i);
+  /** How many styles a row holds on a wide screen; the CSS has the same number. */
+  const WIDE_ROW = 7;
 
   type Answer = { request: DrawRequest; drawing: Drawing };
   /** The answers for the six places, and for the pictures of the styles. */
   let logos = $state.raw<(Answer | undefined)[]>([]);
   let pictures = $state.raw<Record<string, Answer | undefined>>({});
+
+  /** The row of styles, and the styles too far out of its view to be drawn now. */
+  let row = $state<HTMLElement>();
+  let windowWidth = $state(0);
+  let away = $state.raw<Record<string, boolean>>({});
 
   const request = (styleOf: string, seedOf: number): DrawRequest => ({
     name,
@@ -101,6 +109,7 @@
     }
     if (styles.length > 1) {
       for (const other of styles) {
+        if (away[other.id]) continue;
         const wanted = request(other.id, first);
         if (!same(pictures[other.id]?.request, wanted)) return { wanted, place: null };
       }
@@ -117,7 +126,8 @@
     try {
       if (styles.length === 0) styles = await current.styles();
       for (let job = next(); job && engine === current; job = next()) {
-        drawing = true;
+        // Not for the pictures of the styles: swiping would announce the six again.
+        drawing = job.place !== null;
         const answer = { request: job.wanted, drawing: await current.draw(job.wanted) };
         if (engine !== current) return;
         // Asked again: the page may want something else by now.
@@ -153,8 +163,34 @@
 
   $effect(() => {
     // What a new question depends on.
-    void [engine, name, style, seed, slider];
+    void [engine, name, style, seed, slider, away];
     untrack(draw);
+  });
+
+  $effect(() => {
+    // jsdom has no `IntersectionObserver`: there every picture counts as in view.
+    if (!row || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const now = { ...away };
+        for (const { target, isIntersecting } of entries) {
+          now[(target as HTMLElement).dataset.style!] = !isIntersecting;
+        }
+        away = now;
+      },
+      // Half a row ahead, so that a swipe finds most pictures there.
+      { root: row, rootMargin: '0px 50%' },
+    );
+    for (const tile of row.children) observer.observe(tile);
+    return () => observer.disconnect();
+  });
+
+  $effect(() => {
+    // Again for a new name or six others, also by Back, and for a turned phone.
+    void [name, first, windowWidth];
+    const tile = row?.querySelector<HTMLElement>(`[data-style="${style?.id}"]`);
+    // To the middle, so that both neighbours show. `scrollIntoView` could move the page too.
+    if (row && tile) row.scrollLeft = tile.offsetLeft - (row.clientWidth - tile.offsetWidth) / 2;
   });
 
   function update({ push }: { push: boolean }) {
@@ -215,6 +251,8 @@
   );
 </script>
 
+<svelte:window bind:innerWidth={windowWidth} />
+
 <svelte:head>
   <title>Make a logo — Unique Band Name</title>
 </svelte:head>
@@ -264,26 +302,46 @@
     </section>
   {:else}
     {#if styles.length > 1 && name !== ''}
-      <fieldset class="mt-8">
+      <fieldset class="mt-8 min-w-0">
         <legend class="ui-label">Style</legend>
-        <div class="mt-1 flex flex-wrap gap-2" data-testid="styles">
+        <div
+          bind:this={row}
+          class={['styles', styles.length > 2 * WIDE_ROW && 'many']}
+          style:--columns={Math.max(WIDE_ROW, Math.ceil(styles.length / 2))}
+          data-testid="styles"
+        >
           {#each styles as other (other.id)}
             {@const picture = shown(pictures[other.id], request(other.id, first))}
             {@const answer = pictures[other.id]}
-            <label class="ui-choice style">
+            <label class="ui-choice style" data-style={other.id}>
               <input
                 type="radio"
                 name="logo-style"
                 value={other.id}
                 checked={style?.id === other.id}
                 onchange={() => chooseStyle(other.id)}
-                class="sr-only"
+                class="radio"
               />
               <span class="ground sample">
                 {#if picture}
                   <LogoPicture {...picture} label="{name} in {other.name}" />
                 {:else if answer?.request.name === name && answer.drawing.kind !== 'logo'}
                   <span class="text-center text-sm">Can't draw this name</span>
+                {/if}
+                {#if style?.id === other.id}
+                  <svg
+                    class="mark"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    data-icon="check"
+                  >
+                    <path d="M6.5 12.5l4 4 7-8.5" />
+                  </svg>
                 {/if}
               </span>
               {other.name}
@@ -394,19 +452,68 @@
       0 0 0 6px var(--color-accent);
   }
 
+  /* The styles in one row that scrolls sideways. `--shown` tiles fit its width: not a whole
+     number, so that the next one is cut off at the edge at every width. */
+  .styles {
+    --gap: 0.5rem;
+    --edge: 1.25rem;
+    --shown: 2.5;
+    --tile: calc((100% + var(--gap)) / var(--shown) - var(--gap));
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--tile);
+    gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    /* Room for the focus ring; on a phone the row runs to the edge of the screen. */
+    margin-inline: calc(-1 * var(--edge));
+    padding: 0.5rem var(--edge);
+  }
+
   .style {
+    position: relative;
     display: flex;
-    /* Two beside each other on the narrowest phones. */
-    width: min(10rem, calc(50% - 0.25rem));
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
+    padding: 0.375rem;
+    font-size: 1rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  /* Unseen, over the whole tile, so that a click lands on it. A click on a label focuses its
+     radio button instead, and the browser then scrolls the page to where that is. */
+  .radio {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
   }
 
   .sample {
+    position: relative;
     width: 100%;
     height: 5rem;
     padding: 0.25rem;
+  }
+
+  /* The chosen style, not by colour alone. Black on white stands out on the black ground. */
+  .mark {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: #fff;
+    color: #000;
   }
 
   .slider {
@@ -435,13 +542,42 @@
     opacity: 0.5;
   }
 
+  @media (min-width: 30rem) {
+    .styles {
+      --shown: 3.5;
+    }
+  }
+
   @media (min-width: 40rem) {
+    .styles {
+      --edge: 0.5rem;
+      --shown: 4.5;
+    }
+
     .large .ground {
       padding: 2rem;
     }
   }
 
+  @media (min-width: 48rem) {
+    .styles {
+      --shown: 5.5;
+    }
+  }
+
   @media (min-width: 64rem) {
+    /* Two rows of seven, read line by line. More styles make the two rows longer, and they
+       scroll. */
+    .styles {
+      --shown: 7;
+      grid-auto-flow: row;
+      grid-template-columns: repeat(var(--columns), var(--tile));
+    }
+
+    .styles.many {
+      --shown: 7.5;
+    }
+
     .large {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
