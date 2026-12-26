@@ -57,15 +57,15 @@ fn pinned_logos_are_drawn_as_before() {
     let long = "Fall & Rise of the 1000 Suns";
     let pinned = [
         (Style::Stack, "Morra", 0, 0.5, 0xc7f7_b094_f5db_e186),
-        (Style::Stack, long, 1, 1.0, 0x30b9_5f21_1dd8_5918),
+        (Style::Stack, long, 1, 1.0, 0x5b03_b985_79d3_c507),
         (Style::Stack, "Café Größe", 2, 0.75, 0x7887_c457_e708_c992),
         (Style::Stack, "Mörk Tånd", 3, 0.0, 0x0d02_2bec_9872_9278),
         (Style::Script, "Café Größe", 0, 0.5, 0xb924_4bc3_2a41_fb50),
-        (Style::Script, long, 3, 1.0, 0x68b1_444d_02bb_421d),
+        (Style::Script, long, 3, 1.0, 0x43e1_47e4_ab71_ace0),
         (Style::Paper, "Mörk Tånd", 2, 0.5, 0x88eb_db89_8df9_385a),
-        (Style::Paper, long, 3, 1.0, 0x1710_f5e5_2adf_2641),
+        (Style::Paper, long, 3, 1.0, 0xe4db_9735_f0ac_a136),
         (Style::Bubble, "Café Größe", 0, 0.5, 0xf357_9acb_3b4d_92e1),
-        (Style::Bubble, long, 1, 1.0, 0x975b_8717_e317_416a),
+        (Style::Bubble, long, 1, 1.0, 0xecfe_1710_27b5_5661),
     ];
     let mut wrong = Vec::new();
     for (style, name, seed, slider, expected) in pinned {

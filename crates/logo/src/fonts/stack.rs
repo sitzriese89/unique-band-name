@@ -22,6 +22,7 @@ const FIT: Fit = Fit {
     letter: 0.72,
     line: 1.05,
     stacked: false,
+    uneven: 1.3,
 };
 
 /// How far the letters of a line may be made lower or higher than their font has them.
@@ -96,9 +97,10 @@ const BUILDS: [Build; 6] = [
 
 /// The font of a seed among those that suit the longest line: a narrow one would have to be
 /// stretched for a short line, and a wide one makes a long line low.
-fn font(seed: u64, longest: usize) -> Font {
+fn font(seed: u64, longest: usize, count: usize) -> Font {
     let fits = |f: &Font| match f {
-        Font::Anton => longest > 4,
+        // Three short lines of it would be a tower.
+        Font::Anton => longest > if count > 2 { 7 } else { 4 },
         Font::DelaGothicOne => longest < 11,
         _ => true,
     };
@@ -110,11 +112,11 @@ fn font(seed: u64, longest: usize) -> Font {
 fn block(fonts: &Fonts, name: &str, seed: u64) -> Result<Shape, LogoError> {
     let lines = broken(name, &FIT);
     let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1);
-    let letters = Letters::of(fonts, font(seed, longest))?;
+    let letters = Letters::of(fonts, font(seed, longest, lines.len()))?;
     let room = Room {
         air: 0.085 * H,
         least: 0.05 * H,
-        space: 0.2 * H,
+        space: 0.3 * H,
     };
     let mut rows = Vec::new();
     for line in &lines {

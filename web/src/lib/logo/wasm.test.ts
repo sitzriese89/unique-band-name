@@ -74,7 +74,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     expect(readFont.mock.calls).toEqual([['anton']]);
     expect(print(await svg('Café Größe', 0, 0.5, 'script'))).toBe(0xb9244bc32a41fb50n);
     expect(print(await svg('Mörk Tånd', 2, 0.5, 'paper'))).toBe(0x88ebdb898df9385an);
-    expect(print(await svg(long, 1, 1, 'bubble'))).toBe(0x975b8717e317416an);
+    expect(print(await svg(long, 1, 1, 'bubble'))).toBe(0xecfe171027b55661n);
     const loaded = readFont.mock.calls.map(([id]) => id);
     expect(loaded.toSorted()).toEqual(['anton', 'bevan', 'coiny', 'delagothicone', 'oleoscript']);
   });
