@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GROOVE, fakeEngine, picture } from './logo/fake';
 import LogoPage from './LogoPage.svelte';
 
@@ -25,6 +25,25 @@ async function type(name: string) {
   await fireEvent.click(button('Draw'));
   await settle();
 }
+
+/** Thirteen styles, `s0` to `s12`. */
+const MANY = Array.from({ length: 13 }, (_, i) => ({ id: `s${i}`, name: `Style${i}` }));
+const row = () => screen.getByTestId('styles');
+const radio = (name: string) =>
+  within(row()).getByRole('radio', { name: new RegExp(`\\b${name}$`) });
+
+/** Gives the row of styles a size, which jsdom doesn't: 300 wide, a tile of 100 every 110. */
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return 110 * [...(this.parentElement?.children ?? [])].indexOf(this);
+  });
+}
+/** Where the row stands with a style in its middle. */
+const middle = (index: number) => 110 * index - 100;
 
 describe('LogoPage', () => {
   it('draws six logos of a typed name, one of them large on black and white', async () => {
@@ -108,6 +127,111 @@ describe('LogoPage', () => {
     expect(six('Morra')[0]).toHaveAccessibleName('Morra, Thorn, logo 1 of 6');
     expect(navigate).toHaveBeenLastCalledWith('/logo?name=Morra&style=thorn&seed=0&slider=50', {
       push: false,
+    });
+  });
+
+  describe('with more styles than fit', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('brings the style of a link into view, and of Back', async () => {
+      layOut();
+      const { rerender } = await show({ name: 'Morra', style: 's9' }, fakeEngine({ styles: MANY }));
+      expect(radio('Style9')).toBeChecked();
+      expect(row().scrollLeft).toBe(middle(9));
+
+      await rerender({ style: 's4' });
+      expect(radio('Style4')).toBeChecked();
+      expect(row().scrollLeft).toBe(middle(4));
+
+      // Swiped away, and then back to six other logos in the same style.
+      row().scrollLeft = 1000;
+      await rerender({ seed: 6 });
+      expect(row().scrollLeft).toBe(middle(4));
+    });
+
+    it('brings a clicked style into view', async () => {
+      layOut();
+      await show({ name: 'Morra' }, fakeEngine({ styles: MANY }));
+      await fireEvent.click(radio('Style3'));
+      expect(row().scrollLeft).toBe(middle(3));
+    });
+
+    it('is one group of radio buttons, and brings the one an arrow key chose into view', async () => {
+      layOut();
+      const { navigate } = await show({ name: 'Morra', style: 's5' }, fakeEngine({ styles: MANY }));
+      const all = within(screen.getByRole('group', { name: 'Style' })).getAllByRole('radio');
+      expect(all).toHaveLength(13);
+      expect(new Set(all.map((one) => one.getAttribute('name')))).toEqual(new Set(['logo-style']));
+
+      // What a browser does for an arrow key, which jsdom doesn't.
+      const next = radio('Style6') as HTMLInputElement;
+      next.focus();
+      next.checked = true;
+      await fireEvent.change(next);
+      await settle();
+
+      expect(row().scrollLeft).toBe(middle(6));
+      expect(next).toHaveFocus();
+      expect(whats('Morra')[0]).toBe('Morra|s6|0|0.5');
+      expect(navigate).toHaveBeenLastCalledWith('/logo?name=Morra&style=s6&seed=0&slider=50', {
+        push: false,
+      });
+    });
+
+    it('marks the chosen style with a check, not by colour alone', async () => {
+      await show({ name: 'Morra', style: 's2' }, fakeEngine({ styles: MANY }));
+      const marked = () =>
+        [...row().children].filter((tile) => tile.querySelector('[data-icon="check"]'));
+      expect(marked()).toEqual([radio('Style2').closest('label')]);
+
+      await fireEvent.click(radio('Style3'));
+      expect(marked()).toEqual([radio('Style3').closest('label')]);
+    });
+
+    it('draws a picture out of view once it comes into view, after the six logos', async () => {
+      let report: (entries: { target: Element; isIntersecting: boolean }[]) => void = () => {};
+      const watched: Element[] = [];
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(callback: typeof report) {
+            report = callback;
+          }
+          observe(tile: Element) {
+            watched.push(tile);
+          }
+          disconnect() {}
+        },
+      );
+      const engine = fakeEngine({ styles: MANY, held: true });
+      await show({ name: 'Morra' }, engine);
+      const answerAll = async () => {
+        while (engine.pending) {
+          engine.answer();
+          await settle();
+        }
+      };
+      expect(watched).toHaveLength(13);
+      report(watched.map((target, i) => ({ target, isIntersecting: i < 3 })));
+      await answerAll();
+
+      const asked = () => engine.requests.map(({ style, seed }) => `${style}|${seed}`);
+      const six = [0, 1, 2, 3, 4, 5].map((seed) => `s0|${seed}`);
+      expect(asked()).toEqual([...six, 's0|0', 's1|0', 's2|0']);
+
+      report([
+        { target: watched[0], isIntersecting: false },
+        { target: watched[12], isIntersecting: true },
+      ]);
+      await settle();
+      // The six stand: they are not announced again.
+      expect(screen.getByRole('status')).toHaveTextContent('Six logos of Morra are drawn.');
+      await answerAll();
+      expect(asked().slice(9)).toEqual(['s12|0']);
+      expect(within(row()).getByRole('img', { name: 'Morra in Style12' })).toBeInTheDocument();
     });
   });
 

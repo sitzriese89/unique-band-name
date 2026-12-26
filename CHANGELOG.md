@@ -13,6 +13,8 @@ All notable changes to Unique Band Name are documented here. The format is based
   extreme, ask for six more, and see your choice large on black and on white. "Make a logo"
   leads there from a result and from the generator. The logos are drawn in your browser, by
   WebAssembly (ADR-58).
+- The styles on the logo page take little room: one row to swipe on a phone, at most two rows on
+  a wide screen. The chosen one has a check mark and is always brought into view.
 - Three black metal styles for logos: Bat wing, Splinter and Spearhead. The slider takes each
   from a pointed word to blades and tangle.
 - Three death metal styles for logos: Rot with dripping letters, Shards with letters like knives,

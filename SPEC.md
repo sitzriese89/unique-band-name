@@ -910,17 +910,22 @@ crate in the browser (ADR-58).
 - A field for the name with "Draw", a slider from "Readable" to "Extreme" (a native range input,
   0 to 100 in steps of 5) and six logos of the name, with "Six more" for the next six. One is
   chosen and shown large, white on black and black on white, whatever the theme. No verdict.
-- With more than one style, the styles are offered as pictures of the name. With one there is no
-  chooser.
+- With more than one style, the styles are offered as pictures of the name, as one group of radio
+  buttons. With one there is no chooser. Up to 1023 px wide they are one row that is swiped
+  sideways, with the next picture cut off at the edge. From 1024 px they are at most two rows of
+  seven; more than 14 styles make the two rows longer, and these scroll sideways, never the page.
+  The chosen style has a check mark and is brought into view: when it is chosen, by a link and by
+  Back. A picture out of view is drawn when it comes near.
 - **The URL** is `/logo?name=Morra&style=groove&seed=8&slider=50`. `seed` is that of the chosen
   logo, a whole number from 0 to 999999999; the six shown are the six seeds in a row around it
   (`seed` 8 is the third of 6 to 11). `slider` is in per cent. A missing or unfit `seed` is 0, a
   missing or unfit `slider` 50, a missing or unknown `style` the first. So a link shows the same
   logos, until a new version of the crate draws differently. A new name and "Six more" add a
   history entry; choosing, the style and the slider replace it.
-- **Drawing** runs in a worker, one logo at a time, the chosen one first. The page says
-  "Drawing…", stays usable, and shows only what answers its newest question. While only the
-  slider has moved on, the older logos stay, dimmed.
+- **Drawing** runs in a worker, one logo at a time, the chosen one first and the pictures of the
+  styles after the six. The page says "Drawing…" until the six are there, stays usable, and shows
+  only what answers its newest question. While only the slider has moved on, the older logos stay,
+  dimmed.
 - **Errors** are shown in words: no name; a name that is too long; a letter the style lacks,
   which is named; an engine that didn't load, stopped, or can't run for want of WebAssembly,
   with "Try again".
