@@ -32,11 +32,11 @@ shows it, and each PR names its issue with `Fixes #n`.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
 9. **M10**, then release **v0.8.0**. Released.
 10. **M11**, then release **v0.9.0**. Released. M11.5 waits for its data and comes in a later release.
-11. **M12** up to M12.8, with M12.15, M12.16 and M12.18, then release **v0.10.0**; the rest of M12, then
-    release **v0.11.0**. **Now**
-12. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+11. **M12** up to M12.8, with M12.15, M12.16 and M12.18, then release **v0.10.0**. Released.
+12. The rest of **M12**, then release **v0.11.0**. **Now**
+13. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
     before work starts.
-13. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
+14. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
     before it.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
