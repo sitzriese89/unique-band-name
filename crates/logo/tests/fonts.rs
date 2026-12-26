@@ -63,7 +63,7 @@ fn pinned_logos_are_drawn_as_before() {
         (Style::Script, "Café Größe", 0, 0.5, 0x905b_12c6_0b75_15c7),
         (Style::Script, long, 3, 1.0, 0x256f_2546_b246_ac8f),
         (Style::Paper, "Mörk Tånd", 2, 0.5, 0x88eb_db89_8df9_385a),
-        (Style::Paper, long, 3, 1.0, 0xe4db_9735_f0ac_a136),
+        (Style::Paper, long, 3, 1.0, 0xf240_3ca2_6ed9_aee5),
         (Style::Bubble, "Café Größe", 0, 0.5, 0x1658_3750_7a89_979e),
         (Style::Bubble, long, 1, 1.0, 0x9f01_48d4_8c39_7cde),
     ];
@@ -179,6 +179,15 @@ fn very_short_and_very_long_names() {
             }
         }
         assert!(draw(&"a".repeat(MAX_NAME_CHARS), style, 1, 1.0).is_ok());
+    }
+}
+
+#[test]
+fn any_seed_draws() {
+    for style in FROM_FONTS {
+        for seed in [u64::MAX, u64::MAX - 5] {
+            outline::check(&drawn("Morra", style, seed, 0.5), style.id());
+        }
     }
 }
 

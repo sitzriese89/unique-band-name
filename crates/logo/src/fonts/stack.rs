@@ -105,7 +105,7 @@ fn font(seed: u64, longest: usize, count: usize) -> Font {
         _ => true,
     };
     let fonts: Vec<Font> = STACK.into_iter().filter(fits).collect();
-    fonts[((seed + seed / 6) % fonts.len() as u64) as usize]
+    fonts[(seed.wrapping_add(seed / 6) % fonts.len() as u64) as usize]
 }
 
 /// The lines, each as wide as the block, centred on x = 0 with the top of the block at 0.
