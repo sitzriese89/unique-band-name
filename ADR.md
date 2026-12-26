@@ -2730,3 +2730,48 @@ about 425 KB, 160 KB compressed, loaded on `/logo` only; the server sends it unc
 does every file. A browser without WebAssembly gets no logos, and the page says so. The page's
 seeds are its own choice from 0 to 999999999, a part of the crate's 64 bits, since a JavaScript
 number holds no more than 53.
+
+## ADR-59: Own letters first, open fonts second
+
+**Context.** For rock, soul and posters a good font, set well and bent as one block, is the right
+start, and the prototypes of Stack, Script, Paper and Bubble did well in the first blind sheet
+(#193). ADR-56 draws without a font. A font has a licence, a size, and letters that everybody has.
+
+**Decision.**
+
+- **Own letters first.** A style gets letters of its own where the look is in the strokes (metal,
+  Groove), because only a program that knows the strokes can make something grow out of them. A
+  style may start from a font where the look is in the setting, the bend, the shadow or the paper.
+  The crate draws those itself, and sets the letters by the room between them.
+- **Only fonts under the SIL Open Font License,** each in `crates/logo/fonts/<font>/` with its
+  `OFL.txt`. `tools/letters/logo_fonts.py` fetches them at a fixed commit, checked by hash, and
+  cuts them down to the letters of SPEC §6.7. **A font with a reserved name is shipped as it was
+  published, or not at all.** A test reads that from the licence and from the font's own records:
+  Coiny reserves its name only there.
+- **Seven fonts,** chosen by the maintainer from a sheet: Anton, Shrikhand, Bevan, Dela Gothic One,
+  Bagel Fat One (cut down), Oleo Script Bold and Coiny (whole). Which style uses which is one table
+  in `fonts.rs`.
+- **The same characters in every style.** The crate's own letter set decides what is refused. What
+  a font lacks is made of its base letter and the accents of the crate.
+- **`ttf-parser`, pinned at 0.25.1,** reads the outlines. Pure Rust without dependencies or `unsafe`,
+  MIT or Apache-2.0; used without its layout features. `skrifa` does more (hinting, variable fonts)
+  and brings several crates. Outlines turned into a file of our own would be a changed font in
+  another format, with the same duties and one more step. The outlines are plain additions and
+  products, so they are the same everywhere; `libm` does the rest, as in ADR-56.
+- **Loaded with their logo.** Natively the fonts are built in (`draw`). The engine of the browser
+  has none (`draw_with`): it names the font it lacks, the worker loads that file and draws again.
+  Built in, all seven would add 146 KB to the 366 KB of the compressed engine and 290 KB to what
+  the server sends, which is not compressed, for visitors who only want Groove too.
+- **Layers with a role.** `Shadow` and `Paper` join `Letter` and `Line`. No two layers touch: a gap
+  is cut between them. So one colour works, and an export can colour them (M12.6).
+- **The licences are on a page,** `/licences`, linked from the footer: every font of the pages, the
+  themes and the logos, with its copyright line and its text. The list is made from what is built
+  in, and a font without a licence stops the build.
+
+**Supersedes.** ADR-56: that logos are drawn without a font, and that `i_overlay` is used for union
+and difference only (now also for what two shapes share, and to clean outlines that were moved).
+
+**Consequences.** A style from a font can look like everybody's font, so it has to earn its place in
+the setting. A new font needs its licence read, also inside the file. A visitor who looks at all
+styles loads up to seven more files, and one that doesn't load stops the page's engine, with "Try
+again". Another choice of font draws a saved logo differently.

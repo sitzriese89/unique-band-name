@@ -10,4 +10,12 @@ describe('SiteFooter', () => {
     );
     expect(await screen.findByText('Server version 1.2.3')).toBeInTheDocument();
   });
+
+  it('links to the licences of the fonts', () => {
+    render(SiteFooter, { loadHealth: async () => ({ status: 'ok', version: '1.2.3' }) });
+    expect(screen.getByRole('link', { name: 'Fonts and licences' })).toHaveAttribute(
+      'href',
+      '/licences',
+    );
+  });
 });

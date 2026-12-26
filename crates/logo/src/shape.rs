@@ -54,12 +54,33 @@ pub(crate) fn union(pieces: &Shape) -> Shape {
     overlay(pieces, &Shape::new(), OverlayRule::Union)
 }
 
+/// What the outlines of `pieces` go round more often forwards than backwards: the loops that an
+/// outline moved outwards or inwards makes at its bends fall away.
+pub(crate) fn unlooped(pieces: &Shape) -> Shape {
+    if pieces.is_empty() {
+        return Shape::new();
+    }
+    pieces
+        .overlay(&Shape::new(), OverlayRule::Union, FillRule::Positive)
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
 /// `shape` without what `cut` covers.
 pub(crate) fn difference(shape: Shape, cut: &Shape) -> Shape {
     if shape.is_empty() || cut.is_empty() || !touch(&shape, cut) {
         return shape;
     }
     overlay(&shape, cut, OverlayRule::Difference)
+}
+
+/// What both shapes cover.
+pub(crate) fn common(a: &Shape, b: &Shape) -> Shape {
+    if a.is_empty() || b.is_empty() || !touch(a, b) {
+        return Shape::new();
+    }
+    overlay(a, b, OverlayRule::Intersect)
 }
 
 /// Whether the boxes around two shapes overlap.
