@@ -96,7 +96,7 @@
     return { ...answer.drawing, stale: !same(answer.request, wanted) };
   }
 
-  /** Why the style can't draw the name. It holds for every seed and slider. */
+  /** Why the style can't or won't draw the name. It holds for every seed and slider. */
   const refusal = $derived.by(() => {
     const answer = logos.find((a) => a && a.request.name === name && a.request.style === style?.id);
     return answer && answer.drawing.kind !== 'logo' ? answer.drawing : null;
@@ -260,6 +260,10 @@
         const other = styles.length > 1 ? ', or choose another style' : '';
         return `${style?.name} has no letter for “${refusal.letter}”. Change or leave out that letter${other}.`;
       }
+      case 'refused':
+        return `“${refusal.part}” can't be used in a logo.`;
+      case 'refused-number':
+        return `“${refusal.number}” can't be used in the style ${style?.name}. Choose another style.`;
       default:
         return '';
     }
@@ -352,7 +356,11 @@
                 {#if picture}
                   <LogoPicture {...picture} label="{name} in {other.name}" />
                 {:else if answer?.request.name === name && answer.drawing.kind !== 'logo'}
-                  <span class="text-center text-sm">Can't draw this name</span>
+                  <span class="text-center text-sm">
+                    {answer.drawing.kind === 'refused-number'
+                      ? `Not with “${answer.drawing.number}”`
+                      : "Can't draw this name"}
+                  </span>
                 {/if}
                 {#if style?.id === other.id}
                   <svg

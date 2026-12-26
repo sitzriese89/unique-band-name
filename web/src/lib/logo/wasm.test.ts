@@ -99,6 +99,22 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     );
   });
 
+  it('refuses names and number codes, also when asked for files', async () => {
+    const ask = (name: string, style: string) => ({ name, style, seed: 0, slider: 0.5 });
+    expect(await engine.draw(ask('Dead/Nazis', 'paper'))).toEqual({
+      kind: 'refused',
+      part: 'Nazis',
+    });
+    expect(await engine.draw(ask('14/88', 'groove'))).toEqual({ kind: 'refused', part: '14/88' });
+    expect(await engine.draw(ask('Class of 88', 'shards'))).toEqual({
+      kind: 'refused-number',
+      number: '88',
+    });
+    expect(await engine.draw(ask('Class of 88', 'groove'))).toMatchObject({ kind: 'logo' });
+    await expect(engine.files(ask('Sieg Heil', 'groove'))).rejects.toThrow();
+    await expect(engine.files(ask('Class of 88', 'tree'))).rejects.toThrow();
+  });
+
   /** A file of the engine as a document: XML that is not well-formed fails. */
   function parsed(svg: string) {
     const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;

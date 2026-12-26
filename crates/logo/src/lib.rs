@@ -120,6 +120,25 @@ impl Style {
             Style::Bubble => "Bubble",
         }
     }
+
+    /// Whether its letters run out into blades, thorns, torn ends or roots, as in logos of black
+    /// and death metal. Shards is one of them: its letters are knives. A number that is harmless in
+    /// a round letter and a code of neo-Nazis in this look (88, 18) is not drawn in such a style
+    /// (ADR-61); the caller sees to that, since this crate knows no words. A new style has to say
+    /// here what it is.
+    pub fn is_sharp(self) -> bool {
+        match self {
+            Style::BatWing
+            | Style::Splinter
+            | Style::Spearhead
+            | Style::Rot
+            | Style::Shards
+            | Style::Claw
+            | Style::Tree
+            | Style::TreeRoots => true,
+            Style::Groove | Style::Stack | Style::Script | Style::Paper | Style::Bubble => false,
+        }
+    }
 }
 
 /// What the lines of a layer are, so that colours can be given to them.
