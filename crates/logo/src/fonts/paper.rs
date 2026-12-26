@@ -5,10 +5,10 @@
 //! from a tidy row to crooked pieces that jump. The seed picks one of six builds, which differ in
 //! the pieces and how they lie, and the fonts.
 
-use crate::geom::{Point, add, distance, mul, normal, rotate, sub, unit};
+use crate::geom::{Point, add, area, distance, mul, normal, rotate, sub, unit};
 use crate::lines::Fit;
 use crate::random::Random;
-use crate::shape::{Contour, Shape, common, difference, union};
+use crate::shape::{Contour, Shape, common, contains, difference, parts, union};
 use crate::{Logo, LogoError, Role};
 
 use super::cast::{grown, mapped, moved, without_crumbs, without_slivers};
@@ -127,6 +127,18 @@ impl Piece {
     }
 }
 
+/// A sign that hangs below the line or stands above the capitals, such as `_` or `(`, moved and if
+/// need be made smaller, so that its piece of paper holds it.
+fn fitted(sign: Shape) -> Shape {
+    let [_, top, _, bottom] = frame(&sign);
+    if top >= -1.12 * H && bottom <= 0.06 * H {
+        return sign;
+    }
+    let k = (H / (bottom - top)).min(1.0);
+    let far = (0.03 * H - bottom * k).min(0.0).max(-H - top * k);
+    mapped(&sign, |p| [p[0] * k, p[1] * k + far])
+}
+
 /// The hand that cuts: what the seed and the slider settle for a whole logo.
 struct Hand<'a> {
     random: Random,
@@ -215,6 +227,7 @@ impl Hand<'_> {
             let mut lean = self.off(0.05 * H);
             let mut turned: Option<f64> = None;
             for letter in word {
+                let letter = fitted(letter);
                 let kind = kind(&build);
                 let [left, _, right, _] = frame(&letter);
                 let pile = build.lay == Lay::Pile;
@@ -306,9 +319,53 @@ impl Hand<'_> {
     }
 }
 
+/// What is seen of the paper and of the letter of a piece, under the one that lies over it.
+fn seen(piece: &Piece, over: Option<&Piece>) -> [Shape; 2] {
+    let mut paper = match piece.kind {
+        Kind::Light => difference(piece.paper.clone(), &piece.letter),
+        Kind::Dark => difference(piece.paper.clone(), &grown(&piece.paper, -RIM)),
+        Kind::Bare => Shape::new(),
+    };
+    let mut letter = match piece.kind {
+        Kind::Light => Shape::new(),
+        // It keeps clear of the rim.
+        Kind::Dark => common(&piece.letter, &grown(&piece.paper, -RIM - 0.5 * GAP)),
+        Kind::Bare => piece.letter.clone(),
+    };
+    if let Some(over) = over {
+        // With a clear line around it.
+        let over = grown(over.cover(), GAP);
+        paper = without_slivers(&difference(paper, &over), 0.02 * H);
+        letter = difference(letter, &over);
+    }
+    // The inside of a ring is an island of paper, and no crumb however small it is, unless most
+    // of it is covered.
+    let holes: Shape = piece
+        .letter
+        .iter()
+        .filter(|c| area(c) < 0.0)
+        .cloned()
+        .collect();
+    let inside = |part: &Shape| {
+        let size: f64 = part.iter().map(|c| area(c)).sum();
+        // Its corners lie on the edge of the hole.
+        let [left, top, right, bottom] = frame(part);
+        let middle = [(left + right) / 2.0, (top + bottom) / 2.0];
+        holes
+            .iter()
+            .any(|hole| size > -0.5 * area(hole) && contains(std::slice::from_ref(hole), middle))
+    };
+    let paper = parts(&paper)
+        .into_iter()
+        .filter(|part| part.iter().map(|c| area(c)).sum::<f64>() >= 0.006 * H * H || inside(part))
+        .flatten()
+        .collect();
+    [paper, without_crumbs(&letter, 0.002 * H * H, 0.0)]
+}
+
 pub(crate) fn draw(fonts: &Fonts, name: &str, seed: u64, slider: f64) -> Result<Logo, LogoError> {
     let build = BUILDS[(seed % 6) as usize];
-    let shift = ((seed + seed / 6) % PAPER.len() as u64) as usize;
+    let shift = (seed.wrapping_add(seed / 6) % PAPER.len() as u64) as usize;
     let count = if build.mixed { PAPER.len() } else { 1 };
     let fonts = (0..count).map(|i| Letters::of(fonts, PAPER[(shift + i) % PAPER.len()]));
     let mut hand = Hand {
@@ -355,27 +412,10 @@ pub(crate) fn draw(fonts: &Fonts, name: &str, seed: u64, slider: f64) -> Result<
     let mut papers = [Shape::new(), Shape::new()];
     let mut letters = Shape::new();
     for (i, piece) in pieces.iter().enumerate() {
-        let mut paper = match piece.kind {
-            Kind::Light => difference(piece.paper.clone(), &piece.letter),
-            Kind::Dark => difference(piece.paper.clone(), &grown(&piece.paper, -RIM)),
-            Kind::Bare => Shape::new(),
-        };
-        let mut letter = match piece.kind {
-            Kind::Light => Shape::new(),
-            // It keeps clear of the rim.
-            Kind::Dark => common(&piece.letter, &grown(&piece.paper, -RIM - 0.5 * GAP)),
-            Kind::Bare => piece.letter.clone(),
-        };
-        // The next piece lies on it, with a clear line around.
-        if let Some(next) = pieces.get(i + 1)
-            && build.lay == Lay::Pile
-        {
-            let over = grown(next.cover(), GAP);
-            paper = without_slivers(&difference(paper, &over), 0.02 * H);
-            letter = difference(letter, &over);
-        }
-        papers[i % 2].extend(without_crumbs(&paper, 0.006 * H * H, 0.0));
-        letters.extend(without_crumbs(&letter, 0.002 * H * H, 0.0));
+        let over = pieces.get(i + 1).filter(|_| build.lay == Lay::Pile);
+        let [paper, letter] = seen(piece, over);
+        papers[i % 2].extend(paper);
+        letters.extend(letter);
     }
     let [first, second] = papers;
     Ok(finish(vec![
@@ -383,4 +423,85 @@ pub(crate) fn draw(fonts: &Fonts, name: &str, seed: u64, slider: f64) -> Result<
         (Role::Paper, second),
         (Role::Letter, letters),
     ]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A sign on a plain piece of paper, as `Hand::row` lays it, `k` as large.
+    fn piece(letters: &Letters, sign: &Sign, kind: Kind, k: f64) -> Piece {
+        let letter = fitted(letters.letter(sign));
+        let [left, top, right, bottom] = frame(&letter);
+        // A letter with an accent is made as high as a capital.
+        let (high, middle) = (bottom - top, (top + bottom) / 2.0);
+        let k = if sign.letter.is_alphanumeric() {
+            k * (H / high).clamp(0.6, 1.3)
+        } else {
+            k
+        };
+        let letter = mapped(&letter, |p| [p[0] * k, (p[1] - middle) * k]);
+        let (wide, high) = ((right - left) * k, high * k + 0.4 * H);
+        let [x, y] = [left * k - 0.2 * H, high / 2.0];
+        let end = x + wide + 0.4 * H;
+        Piece {
+            paper: vec![vec![[x, -y], [end, -y], [end, y], [x, y]]],
+            letter,
+            kind,
+        }
+    }
+
+    #[test]
+    fn the_holes_of_letters_stay_open() {
+        let fonts = Fonts::built_in();
+        for font in PAPER {
+            let letters = Letters::of(&fonts, font).unwrap();
+            for sign in read("ÅŮåůÄÖØøÆæŒœßÞþÐðABDOPQRabdegopq0689&%#").unwrap() {
+                // A long line is made smaller, down to 0.7.
+                for k in [0.7, 1.0, 1.45] {
+                    for kind in [Kind::Light, Kind::Dark] {
+                        let piece = piece(&letters, &sign, kind, k);
+                        let holes = piece.letter.iter().filter(|c| area(c) < 0.0).count();
+                        let [paper, letter] = seen(&piece, None);
+                        let logo = finish(vec![(Role::Paper, paper), (Role::Letter, letter)]);
+                        let left = if kind == Kind::Light {
+                            // Every hole is an island in the sheet.
+                            parts(&logo.layers[0].shape).len() - 1
+                        } else {
+                            let ink = &logo.layers[1].shape;
+                            ink.iter().filter(|c| area(c) < 0.0).count()
+                        };
+                        let what = format!("{} in {font:?}, {kind:?}, {k}", sign.letter);
+                        assert_eq!(left, holes, "{what}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_paper_holds_its_sign() {
+        let fonts = Fonts::built_in();
+        for seed in 0..36 {
+            let build = BUILDS[seed % 6];
+            let mut hand = Hand {
+                random: Random::new(seed as u64),
+                tears: Random::new(seed as u64),
+                build,
+                fonts: PAPER.map(|font| Letters::of(&fonts, font).unwrap()).into(),
+                crooked: 0.15 + 0.0725 * (seed % 11) as f64,
+            };
+            // Another first font for each.
+            hand.fonts.rotate_left(seed / 6 % 3);
+            for name in ["___", "a_b", "(a)", "a,b;", "$/\\*"] {
+                for piece in hand.row(name).unwrap() {
+                    if piece.kind != Kind::Bare {
+                        let out = difference(piece.letter.clone(), &piece.paper);
+                        let out: f64 = out.iter().map(|c| area(c)).sum();
+                        assert!(out < 1.0, "{name}, seed {seed}: {out} hangs over the edge");
+                    }
+                }
+            }
+        }
+    }
 }

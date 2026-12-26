@@ -296,7 +296,7 @@ fn tail(kind: Tail, line: &[Placed], size: f64) -> Option<(usize, Shape)> {
 pub(crate) fn draw(fonts: &Fonts, name: &str, seed: u64, slider: f64) -> Result<Logo, LogoError> {
     let mut random = Random::new(seed ^ 0x7363_7269_7074);
     let build = BUILDS[(seed % 6) as usize];
-    let font = SCRIPT[((seed + seed / 6) % SCRIPT.len() as u64) as usize];
+    let font = SCRIPT[(seed.wrapping_add(seed / 6) % SCRIPT.len() as u64) as usize];
     let large = 1.08 + 0.3 * slider * random.between(0.7, 1.1);
     let rows = set(name, &Letters::of(fonts, font)?, large)?;
     let size = 0.72 + 0.65 * slider;
