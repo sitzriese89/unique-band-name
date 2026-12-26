@@ -272,11 +272,14 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.17 More variety in Groove | [#207][207] | M12.4 | Open |
 | M12.18 A compact style chooser on the logo page | [#210][210] | M12.16 | Done (#213) |
 | M12.19 Deep roots: roots that join without a knot | [#212][212] | M12.16 | Open |
+| M12.20 Refuse "Lynch" before the name of a group of people in a logo | [#219][219] | M12.8 | Open |
+| M12.21 Theme fonts with a reserved name | [#220][220] | M12.7 | Open |
 
 Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7, M12.15,
-M12.16 → M12.18 → (5) M12.8 → release **v0.10.0** → (6) M12.9, M12.10, M12.17, M12.19 → (7) M12.11, M12.12 → (8) M12.13 →
-(9) M12.14. M12.8 has to be done before the release. After it, the logo page is complete and M12
-could stop there; the rest goes into v0.11.0. M12.5, M12.15 and M12.16 follow sketches that the
+M12.16 → M12.18 → (5) M12.8 → release **v0.10.0** → (6) M12.20, M12.21 → (7) M12.9, M12.10,
+M12.17, M12.19 → (8) M12.11, M12.12 → (9) M12.13 → (10) M12.14. M12.8 has to be done before the
+release. After it, the logo page is complete and M12 could stop there; the rest goes into v0.11.0.
+M12.20 closes a gap in M12.8 and comes first. M12.5, M12.15 and M12.16 follow sketches that the
 maintainer picked; the metal looks are styles of their own, without a switch.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
@@ -373,3 +376,5 @@ maintainer picked; the metal looks are styles of their own, without a switch.
 [207]: https://github.com/sitzriese89/unique-band-name/issues/207
 [210]: https://github.com/sitzriese89/unique-band-name/issues/210
 [212]: https://github.com/sitzriese89/unique-band-name/issues/212
+[219]: https://github.com/sitzriese89/unique-band-name/issues/219
+[220]: https://github.com/sitzriese89/unique-band-name/issues/220
