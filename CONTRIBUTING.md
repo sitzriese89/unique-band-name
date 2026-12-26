@@ -84,8 +84,10 @@ test of the built engine is skipped (not in CI). `pnpm dev` builds the engine on
 start: after a change of the crates, run `pnpm --dir web engine` again.
 
 A new style is made in `crates/logo` alone: a variant of `Style`, its id and name, its entry in
-`Style::ALL` and its arm in `draw`. The page takes the list from the engine. The tests that name
-the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get the new one.
+`Style::ALL`, its arm in `draw_with` and its colours for downloads in `colours.rs`, which have to be
+seen on black and on white (ADR-60; a test checks the contrast). The page takes the list from the
+engine. The tests that name the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get
+the new one.
 
 The styles **from open fonts** (`crates/logo/src/fonts/`, ADR-59) take their letters from
 `crates/logo/fonts/`. Which style uses which font is one table in `fonts.rs`; `face.rs` reads the

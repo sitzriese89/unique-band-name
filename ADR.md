@@ -2775,3 +2775,46 @@ and difference only (now also for what two shapes share, and to clean outlines t
 the setting. A new font needs its licence read, also inside the file. A visitor who looks at all
 styles loads up to seven more files, and one that doesn't load stops the page's engine, with "Try
 again". Another choice of font draws a saved logo differently.
+
+## ADR-60: What a logo promises
+
+**Context.** A logo is of use only outside the site, so visitors can take it with them (M12.6). Then
+it is on a poster, and people ask what they may do with it, whether it is theirs, and whether it
+prints. The project can't answer all of that, and it should not look as if it did.
+
+**Decision.** What a downloaded logo promises:
+
+- **It is the logo on the page.** The same outlines, as an SVG file or as a PNG made of that file.
+  The style, the seed and the slider are in the file's description, so it can be drawn again, until a
+  new version of the crate draws differently (ADR-56).
+- **It is only shapes.** No font to install, no script, no link, no picture inside. Whoever opens it
+  gets a title, a description and paths. Letters from open fonts are outlines too, which their
+  licence allows without a credit (ADR-59).
+- **It stays in the browser.** The engine makes the SVG and the browser's canvas the PNG. Nothing is
+  sent or kept, and nothing is saved without a click.
+- **It can be seen.** The colours of a style are chosen in the crate, next to the drawing, and
+  tested to stand out from black and from white, since the background is transparent.
+- **A hint about print, not a guarantee.** The crate looks for lines, not for points, that are thinner
+  than 0.3 mm on a print 30 cm wide. The narrowest place of a logo would say nothing: every blade ends
+  in a point of no width. So the shape is opened with a disc of 0.3 mm (made narrower by half and
+  wider again), and what that takes away is judged by its form. Gaps are not judged.
+
+What it does not promise, said in plain words by the buttons (SPEC §5.4):
+
+- **No rights of the project.** We claim none, and ask for no credit.
+- **Not checked against real logos.** There is no source to ask, and a likeness is a matter of taste
+  and of courts.
+- **Perhaps no copyright for the band either.** A work made by a click may not be protected.
+- **No legal advice.**
+
+Considered and left out: one ZIP with everything (a dependency, for files that are taken one at a
+time), PDF and EPS (drawing programs make them from the SVG), a background colour (every program can
+add one, none can take it away cleanly), and a choice of colours (that belongs to a drawing program,
+or to a later item).
+
+**Consequences.** A new style needs its colours in `colours.rs`; the tests say when a pair is too weak.
+The files of a logo take about one and a half times as long as its drawing, so they are made only for
+the chosen one, after the six. A logo in a file does not change with the site; the one behind a link
+may. At 32 pixels a few marks are weak, because the letter itself is: the I of every metal look is a
+bare stroke, the N of Groove an arch, the V of one font of Bubble close to a U, and in Script the tail
+gives an I and an F a foot.
