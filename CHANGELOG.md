@@ -31,7 +31,7 @@ All notable changes to Unique Band Name are documented here. The format is based
   what a logo does not promise (ADR-60).
 - Some names are never drawn as a logo: those with a word the generator refuses too, with a slogan
   of the Nazis or of a hate group, and with the number 1488. The page says which part it is. 88 and
-  18 are drawn, but not in the sharp styles (ADR-61).
+  18 are drawn, but not in the sharp styles. The surname Lynch is drawn (ADR-61).
 - Letters that never look like a forbidden sign: every letter in every style is compared with the
   Sig runes, the swastika and other signs of the far right (ADR-61).
 

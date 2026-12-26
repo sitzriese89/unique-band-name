@@ -239,7 +239,8 @@ Some common traits come near signs of the far right. Don't learn these, however 
 | Sun or wheel behind the middle, rays bent | Black sun | No rayed discs |
 | Three-pronged stem ends | Life and death runes | Prongs uneven, or two |
 
-M12.8 added a test for these signs and a contact sheet of every letter pair (ADR-61).
+M12.8 added a test for these signs and a contact sheet of every letter pair, which
+the maintainer looked at on 2026-12-26 (ADR-61).
 
 ## Sources and their terms (read 2026-12-24)
 

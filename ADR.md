@@ -2838,6 +2838,10 @@ passing our test says nothing about the law.
   groups banned in Germany. Each has its basis in a comment. What is mainly something else is left out
   ("Heil" or "Honour" alone). The list is ours, and the maintainer decides on additions. The
   generator does not read it, so its names stay the same.
+- **"Lynch" is allowed in a logo** (the maintainer's decision), since it is a common surname. Its other
+  forms (lynching, lynched, lynches, lyncher) are no names and stay refused. As a word to include,
+  "lynch" is refused as before (ADR-54): there a verb pattern would use it. The exception is in core,
+  not in `refused.txt`. So "Lynch Mob" is drawn too.
 - **Read as a person would write it on purpose:** any case, accents put on or left out, signs or
   spaces between letters, digits for letters, drawn-out letters. Only whole words count, or "Grape",
   "Ashkenazi" and "Therapists" would be refused.
@@ -2858,12 +2862,15 @@ passing our test says nothing about the law.
 - **What came too near was redrawn:** a T or I alone in Stack bends no more than in a wide word (they
   were arrows); the bar of the T in Shards is heavy on one side; the bars of the Z in Spearhead are nearly
   level; Splinter has no slivers on the long strokes of Z, T, Y and 1; II has no roots between its stems.
-- **A person looks at a contact sheet** after each change of a letter. The test can't replace that.
+- **A person looks at a contact sheet** after each change of a letter. The test can't replace that. The
+  maintainer looked at the sheet of these letters on 2026-12-26 and found the signs good.
+- **The striped `+` of Groove stays** (the maintainer's decision). It reminds of the beam cross of the
+  Wehrmacht, which is not among the signs of #185, and the test doesn't look for it.
 - **Rules for new styles and emblems** are in
   [CONTRIBUTING.md](CONTRIBUTING.md#signs-that-are-never-drawn).
 
 **Supersedes.** ADR-52 and ADR-54: only that the refused words are looked at for nothing but the word to
-include.
+include. What they say about that word stays, "lynch" among it.
 
 **No list is ever complete.** Not seen through are other spellings ("Hittler"), a refused word inside a
 longer one ("Hitlerland"), numbers in words, other codes (28, 8814), other languages, and new slogans. The
@@ -2872,7 +2879,8 @@ wants a hateful logo can still make one elsewhere. The aim is that ours are not 
 with the obvious words.
 
 **Consequences.** Some harmless names can't be drawn. Of 261,769 artists in the MusicBrainz sample of
-December 2026, 89 are refused: 67 of them people called Lynch, and bands such as Toxic Holocaust and
-Golden Dawn. All of them hold a word or slogan of the lists, none is refused by the reading of digits and
+December 2026, 22 are refused, counted again with the exception for "Lynch" (without it they were 89, and
+the other 67 have that word): bands such as Toxic Holocaust and Golden Dawn, and people called Göring or
+Bormann. All of them hold a word or slogan of the lists, none is refused by the reading of digits and
 gaps. None of the generator's names is refused. A new word in `refused.txt` now also refuses logos. A saved
 logo with one of the redrawn letters looks different.

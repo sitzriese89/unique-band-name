@@ -57,7 +57,7 @@ const GROUPS_TXT: &str = include_str!("../../groups.txt");
 
 /// Words that are refused for what they stand for (`refused.txt`, ADR-52, ADR-54): leading
 /// Nazis, the camps, sexual violence, lynching and the like. Never a word to include, and never
-/// drawn as a logo ([`crate::refused_part`]).
+/// drawn as a logo, but for one surname ([`crate::refused_part`]).
 const REFUSED_TXT: &str = include_str!("../../refused.txt");
 
 /// The words of a list file: any number on a line, `#` lines are comments.

@@ -46,12 +46,20 @@ const TYPED_SLOGANS: [&str; 15] = [
     "combat 18",
 ];
 
-/// The part of `name` for which it is refused, as it was typed: a word of `refused.txt`, a hate
-/// slogan, or the number code 1488. A word that names a group of people is no reason (unlike
+/// The one word of `refused.txt` that a typed name may have: a common surname (David Lynch). Its
+/// other forms are no names and stay refused, and so does the word itself as one to include in a
+/// generated name, where a verb pattern would use it (ADR-54). A decision of the maintainer (ADR-61).
+const SURNAME: &str = "lynch";
+
+/// The part of `name` for which it is refused, as it was typed: a word of `refused.txt` except
+/// [`SURNAME`], a hate slogan, or the number code 1488. A word that names a group of people is no reason (unlike
 /// ADR-48): here nobody puts a verb before it.
 pub fn refused_part(name: &str) -> Option<&str> {
     let typed = Typed::read(name);
-    let words = || refused_words().find_map(|word| typed.find(word));
+    let words = || {
+        let mut all = refused_words().filter(|&word| word != SURNAME);
+        all.find_map(|word| typed.find(word))
+    };
     let slogans = || {
         let mut all = HATE_SLOGANS.iter().chain(&TYPED_SLOGANS);
         all.find_map(|slogan| {
@@ -384,6 +392,21 @@ mod tests {
     }
 
     #[test]
+    fn the_surname_lynch_is_drawn_and_its_other_forms_are_refused() {
+        assert_fine(&["Lynch", "David Lynch", "LYNCH", "Lynch Mob", "Lynch's"]);
+        assert_refused(&[
+            ("Lynching", "Lynching"),
+            ("The Lynched", "Lynched"),
+            ("l y n c h i n g", "l y n c h i n g"),
+            ("Lynches", "Lynches"),
+            ("The Lynchings", "Lynchings"),
+            ("Lyncher", "Lyncher"),
+            ("Lynchers", "Lynchers"),
+            ("Lynch Nazis", "Nazis"),
+        ]);
+    }
+
+    #[test]
     fn accents_match_composed_and_typed_after_the_letter_and_put_on_for_show() {
         for name in [
             "Göring",
@@ -617,7 +640,7 @@ mod tests {
             at in 0usize..1000,
             upper in any::<[bool; 16]>(),
         ) {
-            let words: Vec<&str> = refused_words().collect();
+            let words: Vec<&str> = refused_words().filter(|&word| word != SURNAME).collect();
             let word: String = words[at % words.len()]
                 .chars()
                 .zip(upper.into_iter().cycle())

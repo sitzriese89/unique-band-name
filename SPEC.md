@@ -934,7 +934,9 @@ crate in the browser (ADR-58).
   or if it has a hate slogan of the generator in it or one of a short list for typed names: Sieg
   Heil, Deutschland erwache, Ein Volk ein Reich ein Führer, Alles für Deutschland, Meine (or
   Unsere) Ehre heißt Treue, Blut und Ehre, Blood and Honour, Blut und Boden, Blood and Soil, Arbeit
-  macht frei, Combat 18. All lists are in core and are not complete.
+  macht frei, Combat 18. All lists are in core and are not complete. One refused word is allowed
+  here, since it is a common surname: "Lynch" ("David Lynch", "Lynch Mob"). Its other forms
+  ("Lynching") are refused, and it is still no word to include (§6.5).
 - **How a name is read:** in any case, with or without accents, whole words only, with any sign or
   none between the words of a slogan, and `&`, "and" and "und" alike. Seen through are letters with
   signs or spaces between them (`N.a.z.i`, `n a z i`), a word in two halves that is the whole name,
