@@ -1,9 +1,9 @@
 // The built engine draws what the crate draws natively: the logos pinned by the tests of
 // `crates/logo`. `pnpm test` builds it first; without it this is skipped, except in CI.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { instantiate } from './wasm';
 
 const file = join(import.meta.dirname, 'engine.wasm');
@@ -18,14 +18,21 @@ function print(text: string): bigint {
   return hash;
 }
 
+const fonts = join(import.meta.dirname, '../../../../crates/logo/fonts');
+/** Reads a font as the worker loads it. */
+const readFont = vi.fn(async (id: string) => {
+  const name = readdirSync(join(fonts, id)).find((entry) => entry.endsWith('.ttf'));
+  return new Uint8Array(readFileSync(join(fonts, id, name ?? '')));
+});
+
 describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => {
   let engine: Awaited<ReturnType<typeof instantiate>>;
   beforeAll(async () => {
-    engine = await instantiate(readFileSync(file));
+    engine = await instantiate(readFileSync(file), readFont);
   });
 
-  const svg = (name: string, seed: number, slider: number) => {
-    const drawing = engine.draw({ name, style: 'groove', seed, slider });
+  const svg = async (name: string, seed: number, slider: number, style = 'groove') => {
+    const drawing = await engine.draw({ name, style, seed, slider });
     if (drawing.kind !== 'logo') throw new Error(drawing.kind);
     return drawing.svg;
   };
@@ -41,37 +48,61 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
       { id: 'claw', name: 'Claw' },
       { id: 'tree', name: 'Tree' },
       { id: 'tree-roots', name: 'Tree roots' },
+      { id: 'stack', name: 'Stack' },
+      { id: 'script', name: 'Script' },
+      { id: 'paper', name: 'Paper' },
+      { id: 'bubble', name: 'Bubble' },
     ]);
   });
 
-  it('gives the same SVG as the crate does natively', () => {
-    expect(svg('Morra', 1, 0.5)).toBe(readFileSync(golden, 'utf8').trimEnd());
-    expect(print(svg('Mörk Tånd', 7, 0))).toBe(0xc178b62fcf09e957n);
-    expect(print(svg('Café Größe', 2, 0.5))).toBe(0x57e5316e5a7d110en);
-    expect(print(svg('Fall & Rise of the 1000 Suns', 3, 1))).toBe(0x39d8012baa7e9d1en);
+  it('gives the same SVG as the crate does natively', async () => {
+    expect(await svg('Morra', 1, 0.5)).toBe(readFileSync(golden, 'utf8').trimEnd());
+    expect(print(await svg('Mörk Tånd', 7, 0))).toBe(0xc178b62fcf09e957n);
+    expect(print(await svg('Café Größe', 2, 0.5))).toBe(0x57e5316e5a7d110en);
+    expect(print(await svg('Fall & Rise of the 1000 Suns', 3, 1))).toBe(0x39d8012baa7e9d1en);
   });
 
-  it('draws a metal logo as the crate does natively', () => {
-    const drawing = engine.draw({
-      name: 'Fall & Rise of the 1000 Suns',
-      style: 'spearhead',
-      seed: 3,
-      slider: 0.75,
-    });
-    if (drawing.kind !== 'logo') throw new Error(drawing.kind);
-    expect(print(drawing.svg)).toBe(0x069f07d40ba0f126n);
+  it('draws a metal logo as the crate does natively', async () => {
+    const name = 'Fall & Rise of the 1000 Suns';
+    expect(print(await svg(name, 3, 0.75, 'spearhead'))).toBe(0x069f07d40ba0f126n);
+    expect(readFont).not.toHaveBeenCalled();
   });
 
-  it('says why it cannot draw a name, and goes on drawing', () => {
+  it('draws the styles from fonts as the crate does, and loads a font once, when needed', async () => {
+    const long = 'Fall & Rise of the 1000 Suns';
+    expect(print(await svg('Morra', 0, 0.5, 'stack'))).toBe(0xc7f7b094f5dbe186n);
+    expect(readFont.mock.calls).toEqual([['anton']]);
+    expect(print(await svg('Café Größe', 0, 0.5, 'script'))).toBe(0xb9244bc32a41fb50n);
+    expect(print(await svg('Mörk Tånd', 2, 0.5, 'paper'))).toBe(0x88ebdb898df9385an);
+    expect(print(await svg(long, 1, 1, 'bubble'))).toBe(0x975b8717e317416an);
+    const loaded = readFont.mock.calls.map(([id]) => id);
+    expect(loaded.toSorted()).toEqual(['anton', 'bevan', 'coiny', 'delagothicone', 'oleoscript']);
+  });
+
+  it('fails when a font does not load, and draws once it does', async () => {
+    const request = { name: 'Morra', style: 'bubble', seed: 0, slider: 0.5 };
+    readFont.mockRejectedValueOnce(new Error('offline'));
+    await expect(engine.draw(request)).rejects.toThrow('offline');
+    readFont.mockResolvedValueOnce(new Uint8Array(20));
+    await expect(engine.draw(request)).rejects.toThrow('bagelfatone');
+    expect(await engine.draw(request)).toMatchObject({ kind: 'logo' });
+  });
+
+  it('says why it cannot draw a name, and goes on drawing', async () => {
     const kind = (name: string) => engine.draw({ name, style: 'groove', seed: 0, slider: 0.5 });
-    expect(kind('  ')).toEqual({ kind: 'empty' });
-    expect(kind('a'.repeat(101))).toEqual({ kind: 'too-long' });
-    expect(kind('MoЯ')).toEqual({ kind: 'missing-letter', letter: 'Я' });
-    expect(kind('Morra')).toMatchObject({ kind: 'logo' });
-    expect(() => engine.draw({ name: 'a', style: 'thorn', seed: 0, slider: 0 })).toThrow('thorn');
+    expect(await kind('  ')).toEqual({ kind: 'empty' });
+    expect(await kind('a'.repeat(101))).toEqual({ kind: 'too-long' });
+    expect(await kind('MoЯ')).toEqual({ kind: 'missing-letter', letter: 'Я' });
+    expect(await kind('Morra')).toMatchObject({ kind: 'logo' });
+    await expect(engine.draw({ name: 'a', style: 'thorn', seed: 0, slider: 0 })).rejects.toThrow(
+      'thorn',
+    );
   });
 
-  it('is at most 600 KB compressed', () => {
-    expect(gzipSync(readFileSync(file)).length).toBeLessThanOrEqual(600_000);
+  it('is at most 600 KB compressed, with every font', async () => {
+    const files = [new Uint8Array(readFileSync(file))];
+    for (const id of readdirSync(fonts)) files.push(await readFont(id));
+    const sizes = files.map((bytes) => gzipSync(bytes).length);
+    expect(sizes.reduce((a, b) => a + b)).toBeLessThanOrEqual(600_000);
   });
 });
