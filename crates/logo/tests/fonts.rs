@@ -1,0 +1,241 @@
+//! What the styles from open fonts have to be, through the public interface.
+
+use ubn_logo::{Logo, LogoError, MAX_NAME_CHARS, Role, Style, draw};
+
+mod outline;
+
+const FROM_FONTS: [Style; 4] = [Style::Stack, Style::Script, Style::Paper, Style::Bubble];
+
+const SLIDERS: [f64; 3] = [0.0, 0.5, 1.0];
+
+/// The square of the height of a letter.
+const LETTER: f64 = 500.0 * 500.0;
+
+/// One of every character that Groove draws (`tests/logo.rs`).
+const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789\
+    &+-_=.,:;!?'\"’‘“”–—…/\\()#*%$\
+    ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ\
+    ĀāĂăĄąĆćČčĎďĐđĒēĖėĘęĚěĞğĢģĪīĮįİıĶķĹĺĻļĽľŁłŃńŅņŇňŌōŐőŒœŔŕŖŗŘřŚśŞşŠšȘșŢţŤťȚțŪūŮůŰűŲųŸŹźŻżŽžẞ";
+
+fn drawn(name: &str, style: Style, seed: u64, slider: f64) -> Logo {
+    draw(name, style, seed, slider).unwrap_or_else(|e| panic!("{} {name:?}: {e}", style.id()))
+}
+
+fn area(contour: &[[f64; 2]]) -> f64 {
+    let n = contour.len();
+    (0..n)
+        .map(|i| {
+            let (a, b) = (contour[i], contour[(i + 1) % n]);
+            a[0] * b[1] - b[0] * a[1]
+        })
+        .sum::<f64>()
+        / 2.0
+}
+
+/// FNV-1a, as `tests/logo.rs` pins long SVGs.
+fn print(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+#[test]
+fn the_same_input_gives_the_same_svg() {
+    for style in FROM_FONTS {
+        let svg = |seed, slider| drawn("Mörk Tånd", style, seed, slider).svg();
+        for slider in SLIDERS {
+            assert_eq!(svg(7, slider), svg(7, slider), "{}", style.id());
+        }
+        assert_ne!(svg(1, 0.5), svg(2, 0.5), "another seed");
+        assert_ne!(svg(1, 0.0), svg(1, 1.0), "another slider");
+    }
+}
+
+/// Every font is in one of them. A change of the drawing changes these on purpose.
+#[test]
+fn pinned_logos_are_drawn_as_before() {
+    let long = "Fall & Rise of the 1000 Suns";
+    let pinned = [
+        (Style::Stack, "Morra", 0, 0.5, 0xc7f7_b094_f5db_e186),
+        (Style::Stack, long, 1, 1.0, 0x30b9_5f21_1dd8_5918),
+        (Style::Stack, "Café Größe", 2, 0.75, 0x7887_c457_e708_c992),
+        (Style::Stack, "Mörk Tånd", 3, 0.0, 0x0d02_2bec_9872_9278),
+        (Style::Script, "Café Größe", 0, 0.5, 0xb924_4bc3_2a41_fb50),
+        (Style::Script, long, 3, 1.0, 0x68b1_444d_02bb_421d),
+        (Style::Paper, "Mörk Tånd", 2, 0.5, 0x88eb_db89_8df9_385a),
+        (Style::Paper, long, 3, 1.0, 0x1710_f5e5_2adf_2641),
+        (Style::Bubble, "Café Größe", 0, 0.5, 0xf357_9acb_3b4d_92e1),
+        (Style::Bubble, long, 1, 1.0, 0x975b_8717_e317_416a),
+    ];
+    let mut wrong = Vec::new();
+    for (style, name, seed, slider, expected) in pinned {
+        let is = print(&drawn(name, style, seed, slider).svg());
+        if is != expected {
+            wrong.push(format!("{} {name:?} {seed}: {is:#x}", style.id()));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Twelve seeds have every build with every font of the style that it is drawn in.
+#[test]
+fn every_character_draws_in_every_font() {
+    for style in FROM_FONTS {
+        for c in LETTERS.chars() {
+            for seed in 0..12 {
+                let name = c.to_string();
+                let what = format!("{c} in {}, seed {seed}", style.id());
+                outline::check(&drawn(&name, style, seed, 0.5), &what);
+            }
+        }
+    }
+}
+
+/// An accent is not lost where the font has no such letter.
+#[test]
+fn an_accented_letter_is_not_drawn_as_its_base() {
+    for style in FROM_FONTS {
+        for (accented, base) in "ĀĂĄĆČĎĐĒĘĚĞĶĽŁŃŅŇŐŔŘŚȘŤȚŪŮŰŲŹŻŽōőčłđ"
+            .chars()
+            .zip("AAACCDDEEEGKLLNNNORRSSTTUUUUZZZoocld".chars())
+        {
+            for seed in 0..12 {
+                let svg = |c: char| drawn(&c.to_string(), style, seed, 0.5).svg();
+                assert_ne!(svg(accented), svg(base), "{accented} in {}", style.id());
+            }
+        }
+    }
+}
+
+#[test]
+fn a_letter_typed_in_two_parts_is_the_letter() {
+    for style in FROM_FONTS {
+        let svg = |name| drawn(name, style, 1, 0.5).svg();
+        assert_eq!(svg("Mo\u{308}rk"), svg("Mörk"), "{}", style.id());
+    }
+}
+
+/// They refuse what the styles with letters of their own refuse, though a font may have it.
+#[test]
+fn a_letter_the_style_lacks_is_named() {
+    for style in FROM_FONTS {
+        for (name, missing) in [("Жar", 'Ж'), ("Rós 東", '東'), ("A<B", '<'), ("x@y", '@')] {
+            let error = draw(name, style, 1, 0.5).unwrap_err();
+            assert_eq!(error, LogoError::MissingLetter(missing), "{name}");
+        }
+    }
+}
+
+/// Outlines that are sound, in the layers of the style, and nothing small left by a cut.
+fn check(logo: &Logo, style: Style, what: &str) {
+    outline::check(logo, what);
+    for layer in &logo.layers {
+        let least = match (style, layer.role) {
+            // Dots and other small signs are letters too.
+            (_, Role::Letter) => 0.0015,
+            (_, Role::Paper) => 0.004,
+            (_, Role::Shadow) => 0.006,
+            (_, Role::Line) => panic!("{what}: a layer of lines"),
+        };
+        for contour in &layer.shape {
+            let size = area(contour) / LETTER;
+            assert!(!(0.0..least).contains(&size), "{what}: a crumb of {size}");
+        }
+    }
+}
+
+/// 100 names of the site's generator at each setting.
+#[test]
+fn no_outline_is_broken_and_no_crumb_is_left() {
+    for style in FROM_FONTS {
+        for seed in 0..100 {
+            let name = ubn_core::generate_name(seed);
+            for slider in SLIDERS {
+                let what = format!("{} {} {seed} {slider}", style.id(), name.as_str());
+                check(&drawn(name.as_str(), style, seed, slider), style, &what);
+            }
+        }
+    }
+}
+
+#[test]
+fn very_short_and_very_long_names() {
+    for style in FROM_FONTS {
+        for name in [
+            "X",
+            "O",
+            "7",
+            "...",
+            "&",
+            "of the",
+            &"W".repeat(40),
+            &"ab ".repeat(33),
+        ] {
+            for slider in SLIDERS {
+                for seed in 0..6 {
+                    let what = format!("{name:?} in {} {seed} {slider}", style.id());
+                    outline::check(&drawn(name, style, seed, slider), &what);
+                }
+            }
+        }
+        assert!(draw(&"a".repeat(MAX_NAME_CHARS), style, 1, 1.0).is_ok());
+    }
+}
+
+/// Whether a point is dark or light, over the whole box of the logo.
+fn picture(logo: &Logo) -> Vec<bool> {
+    const SIDE: usize = 48;
+    let inside = |x: f64, y: f64| {
+        let mut turns = 0;
+        for c in logo.layers.iter().flat_map(|l| &l.shape) {
+            for i in 0..c.len() {
+                let (a, b) = (c[i], c[(i + 1) % c.len()]);
+                if (a[1] <= y) != (b[1] <= y) {
+                    let at = a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+                    if at > x {
+                        turns += if b[1] > a[1] { 1 } else { -1 };
+                    }
+                }
+            }
+        }
+        turns != 0
+    };
+    let place = |i: usize, far: f64| (i as f64 + 0.5) / SIDE as f64 * far;
+    (0..SIDE * SIDE)
+        .map(|i| inside(place(i % SIDE, logo.width), place(i / SIDE, logo.height)))
+        .collect()
+}
+
+#[test]
+fn six_seeds_in_a_row_are_six_different_logos() {
+    for style in FROM_FONTS {
+        for name in ["Morra", "Blood Under Oceans"] {
+            let pictures: Vec<Vec<bool>> = (0..6)
+                .map(|seed| picture(&drawn(name, style, seed, 0.5)))
+                .collect();
+            for (i, a) in pictures.iter().enumerate() {
+                for (j, b) in pictures.iter().enumerate().skip(i + 1) {
+                    let other = a.iter().zip(b).filter(|(a, b)| a != b).count();
+                    let share = other as f64 / a.len() as f64;
+                    let what = format!("{name} in {}: seeds {i} and {j}", style.id());
+                    assert!(share > 0.15, "{what} differ in {share:.2} of the picture");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_layers_have_the_roles_an_export_can_colour() {
+    let roles = |style| {
+        let logo = drawn("Blood Under Oceans", style, 2, 0.5);
+        logo.layers.iter().map(|l| l.role).collect::<Vec<Role>>()
+    };
+    for style in [Style::Stack, Style::Script, Style::Bubble] {
+        assert_eq!(roles(style), [Role::Letter, Role::Shadow], "{}", style.id());
+    }
+    assert_eq!(
+        roles(Style::Paper),
+        [Role::Paper, Role::Paper, Role::Letter]
+    );
+}
