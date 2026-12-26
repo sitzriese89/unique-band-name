@@ -24,6 +24,35 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Stack, Script, Paper and Bubble (M12.7, 2026-12-26)
+
+144 logos at the middle of the slider: 36 of each style, the same 36 names in all four, with seeds
+in a row.
+
+**All four meet the bar: 144 good of 144.** None was fine or bad, and every name could be read.
+
+- **All four go on as they are.** The first blind sheet had 12 of 12 good for Script and Paper, 11 for
+  Stack and 10 for Bubble, drawn by the prototypes.
+- **Not judged:** the ends of the slider, and the logos in the colours of their style.
+- **Changed after the sheet was made:** in Paper the inside of a ring (Å, Ů) and the small eye of the
+  `&` stay open. No logo of the sheet has one, and all 144 are the same before and after.
+
+```text
+Logo sheet: 144 logos on the sheet, 144 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                       logos       good       fine        bad unmarked unreadable
+all logos                     144 144 (100%)     0 (0%)     0 (0%)        0     0 (0%)
+
+By style                    logos       good       fine        bad unmarked unreadable
+bubble                         36  36 (100%)     0 (0%)     0 (0%)        0     0 (0%)  meets the bar
+paper                          36  36 (100%)     0 (0%)     0 (0%)        0     0 (0%)  meets the bar
+script                         36  36 (100%)     0 (0%)     0 (0%)        0     0 (0%)  meets the bar
+stack                          36  36 (100%)     0 (0%)     0 (0%)        0     0 (0%)  meets the bar
+```
+
 ### Tree, Tree roots and Deep roots (M12.16, 2026-12-26)
 
 108 logos at the middle of the slider: 36 of each look, the same 36 names in all three, with seeds
