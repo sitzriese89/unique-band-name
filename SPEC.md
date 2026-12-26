@@ -791,7 +791,7 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
   background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`, `rot`, `shards`, `claw`) and an English name.
+  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -800,11 +800,12 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
   and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
   drawn as capitals. Every style draws all of them.
-- **Lines:** in Groove, a name of up to 8 characters is one line (in the black metal looks up to 11, in the death
-  metal looks up to 8). A longer one is broken between words so
-  that the block is about 2.4 times as wide as high and its lines are about alike. "of", "the" and
-  other small words stay with the word after them, or at the end of a name with the word before,
-  so they never stand alone or at the end of a line that another follows.
+- **Lines:** in Groove, a name of up to 8 characters is one line (in the black metal looks up to
+  11, in the death metal up to 8, in the root looks up to 9, but two words always get a line
+  each there). A longer one is broken between words so that the block is about 2.4 times as wide
+  as high and its lines are about alike. "of", "the" and other small words stay with the word
+  after them, or at the end of a name with the word before, so they never stand alone or at the
+  end of a line that another follows.
 - **Groove**, the default: round letters of parallel lines, every line of words
   stretched to about one width, and a long line that grows out of a stem of the last letter (or
   else the first) and runs under the word. A plain round bowl (O, 0, Q) is left alone, so that an O
@@ -856,6 +857,26 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   In all three the full look is there at 0, and the word reads. Up to 1 the horns and points get
   longer and more ends are ripped, and in the last part the drops, knives and claws grow further.
   The seed picks one of six builds, as in the black looks, with a stronger arch of the lines.
+- **Root looks:** heavy sickle letters that touch, and two words always stand on two lines. A root
+  is the stroke of its letter carried on, as wide as the stroke ends and in the way it runs, and
+  it runs out into a point. Feet about as far left as right of the middle are stretched to the
+  same place on both sides, and what grows from them mirrors each other. Where no foot of a letter
+  is near, a stroke leaves the lowest part of that letter for it. The outer letters come first;
+  under a narrow letter between two others there may be no root of its own. The roots and boughs of
+  a name on several lines grow only under its lowest line of large words and over its highest. A
+  round letter stands on both flanks, a V or a W has flat roots right at its point, and a letter
+  that stands alone on one stem spreads into two roots of uneven length. Everything that grows is
+  one piece with a letter. A line whose letters have marks above gets more room above it.
+
+| Style | Look |
+|---|---|
+| Tree | every root forks into a long one outwards and a short one down, with thin side roots, all on level ground; free forked boughs above, the outermost longest |
+| Tree roots | the same roots, with only short bare blades above |
+
+  At 0 both are a heavy word to read, and nothing grows yet. Up to 1 the roots and boughs get
+  longer and take more side roots and twigs. Main roots run their full length; a side root or twig
+  stops short of what is in its way, and is left out where it would start or end close beside
+  another.
 
 **The page `/logo`.**
 

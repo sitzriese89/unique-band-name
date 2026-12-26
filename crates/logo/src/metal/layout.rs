@@ -8,7 +8,7 @@ use crate::lines::{is_small, lines};
 
 use super::H;
 use super::glyphs::{Glyph, glyph};
-use super::look::{Build, Look};
+use super::look::{Build, Look, Net};
 use super::pen::{lerp, smooth};
 
 /// The space between two words, and the space and width of the letters of a small word.
@@ -180,6 +180,14 @@ pub(crate) fn place(name: &str, look: &Look, x: f64) -> Result<Page, LogoError> 
         .sum::<f64>()
         / large.max(1) as f64;
     let count = lines.len();
+    let marked: Vec<bool> = lines
+        .iter()
+        .map(|(line, _)| {
+            line.iter()
+                .filter_map(|item| item.letter.as_ref())
+                .any(|(letter, _)| letter.marks.iter().any(|m| !m.below))
+        })
+        .collect();
     let mut page = Page {
         slots: Vec::new(),
         rows: Vec::new(),
@@ -230,6 +238,10 @@ pub(crate) fn place(name: &str, look: &Look, x: f64) -> Result<Page, LogoError> 
         });
         if row + 1 < count {
             y += height + H * lerp(0.16, 0.09, smooth(x, 0.0, 0.5));
+            // The marks over the next line need their room between roots and boughs.
+            if look.net != Net::None && marked[row + 1] {
+                y += 0.24 * H;
+            }
         }
     }
     Ok(page)

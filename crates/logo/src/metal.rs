@@ -23,8 +23,9 @@ mod marks;
 mod pen;
 mod press;
 mod rips;
+mod roots;
 
-pub(crate) use look::{BAT_WING, CLAW, Look, ROT, SHARDS, SPEARHEAD, SPLINTER};
+pub(crate) use look::{BAT_WING, CLAW, Look, ROT, SHARDS, SPEARHEAD, SPLINTER, TREE, TREE_ROOTS};
 
 use crate::geom::{Point, area, bounds, distance};
 use crate::random::Random;
@@ -35,6 +36,7 @@ use check::Guard;
 use extras::{Part, Scene, Stroked};
 use glyphs::{Set, Tip};
 use growth::{Growth, Lines};
+use look::Net;
 use pen::Limb;
 
 /// The height of a letter: the metal looks draw in the units of the logo.
@@ -51,7 +53,7 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     let page = layout::place(name, &look, slider)?;
     let how = (&look, &build);
 
-    let lines: Lines = page
+    let mut lines: Lines = page
         .slots
         .iter()
         .map(|slot| {
@@ -85,6 +87,9 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
                 .collect()
         })
         .collect();
+    if look.net != Net::None {
+        roots::crook(&page, &mut lines, &mut random);
+    }
     let mut planned = growth::plan(&page, &lines, how, slider, &mut random);
 
     let tips = planned
@@ -211,13 +216,20 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         // strokes flow into each other.
         let body = difference(union(&pieces), &guard.holes);
         let body = without_specks(body, 0.0006 * H * H);
-        let body = union(&pen::soften(&body, look.soften * H));
-        let body: Shape = parts(&body)
-            .into_iter()
-            .filter(|part| spine.iter().any(|&p| contains(part, p)))
-            .flatten()
-            .collect();
-        body
+        let body = pen::soften(&body, look.soften * H);
+        if look.net == Net::None {
+            held(&body, &spine)
+        } else {
+            let ground = roots::Ground {
+                page: &page,
+                look: &look,
+                build: &build,
+                knots: &planned.knots,
+                ties: planned.ties,
+                x: slider,
+            };
+            ground.grow(body, &spine, seed)
+        }
     };
     let mut body = if look.drips > 0.0 {
         let amount = look.drips * (1.0 + look.surge * pen::smooth(slider, 0.6, 1.0));
@@ -245,11 +257,23 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
         let gap: Shape = over.iter().map(|l| l.contour(0.028 * H)).collect();
         body = difference(body, &union(&gap));
         body.extend(over.iter().map(|l| l.contour(0.0)));
-        body = union(&body);
+        // `finish` joins them once more: roots have so many points that once has to do.
+        if look.net == Net::None {
+            body = union(&body);
+        }
     }
     // Heavy letters leave wider pinholes, which would close in print.
     let pinhole = if look.parting > 0.0 { 0.007 } else { 0.0035 };
     finish(body, pinhole * H * H)
+}
+
+/// The parts of `pieces` that hold one of the points of `spine`.
+fn held(pieces: &Shape, spine: &[Point]) -> Shape {
+    parts(pieces)
+        .into_iter()
+        .filter(|part| spine.iter().any(|&p| contains(part, p)))
+        .flatten()
+        .collect()
 }
 
 /// The logo of the drawn shape: without specks and pinholes, in a box with a margin.

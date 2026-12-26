@@ -10,8 +10,9 @@ use crate::random::Random;
 use super::H;
 use super::glyphs::{Stroke, Sweep, Tip};
 use super::layout::{Page, Slot};
-use super::look::{Build, Look};
+use super::look::{Build, Look, Net};
 use super::pen::{Limb, along, bezier, heading, lerp, relaxed, smooth, taper, through};
+use super::roots::{self, Knot};
 
 /// The space between points of a drawn line.
 pub(crate) const STEP: f64 = 0.028 * H;
@@ -32,18 +33,20 @@ pub(crate) enum Growth {
     Blade(Point),
     /// It drops its last `drop` points and goes on along `way`, under the word.
     Sweep { drop: usize, way: Vec<Point> },
+    /// It runs on to where a root or a bough takes over, as wide as that is there.
+    Knot { at: Point, width: f64 },
 }
 
 /// What grows from the start and the end of every stroke, by letter and stroke.
 pub(crate) type Plan = Vec<Vec<[Growth; 2]>>;
 
 #[derive(Debug, Clone, Copy)]
-struct End {
-    slot: usize,
-    stroke: usize,
-    end: usize,
-    at: Point,
-    up: bool,
+pub(crate) struct End {
+    pub slot: usize,
+    pub stroke: usize,
+    pub end: usize,
+    pub at: Point,
+    pub up: bool,
 }
 
 /// Partners along an edge of the word: how far from the middle, how high, and their letters,
@@ -64,6 +67,10 @@ pub(crate) struct Planned {
     pub partners: Vec<Partners>,
     /// Whether a stem carries the spear.
     pub spear: bool,
+    /// Where roots and boughs start.
+    pub knots: Vec<Knot>,
+    /// Strokes to the knots that no stroke of a letter reaches.
+    pub ties: Vec<Limb>,
 }
 
 /// What the slider makes of the length of a blade.
@@ -273,6 +280,8 @@ pub(crate) fn plan(
         beaks: Vec::new(),
         partners: Vec::new(),
         spear: false,
+        knots: Vec::new(),
+        ties: Vec::new(),
     };
     let ends = ends(page, lines);
     sweeps(page, lines, &ends, (look, build), x, &mut planned);
@@ -294,10 +303,18 @@ pub(crate) fn plan(
                 let slot = &page.slots[e.slot];
                 let free = matches!(planned.plan[e.slot][e.stroke][e.end], Growth::Bare);
                 // A long tail under an O would make a Q of it, one under a U a y.
-                let tail = !up && "OU".contains(slot.letter.base);
+                let tail = !up && look.net == Net::None && "OU".contains(slot.letter.base);
                 if e.up == up && slot.row == row && !slot.plain() && !tail && free {
                     sides[usize::from(e.at[0] > 0.0)].push(e);
                 }
+            }
+            if outer && look.net.knots(up) && x > 0.0 {
+                let ends: Vec<End> = sides.concat();
+                let (knots, ties) =
+                    roots::knots(page, lines, &ends, row, (look, up), &mut planned.plan);
+                planned.knots.extend(knots);
+                planned.ties.extend(ties);
+                continue;
             }
             let pairs = pairs(sides);
             if outer {
@@ -440,6 +457,13 @@ pub(crate) fn limb(
                 )
             }
             Growth::Sweep { way, .. } => way.clone(),
+            Growth::Knot { at, .. } => {
+                // It arrives upright, as what grows from there leaves.
+                let l = distance(from, *at);
+                let upright = [0.0, (at[1] - from[1]).signum()];
+                let ahead = add(from, mul(going, 0.4 * l));
+                bezier([from, ahead, sub(*at, mul(upright, 0.4 * l)), *at], STEP)
+            }
             Growth::Bare => Vec::new(),
         };
         let mut before = from;
@@ -457,7 +481,8 @@ pub(crate) fn limb(
     let total = l[l.len() - 1];
     let weight = look.weight * H * size / 2.0;
     let over = [0, 1].map(|end| {
-        if stroke.ends[end] == Tip::Joined && grown[end] == 0.0 {
+        let knot = matches!(growth[end], Growth::Knot { .. });
+        if knot || stroke.ends[end] == Tip::Joined && grown[end] == 0.0 {
             return 0.0;
         }
         let short = if matches!(stroke.ends[end], Tip::Short | Tip::Horn) {
@@ -489,6 +514,8 @@ pub(crate) fn limb(
                 if over[end] > 0.0 {
                     let belly = look.belly + 0.35 * smooth(grown[end], 0.2 * H, 0.5 * H);
                     w *= taper(d, over[end], belly);
+                } else if let Growth::Knot { width, .. } = growth[end] {
+                    w = lerp(width / 2.0, w, smooth(d, 0.0, grown[end] + 0.2 * H));
                 } else if sign {
                     w *= lerp(0.45, 1.0, smooth(d, 0.0, 0.16 * H * size));
                 }

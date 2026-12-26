@@ -18,6 +18,8 @@ pub(crate) struct Fit {
     pub letter: f64,
     /// The height of a line, of the height of a letter.
     pub line: f64,
+    /// Whether two words get a line each, however short they are.
+    pub stacked: bool,
 }
 
 pub(crate) fn is_small(word: &str) -> bool {
@@ -86,6 +88,9 @@ fn split(units: &[String], count: usize) -> Vec<String> {
 /// block its shape.
 pub(crate) fn lines(name: &str, fit: &Fit) -> Vec<String> {
     let units = units(name);
+    if fit.stacked && units.len() == 2 {
+        return units;
+    }
     if name.chars().count() <= fit.short {
         return vec![units.join(" ")];
     }
@@ -128,6 +133,17 @@ mod tests {
             lines("Strike While the Night Is Young"),
             ["Strike While", "the Night", "Is Young"]
         );
+    }
+
+    #[test]
+    fn stacked_words_get_a_line_each() {
+        let fit = Fit {
+            stacked: true,
+            ..crate::groove::FIT
+        };
+        assert_eq!(super::lines("Ash Vow", &fit), ["Ash", "Vow"]);
+        assert_eq!(super::lines("Ash of Vow", &fit), ["Ash", "of Vow"]);
+        assert_eq!(super::lines("The Sun", &fit), ["The Sun"]);
     }
 
     #[test]

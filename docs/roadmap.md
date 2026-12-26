@@ -32,7 +32,7 @@ shows it, and each PR names its issue with `Fixes #n`.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
 9. **M10**, then release **v0.8.0**. Released.
 10. **M11**, then release **v0.9.0**. Released. M11.5 waits for its data and comes in a later release.
-11. **M12** up to M12.8, with M12.15 and M12.16, then release **v0.10.0**; the rest of M12, then
+11. **M12** up to M12.8, with M12.15, M12.16 and M12.18, then release **v0.10.0**; the rest of M12, then
     release **v0.11.0**. **Now**
 12. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
     before work starts.
@@ -268,11 +268,13 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.13 Jazz and hip-hop styles of their own | [#190][190] | M12.2, M12.7, M12.8 | Open |
 | M12.14 Crest: a symbol that grows with the metal letters | [#191][191] | M12.5, M12.11 | Open |
 | M12.15 Death metal looks: Rot, Shards and Claw | [#203][203] | M12.5 | Done (#209) |
-| M12.16 Root looks: Deep roots, Tree and Tree roots | [#204][204] | M12.5 | Open |
+| M12.16 Root looks: Tree and Tree roots | [#204][204] | M12.5 | Done (#211) |
 | M12.17 More variety in Groove | [#207][207] | M12.4 | Open |
+| M12.18 A compact style chooser on the logo page | [#210][210] | M12.16 | Open |
+| M12.19 Deep roots: roots that join without a knot | [#212][212] | M12.16 | Open |
 
 Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7, M12.15,
-M12.16 → (5) M12.8 → release **v0.10.0** → (6) M12.9, M12.10, M12.17 → (7) M12.11, M12.12 → (8) M12.13 →
+M12.16 → M12.18 → (5) M12.8 → release **v0.10.0** → (6) M12.9, M12.10, M12.17, M12.19 → (7) M12.11, M12.12 → (8) M12.13 →
 (9) M12.14. M12.8 has to be done before the release. After it, the logo page is complete and M12
 could stop there; the rest goes into v0.11.0. M12.5, M12.15 and M12.16 follow sketches that the
 maintainer picked; the metal looks are styles of their own, without a switch.
@@ -369,3 +371,5 @@ maintainer picked; the metal looks are styles of their own, without a switch.
 [203]: https://github.com/sitzriese89/unique-band-name/issues/203
 [204]: https://github.com/sitzriese89/unique-band-name/issues/204
 [207]: https://github.com/sitzriese89/unique-band-name/issues/207
+[210]: https://github.com/sitzriese89/unique-band-name/issues/210
+[212]: https://github.com/sitzriese89/unique-band-name/issues/212

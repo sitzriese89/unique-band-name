@@ -24,6 +24,37 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Tree, Tree roots and Deep roots (M12.16, 2026-12-26)
+
+108 logos at the middle of the slider: 36 of each look, the same 36 names in all three, with seeds
+in a row.
+
+**Tree and Tree roots meet the bar, Deep roots doesn't.** Tree roots has 35 good of 36, Tree 34,
+Deep roots 8. None was bad, and every name could be read.
+
+- **Tree and Tree roots go on as they are.** The 3 logos marked fine have no fault in common.
+- **Deep roots is taken out and drawn anew** (M12.19, #212). The reviewer's reason: the roots run
+  into each other and become a knot of chaotic roots under the word. The sketch it follows has the
+  same knot.
+- **Not judged:** the ends of the slider.
+- **Two earlier versions were not put before the reviewer.** Next to the sketches their roots were
+  thin, stood on one side only or looked stuck on.
+
+```text
+Logo sheet: 108 logos on the sheet, 108 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                       logos       good       fine        bad unmarked unreadable
+all logos                     108   77 (71%)   31 (29%)     0 (0%)        0     0 (0%)
+
+By style                    logos       good       fine        bad unmarked unreadable
+deep-roots                     36    8 (22%)   28 (78%)     0 (0%)        0     0 (0%)  below the bar
+tree                           36   34 (94%)     2 (6%)     0 (0%)        0     0 (0%)  meets the bar
+tree-roots                     36   35 (97%)     1 (3%)     0 (0%)        0     0 (0%)  meets the bar
+```
+
 ### Rot, Shards and Claw (M12.15, 2026-12-25)
 
 108 logos at the middle of the slider: 36 of each look, the same 36 names in all three, with seeds
