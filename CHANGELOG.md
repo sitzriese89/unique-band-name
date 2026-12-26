@@ -7,33 +7,36 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+A logo for your name: thirteen styles drawn in your browser, from black metal to bubble letters, to
+take with you as SVG or PNG.
+
 ### Added
 
-- A logo page, `/logo`: type a name and choose from six logos, move a slider from readable to
-  extreme, ask for six more, and see your choice large on black and on white. "Make a logo"
-  leads there from a result and from the generator. The logos are drawn in your browser, by
-  WebAssembly (ADR-58).
-- The styles on the logo page take little room: one row to swipe on a phone, at most two rows on
-  a wide screen. The chosen one has a check mark and is always brought into view.
-- Three black metal styles for logos: Bat wing, Splinter and Spearhead. The slider takes each
-  from a pointed word to blades and tangle.
-- Three death metal styles for logos: Rot with dripping letters, Shards with letters like knives,
-  and Claw with torn ends and a claw under the word.
-- Two root styles for logos: Tree, whose letters stand on roots and carry boughs, and Tree roots
-  with the roots alone.
-- Four styles for logos that start from open fonts: Stack, a bent poster with a solid shadow;
-  Script, a rising line with a drawn tail; Paper, letters cut from newspapers; and Bubble, fat
-  letters that lie over each other (ADR-59).
-- A page with every font of the site and its licence, `/licences`, linked in the footer.
+- A logo page, `/logo`: type a name, choose a style and one of six logos, move a slider from
+  readable to extreme, ask for six more, and see your choice large on black and on white. "Make a
+  logo" leads there from a result and from the generator. The logos are drawn by rules in your
+  browser, without an image model and without sending anything (ADR-58).
+- Thirteen styles, shown as pictures of your name, in one row to swipe on a phone and at most two
+  rows on a wide screen:
+  - Groove, round letters of parallel lines;
+  - black metal: Bat wing, Splinter and Spearhead, from a pointed word to blades and tangle;
+  - death metal: Rot with dripping letters, Shards with letters like knives, and Claw with torn
+    ends and a claw under the word;
+  - roots: Tree, whose letters stand on roots and carry boughs, and Tree roots with the roots alone;
+  - from open fonts (ADR-59): Stack, a bent poster with a solid shadow; Script, a rising line with a
+    drawn tail; Paper, letters cut from newspapers; and Bubble, fat letters that lie over each other.
 - Take your logo with you: as SVG, or as PNG with a transparent background, in black, white or the
   colours of the style. With it comes a small mark, the first letter in the same style, for profile
   pictures. The page shows both at small sizes, says when a line is too thin for print, and says
   what a logo does not promise (ADR-60).
-- Some names are never drawn as a logo: those with a word the generator refuses too, with a slogan
-  of the Nazis or of a hate group, and with the number 1488. The page says which part it is. 88 and
-  18 are drawn, but not in the sharp styles. The surname Lynch is drawn (ADR-61).
-- Letters that never look like a forbidden sign: every letter in every style is compared with the
-  Sig runes, the swastika and other signs of the far right (ADR-61).
+- Some names are not drawn as a logo: those with a word the generator refuses too, with a slogan of
+  the Nazis or of a hate group, or with the number 1488. The page says which part it is. 88 and 18
+  are drawn, but not in the sharp styles. The surname Lynch is drawn (ADR-61).
+- Every letter in every style is tested against the Sig runes, the swastika and other signs of the
+  far right, and those that came too near were redrawn (ADR-61).
+- A page with every font of the site and its licence, `/licences`, linked in the footer.
 
 ## [0.9.0] - 2026-12-25
 
