@@ -106,11 +106,17 @@ fn font(seed: u64, longest: usize) -> Font {
     fonts[((seed + seed / 6) % fonts.len() as u64) as usize]
 }
 
-/// The lines, each as wide as the block, centred on x = 0 with the top of the block at 0.
-fn block(fonts: &Fonts, name: &str, seed: u64) -> Result<Shape, LogoError> {
+/// The font of a seed for the lines of a name.
+fn font_of(name: &str, seed: u64) -> Font {
     let lines = broken(name, &FIT);
     let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1);
-    let letters = Letters::of(fonts, font(seed, longest))?;
+    font(seed, longest)
+}
+
+/// The lines, each as wide as the block, centred on x = 0 with the top of the block at 0.
+fn block(fonts: &Fonts, name: &str, font: Font) -> Result<Shape, LogoError> {
+    let lines = broken(name, &FIT);
+    let letters = Letters::of(fonts, font)?;
     let room = Room {
         air: 0.085 * H,
         least: 0.05 * H,
@@ -210,9 +216,20 @@ fn curve(bend: Bend, amount: f64, half: f64, high: f64) -> impl Fn(Point) -> Poi
 }
 
 pub(crate) fn draw(fonts: &Fonts, name: &str, seed: u64, slider: f64) -> Result<Logo, LogoError> {
+    letter(fonts, name, name, seed, slider)
+}
+
+/// Draws `letter` in the font that a logo of `name` has.
+pub(crate) fn letter(
+    fonts: &Fonts,
+    letter: &str,
+    name: &str,
+    seed: u64,
+    slider: f64,
+) -> Result<Logo, LogoError> {
     let mut random = Random::new(seed ^ 0x7374_6163_6b00);
     let build = BUILDS[(seed % 6) as usize];
-    let block = block(fonts, name, seed)?;
+    let block = block(fonts, letter, font_of(name, seed))?;
     let [left, top, right, bottom] = frame(&block);
     let high = bottom - top;
     let amount = (0.2 + 0.9 * slider) * random.between(0.9, 1.1);

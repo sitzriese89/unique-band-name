@@ -5,7 +5,7 @@
 //! [`cast`] has the shadows. The fonts are in `crates/logo/fonts`, each with its licence.
 
 mod bubble;
-mod cast;
+pub(crate) mod cast;
 mod face;
 mod paper;
 mod script;
@@ -16,6 +16,7 @@ pub(crate) use bubble::draw as bubble;
 pub(crate) use paper::draw as paper;
 pub(crate) use script::draw as script;
 pub(crate) use stack::draw as stack;
+pub(crate) use stack::letter as stack_letter;
 
 use unicode_normalization::UnicodeNormalization;
 
@@ -24,6 +25,7 @@ use crate::lines::{Fit, lines};
 use crate::shape::{Shape, union, without_specks};
 use crate::{LETTER_HEIGHT, Layer, Logo, Role};
 
+pub(crate) use face::capital;
 pub use face::{Font, Fonts};
 
 /// The height of a capital: these styles draw in the units of the logo.

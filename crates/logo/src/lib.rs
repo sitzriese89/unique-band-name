@@ -7,20 +7,25 @@
 //! roots come from `libm`, and polygons are joined with integer arithmetic.
 
 mod brush;
+mod colours;
 mod curve;
 mod fonts;
 mod geom;
 mod groove;
 mod letters;
 mod lines;
+mod mark;
 mod metal;
 mod path;
+mod print;
 mod random;
 mod shape;
 mod svg;
 
+pub use colours::{Colour, Ink};
 pub use fonts::{Font, Fonts};
 pub use geom::Point;
+pub use mark::{draw_mark_with, mark_letter};
 pub use shape::{Contour, Shape};
 
 /// The longest name that is drawn, in characters. The site accepts as many.
@@ -151,6 +156,24 @@ impl Logo {
     /// each layer, with the points rounded to whole units (no decimals).
     pub fn svg(&self) -> String {
         svg::write(self)
+    }
+
+    /// The logo as SVG files to keep, one for each of `inks`: with a size, a title and a
+    /// description, both escaped, and otherwise only the shapes of [`svg`](Self::svg).
+    pub fn files<const N: usize>(
+        &self,
+        inks: [Ink; N],
+        title: &str,
+        description: &str,
+    ) -> [String; N] {
+        svg::files(self, inks, title, description)
+    }
+
+    /// Whether a line of the logo is thinner than 0.3 mm on a print 30 cm wide, where it may
+    /// break or vanish. A line that runs out into a point does not count: a point only gets a
+    /// little shorter.
+    pub fn has_thin_lines(&self) -> bool {
+        print::has_thin_lines(self)
     }
 }
 
