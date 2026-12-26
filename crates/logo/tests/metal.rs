@@ -4,19 +4,18 @@ use ubn_logo::{Logo, MAX_NAME_CHARS, Style, draw};
 
 mod outline;
 
-const METAL: [Style; 9] = [
+const METAL: [Style; 8] = [
     Style::BatWing,
     Style::Splinter,
     Style::Spearhead,
     Style::Rot,
     Style::Shards,
     Style::Claw,
-    Style::DeepRoots,
     Style::Tree,
     Style::TreeRoots,
 ];
 
-const ROOTS: [Style; 3] = [Style::DeepRoots, Style::Tree, Style::TreeRoots];
+const ROOTS: [Style; 2] = [Style::Tree, Style::TreeRoots];
 
 /// The looks of heavy letters pressed into each other, where a gap parts one letter from the
 /// next, and may part a piece of a letter from the rest of it.
@@ -108,7 +107,6 @@ fn pinned_logos_are_drawn_as_before() {
             0x6d7b_e3cd_6f13_ea9c,
         ),
         (Style::Claw, "Mörk Tånd", 3, 0.75, 0x66f4_43dd_8499_fc62),
-        (Style::DeepRoots, "Morra", 1, 0.5, 0x63f3_dbaf_9327_ef9f),
         (Style::Tree, "Dead Ground", 2, 0.75, 0xd2a1_d08f_edc2_7108),
         (
             Style::TreeRoots,

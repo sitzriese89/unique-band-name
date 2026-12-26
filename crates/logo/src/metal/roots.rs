@@ -13,7 +13,7 @@ use crate::shape::{Contour, Shape, without_specks};
 
 use super::growth::{End, Growth, Lines, Plan, STEP};
 use super::layout::Page;
-use super::look::{Build, Look, Net};
+use super::look::{Build, Look};
 use super::pen::{self, Limb, along, bezier, heading, lerp, relaxed, smooth, through};
 use super::{H, held};
 
@@ -156,11 +156,7 @@ pub(crate) fn knots(
     let sign = if up { -1.0 } else { 1.0 };
     let (feet, ink) = feet_of(page, lines, ends, row, up);
     let sharp = |f: &Foot| !up && "VW".contains(page.slots[f.slot].letter.base);
-    let apart = match (look.net, up) {
-        (Net::Deep, _) => 0.24,
-        (_, false) => 0.42,
-        _ => 0.36,
-    } * H;
+    let apart = if up { 0.36 } else { 0.42 } * H;
     // Two boughs close beside the middle would look like one arm with a hand.
     let least = if up { 0.25 } else { 0.0 } * H;
     let width = look.net.stem(up) * H;
@@ -531,12 +527,7 @@ impl Ground<'_> {
             shape
         };
         let all = thinned(without_specks(all, 0.0006 * H * H), 0.024);
-        let round = if self.look.net == Net::Deep {
-            0.035
-        } else {
-            0.05
-        };
-        thinned(pen::soften(&all, round * H), 0.018)
+        thinned(pen::soften(&all, 0.05 * H), 0.018)
     }
 
     /// Everything that grows, both sides.
@@ -559,12 +550,7 @@ impl Ground<'_> {
         for up in [false, true] {
             let mut random = Random::new(seed ^ 0x9E37 << u32::from(up));
             let mut field = Field {
-                // The knit of Deep roots is close.
-                clear: if self.look.net == Net::Deep {
-                    0.012
-                } else {
-                    0.03
-                } * H,
+                clear: 0.03 * H,
                 ..Field::default()
             };
             // A foot in the middle grows to both sides, but further on one, or it would stand on
@@ -579,12 +565,6 @@ impl Ground<'_> {
                 let mut twigs = Vec::new();
                 for (i, knot) in knots.enumerate() {
                     twigs.extend(field.grow(&self.bough(&knot, i), &mut random));
-                }
-                field.branch(twigs, &mut random);
-            } else if self.look.net == Net::Deep && self.page.slots.len() > 1 {
-                let mut twigs = Vec::new();
-                for (i, knot) in knots.enumerate() {
-                    twigs.extend(self.runner(&knot, i, &mut random, &mut field));
                 }
                 field.branch(twigs, &mut random);
             } else {
@@ -638,8 +618,7 @@ impl Ground<'_> {
             angle: if point { 1.35 } else { 0.15 + 0.35 * u },
             turn: if point { 1.15 } else { 0.55 + 0.75 * u } + self.build.lean,
             long,
-            // A letter by itself has no knit under it, but the roots of a tree.
-            width: self.look.net.stem(false).max(0.11) * H * if point { 0.75 } else { 1.0 },
+            width: self.look.net.stem(false) * H * if point { 0.75 } else { 1.0 },
             sides: 3 + usize::from(u > 0.6) + self.more(),
             forks: usize::from(self.x > 0.35) + usize::from(self.x > 0.85),
         };
@@ -684,94 +663,6 @@ impl Ground<'_> {
             pull: [0.5 * u - 0.15, -0.15],
         }
     }
-
-    /// The root of Deep roots: it runs in under the word and knits there with the others. What
-    /// branches off it.
-    fn runner(
-        &self,
-        knot: &Knot,
-        i: usize,
-        random: &mut Random,
-        field: &mut Field,
-    ) -> Vec<(Bough, usize)> {
-        let half = self.page.half;
-        let u = self.out(knot);
-        let wild = self.grown();
-        // Under a wide word they run deeper, or they lie flat along it.
-        let deep = lerp(0.35, 1.25, wild.min(0.7 + 0.4 * (wild - 0.7)))
-            * (half / (1.8 * H)).clamp(0.8, 1.25)
-            * (1.0 - 0.35 * u)
-            * self.build.reach[1]
-            * random.between(0.9, 1.1)
-            * H
-            + self.drop(knot);
-        let (a, y) = (knot.x, knot.y);
-        // The outermost runs on past the middle and holds the others; the rest by turns.
-        let over = 0.13
-            * half
-            * if i == 0 || (i + self.build.shift[1]).is_multiple_of(2) {
-                -1.0
-            } else {
-                0.8
-            }
-            * (0.3 + u);
-        // Two that part from a foot in the middle, or it would make a cross with its twigs.
-        let end = if knot.one {
-            a + 0.55 * knot.scale * H
-        } else {
-            a * 0.12 + over
-        };
-        // Two close beside the middle bow out, or they look like one stake.
-        let bow = 0.12 * H * smooth(a, 0.35 * H, 0.1 * H);
-        // Between a round bowl and a straight line.
-        let way: Vec<Point> = (0..=6)
-            .map(|k| {
-                let t = f64::from(k) / 6.0;
-                let turn = t * std::f64::consts::FRAC_PI_2;
-                let (down, inward) = (libm::sin(turn), 1.0 - libm::cos(turn));
-                let wave = if k == 0 || k == 6 {
-                    0.0
-                } else {
-                    random.between(-0.03, 0.03) * H
-                };
-                [
-                    lerp(a, end, lerp(t, inward, 0.6)) + bow * libm::sin(2.0 * turn) + wave,
-                    y + deep * lerp(t, down, 0.6) - wave,
-                ]
-            })
-            .collect();
-        let width = 1.15 * self.look.net.stem(false) * H;
-        let limb = tapered(relaxed(&through(&way, STEP), 5), width, 0.75);
-        let count = limb.line.len();
-        let many = 2 + (2.6 * wild) as usize;
-        let twigs: Vec<Bough> = (0..many)
-            .filter_map(|k| {
-                let t = (k as f64 + random.between(0.3, 0.9)) / many as f64 * 0.92;
-                let j = ((t * count as f64) as usize).clamp(1, count - 2);
-                let turn = if k % 2 == 0 { 1.0 } else { -1.0 };
-                let from = limb.line[j];
-                let mut way = rotate(heading(&limb.line, j), turn * random.between(0.5, 0.9));
-                if from[0].abs() < 0.25 * H {
-                    // Beside the middle twigs only fan out downwards, low in the knit: with
-                    // their mirrored ones they make a cross of a runner.
-                    if t < 0.6 {
-                        return None;
-                    }
-                    way = rotate([0.0, 1.0], -random.between(0.25, 0.9));
-                }
-                Some(Bough {
-                    from,
-                    way,
-                    long: random.between(0.22, 0.45) * H,
-                    width: width * lerp(0.75, 0.4, t),
-                    forks: 1 + usize::from(self.x > 0.85),
-                    pull: [0.0, if from[0].abs() < 0.25 * H { 1.0 } else { 0.0 }],
-                })
-            })
-            .collect();
-        let of = field.take(limb);
-        twigs.into_iter().map(|t| (t, of)).collect()
-    }
 }
 
 fn mirrored(limb: &Limb) -> Limb {
@@ -805,9 +696,9 @@ mod tests {
     use super::*;
     use crate::metal::growth::plan;
     use crate::metal::layout::place;
-    use crate::metal::look::{DEEP_ROOTS, TREE, TREE_ROOTS};
+    use crate::metal::look::{TREE, TREE_ROOTS};
 
-    const ROOTS: [Look; 3] = [DEEP_ROOTS, TREE, TREE_ROOTS];
+    const ROOTS: [Look; 2] = [TREE, TREE_ROOTS];
     const X: f64 = 0.5;
 
     /// The page of `name`, its knots and ties, and the roots and boughs without the letters.
@@ -878,7 +769,7 @@ mod tests {
     #[test]
     fn every_large_letter_of_a_wide_word_stands_on_a_root() {
         for name in ["Hammer", "Bardok", "Neph", "Murkwell"] {
-            let (page, knots, ..) = sprouted(name, &DEEP_ROOTS, 1);
+            let (page, knots, ..) = sprouted(name, &TREE, 1);
             for (i, slot) in page.slots.iter().enumerate() {
                 let under = knots.iter().any(|k| {
                     [-k.x, k.x].iter().any(|x| {
@@ -960,67 +851,6 @@ mod tests {
                 let down: Vec<&Knot> = knots.iter().filter(|k| !k.up).collect();
                 assert!(down.iter().all(|k| !k.one && k.x > 0.04 * H), "{name}");
                 assert!(!down.is_empty(), "{name}");
-            }
-        }
-    }
-
-    /// The runners of the middle letters go down nearly as far as those of the outer ones, or
-    /// the word stands over an empty bowl; the outermost hold the knit together.
-    #[test]
-    fn deep_roots_meet_low_under_the_middle() {
-        for name in ["Hammer", "Gesishel", "Lime Gravity", "Bardok"] {
-            for seed in 0..6 {
-                let (page, knots, _, limbs) = sprouted(name, &DEEP_ROOTS, seed);
-                let top = knots.iter().map(|k| k.y).fold(f64::MIN, f64::max);
-                let runners: Vec<&Limb> = limbs
-                    .iter()
-                    .filter(|l| {
-                        let [x, y] = l.line[0];
-                        knots
-                            .iter()
-                            .any(|k| (k.x - x.abs()).abs() < 1.0 && (k.y - y).abs() < 1.0)
-                    })
-                    .collect();
-                assert_eq!(runners.len(), 2 * knots.len(), "{name} seed {seed}");
-                let deepest = runners.iter().map(|l| end(l)[1]).fold(f64::MIN, f64::max);
-                for l in runners {
-                    let share = (end(l)[1] - top) / (deepest - top);
-                    assert!(share > 0.45, "{name} seed {seed}: only {share:.2} as deep");
-                    let inward = end(l)[0].abs() < 0.45 * page.half;
-                    assert!(inward, "{name} seed {seed}: ends at {:?}", end(l));
-                    if (l.line[0][0].abs() - knots[0].x).abs() < 1.0 {
-                        assert!(l.line[0][0] * end(l)[0] < 0.0, "{name}: past the middle");
-                    }
-                }
-            }
-        }
-    }
-
-    /// With its mirrored one it would make a cross of the runner beside the middle.
-    #[test]
-    fn no_twig_leaves_sideways_beside_the_middle_of_deep_roots() {
-        for name in ["MIN", "SOS", "MTN", "Fox", "Gesishel"] {
-            for seed in 0..6 {
-                let (_, knots, _, limbs) = sprouted(name, &DEEP_ROOTS, seed);
-                let main = |l: &Limb| {
-                    let [x, y] = l.line[0];
-                    knots
-                        .iter()
-                        .any(|k| (k.x - x.abs()).abs() < 1.0 && (k.y - y).abs() < 1.0)
-                };
-                let runners: Vec<&Limb> = limbs.iter().filter(|l| main(l)).collect();
-                for l in &limbs {
-                    let from = l.line[0];
-                    let leaves = runners.iter().any(|r| r.line[1..].contains(&from));
-                    if from[0].abs() < 0.2 * H && leaves {
-                        let way = sub(l.line[l.line.len() / 3], l.line[0]);
-                        assert!(way[1] > 0.0, "{name} seed {seed}: {way:?}");
-                        let top = knots.iter().map(|k| k.y).fold(f64::MIN, f64::max);
-                        let low = runners.iter().map(|r| end(r)[1]).fold(f64::MIN, f64::max);
-                        let deep = (from[1] - top) / (low - top);
-                        assert!(deep > 0.5, "{name} seed {seed}: at {deep:.2} of the depth");
-                    }
-                }
             }
         }
     }

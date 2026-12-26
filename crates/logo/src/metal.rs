@@ -25,9 +25,7 @@ mod press;
 mod rips;
 mod roots;
 
-pub(crate) use look::{
-    BAT_WING, CLAW, DEEP_ROOTS, Look, ROT, SHARDS, SPEARHEAD, SPLINTER, TREE, TREE_ROOTS,
-};
+pub(crate) use look::{BAT_WING, CLAW, Look, ROT, SHARDS, SPEARHEAD, SPLINTER, TREE, TREE_ROOTS};
 
 use crate::geom::{Point, area, bounds, distance};
 use crate::random::Random;

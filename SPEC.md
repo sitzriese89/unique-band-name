@@ -791,7 +791,7 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
   background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`, `rot`, `shards`, `claw`, `deep-roots`, `tree`, `tree-roots`) and an English name.
+  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -870,15 +870,13 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
 
 | Style | Look |
 |---|---|
-| Deep roots | the roots sweep in like a bowl from the outer letters and run down steeply from the inner ones, and knit under the middle with fine twigs; above, the letters' own blades |
 | Tree | every root forks into a long one outwards and a short one down, with thin side roots, all on level ground; free forked boughs above, the outermost longest |
 | Tree roots | the same roots, with only short bare blades above |
 
-  At 0 each is a heavy word to read, and nothing grows yet. Up to 1 the roots and boughs get
+  At 0 both are a heavy word to read, and nothing grows yet. Up to 1 the roots and boughs get
   longer and take more side roots and twigs. Main roots run their full length; a side root or twig
   stops short of what is in its way, and is left out where it would start or end close beside
-  another. In Deep roots no twig stands out sideways beside the middle, where it would make a cross
-  of the root, and a letter by itself has the roots of a tree.
+  another.
 
 **The page `/logo`.**
 

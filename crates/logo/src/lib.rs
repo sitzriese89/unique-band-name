@@ -43,8 +43,6 @@ pub enum Style {
     Shards,
     /// Death metal: heavy letters, torn ends and a claw under the word.
     Claw,
-    /// Root: the feet of the letters knit into one root under the word.
-    DeepRoots,
     /// Root: every foot stands on the roots of a tree, with its boughs above.
     Tree,
     /// Root: the same roots, with only short bare points above.
@@ -61,7 +59,6 @@ impl Style {
         Style::Rot,
         Style::Shards,
         Style::Claw,
-        Style::DeepRoots,
         Style::Tree,
         Style::TreeRoots,
     ];
@@ -76,7 +73,6 @@ impl Style {
             Style::Rot => "rot",
             Style::Shards => "shards",
             Style::Claw => "claw",
-            Style::DeepRoots => "deep-roots",
             Style::Tree => "tree",
             Style::TreeRoots => "tree-roots",
         }
@@ -92,7 +88,6 @@ impl Style {
             Style::Rot => "Rot",
             Style::Shards => "Shards",
             Style::Claw => "Claw",
-            Style::DeepRoots => "Deep roots",
             Style::Tree => "Tree",
             Style::TreeRoots => "Tree roots",
         }
@@ -176,7 +171,6 @@ pub fn draw(name: &str, style: Style, seed: u64, slider: f64) -> Result<Logo, Lo
         Style::Rot => metal::draw(&metal::ROT, name, seed, slider),
         Style::Shards => metal::draw(&metal::SHARDS, name, seed, slider),
         Style::Claw => metal::draw(&metal::CLAW, name, seed, slider),
-        Style::DeepRoots => metal::draw(&metal::DEEP_ROOTS, name, seed, slider),
         Style::Tree => metal::draw(&metal::TREE, name, seed, slider),
         Style::TreeRoots => metal::draw(&metal::TREE_ROOTS, name, seed, slider),
     }

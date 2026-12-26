@@ -18,8 +18,6 @@ pub(crate) struct Comb {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Net {
     None,
-    /// Roots that run down from the feet and knit into one under the middle.
-    Deep,
     /// The roots of a tree under every foot, and its boughs above.
     Tree,
     /// The roots of a tree under every foot, and short bare blades above.
@@ -31,7 +29,6 @@ impl Net {
     pub(crate) fn stem(self, up: bool) -> f64 {
         match (self, up) {
             (Net::Tree | Net::Roots, false) => 0.15,
-            (Net::Deep, _) => 0.08,
             _ => 0.062,
         }
     }
@@ -41,7 +38,7 @@ impl Net {
         match self {
             Net::None => false,
             Net::Tree => true,
-            Net::Deep | Net::Roots => !up,
+            Net::Roots => !up,
         }
     }
 }
@@ -460,28 +457,6 @@ const ROOTED: Look = Look {
     web: 0.0,
     lean: 0.15,
     ..BAT_WING
-};
-
-/// The feet grow down and knit into one root under the word.
-pub(crate) const DEEP_ROOTS: Look = Look {
-    weight: 0.17,
-    aspect: 0.60,
-    gap: -0.05,
-    belly: 0.6,
-    top: |u| 0.15 * (1.0 - u * u),
-    bottom: |_| 0.0,
-    rim: [0.2, 0.2],
-    up: Comb {
-        reach: |u| 0.3 - 0.1 * u,
-        beat: &[1.0, 0.0, 0.6],
-    },
-    down: Comb {
-        reach: |_| 0.0,
-        beat: &[0.0],
-    },
-    surge: 0.3,
-    net: Net::Deep,
-    ..ROOTED
 };
 
 /// Every foot stands on the roots of a tree, with free boughs above.
