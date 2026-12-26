@@ -84,7 +84,7 @@ test of the built engine is skipped (not in CI). `pnpm dev` builds the engine on
 start: after a change of the crates, run `pnpm --dir web engine` again.
 
 A new style is made in `crates/logo` alone: a variant of `Style`, its id and name, its entry in
-`Style::ALL`, its arm in `draw_with` and its colours for downloads in `colours.rs`, which have to be
+`Style::ALL`, its arms in `draw_with` and `is_sharp`, and its colours for downloads in `colours.rs`, which have to be
 seen on black and on white (ADR-60; a test checks the contrast). The page takes the list from the
 engine. The tests that name the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get
 the new one.
@@ -108,6 +108,39 @@ needed only for a part that no look has yet (`extras.rs`, and for the death meta
 `press.rs`, `rips.rs`, `drips.rs` and `knives.rs`, and for the root looks `roots.rs`). Look at
 sheets of many names at every slider step before trusting a change: the tests find what floats
 or closes, not what is ugly.
+
+#### Signs that are never drawn
+
+A logo must not look like a sign of the Nazis or the far right, whatever the name is (ADR-61). For a
+new style, a new letter or an emblem that means:
+
+- no S as a zigzag: its bowls are round, or cut from short pieces that go round;
+- no Z or N with a bar through it, and none with ends that hook back;
+- no letters like runes: no stem with three prongs at one end, no arrow, no ring or diamond on two
+  crossed legs;
+- no cross in a ring, no wheel cross, and no upright cross that a bar makes of a stem;
+- no sun with bent rays, and nothing with twelve rays;
+- no eagle, and no skull with crossed bones or turned to the side.
+
+A style also says whether it is **sharp** (`Style::is_sharp`): then it doesn't draw 88 and 18.
+
+`crates/logo/src/signs.rs` compares every letter in every style with these signs. A new style is in it by
+itself, once it is in `Style::ALL`; a new letter set gets the zigzag S put into it as the others do.
+When the test names a letter, change the letter, not the limit. It takes half a minute and finds only
+clear cases, so **after each change of a letter somebody looks at the contact sheet:** all pairs of
+S, Z, N, I, T and X, and each alone and as a small mark, in every style, in all six builds at three
+settings of the slider.
+
+```bash
+cargo run --release -p ubn-logo --example sign_sheet -- ../review/signs.html
+cargo run --release -p ubn-logo --example sign_sheet -- ../review/signs-claw.html --style claw
+```
+
+The page needs no server and no internet; "Size" makes the pictures larger. A file that exists is never
+overwritten. Say in the PR who looked at it, and which pictures made them hesitate.
+
+The words and slogans that no style draws are in `crates/core` (`refused.txt`, `safety.rs` and, for
+typed names only, `typed.rs`). Each entry says why it is there, and the maintainer decides on new ones.
 
 ### Frontend notes
 

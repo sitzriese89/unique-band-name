@@ -7,9 +7,9 @@
 //! the six builds of the look and varies it.
 //!
 //! What is never drawn, because the letters must not come near the signs of banned groups or
-//! read as something else (SPEC §6.7): crosses and pentagrams, an S as a jagged bolt,
+//! read as something else (SPEC §6.7, ADR-61): crosses and pentagrams, an S as a jagged bolt,
 //! rune-like letters, a Z with a bar, hooked verticals and a stem that ends in three even
-//! prongs.
+//! prongs. `signs.rs` tests it. CONTRIBUTING.md has the rules for a new style.
 
 mod check;
 mod drips;

@@ -1,4 +1,5 @@
-# Words that are never the word to include (SPEC §6.5, ADR-52, ADR-54), next to the group words of
+# Words that are never the word to include (SPEC §6.5, ADR-52, ADR-54), and that are never drawn as a
+# logo or in one (SPEC §6.7, ADR-61). They stand next to the group words of
 # groups.txt: "A House of Hitler", "Hello Auschwitz" and "Teach Me to Lynch" must not come out.
 #
 # In: the words for rape, sexual abuse of adults and children, and lynching, with their verb

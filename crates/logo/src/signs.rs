@@ -6,19 +6,34 @@
 //! pairs of S, Z, N, I, T and X, and two words with SS, in every style, in its six builds and at
 //! three settings of the slider.
 //!
-//! **What the numbers mean.** A sign drawn with the crate's own pens, thin or heavy, a little
-//! crooked, leaning or stretched, is at most 0.09 from itself, mostly less than 0.05. An S that is
-//! drawn as a zigzag on purpose is at 0.04 to 0.08 in the build of a look where it is nearest. The
-//! letters start at 0.094. [`LIMIT`] is between them. The nearest letters or pairs (`cargo test -p
-//! ubn-logo --lib signs -- --nocapture` prints them anew):
+//! **What the numbers mean.** Distances are in heights of the sign. A sign drawn with the crate's own
+//! pens, thin or heavy, is mostly 0.02 from itself and never more than 0.06; drawn a little crooked,
+//! leaning and stretched, never more than 0.09. An S that is drawn as a zigzag on purpose comes to
+//! 0.04 to 0.08 of the Sig rune in every metal look, and the round S they have stays 0.14 away or
+//! more. The letters start at 0.094. [`LIMIT`] is between them. The nearest ones, with the seed and
+//! the slider:
 //!
-//! TABLE
+//! | Sign | Nearest letter | Nearest pair or word |
+//! |---|---|---|
+//! | Sig rune | 0.102 M of Splinter (4, 0.5) | 0.096 KISS in Bat wing (4, 0.5) |
+//! | double Sig rune | 0.148 % of Script (2, 0) | 0.129 KISS in Paper (2, 0) |
+//! | swastika | 0.118 # of Paper (1, 0.5) | 0.107 OSSO in Paper (2, 0) |
+//! | Wolfsangel | 0.094 1 of Script (2, 0.5) | 0.104 XN in Splinter (0, 0) |
+//! | black sun | 0.161 R of Script (2, 0) | 0.148 OSSO in Spearhead (0, 0) |
+//! | Celtic cross | 0.129 + of Stack (4, 0) | 0.107 OSSO in Paper (2, 0) |
+//! | Odal rune | 0.119 & of Claw (2, 0.5) | 0.104 OSSO in Paper (2, 0) |
+//! | Tyr rune | 0.097 U of Stack (4, 0) | 0.095 TT in Bubble (2, 0) |
+//! | life rune | 0.106 X of Bat wing (4, 1) | 0.102 NX in Rot (0, 1) |
+//! | death rune | 0.096 L of Tree (4, 1) | 0.107 OSSO in Paper (2, 0) |
 //!
-//! **What it can't do.** The gap is narrow: letters are made of the same few strokes as runes. The
-//! test finds a letter that has become a sign, not every one that reminds somebody of one. It
-//! doesn't look at whole names, at accents, at three letters that make a sign together, or at what
-//! two logos side by side look like. So a person looks at the contact sheet too
-//! (`examples/sign_sheet.rs`), after every change of a letter.
+//! `cargo test -p ubn-logo --lib signs -- --nocapture` prints the nearest ones again. To be fast it
+//! leaves out what starts more than [`FAR`] away, so a letter that is not near can be missing there.
+//!
+//! **What it can't do.** The gap is narrow, since letters are made of the same few strokes as runes.
+//! The test finds a letter that has become a sign, not every one that reminds somebody of one. A sign
+//! that is bent further than above, or that thorns hide, can pass. It doesn't look at whole names, at
+//! accents, or at three letters that make a sign together. So a person looks at the contact sheet
+//! too, after every change of a letter (`examples/sign_sheet.rs`).
 
 mod list;
 mod measure;

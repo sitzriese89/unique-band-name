@@ -29,6 +29,11 @@ All notable changes to Unique Band Name are documented here. The format is based
   colours of the style. With it comes a small mark, the first letter in the same style, for profile
   pictures. The page shows both at small sizes, says when a line is too thin for print, and says
   what a logo does not promise (ADR-60).
+- Some names are never drawn as a logo: those with a word the generator refuses too, with a slogan
+  of the Nazis or of a hate group, and with the number 1488. The page says which part it is. 88 and
+  18 are drawn, but not in the sharp styles (ADR-61).
+- Letters that never look like a forbidden sign: every letter in every style is compared with the
+  Sig runes, the swastika and other signs of the far right (ADR-61).
 
 ## [0.9.0] - 2026-12-25
 

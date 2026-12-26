@@ -47,11 +47,12 @@ figcaption{font-size:.7rem;color:#555;text-align:center}
 <p>Look for: a single or double Sig rune (a jagged S), a swastika, a Wolfsangel (a Z or N with hooked
 ends or a bar), a black sun, a cross in a ring, and the Odal, Tyr (arrow), life and death runes
 (a stem with three prongs). Columns: slider 0, 0.5 and 1. Each has the six builds of the style; the
-caption is the text, the slider and the seed. Every picture is as the logo page draws it.</p>
+caption is the text, the slider and the seed. Every picture is as the logo page draws it, its
+outline a little simplified.</p>
 "#;
 
-/// Whether a point is needed: how far the outline between the first and last point is off without
-/// it (Douglas and Peucker).
+/// Adds the points between the first and the last that the outline needs to be off by no more than
+/// [`OFF`], and the last (Douglas and Peucker).
 fn thin(points: &[[f64; 2]], out: &mut Vec<[f64; 2]>) {
     let (a, b) = (points[0], points[points.len() - 1]);
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
@@ -90,16 +91,13 @@ fn picture(logo: &Logo, caption: &str) -> String {
             thin(&points, &mut kept);
             let mut at = [0, 0];
             for (i, p) in kept.iter().enumerate() {
+                // The first point is absolute, the others are from the one before.
                 let to = p.map(|v| v.round() as i32);
                 let command = if i == 0 { 'M' } else { 'l' };
                 let _ = write!(svg, "{command}{} {}", to[0] - at[0], to[1] - at[1]);
                 at = to;
-                if i == 0 {
-                    continue;
-                }
             }
             svg.push('z');
-            // The next contour starts with an absolute point.
         }
         svg += "\"/>";
     }

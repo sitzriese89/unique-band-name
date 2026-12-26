@@ -237,9 +237,9 @@ pub(crate) fn letter(
     let high = bottom - top;
     let amount = (0.2 + 0.9 * slider) * random.between(0.9, 1.1);
     let mut half = ((right - left) / 2.0).max(0.6 * H);
-    // A T by itself under a round bend is an arrow (a Tyr rune, ADR-61): it is bent as it is in the
-    // middle of a wide word.
-    if lone_t(letter) && matches!(build.bend, Bend::Fan | Bend::Vault | Bend::Bulge) {
+    // A T or an I by itself under a round bend is an arrow (a Tyr rune, ADR-61): it is bent as it is
+    // in the middle of a wide word.
+    if lone_stem(letter) && matches!(build.bend, Bend::Fan | Bend::Vault | Bend::Bulge) {
         half = half.max(2.0 * H);
     }
     let face = bent(&block, curve(build.bend, amount, half, high));
@@ -261,9 +261,9 @@ pub(crate) fn letter(
     Ok(finish(vec![(Role::Letter, face), (Role::Shadow, shade)]))
 }
 
-/// Whether `text` is a T by itself, with or without an accent.
-fn lone_t(text: &str) -> bool {
-    matches!(spell(text).as_deref(), Ok([letter]) if letter.base == 'T')
+/// Whether `text` is a T or an I by itself, with or without an accent.
+fn lone_stem(text: &str) -> bool {
+    matches!(spell(text).as_deref(), Ok([letter]) if "TI".contains(letter.base))
 }
 
 #[cfg(test)]

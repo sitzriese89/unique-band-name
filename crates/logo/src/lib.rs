@@ -36,7 +36,8 @@ pub const MAX_NAME_CHARS: usize = 100;
 /// The height of a capital letter in the units of a logo. The SVG is rounded to whole units.
 const LETTER_HEIGHT: f64 = 500.0;
 
-/// A way of drawing a name.
+/// A way of drawing a name. What no style may draw is in CONTRIBUTING.md ("Signs that are never
+/// drawn", ADR-61).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Style {
     /// Round letters of parallel lines, with a long last line under the word.

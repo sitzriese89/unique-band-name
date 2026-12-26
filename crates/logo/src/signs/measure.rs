@@ -41,7 +41,8 @@ const BROAD: [f64; 2] = [0.9, 1.1];
 const SIZES: [f64; 2] = [1.0, 0.8];
 /// The most a sign may be turned: about 11 degrees.
 const TURN: f64 = 0.2;
-/// Cells of a grid for the height of a sign, and for the longer side of a drawing.
+/// Cells of a grid for the height of a sign, and for the longer side of a drawing, or for twice
+/// the height of a wide one.
 const FINE: f64 = 40.0;
 const CELLS: f64 = 64.0;
 
@@ -375,6 +376,9 @@ struct Place {
     turn: f64,
 }
 
+/// How far a pattern is in the place where a comparison starts, or nothing within reach.
+type Start<'a> = (f64, Option<(&'a Pattern, Place)>);
+
 /// The outline of a drawing.
 pub(super) struct Drawing {
     edges: Vec<Edge>,
@@ -396,7 +400,13 @@ impl Drawing {
             0.008 * high.min(1.6 * wide),
         );
         Some(Drawing {
-            field: Field::of(&edges, frame, 0.1 * long, CELLS / long, 0.85 * high),
+            field: Field::of(
+                &edges,
+                frame,
+                0.1 * long,
+                CELLS / long.min(2.0 * high),
+                0.85 * high,
+            ),
             edges,
             frame,
             weight: heaviness(shape) / high,
@@ -456,7 +466,7 @@ impl Drawing {
         let [left, top, right, bottom] = self.frame;
         let (wide, high) = (right - left, bottom - top);
         // For each sign the three places it is nearest from, the nearest first.
-        let mut starts: Vec<[(f64, Option<(&Pattern, Place)>); 3]> = vec![[(from, None); 3]; count];
+        let mut starts: Vec<[Start; 3]> = vec![[(from, None); 3]; count];
         for pattern in patterns {
             let best = &mut starts[pattern.sign];
             for size in SIZES.into_iter().filter(|&size| size >= least) {
@@ -495,7 +505,7 @@ impl Drawing {
                 }
             }
         }
-        let nearest = |best: [(f64, Option<(&Pattern, Place)>); 3]| {
+        let nearest = |best: [Start; 3]| {
             let starts = best.into_iter().filter_map(|(_, start)| start);
             let settled = starts.map(|(pattern, place)| self.settled(pattern, place, least * high));
             settled.fold(from, f64::min)
