@@ -13,7 +13,7 @@ use crate::geom::{Point, add, angle, distance, mul, sub};
 use crate::letters::spell;
 use crate::shape::{Contour, Shape, union};
 
-use super::cast::{mapped, moved};
+use super::cast::{bent, mapped, moved};
 use super::{H, frame};
 
 /// An open font of `crates/logo/fonts`.
@@ -237,6 +237,8 @@ impl OutlineBuilder for Outline {
 /// An opened font, scaled so that its capitals are as high as those of every style.
 pub(super) struct Letters<'a> {
     face: Face<'a>,
+    /// How much narrower a V gets towards its foot: Coiny's own reads as a U.
+    taper: f64,
     scale: f64,
     /// The width of an upright stroke.
     stem: f64,
@@ -249,6 +251,7 @@ impl<'a> Letters<'a> {
         let face = face.ok_or(LogoError::MissingFont(font))?;
         let mut letters = Letters {
             face,
+            taper: if font == Font::Coiny { 0.5 } else { 0.0 },
             scale: 1.0,
             stem: 0.0,
         };
@@ -269,7 +272,16 @@ impl<'a> Letters<'a> {
         self.face
             .outline_glyph(self.face.glyph_index(c)?, &mut outline)?;
         // Parts that lie over each other become one, and holes turn the other way.
-        Some(union(&outline.shape)).filter(|shape| !shape.is_empty())
+        let shape = union(&outline.shape);
+        if self.taper > 0.0 && matches!(c, 'V' | 'v') {
+            let [left, top, right, bottom] = frame(&shape);
+            let middle = (left + right) / 2.0;
+            return Some(bent(&shape, |[x, y]| {
+                let down = (y - top) / (bottom - top);
+                [middle + (x - middle) * (1.0 - self.taper * down), y]
+            }));
+        }
+        Some(shape).filter(|shape| !shape.is_empty())
     }
 
     /// The shape of a letter. A sign has always one: [`read`] refuses the others.
@@ -400,4 +412,31 @@ impl<'a> Letters<'a> {
 /// Whether an accent stands above its letter.
 fn above(mark: char) -> bool {
     !matches!(mark, '\u{326}' | '\u{327}' | '\u{328}')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_v_is_narrower_at_its_foot_than_a_u() {
+        let fonts = Fonts::built_in();
+        for font in Font::ALL {
+            let letters = Letters::of(&fonts, font).unwrap();
+            // The width of the ink near the base line, of the width of the letter.
+            let foot = |c: &str| {
+                let shape = letters.letter(&read(c).unwrap()[0]);
+                let [left, _, right, _] = frame(&shape);
+                let low = shape.iter().flatten().filter(|p| p[1] > -0.15 * H);
+                let [from, _, to, _] = crate::geom::bounds(low).unwrap();
+                (to - from) / (right - left)
+            };
+            assert!(
+                foot("V") < 0.85 * foot("U"),
+                "{font:?}: {} {}",
+                foot("V"),
+                foot("U")
+            );
+        }
+    }
 }

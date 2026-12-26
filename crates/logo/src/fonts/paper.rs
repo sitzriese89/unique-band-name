@@ -21,6 +21,7 @@ const FIT: Fit = Fit {
     letter: 0.85,
     line: 1.3,
     stacked: false,
+    uneven: 1.3,
 };
 
 /// The clear line between two pieces.
@@ -207,7 +208,7 @@ impl Hand<'_> {
                 let piece = self.strip(word, kind(&build));
                 let [left, _, right, _] = frame(piece.cover());
                 pieces.push(piece.mapped(|p| [p[0] - left + x, p[1]]));
-                x += right - left + GAP;
+                x += right - left + 1.6 * GAP;
                 continue;
             }
             // The cut at the left of the next piece leans as far as the one before it.
@@ -259,7 +260,7 @@ impl Hand<'_> {
                 x += wide + if pile { -0.045 * H } else { GAP };
                 lean = next;
             }
-            x += 0.2 * H;
+            x += 0.28 * H;
         }
         Ok(pieces)
     }

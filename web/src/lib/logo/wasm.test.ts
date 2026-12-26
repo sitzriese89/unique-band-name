@@ -70,11 +70,11 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
 
   it('draws the styles from fonts as the crate does, and loads a font once, when needed', async () => {
     const long = 'Fall & Rise of the 1000 Suns';
-    expect(print(await svg('Morra', 0, 0.5, 'stack'))).toBe(0xc7f7b094f5dbe186n);
+    expect(print(await svg('Morra', 0, 0.5, 'stack'))).toBe(0x0da9c3e6d0a848dbn);
     expect(readFont.mock.calls).toEqual([['anton']]);
-    expect(print(await svg('Café Größe', 0, 0.5, 'script'))).toBe(0xb9244bc32a41fb50n);
+    expect(print(await svg('Café Größe', 0, 0.5, 'script'))).toBe(0x905b12c60b7515c7n);
     expect(print(await svg('Mörk Tånd', 2, 0.5, 'paper'))).toBe(0x88ebdb898df9385an);
-    expect(print(await svg(long, 1, 1, 'bubble'))).toBe(0x975b8717e317416an);
+    expect(print(await svg(long, 1, 1, 'bubble'))).toBe(0x9f0148d48c397cden);
     const loaded = readFont.mock.calls.map(([id]) => id);
     expect(loaded.toSorted()).toEqual(['anton', 'bevan', 'coiny', 'delagothicone', 'oleoscript']);
   });

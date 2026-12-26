@@ -22,6 +22,7 @@ const FIT: Fit = Fit {
     letter: 0.6,
     line: 1.0,
     stacked: false,
+    uneven: 1.3,
 };
 
 /// The clear line between the letters and what is behind them.
@@ -127,7 +128,7 @@ fn set(name: &str, letters: &Letters, large: f64) -> Result<Vec<Vec<Placed>>, Lo
     let room = Room {
         air: 0.005 * H,
         least: -0.022 * H,
-        space: 0.27 * H,
+        space: 0.35 * H,
     };
     let mut rows: Vec<Vec<Placed>> = Vec::new();
     let mut above = Shape::new();

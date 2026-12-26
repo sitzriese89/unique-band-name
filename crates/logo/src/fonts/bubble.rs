@@ -23,6 +23,7 @@ const FIT: Fit = Fit {
     letter: 0.75,
     line: 1.0,
     stacked: false,
+    uneven: 1.3,
 };
 
 /// The clear line around a letter.
@@ -212,7 +213,7 @@ fn place(
     let room = Room {
         air: -0.025 * H - 0.07 * H * slider,
         least: -0.07 * H - 0.11 * H * slider,
-        space: 0.3 * H,
+        space: 0.38 * H,
     };
     let bounce = 0.2 + 1.3 * slider;
     let mut rows: Vec<Vec<Shape>> = Vec::new();
