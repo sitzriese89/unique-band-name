@@ -23,19 +23,37 @@ export type Drawing =
   | { kind: 'too-long' }
   | { kind: 'missing-letter'; letter: string };
 
-/** Both calls reject when the engine doesn't load or has stopped working. */
+/** What a file is drawn in: black, white or the colours of the style. */
+export type Ink = 'black' | 'white' | 'colour';
+
+/** One drawing as SVG files that differ in their colours only. */
+export type InkFiles = Record<Ink, string>;
+
+/** Everything a visitor can take of one logo. */
+export interface LogoFiles {
+  logo: InkFiles;
+  /** The size of the logo in units of the SVG. */
+  width: number;
+  height: number;
+  /** The first letter alone, as high as wide. */
+  mark: InkFiles;
+  /** Whether a line is too thin for a print 30 cm wide. */
+  thin: boolean;
+}
+
+/** The calls reject when the engine doesn't load or has stopped working. */
 export interface LogoEngine {
   styles: () => Promise<LogoStyle[]>;
   draw: (request: DrawRequest) => Promise<Drawing>;
+  /** The files of a logo that `draw` gives. Slower than drawing it. */
+  files: (request: DrawRequest) => Promise<LogoFiles>;
   /** Stops the worker; calls that have no answer yet reject. */
   close: () => void;
 }
 
-/** What the page asks the worker: to draw, or without a request for the styles. */
-export interface EngineCall {
-  id: number;
-  request?: DrawRequest;
-}
+/** What the page asks the worker. */
+export type EngineQuestion = { call: 'styles' } | { call: 'draw' | 'files'; request: DrawRequest };
+export type EngineCall = { id: number } & EngineQuestion;
 
 export type EngineReply = { id: number } & ({ value: unknown } | { failed: string });
 
@@ -71,18 +89,19 @@ export function startEngine(createWorker: () => Worker = startWorker): LogoEngin
     stop('no worker');
   }
 
-  function ask<T>(request?: DrawRequest): Promise<T> {
+  function ask<T>(question: EngineQuestion): Promise<T> {
     if (stopped) return Promise.reject(stopped);
     const id = ++calls;
     return new Promise<T>((resolve, reject) => {
       waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
-      worker?.postMessage({ id, request } satisfies EngineCall);
+      worker?.postMessage({ id, ...question } satisfies EngineCall);
     });
   }
 
   return {
-    styles: () => ask<LogoStyle[]>(),
-    draw: (request) => ask<Drawing>(request),
+    styles: () => ask<LogoStyle[]>({ call: 'styles' }),
+    draw: (request) => ask<Drawing>({ call: 'draw', request }),
+    files: (request) => ask<LogoFiles>({ call: 'files', request }),
     close: () => stop('the logo engine was closed'),
   };
 }

@@ -6,7 +6,7 @@ already use the name or something close to it, and who they are. Shortlisting? C
 five names side by side at `/compare`. No name yet? `/generate` makes one up and checks it, or
 shows many at once. Names you save stay on your shortlist at `/shortlist`, in your browser.
 The footer has other looks to choose: Metal, Rock, Pop, Jazz and Hip-hop. `/logo` draws logos
-for a name, in your browser.
+for a name, in your browser, to take with you as SVG or PNG.
 
 Status: it works and has regular releases ([CHANGELOG.md](CHANGELOG.md)), but there is no public
 site for now, so run it yourself as below. See [SPEC.md](SPEC.md) for what it does,

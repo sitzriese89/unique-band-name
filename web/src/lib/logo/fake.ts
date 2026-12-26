@@ -1,5 +1,5 @@
 // A stand-in for the engine in tests. Its "SVG" says what was asked for.
-import type { DrawRequest, Drawing, LogoEngine, LogoStyle } from './engine';
+import type { DrawRequest, Drawing, InkFiles, LogoEngine, LogoFiles, LogoStyle } from './engine';
 
 export const GROOVE: LogoStyle = { id: 'groove', name: 'Groove' };
 
@@ -10,17 +10,38 @@ function drawn({ name, style, seed, slider }: DrawRequest): Drawing {
   return { kind: 'logo', svg, width: 300, height: 100 };
 }
 
-/** With `held`, a call to draw has no answer until the test gives it one with `answer`. */
+const inked = (what: string): InkFiles => ({
+  black: `<svg fill="black">${what}</svg>`,
+  white: `<svg fill="white">${what}</svg>`,
+  colour: `<svg fill="colour">${what}</svg>`,
+});
+
+/** The files of a logo. A slider at the extreme end gives thin lines. */
+function files({ name, style, seed, slider }: DrawRequest): LogoFiles {
+  const logo = [name, style, seed, slider].join('|');
+  const mark = [name[0], style, seed, 'mark'].join('|');
+  return { logo: inked(logo), width: 300, height: 100, mark: inked(mark), thin: slider === 1 };
+}
+
+/** With `held`, a call to draw or for files has no answer until the test gives it one with `answer`. */
 export function fakeEngine({ styles = [GROOVE], held = false, broken = false } = {}) {
   const requests: DrawRequest[] = [];
+  const taken: DrawRequest[] = [];
   const waiting: (() => void)[] = [];
   let closed = false;
+  function answered<T>(answer: T): Promise<T> {
+    if (!held) return Promise.resolve(answer);
+    return new Promise((resolve) => waiting.push(() => resolve(answer)));
+  }
   const engine: LogoEngine = {
     styles: () => (broken ? Promise.reject(new Error('no engine')) : Promise.resolve(styles)),
     draw(request) {
       requests.push(request);
-      if (!held) return Promise.resolve(drawn(request));
-      return new Promise((resolve) => waiting.push(() => resolve(drawn(request))));
+      return answered(drawn(request));
+    },
+    files(request) {
+      taken.push(request);
+      return answered(files(request));
     },
     close() {
       closed = true;
@@ -28,7 +49,9 @@ export function fakeEngine({ styles = [GROOVE], held = false, broken = false } =
   };
   return {
     create: () => engine,
+    /** What was drawn, and what files were asked for. */
     requests,
+    taken,
     /** How many calls wait for an answer. */
     get pending() {
       return waiting.length;

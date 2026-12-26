@@ -1,4 +1,5 @@
-//! Draws a logo for a band name by rules: no font, no model, no IO (ADR-56).
+//! Draws a logo for a band name by rules: no model, no IO (ADR-56). Most styles have letters of
+//! their own; a few start from open fonts (ADR-59).
 //!
 //! [`draw`] takes a name, a [`Style`], a seed and a slider from readable (0) to extreme (1) and
 //! gives a [`Logo`]: outlines in layers, and an SVG of them. The same input gives the same logo,
@@ -6,18 +7,25 @@
 //! roots come from `libm`, and polygons are joined with integer arithmetic.
 
 mod brush;
+mod colours;
 mod curve;
+mod fonts;
 mod geom;
 mod groove;
 mod letters;
 mod lines;
+mod mark;
 mod metal;
 mod path;
+mod print;
 mod random;
 mod shape;
 mod svg;
 
+pub use colours::{Colour, Ink};
+pub use fonts::{Font, Fonts};
 pub use geom::Point;
+pub use mark::{draw_mark_with, mark_letter};
 pub use shape::{Contour, Shape};
 
 /// The longest name that is drawn, in characters. The site accepts as many.
@@ -47,6 +55,14 @@ pub enum Style {
     Tree,
     /// Root: the same roots, with only short bare points above.
     TreeRoots,
+    /// A poster: lines of one width, bent as one block, with a solid shadow.
+    Stack,
+    /// A rising line of joined letters with a drawn tail and a shadow.
+    Script,
+    /// Letters cut out of pieces of paper.
+    Paper,
+    /// Fat letters that lie over each other, with a shadow and a shine.
+    Bubble,
 }
 
 impl Style {
@@ -61,6 +77,10 @@ impl Style {
         Style::Claw,
         Style::Tree,
         Style::TreeRoots,
+        Style::Stack,
+        Style::Script,
+        Style::Paper,
+        Style::Bubble,
     ];
 
     /// The name of the style in URLs and calls. It never changes once published.
@@ -75,6 +95,10 @@ impl Style {
             Style::Claw => "claw",
             Style::Tree => "tree",
             Style::TreeRoots => "tree-roots",
+            Style::Stack => "stack",
+            Style::Script => "script",
+            Style::Paper => "paper",
+            Style::Bubble => "bubble",
         }
     }
 
@@ -90,6 +114,10 @@ impl Style {
             Style::Claw => "Claw",
             Style::Tree => "Tree",
             Style::TreeRoots => "Tree roots",
+            Style::Stack => "Stack",
+            Style::Script => "Script",
+            Style::Paper => "Paper",
+            Style::Bubble => "Bubble",
         }
     }
 }
@@ -101,6 +129,11 @@ pub enum Role {
     Letter,
     /// Lines inside the letters; several layers of them, outside first.
     Line,
+    /// The solid shadow behind the letters.
+    Shadow,
+    /// Pieces of paper with a letter cut out of each; several layers of them, for papers of
+    /// several colours.
+    Paper,
 }
 
 /// Filled contours of one role, under the non-zero rule, in the units of the logo.
@@ -124,6 +157,24 @@ impl Logo {
     pub fn svg(&self) -> String {
         svg::write(self)
     }
+
+    /// The logo as SVG files to keep, one for each of `inks`: with a size, a title and a
+    /// description, both escaped, and otherwise only the shapes of [`svg`](Self::svg).
+    pub fn files<const N: usize>(
+        &self,
+        inks: [Ink; N],
+        title: &str,
+        description: &str,
+    ) -> [String; N] {
+        svg::files(self, inks, title, description)
+    }
+
+    /// Whether a line of the logo is thinner than 0.3 mm on a print 30 cm wide, where it may
+    /// break or vanish. A line that runs out into a point does not count: a point only gets a
+    /// little shorter.
+    pub fn has_thin_lines(&self) -> bool {
+        print::has_thin_lines(self)
+    }
 }
 
 /// Why a name can't be drawn.
@@ -135,6 +186,8 @@ pub enum LogoError {
     NameTooLong,
     /// The style has no letter for this character of the name.
     MissingLetter(char),
+    /// [`Fonts`] lacks the font this logo is drawn with.
+    MissingFont(Font),
 }
 
 impl std::fmt::Display for LogoError {
@@ -145,6 +198,7 @@ impl std::fmt::Display for LogoError {
                 write!(f, "the name is longer than {MAX_NAME_CHARS} characters")
             }
             LogoError::MissingLetter(c) => write!(f, "this style has no letter for '{c}'"),
+            LogoError::MissingFont(font) => write!(f, "the font {} is not loaded", font.id()),
         }
     }
 }
@@ -153,6 +207,18 @@ impl std::error::Error for LogoError {}
 
 /// Draws `name`. A slider outside 0 to 1 counts as its nearer end.
 pub fn draw(name: &str, style: Style, seed: u64, slider: f64) -> Result<Logo, LogoError> {
+    draw_with(&Fonts::built_in(), name, style, seed, slider)
+}
+
+/// As [`draw`], with only the fonts of `fonts`: the error names the one that is missing. A
+/// program that calls only this does not contain the fonts.
+pub fn draw_with(
+    fonts: &Fonts,
+    name: &str,
+    style: Style,
+    seed: u64,
+    slider: f64,
+) -> Result<Logo, LogoError> {
     let name = name.trim();
     if name.is_empty() {
         return Err(LogoError::EmptyName);
@@ -173,5 +239,9 @@ pub fn draw(name: &str, style: Style, seed: u64, slider: f64) -> Result<Logo, Lo
         Style::Claw => metal::draw(&metal::CLAW, name, seed, slider),
         Style::Tree => metal::draw(&metal::TREE, name, seed, slider),
         Style::TreeRoots => metal::draw(&metal::TREE_ROOTS, name, seed, slider),
+        Style::Stack => fonts::stack(fonts, name, seed, slider),
+        Style::Script => fonts::script(fonts, name, seed, slider),
+        Style::Paper => fonts::paper(fonts, name, seed, slider),
+        Style::Bubble => fonts::bubble(fonts, name, seed, slider),
     }
 }

@@ -20,6 +20,9 @@ pub(crate) struct Fit {
     pub line: f64,
     /// Whether two words get a line each, however short they are.
     pub stacked: bool,
+    /// How much lines of uneven length are avoided. A style that sets every line to one width
+    /// can take more of it.
+    pub uneven: f64,
 }
 
 pub(crate) fn is_small(word: &str) -> bool {
@@ -99,7 +102,7 @@ pub(crate) fn lines(name: &str, fit: &Fit) -> Vec<String> {
         let long = lengths.clone().fold(1.0, f64::max);
         let short = lengths.fold(f64::MAX, f64::min);
         let shape = long * fit.letter / (lines.len() as f64 * fit.line);
-        libm::fabs(libm::log(shape / SHAPE)) + 1.5 * (1.0 - short / long)
+        libm::fabs(libm::log(shape / SHAPE)) + fit.uneven * (1.0 - short / long)
     };
     (1..=units.len())
         .map(|count| split(&units, count))
@@ -132,6 +135,23 @@ mod tests {
         assert_eq!(
             lines("Strike While the Night Is Young"),
             ["Strike While", "the Night", "Is Young"]
+        );
+    }
+
+    #[test]
+    fn a_style_that_takes_uneven_lines_breaks_a_long_name() {
+        let fit = Fit {
+            uneven: 1.3,
+            ..crate::groove::FIT
+        };
+        let lines = |name| super::lines(name, &fit);
+        assert_eq!(
+            lines("Ashes for the Ferryman"),
+            ["Ashes", "for the Ferryman"]
+        );
+        assert_eq!(
+            lines("No Rest for the Living"),
+            ["No Rest", "for the Living"]
         );
     }
 

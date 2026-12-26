@@ -475,6 +475,10 @@ sources run is the server's choice.
 Every result shows: "This is not legal advice. A free name here can still be a registered
 trademark." It links to the USPTO and EUIPO trademark searches.
 
+By the downloads of a logo (§6.7) the page says: "This is not legal advice. We claim no rights in
+this logo. It was not compared with real logos, so another band's may look like it. A logo made by
+a click may not be protected by copyright." What a logo promises and what not is in ADR-60.
+
 ---
 
 ## 6. Features
@@ -512,12 +516,15 @@ its own (ADR-13).
 - `/compare?names=a,b,c`: compare view.
 - `/generate`: name generator (§6.5).
 - `/shortlist`: the names the visitor saved (§6.6).
+- `/licences`: every font the site ships, for its pages, themes and logos, with its copyright
+  line and its whole licence, linked from the footer (ADR-59).
 - `/logo?name=…`: logos for a name (§6.7). The header has no link to it: "Make a logo" leads
   there from a result page, from the generator's found name and from a checked name in a box of
   a list.
 
 The header of every page links to compare, the generator and the shortlist, the last with the
-number of saved names. The footer of every page has the theme switcher (§9).
+number of saved names. The footer of every page has the theme switcher (§9) and
+a link to the licences.
 
 ### 6.5 Name generator
 
@@ -783,23 +790,26 @@ visitor's browser.
 
 ### 6.7 Logos
 
-A logo is drawn for a name by rules, without a font or a model (ADR-56), by the crate
-`crates/logo`. The page `/logo` runs it in the browser (ADR-58).
+A logo is drawn for a name by rules, without a model (ADR-56), by the crate `crates/logo`. Most
+styles have letters of their own; four start from open fonts (ADR-59). The page `/logo` runs the
+crate in the browser (ADR-58).
 
 - **In:** a name, a style, a seed and a slider from 0 (readable) to 1 (extreme); a value outside
   counts as the nearer end. **Out:** outlines in layers, each with a role (the outer lines and
-  marks of the letters, or lines inside them), and an SVG in one colour (`currentColor`) without a
-  background, with nothing of the name in it.
+  marks of the letters, lines inside them, a solid shadow, or pieces of paper), and an SVG in one
+  colour (`currentColor`) without a background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`) and an English name.
+  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`, `stack`, `script`, `paper`,
+  `bubble`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
   for, which the error names.
 - **Letters (grid set):** A to Z, digits, `& + - _ = . , : ; … ! ? ' " / \ ( ) # * % $`, the other
   forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
-  and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Lower case is
-  drawn as capitals. Every style draws all of them.
+  and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Every
+  style draws all of them and refuses the same others, whatever a font has. Lower case is drawn as
+  capitals, except in Script, Paper and Bubble.
 - **Lines:** in Groove, a name of up to 8 characters is one line (in the black metal looks up to
   11, in the death metal up to 8, in the root looks up to 9, but two words always get a line
   each there). A longer one is broken between words so that the block is about 2.4 times as wide
@@ -877,6 +887,46 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   longer and take more side roots and twigs. Main roots run their full length; a side root or twig
   stops short of what is in its way, and is left out where it would start or end close beside
   another.
+- **Styles from open fonts:** the letters come from a font, and everything else is drawn: they are
+  set by the room between them and not by the font's table, small words are smaller or in lower
+  case, and an accent that a font lacks is the crate's own. A shadow or a piece of paper is a layer
+  of its own, with a clear gap to the letters, so that the logo works in one colour. A shadow never
+  shows through the hole of a letter, and what is too small to print is left out.
+
+| Style | Look | Fonts |
+|---|---|---|
+| Stack | capitals in lines of one width, bent as one block, with a solid shadow | Anton, Shrikhand, Bevan, Dela Gothic One |
+| Script | a rising line of joined letters with a tail drawn out of the last or the first letter, and a shadow | Oleo Script, Shrikhand |
+| Paper | letters cut out of paper, one piece for each letter or a strip for each word, with scissors or torn; on dark paper only the rim is drawn | Anton, Bevan, Dela Gothic One |
+| Bubble | fat letters that lie over each other, with a shadow and a shine | Bagel Fat One, Coiny |
+
+  At 0 all four are a plain word to read. Up to 1 Stack bends more and its shadow gets deeper,
+  Script gets steeper with a heavier tail, Paper gets crooked and jumps, and Bubble turns, jumps
+  and overlaps more. The seed picks one of six builds (six seeds in a row are all six): in Stack
+  the bend (fan, rise, vault, waist, flag, bulge) and the shadow, in Script the tail (sweep, band,
+  turn, forwards, fork, wave) and the shadow, in Paper the pieces and how they lie, in Bubble the
+  case, the line and the shadow. It also picks the font; Stack takes no narrow font for a short
+  line and no wide one for a long line. In Stack no line is stretched so far that an O looks like a
+  D. In Bubble the holes of the letters and the slots of an E stay open: no letter covers them.
+
+- **Colours:** a file is black, white, or in the colours of its style. The crate has a small set for
+  each style, by the role of a layer: Groove has a red, an orange, a teal and a mustard line, Paper
+  two papers and a colour for the letters on dark paper, Stack, Script and Bubble a letter and a
+  shadow, and every metal look one colour. Nobody knows the ground a logo will stand on, so
+  letters, lines and papers have a contrast of at least 3.5 : 1 to black and 3 : 1 to white. A shadow
+  is dark, at least 2.5 : 1 from its letters, and may fade into a black ground.
+- **SVG files** have the shapes of the logo on the page and besides them only a width and height, a
+  `<title>` (the name) and a `<desc>` (logo or small mark, style, seed and slider), both escaped.
+  No script, font, style sheet, link or outside address.
+- **The small mark** is one letter in the style and seed of the logo at slider 0, in the middle of a
+  square, with a sixteenth of the side free around its longer way. The letter is the first letter or
+  digit of the name, as a capital and with its accent: T for `„Thé Moor“`, A for `...And Oceans`, 1
+  for `1349`. (Paper and one build of Bubble may draw it as a small letter, as they do in a logo.) A `$` counts as a letter, since a name has it for an S. A name without any gives its
+  first sign: `!` for `!!!`. In Stack the mark has the font of the logo.
+- **Thin lines:** the crate says whether a logo has a line thinner than 0.3 mm on a print 30 cm wide.
+  Points don't count, since every blade runs out into one and only gets shorter in print. What
+  counts is a piece longer than 2 mm that a pen of 0.3 mm can't draw, and that either joins two
+  parts, or stands alone, or ends as wide as it starts.
 
 **The page `/logo`.**
 
@@ -899,11 +949,31 @@ A logo is drawn for a name by rules, without a font or a model (ADR-56), by the 
   styles after the six. The page says "Drawing…" until the six are there, stays usable, and shows
   only what answers its newest question. While only the slider has moved on, the older logos stay,
   dimmed.
+- **Take it with you:** under the chosen logo are its files and those of the small mark, in black,
+  white or the colours of the style (one group of radio buttons, black at the start):
+
+| | SVG | PNG, transparent |
+|---|---|---|
+| Logo | yes | 3000 px on the longer side: the width, or the height of a logo that is higher than wide |
+| Small mark | yes | 512 and 32 px |
+
+  Both are shown at 240, 64 and 32 px (the longer side) on a ground they are seen on, the colours of
+  the style on black and on white. The longer side is the limit so that no picture has more than 9
+  million pixels (36 MB while it is made), which a phone can do. The engine makes the files for the
+  chosen logo only, after the six logos. Until those of a newly chosen logo are there, the buttons
+  wait. A file is saved only by a click on its button. If the browser can't make a PNG, the page says
+  so and points to the SVG. A hint appears when the logo has thin lines, and the text of §5.4 always
+  stands there.
+- **File names** are the name, the style and the variant: `Mörk Tånd - Bat wing - black.svg`,
+  `Mörk Tånd - Bat wing - mark colour 32px.png`. In the name, `/ \ : |` become a dash, and
+  `* ? " < >`, control characters and invisible ones are left out, as are dots, dashes and spaces at
+  its ends. It is cut after 50 characters. A name that Windows keeps for a device (`CON`) gets a `_`
+  in front, and a name with nothing left is `logo`.
 - **Errors** are shown in words: no name; a name that is too long; a letter the style lacks,
   which is named; an engine that didn't load, stopped, or can't run for want of WebAssembly,
   with "Try again".
 - Each logo is a picture with the name and style as its text, and every control works by
-  keyboard. Drawing sends nothing to the server, and nothing is saved. The name is in the URL, so
+  keyboard. Drawing and the files send nothing to the server, and nothing is kept. The name is in the URL, so
   opening a link or a reload names it to the server.
 
 ---
@@ -1338,8 +1408,9 @@ sent to the browser.
 ### 8.4 The logo engine
 
 The logo page (§6.7) costs the server only static files: a worker script and the engine as
-WebAssembly, at most 600 KB compressed, served as `application/wasm` and requested by `/logo`
-alone. It is built with the frontend (`pnpm --dir web engine`, and a stage of the Dockerfile;
+WebAssembly, served as `application/wasm` and requested by `/logo` alone. The fonts of the logo
+styles are files of their own, each requested when the first logo needs it. Engine and fonts
+together are at most 600 KB compressed. It is built with the frontend (`pnpm --dir web engine`, and a stage of the Dockerfile;
 ADR-58) and needs no configuration.
 
 ---

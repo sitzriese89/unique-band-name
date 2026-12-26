@@ -84,8 +84,20 @@ test of the built engine is skipped (not in CI). `pnpm dev` builds the engine on
 start: after a change of the crates, run `pnpm --dir web engine` again.
 
 A new style is made in `crates/logo` alone: a variant of `Style`, its id and name, its entry in
-`Style::ALL` and its arm in `draw`. The page takes the list from the engine. The tests that name
-the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get the new one.
+`Style::ALL`, its arm in `draw_with` and its colours for downloads in `colours.rs`, which have to be
+seen on black and on white (ADR-60; a test checks the contrast). The page takes the list from the
+engine. The tests that name the styles (`crates/logo-wasm` and `web/src/lib/logo/wasm.test.ts`) get
+the new one.
+
+The styles **from open fonts** (`crates/logo/src/fonts/`, ADR-59) take their letters from
+`crates/logo/fonts/`. Which style uses which font is one table in `fonts.rs`; `face.rs` reads the
+outlines, `spacing.rs` sets the letters by the room between them and `cast.rs` makes rims and
+shadows. Each style has its six builds at the top of its file. To add or swap a font, add it with
+its hash to `tools/letters/logo_fonts.py`, run that
+([tools/letters](tools/letters/README.md)), and add it to `Font` in `face.rs` and to the table. It
+has to be under the OFL, with its `OFL.txt` beside it. The script cuts it down, unless its name is
+reserved: then it is shipped as published, which a test checks. In the browser a font is loaded when
+the first logo needs it, so it is not in `engine.wasm`. The page `/licences` lists it by itself.
 
 A new **metal look** (`crates/logo/src/metal/`) is one more block of settings in `look.rs`: the
 set of letters, the weight and width of the pen, how it tapers, what frays and grows, and six
@@ -113,7 +125,7 @@ crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
-tools/            the script that draws Metal's letters
+tools/            the scripts that draw Metal's letters and fetch the logos' fonts
 scripts/          release check (run by the release workflow), blind sheet for logos
 Dockerfile        the one image: built frontend + server (ADR-1)
 compose.yaml      runs the production image locally, volume at /data (ADR-40)
@@ -146,7 +158,7 @@ is three things:
    (`pnpm --dir web add -D @fontsource/<name>`) and name the file in the stylesheet as
    `url('fontsource/<name>/<file>.woff2')` (`fontsource-variable/…` for a variable font). Only
    the files named are built, with the package's licence. A font of its own goes into
-   `web/static/themes/fonts/` with its licence; [tools/letters](tools/letters/README.md) draws
+   `web/static/themes/fonts/` with its licence (`<file>-OFL.txt`); [tools/letters](tools/letters/README.md) draws
    Metal's and makes the changed ones. Give a
    narrow or small face more size with `size-adjust` in its `@font-face`. A changed open font
    must not keep a reserved name.
