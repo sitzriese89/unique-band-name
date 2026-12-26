@@ -104,7 +104,7 @@ fn pinned_logos_are_drawn_as_before() {
             "Ivelune 8 Bit",
             2,
             1.0,
-            0x6d7b_e3cd_6f13_ea9c,
+            0x87d3_1e97_26bc_07a2,
         ),
         (Style::Claw, "Mörk Tånd", 3, 0.75, 0x66f4_43dd_8499_fc62),
         (Style::Tree, "Dead Ground", 2, 0.75, 0xd2a1_d08f_edc2_7108),

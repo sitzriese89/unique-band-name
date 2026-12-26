@@ -21,7 +21,11 @@ export type Drawing =
   | { kind: 'logo'; svg: string; width: number; height: number }
   | { kind: 'empty' }
   | { kind: 'too-long' }
-  | { kind: 'missing-letter'; letter: string };
+  | { kind: 'missing-letter'; letter: string }
+  /** No style draws it. `part` is what is refused in the name, as it was typed. */
+  | { kind: 'refused'; part: string }
+  /** This style doesn't draw the name because of a number in it; others do. */
+  | { kind: 'refused-number'; number: string };
 
 /** What a file is drawn in: black, white or the colours of the style. */
 export type Ink = 'black' | 'white' | 'colour';

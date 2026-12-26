@@ -45,7 +45,8 @@ web/         # SvelteKit + TypeScript + Tailwind, built as a static SPA.
 - `crates/core` is pure: it gets source results as plain data and returns classifications and
   verdicts. Everything in it is unit-testable with `cargo test` (ADR-2).
 - `crates/logo` is pure in the same way and builds for WebAssembly. It depends on no other crate
-  of the workspace (ADR-56).
+  of the workspace (ADR-56). `crates/logo-wasm`, its edge, also asks core which names are never
+  drawn (ADR-61).
 - `crates/sources` turns one source's HTTP API into the core's data types. No matching or
   verdict logic in it.
 - `crates/server` wires everything together: it calls the sources, caches, applies rate limits
@@ -804,7 +805,7 @@ crate in the browser (ADR-58).
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
-  for, which the error names.
+  for, which the error names; and a name that is never drawn (below).
 - **Letters (grid set):** A to Z, digits, `& + - _ = . , : ; … ! ? ' " / \ ( ) # * % $`, the other
   forms of apostrophe, quote and dash, ß as its own letter, and the accented letters of Western
   and Central European names (é, ö, å, ø, ł, č, ő and the like, with Æ, Œ, Þ, Đ). Every
@@ -838,9 +839,8 @@ crate in the browser (ADR-58).
   wider and rise into horns. Small words ("of", "the") are small and plain, like signs, from
   which nothing grows. A blade is the letter's own stroke carried on, and everything added is one
   piece with a letter; horns, the spear of two letters and the tangle are thrown out where they
-  would kink, clot or cross an S or a round bowl. Never drawn: crosses, pentagrams, an S as a
-  jagged bolt, letters like runes, a Z with a bar, hooked verticals, and a stem that ends in
-  three even prongs.
+  would kink, clot or cross an S or a round bowl. Never drawn: crosses, pentagrams, and what
+  looks like a forbidden sign (below).
 
 | Style | Look |
 |---|---|
@@ -908,7 +908,6 @@ crate in the browser (ADR-58).
   case, the line and the shadow. It also picks the font; Stack takes no narrow font for a short
   line and no wide one for a long line. In Stack no line is stretched so far that an O looks like a
   D. In Bubble the holes of the letters and the slots of an E stay open: no letter covers them.
-
 - **Colours:** a file is black, white, or in the colours of its style. The crate has a small set for
   each style, by the role of a layer: Groove has a red, an orange, a teal and a mustard line, Paper
   two papers and a colour for the letters on dark paper, Stack, Script and Bubble a letter and a
@@ -921,12 +920,42 @@ crate in the browser (ADR-58).
 - **The small mark** is one letter in the style and seed of the logo at slider 0, in the middle of a
   square, with a sixteenth of the side free around its longer way. The letter is the first letter or
   digit of the name, as a capital and with its accent: T for `„Thé Moor“`, A for `...And Oceans`, 1
-  for `1349`. (Paper and one build of Bubble may draw it as a small letter, as they do in a logo.) A `$` counts as a letter, since a name has it for an S. A name without any gives its
-  first sign: `!` for `!!!`. In Stack the mark has the font of the logo.
+  for `1349`. (Paper and one build of Bubble may draw it as a small letter, as they do in a logo.)
+  A `$` counts as a letter, since a name has it for an S. A name without any gives its first sign:
+  `!` for `!!!`. In Stack the mark has the font of the logo.
 - **Thin lines:** the crate says whether a logo has a line thinner than 0.3 mm on a print 30 cm wide.
   Points don't count, since every blade runs out into one and only gets shorter in print. What
   counts is a piece longer than 2 mm that a pen of 0.3 mm can't draw, and that either joins two
   parts, or stands alone, or ends as wide as it starts.
+
+**Never drawn** (ADR-61).
+
+- **Names.** A typed name is refused if one of its words is a refused word of the generator (§6.5),
+  or if it has a hate slogan of the generator in it or one of a short list for typed names: Sieg
+  Heil, Deutschland erwache, Ein Volk ein Reich ein Führer, Alles für Deutschland, Meine (or
+  Unsere) Ehre heißt Treue, Blut und Ehre, Blood and Honour, Blut und Boden, Blood and Soil, Arbeit
+  macht frei, Combat 18. All lists are in core and are not complete. One refused word is allowed
+  here, since it is a common surname: "Lynch" ("David Lynch", "Lynch Mob"). Its other forms
+  ("Lynching") are refused, and it is still no word to include (§6.5).
+- **How a name is read:** in any case, with or without accents, whole words only, with any sign or
+  none between the words of a slogan, and `&`, "and" and "und" alike. Seen through are letters with
+  signs or spaces between them (`N.a.z.i`, `n a z i`), a word in two halves that is the whole name,
+  digits, `$` and `!` for letters (`h1tler`), and a letter three times or more in a row. Not seen
+  through are other spellings (`Hittler`), a refused word inside a longer one (`Hitlerland`), and
+  a number in words.
+- **Numbers.** 1488 is refused, also as 14 and 88 with only signs or spaces between, and digit by
+  digit. 88 and 18 are drawn, but not in the sharp styles: the black metal, death metal and root
+  looks. It counts as a number of its own when no other digit touches it: 1988, 188 and 1349 are
+  drawn everywhere, and so is an ordinal ("18th").
+- **A word that names a group of people is drawn,** unlike one to include in a generated name
+  (ADR-48): here nobody puts a verb before it.
+- The engine refuses before anything else, for logos, the pictures of the styles, the files and
+  the small mark alike. The name check, comparing and the shortlist take every name as before.
+- **Signs.** No letter, small mark or pair of letters comes near a Sig rune, a swastika, a
+  Wolfsangel, the black sun, an equal-armed Celtic cross, or the Odal, Tyr, life or death rune. The S
+  is always round, and the Z has no bar. A test compares them in every style; a person looks at a
+  contact sheet after each change of a letter. Runes and swastikas typed as text are letters that no
+  style has.
 
 **The page `/logo`.**
 
@@ -970,11 +999,13 @@ crate in the browser (ADR-58).
   its ends. It is cut after 50 characters. A name that Windows keeps for a device (`CON`) gets a `_`
   in front, and a name with nothing left is `logo`.
 - **Errors** are shown in words: no name; a name that is too long; a letter the style lacks,
-  which is named; an engine that didn't load, stopped, or can't run for want of WebAssembly,
+  which is named; what is refused in a name, which is named too (`“Nazi” can't be used in a logo.`);
+  88 or 18 in a sharp style, with the advice to choose another, which the picture of that style says
+  as well; an engine that didn't load, stopped, or can't run for want of WebAssembly,
   with "Try again".
 - Each logo is a picture with the name and style as its text, and every control works by
-  keyboard. Drawing and the files send nothing to the server, and nothing is kept. The name is in the URL, so
-  opening a link or a reload names it to the server.
+  keyboard. Drawing and the files send nothing to the server, and nothing is kept. The name is in
+  the URL, so opening a link or a reload names it to the server.
 
 ---
 
@@ -1410,8 +1441,8 @@ sent to the browser.
 The logo page (§6.7) costs the server only static files: a worker script and the engine as
 WebAssembly, served as `application/wasm` and requested by `/logo` alone. The fonts of the logo
 styles are files of their own, each requested when the first logo needs it. Engine and fonts
-together are at most 600 KB compressed. It is built with the frontend (`pnpm --dir web engine`, and a stage of the Dockerfile;
-ADR-58) and needs no configuration.
+together are at most 600 KB compressed. It is built with the frontend (`pnpm --dir web engine`, and
+a stage of the Dockerfile; ADR-58) and needs no configuration.
 
 ---
 
@@ -1442,9 +1473,9 @@ verdict is never shown by colour alone (icon plus words), and contrast meets WCA
   calls a real API. Fixtures are recorded with a documented script.
 - `crates/server`: integration tests with fake sources (trait objects): caching, partial
   failure, rate limits, SSE.
-- `crates/logo-wasm`: the style ids and the statuses, and a vitest test that loads the built
-  file and gets the crate's pinned SVGs.
+- `crates/logo-wasm`: the style ids and the statuses, the names it refuses by every call, and a
+  vitest test that loads the built file and gets the crate's pinned SVGs.
 - `crates/logo`: written test-first. The same input gives the same SVG (pinned), every letter
   draws, and no outline is empty, broken or crosses itself over 1,000 names of the generator at
-  three settings of the slider.
+  three settings of the slider. No letter comes near a forbidden sign (§6.7).
 - `web/`: vitest component tests for the result and compare views.

@@ -15,10 +15,16 @@
 //! - [`ubn_font`]: the input is `id<LF>` and the file of a font. A logo that is drawn with a font
 //!   which isn't there yet says so with [`MISSING_FONT`]; the caller loads it, hands it over and
 //!   draws again. So the fonts are not in the engine, and a visitor loads only those in use.
+//!
+//! Some names are never drawn (ADR-61), and this is where that is seen to, for every call and
+//! before anything else: `ubn-core` knows the words, `ubn-logo` the styles.
 
 use std::cell::{Cell, RefCell};
 
-use ubn_logo::{Font, Fonts, Ink, Logo, LogoError, Style, draw_mark_with, draw_with};
+use ubn_core::{doubtful_number, refused_part};
+use ubn_logo::{
+    Font, Fonts, Ink, Logo, LogoError, MAX_NAME_CHARS, Style, draw_mark_with, draw_with,
+};
 
 /// The output is the SVG, or what [`ubn_take`] gives; [`ubn_width`] and [`ubn_height`] give its size.
 pub const DRAWN: u32 = 0;
@@ -29,6 +35,10 @@ pub const MISSING_LETTER: u32 = 3;
 pub const UNKNOWN_STYLE: u32 = 4;
 /// The output is the id of the font that [`ubn_font`] has to be called with first.
 pub const MISSING_FONT: u32 = 5;
+/// No style draws the name. The output is the part of it that is refused, as it was typed.
+pub const REFUSED: u32 = 6;
+/// This style doesn't draw the name, others do. The output is the number in it that is refused.
+pub const REFUSED_NUMBER: u32 = 7;
 
 /// What a call answers.
 #[derive(Debug, PartialEq)]
@@ -108,6 +118,15 @@ fn answer(fonts: &Fonts, input: &[u8], seed: u32, slider: f64, make: Make) -> An
     let Some(&style) = Style::ALL.iter().find(|style| style.id() == id) else {
         return Answer::refused(UNKNOWN_STYLE, String::new());
     };
+    // A longer name is refused for its length.
+    if name.trim().chars().count() <= MAX_NAME_CHARS {
+        if let Some(part) = refused_part(name) {
+            return Answer::refused(REFUSED, part.to_string());
+        }
+        if let Some(number) = doubtful_number(name).filter(|_| style.is_sharp()) {
+            return Answer::refused(REFUSED_NUMBER, number.to_string());
+        }
+    }
     let order = Order {
         name,
         style,
@@ -248,6 +267,81 @@ mod tests {
         assert_eq!(status(&long), (NAME_TOO_LONG, String::new()));
         assert_eq!(status("groove\nMoЯ"), (MISSING_LETTER, "Я".to_string()));
         assert_eq!(status("thorn\nMorra"), (UNKNOWN_STYLE, String::new()));
+    }
+
+    fn status(style: Style, name: &str, make: Make) -> (u32, String) {
+        let input = format!("{}\n{name}", style.id());
+        let answer = answer(&Fonts::built_in(), input.as_bytes(), 0, 0.5, make);
+        (answer.status, answer.text)
+    }
+
+    /// The page can't draw one by asking for something else: not a picture of a style, not the
+    /// files, and with them not the small mark.
+    #[test]
+    fn a_refused_name_is_refused_in_every_style_and_by_every_call() {
+        for &style in Style::ALL {
+            for make in [picture as Make, files] {
+                for (name, part) in [
+                    ("Hitler", "Hitler"),
+                    ("The HITLER's", "HITLER"),
+                    ("dead/nazis", "nazis"),
+                    ("White Power", "White Power"),
+                    ("The Sieg Heil Band", "Sieg Heil"),
+                    ("1488", "1488"),
+                    ("14/88", "14/88"),
+                ] {
+                    assert_eq!(status(style, name, make), (REFUSED, part.to_string()));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_refused_name_asks_for_no_font() {
+        let answer = answer(&Fonts::none(), b"script\nHitler", 0, 0.5, picture);
+        assert_eq!(answer.status, REFUSED);
+    }
+
+    #[test]
+    fn the_numbers_88_and_18_are_drawn_but_not_in_a_sharp_style() {
+        for &style in Style::ALL {
+            for make in [picture as Make, files] {
+                for (name, number) in [("88", "88"), ("Class of '18", "18")] {
+                    let (status, text) = status(style, name, make);
+                    if style.is_sharp() {
+                        assert_eq!((status, text.as_str()), (REFUSED_NUMBER, number));
+                    } else {
+                        assert_eq!(status, DRAWN, "{} {name}", style.id());
+                    }
+                }
+            }
+            for name in ["1988", "1880", "1349"] {
+                assert_eq!(status(style, name, picture).0, DRAWN, "{name}");
+            }
+        }
+    }
+
+    /// Unlike a word to include in a generated name (ADR-48).
+    #[test]
+    fn a_word_that_names_a_group_of_people_is_drawn() {
+        for name in ["Gypsies", "The Jews", "Muslims"] {
+            assert_eq!(status(Style::BatWing, name, picture).0, DRAWN, "{name}");
+        }
+    }
+
+    /// Typed as text a sign is a letter that no style has.
+    #[test]
+    fn runes_and_swastikas_typed_as_text_are_no_letters() {
+        for &style in Style::ALL {
+            // All runes, and what stands for a sign in other blocks.
+            let runes = '\u{16a0}'..='\u{16f8}';
+            for c in runes.chain("卐卍࿕࿖࿗࿘᛭⚡☠☨✠✙⊕⨁☩☬🗲".chars()) {
+                let name = format!("A{c}");
+                let expected = (MISSING_LETTER, c.to_string());
+                assert_eq!(status(style, &name, picture), expected, "{c}");
+                assert_eq!(status(style, &name, files), expected, "{c}");
+            }
+        }
     }
 
     #[test]

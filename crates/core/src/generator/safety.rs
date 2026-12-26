@@ -33,7 +33,7 @@ const AVOIDED_NAMES: [&str; 21] = [
 
 /// Slogans and names of hate groups that a word to include would complete (`power` after
 /// `White`). Never made, like [`AVOIDED_NAMES`].
-const HATE_SLOGANS: [&str; 12] = [
+pub(crate) const HATE_SLOGANS: [&str; 12] = [
     "final solution",
     "golden dawn",
     "white genocide",
@@ -56,7 +56,8 @@ const SKIN_COLOURS: [&str; 7] = ["black", "white", "grey", "gray", "red", "yello
 const GROUPS_TXT: &str = include_str!("../../groups.txt");
 
 /// Words that are refused for what they stand for (`refused.txt`, ADR-52, ADR-54): leading
-/// Nazis, the camps, sexual violence, lynching and the like. Never a word to include.
+/// Nazis, the camps, sexual violence, lynching and the like. Never a word to include, and never
+/// drawn as a logo, but for one surname ([`crate::refused_part`]).
 const REFUSED_TXT: &str = include_str!("../../refused.txt");
 
 /// The words of a list file: any number on a line, `#` lines are comments.
@@ -68,18 +69,23 @@ fn words_of(text: &'static str) -> impl Iterator<Item = &'static str> {
 
 /// Whether `word` names a religious, ethnic or national group, a sexual orientation, a gender
 /// identity or a disability, whatever the case.
-pub(super) fn names_group(word: &str) -> bool {
+pub(crate) fn names_group(word: &str) -> bool {
     static GROUPS: OnceLock<HashSet<&str>> = OnceLock::new();
     GROUPS
         .get_or_init(|| words_of(GROUPS_TXT).collect())
         .contains(word.to_lowercase().as_str())
 }
 
+/// The words of [`REFUSED_TXT`], in lowercase.
+pub(crate) fn refused_words() -> impl Iterator<Item = &'static str> {
+    words_of(REFUSED_TXT)
+}
+
 /// Whether `word` is on the list of [`REFUSED_TXT`], whatever the case.
 pub(super) fn is_refused_word(word: &str) -> bool {
     static REFUSED: OnceLock<HashSet<&str>> = OnceLock::new();
     REFUSED
-        .get_or_init(|| words_of(REFUSED_TXT).collect())
+        .get_or_init(|| refused_words().collect())
         .contains(word.to_lowercase().as_str())
 }
 
@@ -89,7 +95,7 @@ pub(super) fn is_skin_colour(word: &str) -> bool {
 
 /// Whether `text` is one of [`AVOIDED_NAMES`] or [`HATE_SLOGANS`], or has `blood` and `soil` anywhere in it: "Blood
 /// and Soil" is a Nazi slogan, so the two words never meet.
-pub(super) fn is_avoided(text: &str) -> bool {
+pub(crate) fn is_avoided(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     AVOIDED_NAMES.contains(&lower.as_str())
         || HATE_SLOGANS.contains(&lower.as_str())

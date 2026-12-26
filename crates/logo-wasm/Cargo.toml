@@ -12,4 +12,6 @@ name = "ubn_logo_wasm"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+# Only to ask what a typed name may not say (ADR-61). The word lists of the generator are not linked in.
+ubn-core.workspace = true
 ubn-logo.workspace = true

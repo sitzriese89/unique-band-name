@@ -74,6 +74,10 @@ export async function instantiate(bytes: BufferSource, loadFont: LoadFont) {
       case 5:
         await addFont(output());
         return run(call, request);
+      case 6:
+        return { kind: 'refused', part: output() };
+      case 7:
+        return { kind: 'refused-number', number: output() };
       default:
         throw new Error(`the engine has no style "${style}"`);
     }

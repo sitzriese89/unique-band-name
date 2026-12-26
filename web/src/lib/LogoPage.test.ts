@@ -259,6 +259,40 @@ describe('LogoPage', () => {
     expect(six('Morra')).toHaveLength(6);
   });
 
+  it('names what is refused in a name, and offers nothing of it', async () => {
+    const engine = fakeEngine({ styles: [GROOVE, { id: 'sharp', name: 'Sharp' }] });
+    await show({ name: 'The Refused Band' }, engine);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("“Refused” can't be used in a logo.");
+    expect(nameField()).toHaveAttribute('aria-invalid', 'true');
+    // No picture anywhere, not of a style either, and nothing to take.
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(within(row()).getAllByText("Can't draw this name")).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Six more' })).not.toBeInTheDocument();
+    expect(engine.taken).toEqual([]);
+
+    await type('Morra');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(six('Morra')).toHaveLength(6);
+  });
+
+  it('asks for another style where a number is refused in this one', async () => {
+    const engine = fakeEngine({ styles: [GROOVE, { id: 'sharp', name: 'Sharp' }] });
+    await show({ name: 'Class of 88', style: 'sharp' }, engine);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "“88” can't be used in the style Sharp. Choose another style.",
+    );
+    expect(within(row()).getByText('Not with “88”')).toBeInTheDocument();
+    expect(engine.taken).toEqual([]);
+
+    // The other style has its picture already, and draws the name.
+    await fireEvent.click(radio('Groove'));
+    await settle();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(six('Class of 88')).toHaveLength(6);
+  });
+
   it('refuses no name and a name that is too long', async () => {
     const { engine, navigate } = await show();
     await type('   ');

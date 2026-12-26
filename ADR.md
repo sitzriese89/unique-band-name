@@ -2817,3 +2817,70 @@ The files of a logo take about one and a half times as long as its drawing, so t
 the chosen one, after the six. A logo in a file does not change with the site; the one behind a link
 may. At 32 pixels a few marks are weak, because the letter itself is: the I of every metal look is a
 bare stroke, the N of Groove an arch, and in Script the tail gives an I and an F a foot.
+
+## ADR-61: Signs and names that are never drawn
+
+**Context.** Spiky letters can turn into Nazi signs without anyone wanting it: "Glass Moss" has two
+pairs of S. In Germany § 86a of the criminal code covers the signs of banned organisations and also
+those that look confusingly like them; official brochures name the Sig rune, the swastika, the
+equal-armed Celtic cross and slogans such as "Sieg Heil", and list others, such as the Wolfsangel and
+the black sun, as signs that the scene uses
+([docs/logo-exploration.md](docs/logo-exploration.md#risks), sources 13 and 14). And people will type
+hateful names on purpose. This record says what the project does about it. It is no legal advice, and
+passing our test says nothing about the law.
+
+**Decision.**
+
+- **Names are refused in core** (`ubn_core::refused_part`), by the words of `refused.txt` (ADR-52,
+  ADR-54) and the hate slogans that the generator never makes. The lists are the same, not copies.
+- **A short list of slogans for typed names only,** which no template can spell: of the NSDAP, the SA,
+  the SS and the Hitler Youth, the words over the gates of the camps, and the names of two neo-Nazi
+  groups banned in Germany. Each has its basis in a comment. What is mainly something else is left out
+  ("Heil" or "Honour" alone). The list is ours, and the maintainer decides on additions. The
+  generator does not read it, so its names stay the same.
+- **"Lynch" is allowed in a logo** (the maintainer's decision), since it is a common surname. Its other
+  forms (lynching, lynched, lynches, lyncher) are no names and stay refused. As a word to include,
+  "lynch" is refused as before (ADR-54): there a verb pattern would use it. The exception is in core,
+  not in `refused.txt`. So "Lynch Mob" is drawn too.
+- **Read as a person would write it on purpose:** any case, accents put on or left out, signs or
+  spaces between letters, digits for letters, drawn-out letters. Only whole words count, or "Grape",
+  "Ashkenazi" and "Therapists" would be refused.
+- **Numbers.** 1488 is refused. 88 and 18 are drawn, since many bands have them, but not in a **sharp**
+  style, where they read as what they are to neo-Nazis. Sharp are the eight metal and root looks, whose
+  letters run out into blades, torn ends or roots. Shards is one of them, as its letters are knives.
+  Each style says so itself, so a new one can't be forgotten.
+- **A word that names a group of people is drawn,** unlike ADR-48: the visitor typed a whole name, and
+  no template adds a verb to it.
+- **The engine refuses,** before it draws, takes files or makes a small mark (`crates/logo-wasm`), so no
+  page can go round it. That crate now depends on `ubn-core`. `ubn-logo` still depends on no crate of
+  the workspace (ADR-56). The word lists of the generator are not linked in: the engine grew from 376
+  to 388 KB compressed.
+- **Letters are tested against the signs** (`crates/logo/src/signs.rs`). The signs are described there
+  in numbers and drawn nowhere else. Outlines are compared by place and direction, under the best shift,
+  size, width and turn. Compared with thinning letters to their centre lines, that keeps short hooks
+  visible with a heavy pen. Every stroke of a sign has to be there, so a Y is no life rune.
+- **What came too near was redrawn:** a T or I alone in Stack bends no more than in a wide word (they
+  were arrows); the bar of the T in Shards is heavy on one side; the bars of the Z in Spearhead are nearly
+  level; Splinter has no slivers on the long strokes of Z, T, Y and 1; II has no roots between its stems.
+- **A person looks at a contact sheet** after each change of a letter. The test can't replace that. The
+  maintainer looked at the sheet of these letters on 2026-12-26 and found the signs good.
+- **The striped `+` of Groove stays** (the maintainer's decision). It reminds of the beam cross of the
+  Wehrmacht, which is not among the signs of #185, and the test doesn't look for it.
+- **Rules for new styles and emblems** are in
+  [CONTRIBUTING.md](CONTRIBUTING.md#signs-that-are-never-drawn).
+
+**Supersedes.** ADR-52 and ADR-54: only that the refused words are looked at for nothing but the word to
+include. What they say about that word stays, "lynch" among it.
+
+**No list is ever complete.** Not seen through are other spellings ("Hittler"), a refused word inside a
+longer one ("Hitlerland"), numbers in words, other codes (28, 8814), other languages, and new slogans. The
+test knows ten signs and letters by themselves, in pairs and in two words, not every name. Someone who
+wants a hateful logo can still make one elsewhere. The aim is that ours are not made by accident, and not
+with the obvious words.
+
+**Consequences.** Some harmless names can't be drawn. Of 261,769 artists in the MusicBrainz sample of
+December 2026, 22 are refused, counted again with the exception for "Lynch" (without it they were 89, and
+the other 67 have that word): bands such as Toxic Holocaust and Golden Dawn, and people called Göring or
+Bormann. All of them hold a word or slogan of the lists, none is refused by the reading of digits and
+gaps. None of the generator's names is refused. A new word in `refused.txt` now also refuses logos. A saved
+logo with one of the redrawn letters looks different.

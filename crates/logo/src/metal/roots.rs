@@ -638,6 +638,12 @@ impl Ground<'_> {
             sides: 2,
             ..main
         };
+        // Between two I's the short ones hang side by side like the middle prong of a death rune
+        // (ADR-61).
+        let slots = &self.page.slots;
+        if slots.len() == 2 && slots.iter().all(|s| s.letter.base == 'I') {
+            return vec![main];
+        }
         vec![main, short]
     }
 

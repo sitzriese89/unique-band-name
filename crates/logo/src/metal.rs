@@ -7,9 +7,9 @@
 //! the six builds of the look and varies it.
 //!
 //! What is never drawn, because the letters must not come near the signs of banned groups or
-//! read as something else (SPEC §6.7): crosses and pentagrams, an S as a jagged bolt,
+//! read as something else (SPEC §6.7, ADR-61): crosses and pentagrams, an S as a jagged bolt,
 //! rune-like letters, a Z with a bar, hooked verticals and a stem that ends in three even
-//! prongs.
+//! prongs. `signs.rs` tests it. CONTRIBUTING.md has the rules for a new style.
 
 mod check;
 mod drips;
@@ -26,6 +26,9 @@ mod rips;
 mod roots;
 
 pub(crate) use look::{BAT_WING, CLAW, Look, ROT, SHARDS, SPEARHEAD, SPLINTER, TREE, TREE_ROOTS};
+
+#[cfg(test)]
+pub(crate) use glyphs::Set as LetterSet;
 
 use crate::geom::{Point, area, bounds, distance};
 use crate::random::Random;
@@ -265,6 +268,26 @@ pub(crate) fn draw(look: &Look, name: &str, seed: u64, slider: f64) -> Result<Lo
     // Heavy letters leave wider pinholes, which would close in print.
     let pinhole = if look.parting > 0.0 { 0.007 } else { 0.0035 };
     finish(body, pinhole * H * H)
+}
+
+/// A stroke of the pen of these looks through `points`, corners and all, `width` wide in its middle
+/// and pointed at both ends.
+#[cfg(test)]
+pub(crate) fn blade(points: &[Point], width: f64) -> Contour {
+    let mut line = vec![points[0]];
+    for w in points.windows(2) {
+        line.extend(pen::through(w, growth::STEP).into_iter().skip(1));
+    }
+    let l = pen::along(&line);
+    let total = l[l.len() - 1];
+    let half = l
+        .iter()
+        .map(|&d| {
+            let taper = |from: f64| pen::taper(from, 0.4 * total, 0.6);
+            width / 2.0 * taper(d) * taper(total - d)
+        })
+        .collect();
+    Limb { line, half }.contour(0.0)
 }
 
 /// The parts of `pieces` that hold one of the points of `spine`.

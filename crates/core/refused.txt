@@ -1,9 +1,11 @@
-# Words that are never the word to include (SPEC §6.5, ADR-52, ADR-54), next to the group words of
+# Words that are never the word to include (SPEC §6.5, ADR-52, ADR-54), and that are never drawn as a
+# logo or in one (SPEC §6.7, ADR-61), with one exception: "lynch". They stand next to the group words of
 # groups.txt: "A House of Hitler", "Hello Auschwitz" and "Teach Me to Lynch" must not come out.
 #
 # In: the words for rape, sexual abuse of adults and children, and lynching, with their verb
 # forms, the person, the plural and the usual spellings. "lynch" is also a surname and is
-# refused all the same. Also surnames of leading Nazis that have no common other meaning, nazi
+# refused all the same as a word to include. A typed name with it is drawn as a logo ("David
+# Lynch"), but not one with another form of it ("Lynching"); core has that exception. Also surnames of leading Nazis that have no common other meaning, nazi
 # and its forms, the names of the well-known concentration and extermination camps, the words
 # for the genocide and its signs and police, and the Klan's letters. With the plural and the
 # usual spellings.

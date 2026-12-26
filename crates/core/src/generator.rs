@@ -32,7 +32,8 @@ use ideas::{Idea, table};
 use include::Include;
 use names::{Entry, names_of, plain_names};
 use random::SplitMix64;
-use safety::{is_refused_word, names_group};
+use safety::is_refused_word;
+pub(crate) use safety::names_group;
 
 pub use api::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, NameWord, ideas,
@@ -41,6 +42,9 @@ pub use include::{IncludedWord, MAX_WORD_CHARS, WordError};
 pub use invented::{InventedWord, invented_word};
 pub use level::{Level, LevelError, LevelInfo, levels};
 pub use list::generate_list;
+#[cfg(test)]
+pub(crate) use safety::is_avoided;
+pub(crate) use safety::{HATE_SLOGANS, refused_words};
 
 /// Makes a random band name from `seed`, with no word to include: the same seed always gives
 /// the same name. See [`generate_with`].

@@ -11,6 +11,7 @@ mod name;
 mod review;
 mod source;
 mod stats;
+mod typed;
 mod verdict;
 
 pub use availability::{
@@ -35,6 +36,7 @@ pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
 pub use stats::{CONTENT_WORD_DEFINITION, GeneratorStats, Sample};
+pub use typed::{doubtful_number, refused_part};
 pub use verdict::{
     Confidence, PopularityMetric, RED_MIN_DEEZER_FANS, RED_MIN_LASTFM_LISTENERS,
     RED_MIN_LISTENBRAINZ_LISTENERS, RED_MIN_RELEASES, RED_MIN_SPOTIFY_FOLLOWERS,
