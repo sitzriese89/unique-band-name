@@ -208,7 +208,7 @@ fn place(
     random: &mut Random,
 ) -> Result<Placed, LogoError> {
     let build = BUILDS[(seed % 6) as usize];
-    let font = BUBBLE[((seed + seed / 6) % BUBBLE.len() as u64) as usize];
+    let font = BUBBLE[(seed.wrapping_add(seed / 6) % BUBBLE.len() as u64) as usize];
     let letters = Letters::of(fonts, font)?;
     let room = Room {
         air: -0.025 * H - 0.07 * H * slider,
