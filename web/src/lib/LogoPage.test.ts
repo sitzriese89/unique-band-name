@@ -19,6 +19,8 @@ const whats = (name: string) => six(name).map((image) => picture(image).what);
 const nameField = () => screen.getByLabelText('Band name');
 const slider = () => screen.getByLabelText('From readable to extreme');
 const button = (name: string) => screen.getByRole('button', { name });
+/** What the page says about the six; the downloads have a line of their own below. */
+const status = () => screen.getAllByRole('status')[0];
 
 async function type(name: string) {
   await fireEvent.input(nameField(), { target: { value: name } });
@@ -62,7 +64,7 @@ describe('LogoPage', () => {
     const white = within(large).getByRole('img', { name: 'Morra, Groove, on white' });
     expect(picture(black)).toEqual({ ink: 'white', what: 'Morra|groove|0|0.5' });
     expect(picture(white)).toEqual({ ink: 'black', what: 'Morra|groove|0|0.5' });
-    expect(screen.getByRole('status')).toHaveTextContent('Six logos of Morra are drawn.');
+    expect(status()).toHaveTextContent('Six logos of Morra are drawn.');
     // With one style there is nothing to choose.
     expect(screen.queryByTestId('styles')).not.toBeInTheDocument();
   });
@@ -228,7 +230,7 @@ describe('LogoPage', () => {
       ]);
       await settle();
       // The six stand: they are not announced again.
-      expect(screen.getByRole('status')).toHaveTextContent('Six logos of Morra are drawn.');
+      expect(status()).toHaveTextContent('Six logos of Morra are drawn.');
       await answerAll();
       expect(asked().slice(9)).toEqual(['s12|0']);
       expect(within(row()).getByRole('img', { name: 'Morra in Style12' })).toBeInTheDocument();
@@ -291,7 +293,7 @@ describe('LogoPage', () => {
   it('drops the answer to an older name', async () => {
     const engine = fakeEngine({ held: true });
     await show({ name: 'Morra' }, engine);
-    expect(screen.getByRole('status')).toHaveTextContent('Drawing…');
+    expect(status()).toHaveTextContent('Drawing…');
 
     await type('Gesishel');
     // Still the one question about the older name.
@@ -309,7 +311,8 @@ describe('LogoPage', () => {
   it('asks one thing at a time while the slider is dragged', async () => {
     const engine = fakeEngine({ held: true });
     const { navigate } = await show({ name: 'Morra' }, engine);
-    for (let i = 0; i < 6; i++) {
+    // The six logos and the files of the chosen one.
+    for (let i = 0; i < 7; i++) {
       engine.answer();
       await settle();
     }
@@ -347,6 +350,71 @@ describe('LogoPage', () => {
       control.focus();
       expect(control).toHaveFocus();
     }
+  });
+
+  describe('taking the logo', () => {
+    const files = () => screen.getByTestId('downloads');
+    const svg = () => within(files()).getByRole('button', { name: 'Logo as SVG' });
+    /** The files are pictures of the preview: `name|style|seed|slider`. */
+    const previewed = () => picture(within(files()).getAllByRole('img')[0]).what;
+
+    it('asks for the files of the chosen logo only, after the six', async () => {
+      const engine = fakeEngine({ held: true });
+      await show({ name: 'Morra', seed: 2 }, engine);
+      for (let i = 0; i < 6; i++) {
+        expect(engine.taken).toEqual([]);
+        engine.answer();
+        await settle();
+      }
+      expect(engine.taken).toEqual([{ name: 'Morra', style: 'groove', seed: 2, slider: 0.5 }]);
+      // The six are there: nothing waits for the files.
+      expect(status()).toHaveTextContent('Six logos of Morra are drawn.');
+      expect(screen.queryByTestId('downloads')).not.toBeInTheDocument();
+      engine.answer();
+      await settle();
+      expect(previewed()).toBe('Morra|groove|2|0.5');
+    });
+
+    it('follows the chosen logo, and gives nothing of the one before', async () => {
+      const engine = fakeEngine({ held: true });
+      await show({ name: 'Morra' }, engine);
+      while (engine.pending) {
+        engine.answer();
+        await settle();
+      }
+      expect(svg()).toHaveAttribute('aria-disabled', 'false');
+
+      await fireEvent.click(button('Morra, Groove, logo 4 of 6'));
+      await settle();
+      expect(svg()).toHaveAttribute('aria-disabled', 'true');
+      engine.answer();
+      await settle();
+      expect(svg()).toHaveAttribute('aria-disabled', 'false');
+      expect(previewed()).toBe('Morra|groove|3|0.5');
+    });
+
+    it('saves the file of the engine under the name of the band', async () => {
+      const blobs: Blob[] = [];
+      URL.createObjectURL = (blob) => `blob:${blobs.push(blob as Blob)}`;
+      const names: string[] = [];
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        names.push(this.download);
+      });
+      await show({ name: 'AC/DC', seed: 1 });
+      expect(names).toEqual([]);
+      await fireEvent.click(svg());
+      expect(names).toEqual(['AC-DC - Groove - black.svg']);
+      expect(await blobs[0].text()).toBe('<svg fill="black">AC/DC|groove|1|0.5</svg>');
+      click.mockRestore();
+    });
+
+    it('has no files of a name that cannot be drawn', async () => {
+      const { engine } = await show({ name: 'MoЯ' });
+      expect(engine.taken).toEqual([]);
+      expect(screen.queryByTestId('downloads')).not.toBeInTheDocument();
+    });
   });
 
   it('closes the engine when the page is left', async () => {

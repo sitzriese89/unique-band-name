@@ -6,7 +6,8 @@
   there, by what it wants to show then. So a dragged slider or a new name never queues up work,
   and an answer to an older question is dropped. The styles and their names come from the engine;
   a chooser with pictures of the name appears once it has more than one: a row to swipe, or on a
-  wide screen two. A picture out of view is drawn when it comes near.
+  wide screen two. A picture out of view is drawn when it comes near. The files to take with you are
+  made for the chosen logo only, once the six are there.
 
   The route passes the URL's name, style, seed and slider and `navigate`; tests pass their own
   `createEngine`.
@@ -19,9 +20,11 @@
     type DrawRequest,
     type Drawing,
     type LogoEngine,
+    type LogoFiles,
     type LogoStyle,
   } from './logo/engine';
   import { LOGOS, MAX_SEED, MIDDLE, logoQuery } from './logo/url';
+  import LogoDownloads from './LogoDownloads.svelte';
   import LogoPicture from './LogoPicture.svelte';
   import { MAX_NAME_LENGTH } from './paths';
 
@@ -68,6 +71,8 @@
   /** The answers for the six places, and for the pictures of the styles. */
   let logos = $state.raw<(Answer | undefined)[]>([]);
   let pictures = $state.raw<Record<string, Answer | undefined>>({});
+  /** The files of the chosen logo. */
+  let taken = $state.raw<{ request: DrawRequest; files: LogoFiles }>();
 
   /** The row of styles, and the styles too far out of its view to be drawn now. */
   let row = $state<HTMLElement>();
@@ -97,21 +102,28 @@
     return answer && answer.drawing.kind !== 'logo' ? answer.drawing : null;
   });
 
-  /** The next thing to draw, the chosen logo first, or nothing when all is there. */
-  function next() {
+  /** Something to ask the engine: a logo for a place, the chosen one's files, or a picture. */
+  type Job = { wanted: DrawRequest } & (
+    { kind: 'logo'; place: number } | { kind: 'files' } | { kind: 'picture' }
+  );
+
+  /** The next thing to ask, the chosen logo first, or nothing when all is there. */
+  function next(): Job | undefined {
     if (name === '' || !style) return;
     if (!refusal) {
       const chosen = seed - first;
       for (const place of [chosen, ...places.filter((i) => i !== chosen)]) {
         const wanted = request(style.id, first + place);
-        if (!same(logos[place]?.request, wanted)) return { wanted, place };
+        if (!same(logos[place]?.request, wanted)) return { kind: 'logo', wanted, place };
       }
+      const wanted = request(style.id, seed);
+      if (!same(taken?.request, wanted)) return { kind: 'files', wanted };
     }
     if (styles.length > 1) {
       for (const other of styles) {
         if (away[other.id]) continue;
         const wanted = request(other.id, first);
-        if (!same(pictures[other.id]?.request, wanted)) return { wanted, place: null };
+        if (!same(pictures[other.id]?.request, wanted)) return { kind: 'picture', wanted };
       }
     }
   }
@@ -127,15 +139,24 @@
       if (styles.length === 0) styles = await current.styles();
       for (let job = next(); job && engine === current; job = next()) {
         // Not for the pictures of the styles: swiping would announce the six again.
-        drawing = job.place !== null;
-        const answer = { request: job.wanted, drawing: await current.draw(job.wanted) };
+        drawing = job.kind === 'logo';
+        const { kind, wanted } = job;
+        if (kind === 'files') {
+          const files = await current.files(wanted);
+          if (engine !== current) return;
+          // `next` asks again when the page wants those of another logo by now.
+          taken = { request: wanted, files };
+          continue;
+        }
+        const answer = { request: wanted, drawing: await current.draw(wanted) };
         if (engine !== current) return;
         // Asked again: the page may want something else by now.
-        const { place, wanted } = job;
-        const still = request(place === null ? wanted.style : (style?.id ?? ''), wanted.seed);
-        if (!same(wanted, still) || (place !== null && wanted.seed !== first + place)) continue;
-        if (place === null) pictures = { ...pictures, [wanted.style]: answer };
-        else logos = places.map((i) => (i === place ? answer : logos[i]));
+        const still = request(kind === 'picture' ? wanted.style : (style?.id ?? ''), wanted.seed);
+        if (!same(wanted, still)) continue;
+        if (kind === 'picture') pictures = { ...pictures, [wanted.style]: answer };
+        else if (wanted.seed === first + job.place) {
+          logos = places.map((i) => (i === job.place ? answer : logos[i]));
+        }
       }
       drawing = false;
     } catch {
@@ -246,6 +267,11 @@
 
   const label = (place: number) => `${name}, ${style?.name}, logo ${place + 1} of ${LOGOS}`;
   const chosen = $derived(style ? shown(logos[seed - first], request(style.id, seed)) : null);
+  /** The files to take, `ready` when they are those of the logo that is chosen now. */
+  const files = $derived.by(() => {
+    if (!style || taken?.request.name !== name || taken.request.style !== style.id) return null;
+    return { files: taken.files, ready: same(taken.request, request(style.id, seed)) };
+  });
   const here = $derived(
     style ? places.map((i) => shown(logos[i], request(style.id, first + i))) : [],
   );
@@ -415,6 +441,9 @@
           </div>
         </div>
       </section>
+      {#if files}
+        <LogoDownloads {...files} {name} style={style?.name ?? ''} />
+      {/if}
     {/if}
   {/if}
 

@@ -25,6 +25,10 @@ All notable changes to Unique Band Name are documented here. The format is based
   Script, a rising line with a drawn tail; Paper, letters cut from newspapers; and Bubble, fat
   letters that lie over each other (ADR-59).
 - A page with every font of the site and its licence, `/licences`, linked in the footer.
+- Take your logo with you: as SVG, or as PNG with a transparent background, in black, white or the
+  colours of the style. With it comes a small mark, the first letter in the same style, for profile
+  pictures. The page shows both at small sizes, says when a line is too thin for print, and says
+  what a logo does not promise (ADR-60).
 
 ## [0.9.0] - 2026-12-25
 

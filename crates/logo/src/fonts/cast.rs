@@ -14,7 +14,7 @@ const SLIGHT: f64 = 0.4;
 
 /// `shape` with its edge moved outwards by `by`, or inwards for a negative one. Its outer
 /// corners, or its inner ones, become round.
-pub(super) fn grown(shape: &Shape, by: f64) -> Shape {
+pub(crate) fn grown(shape: &Shape, by: f64) -> Shape {
     let mut moved = Shape::new();
     for contour in shape {
         let mut line: Contour = Vec::with_capacity(contour.len());

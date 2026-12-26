@@ -7,15 +7,20 @@
 //!
 //! - [`ubn_styles`]: the output is one line `id<TAB>name` for each style.
 //! - [`ubn_draw`]: the input is `id<LF>name`. The status it returns says what the output is.
+//! - [`ubn_take`]: the input and the statuses are those of [`ubn_draw`]. The output is all that a
+//!   visitor can take of that logo, one file a line: `thin` or `fine` (whether lines are too thin
+//!   for a print 30 cm wide), then the logo as an SVG file in black, in white and in the colours
+//!   of the style, then its small mark in the same three. Slower than a drawing, so it is asked
+//!   for the chosen logo only.
 //! - [`ubn_font`]: the input is `id<LF>` and the file of a font. A logo that is drawn with a font
 //!   which isn't there yet says so with [`MISSING_FONT`]; the caller loads it, hands it over and
 //!   draws again. So the fonts are not in the engine, and a visitor loads only those in use.
 
 use std::cell::{Cell, RefCell};
 
-use ubn_logo::{Font, Fonts, LogoError, Style, draw_with};
+use ubn_logo::{Font, Fonts, Ink, Logo, LogoError, Style, draw_mark_with, draw_with};
 
-/// The output is the SVG; [`ubn_width`] and [`ubn_height`] give its size.
+/// The output is the SVG, or what [`ubn_take`] gives; [`ubn_width`] and [`ubn_height`] give its size.
 pub const DRAWN: u32 = 0;
 pub const EMPTY_NAME: u32 = 1;
 pub const NAME_TOO_LONG: u32 = 2;
@@ -52,17 +57,69 @@ fn styles() -> String {
         .collect()
 }
 
-fn answer(fonts: &Fonts, input: &[u8], seed: u32, slider: f64) -> Answer {
+/// What a call makes of a drawn logo: its output.
+type Make = fn(&Fonts, &Order, &Logo) -> Result<String, LogoError>;
+
+/// What a caller asks for.
+struct Order<'a> {
+    name: &'a str,
+    style: Style,
+    seed: u32,
+    slider: f64,
+}
+
+/// The logo for the page.
+fn picture(_: &Fonts, _: &Order, logo: &Logo) -> Result<String, LogoError> {
+    Ok(logo.svg())
+}
+
+/// Everything there is to take of a logo.
+fn files(fonts: &Fonts, order: &Order, logo: &Logo) -> Result<String, LogoError> {
+    let &Order {
+        name,
+        style,
+        seed,
+        slider,
+    } = order;
+    let mark = draw_mark_with(fonts, name, style, u64::from(seed))?;
+    let inks = [Ink::Black, Ink::White, Ink::Of(style)];
+    let made = format!("Style {}, seed {seed}", style.name());
+    let logos = logo.files(
+        inks,
+        name,
+        &format!("Logo. {made}, slider {:.0} of 100.", slider * 100.0),
+    );
+    let marks = mark.files(inks, name, &format!("Small mark. {made}."));
+    let thin = if logo.has_thin_lines() {
+        "thin"
+    } else {
+        "fine"
+    };
+    // No file has a line break in it.
+    let lines = [thin].into_iter().map(String::from);
+    let lines: Vec<String> = lines.chain(logos).chain(marks).collect();
+    Ok(lines.join("\n"))
+}
+
+fn answer(fonts: &Fonts, input: &[u8], seed: u32, slider: f64, make: Make) -> Answer {
     // The caller encodes with `TextEncoder`, which only writes UTF-8.
     let input = String::from_utf8_lossy(input);
     let (id, name) = input.split_once('\n').unwrap_or((&input, ""));
     let Some(&style) = Style::ALL.iter().find(|style| style.id() == id) else {
         return Answer::refused(UNKNOWN_STYLE, String::new());
     };
-    match draw_with(fonts, name, style, u64::from(seed), slider) {
-        Ok(logo) => Answer {
+    let order = Order {
+        name,
+        style,
+        seed,
+        slider,
+    };
+    let made = draw_with(fonts, name, style, u64::from(seed), slider)
+        .and_then(|logo| Ok((make(fonts, &order, &logo)?, logo)));
+    match made {
+        Ok((text, logo)) => Answer {
             status: DRAWN,
-            text: logo.svg(),
+            text,
             width: logo.width,
             height: logo.height,
         },
@@ -95,6 +152,14 @@ fn put(text: String) {
     OUTPUT.set(text);
 }
 
+fn call(seed: u32, slider: f64, make: Make) -> u32 {
+    let answer = INPUT
+        .with_borrow(|input| FONTS.with_borrow(|fonts| answer(fonts, input, seed, slider, make)));
+    SIZE.set((answer.width, answer.height));
+    put(answer.text);
+    answer.status
+}
+
 /// Room for `length` bytes of input, which the next call reads.
 #[unsafe(no_mangle)]
 pub extern "C" fn ubn_input(length: u32) -> *mut u8 {
@@ -113,11 +178,13 @@ pub extern "C" fn ubn_styles() {
 /// Draws the name of the input in its style. Returns one of the statuses above.
 #[unsafe(no_mangle)]
 pub extern "C" fn ubn_draw(seed: u32, slider: f64) -> u32 {
-    let answer =
-        INPUT.with_borrow(|input| FONTS.with_borrow(|fonts| answer(fonts, input, seed, slider)));
-    SIZE.set((answer.width, answer.height));
-    put(answer.text);
-    answer.status
+    call(seed, slider, picture)
+}
+
+/// Makes the files to take of the logo that [`ubn_draw`] draws for the same input.
+#[unsafe(no_mangle)]
+pub extern "C" fn ubn_take(seed: u32, slider: f64) -> u32 {
+    call(seed, slider, files)
 }
 
 /// Adds the font of the input. Returns 1, or 0 when it is none.
@@ -162,7 +229,7 @@ mod tests {
 
     #[test]
     fn a_name_is_drawn_as_the_crate_draws_it() {
-        let drawn = answer(&Fonts::none(), "groove\nMorra".as_bytes(), 1, 0.5);
+        let drawn = answer(&Fonts::none(), "groove\nMorra".as_bytes(), 1, 0.5, picture);
         let logo = draw("Morra", Style::Groove, 1, 0.5).unwrap();
         assert_eq!(drawn.status, DRAWN);
         assert_eq!(drawn.text, logo.svg());
@@ -172,7 +239,7 @@ mod tests {
     #[test]
     fn errors_map_to_a_status() {
         let status = |input: &str| {
-            let answer = answer(&Fonts::none(), input.as_bytes(), 1, 0.5);
+            let answer = answer(&Fonts::none(), input.as_bytes(), 1, 0.5, picture);
             (answer.status, answer.text)
         };
         assert_eq!(status("groove\n  "), (EMPTY_NAME, String::new()));
@@ -186,7 +253,7 @@ mod tests {
     #[test]
     fn a_style_asks_for_its_font_and_draws_with_it() {
         let mut fonts = Fonts::none();
-        let ask = |fonts: &Fonts| answer(fonts, "script\nMorra".as_bytes(), 0, 0.5);
+        let ask = |fonts: &Fonts| answer(fonts, "script\nMorra".as_bytes(), 0, 0.5, picture);
         let missing = ask(&fonts);
         assert_eq!(missing.status, MISSING_FONT);
         assert_eq!(missing.text, "oleoscript");
@@ -197,5 +264,38 @@ mod tests {
         assert!(add(&mut fonts, &[b"oleoscript\n", &file[..]].concat()));
         let logo = draw("Morra", Style::Script, 0, 0.5).unwrap();
         assert_eq!(ask(&fonts).text, logo.svg());
+    }
+
+    #[test]
+    fn the_files_of_a_logo_are_one_a_line() {
+        let input = "tree\n  Rock &\u{a0}Roll ".as_bytes();
+        let taken = answer(&Fonts::none(), input, 3, 0.5, files);
+        assert_eq!(taken.status, DRAWN);
+        let lines: Vec<&str> = taken.text.split('\n').collect();
+        assert_eq!(lines.len(), 7);
+        assert_eq!(lines[0], "fine");
+        for (i, svg) in lines[1..].iter().enumerate() {
+            assert!(svg.starts_with("<svg ") && svg.ends_with("</svg>"));
+            assert!(svg.contains("<title>Rock &amp; Roll</title>"), "{i}");
+            let what = if i < 3 {
+                "<desc>Logo. Style Tree, seed 3, slider 50 of 100.</desc>"
+            } else {
+                "<desc>Small mark. Style Tree, seed 3.</desc>"
+            };
+            assert!(svg.contains(what), "{i}: {}", &svg[..300]);
+            let ink = ["fill=\"#000000\"", "fill=\"#ffffff\"", "fill=\"#"][i % 3];
+            assert!(svg.contains(ink), "{i}");
+        }
+        // The same drawing in another colour.
+        let logo = draw("Rock & Roll", Style::Tree, 3, 0.5).unwrap();
+        assert_eq!((taken.width, taken.height), (logo.width, logo.height));
+    }
+
+    #[test]
+    fn files_are_refused_as_drawings_are() {
+        let status = |input: &[u8]| answer(&Fonts::none(), input, 0, 0.5, files).status;
+        assert_eq!(status(b"groove\n "), EMPTY_NAME);
+        assert_eq!(status("groove\nMoЯ".as_bytes()), MISSING_LETTER);
+        assert_eq!(status(b"script\nMorra"), MISSING_FONT);
     }
 }

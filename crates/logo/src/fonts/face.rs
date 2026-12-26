@@ -114,7 +114,8 @@ fn put_together(parts: impl Iterator<Item = char>) -> Option<Sign> {
     })
 }
 
-fn capital(c: char) -> char {
+/// The capital of a letter, or the character itself.
+pub(crate) fn capital(c: char) -> char {
     let mut upper = c.to_uppercase();
     match (upper.next(), upper.next()) {
         (Some(one), None) => one,
