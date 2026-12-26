@@ -260,7 +260,7 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.5 Metal letters, with the black metal looks | [#182][182] | M12.2, M12.3 | Done (#208) |
 | M12.6 Take it with you: SVG, PNG and the small mark | [#183][183] | M12.4 | Done (#215) |
 | M12.7 Styles from open fonts: Stack, Script, Paper and Bubble | [#184][184] | M12.3 | Done (#214) |
-| M12.8 Signs and names that are never drawn | [#185][185] | M12.5, M12.7, M12.15, M12.16 | Open |
+| M12.8 Signs and names that are never drawn | [#185][185] | M12.5, M12.7, M12.15, M12.16 | Done (#216) |
 | M12.9 Keep this, change that | [#186][186] | M12.5, M12.6 | Open |
 | M12.10 Cut: a metalcore style | [#187][187] | M12.2, M12.5 | Open |
 | M12.11 Emblems and the Badge style | [#188][188] | M12.7, M12.8 | Open |

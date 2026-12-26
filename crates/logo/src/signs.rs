@@ -18,16 +18,18 @@
 //! | Sig rune | 0.102 M of Splinter (4, 0.5) | 0.096 KISS in Bat wing (4, 0.5) |
 //! | double Sig rune | 0.148 % of Script (2, 0) | 0.129 KISS in Paper (2, 0) |
 //! | swastika | 0.118 # of Paper (1, 0.5) | 0.107 OSSO in Paper (2, 0) |
-//! | Wolfsangel | 0.094 1 of Script (2, 0.5) | 0.104 XN in Splinter (0, 0) |
-//! | black sun | 0.161 R of Script (2, 0) | 0.148 OSSO in Spearhead (0, 0) |
+//! | Wolfsangel | 0.094 1 of Script (2, 0.5) | 0.099 SZ in Paper (0, 1) |
+//! | black sun | 0.158 O of Script (2, 0) | 0.139 OSSO in Spearhead (5, 0) |
 //! | Celtic cross | 0.129 + of Stack (4, 0) | 0.107 OSSO in Paper (2, 0) |
-//! | Odal rune | 0.119 & of Claw (2, 0.5) | 0.104 OSSO in Paper (2, 0) |
+//! | Odal rune | 0.116 & of Splinter (3, 0) | 0.104 OSSO in Paper (2, 0) |
 //! | Tyr rune | 0.097 U of Stack (4, 0) | 0.095 TT in Bubble (2, 0) |
 //! | life rune | 0.106 X of Bat wing (4, 1) | 0.102 NX in Rot (0, 1) |
 //! | death rune | 0.096 L of Tree (4, 1) | 0.107 OSSO in Paper (2, 0) |
 //!
-//! `cargo test -p ubn-logo --lib signs -- --nocapture` prints the nearest ones again. To be fast it
-//! leaves out what starts more than [`FAR`] away, so a letter that is not near can be missing there.
+//! `cargo test -p ubn-logo --lib signs -- --nocapture` prints the nearest ones it finds. To be fast it
+//! leaves out what starts more than [`FAR`] away, so it can miss a place that is a little nearer (it
+//! prints 0.101 for the 1 of Script). The table is from a run with `FAR` at 0.6, which takes six
+//! minutes with `--release`. Do that once after letters were redrawn.
 //!
 //! **What it can't do.** The gap is narrow, since letters are made of the same few strokes as runes.
 //! The test finds a letter that has become a sign, not every one that reminds somebody of one. A sign

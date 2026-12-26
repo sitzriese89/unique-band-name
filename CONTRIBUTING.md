@@ -126,8 +126,8 @@ A style also says whether it is **sharp** (`Style::is_sharp`): then it doesn't d
 
 `crates/logo/src/signs.rs` compares every letter in every style with these signs. A new style is in it by
 itself, once it is in `Style::ALL`; a new letter set gets the zigzag S put into it as the others do.
-When the test names a letter, change the letter, not the limit. It takes half a minute and finds only
-clear cases, so **after each change of a letter somebody looks at the contact sheet:** all pairs of
+When the test names a letter, change the letter, not the limit. It takes about 40 seconds, and a
+slower and more thorough run is described at the top of that file. Both find only clear cases, so **after each change of a letter somebody looks at the contact sheet:** all pairs of
 S, Z, N, I, T and X, and each alone and as a small mark, in every style, in all six builds at three
 settings of the slider.
 
