@@ -59,6 +59,12 @@ pub(super) fn without_slivers(shape: &Shape, width: f64) -> Shape {
     grown(&grown(shape, -width / 2.0), width / 2.0)
 }
 
+/// As [`without_slivers`], and cracks narrower than `width` close too.
+fn without_cracks(shape: &Shape, width: f64) -> Shape {
+    let thick = grown(&grown(shape, -width / 2.0), width);
+    grown(&thick, -width / 2.0)
+}
+
 /// `shape` without its parts of less than `crumb` area and its holes of less than `pinhole`.
 pub(super) fn without_crumbs(shape: &Shape, crumb: f64, pinhole: f64) -> Shape {
     let mut kept = Shape::new();
@@ -169,7 +175,7 @@ pub(super) fn shadow(shape: &Shape, how: &Shadow) -> Shape {
     });
     // Not through the holes either: a dark hole reads better, and a shadow in it is a crumb.
     let clear = filled(&grown(shape, how.gap));
-    let cut = without_slivers(&difference(body, &clear), 0.016 * H);
+    let cut = without_cracks(&difference(body, &clear), 0.016 * H);
     without_crumbs(&cut, 0.009 * H * H, 0.002 * H * H)
 }
 
@@ -249,6 +255,16 @@ mod tests {
             [500.0, 400.0],
         ]);
         assert_eq!(without_slivers(&shape, 8.0).len(), 2);
+        // A crack of 4 through one side of the ring closes.
+        let crack = vec![vec![
+            [-1.0, 200.0],
+            [150.0, 200.0],
+            [150.0, 204.0],
+            [-1.0, 204.0],
+        ]];
+        let cracked = difference(ring(), &crack);
+        assert_eq!(cracked.len(), 1);
+        assert_eq!(without_cracks(&cracked, 8.0).len(), 2);
     }
 
     #[test]
