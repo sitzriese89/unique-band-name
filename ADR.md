@@ -2760,7 +2760,7 @@ start, and the prototypes of Stack, Script, Paper and Bubble did well in the fir
   products, so they are the same everywhere; `libm` does the rest, as in ADR-56.
 - **Loaded with their logo.** Natively the fonts are built in (`draw`). The engine of the browser
   has none (`draw_with`): it names the font it lacks, the worker loads that file and draws again.
-  Built in, all seven would add 145 KB to the 365 KB of the compressed engine and 290 KB to what
+  Built in, all seven would add 146 KB to the 366 KB of the compressed engine and 290 KB to what
   the server sends, which is not compressed, for visitors who only want Groove too.
 - **Layers with a role.** `Shadow` and `Paper` join `Letter` and `Line`. No two layers touch: a gap
   is cut between them. So one colour works, and an export can colour them (M12.6).
