@@ -31,12 +31,14 @@ shows it, and each PR names its issue with `Fixes #n`.
 7. **M7**, then release **v0.6.0**. Released.
 8. **M8**, then release **v0.7.0** (run locally in Docker, ADR-40). Released.
 9. **M10**, then release **v0.8.0**. Released.
-10. **M11**, then release **v0.9.0**. Released. M11.5 waits for its data and comes in a later release.
+10. **M11**, then release **v0.9.0**. Released. M11.5 waited for its data and is now M13.1.
 11. **M12** up to M12.8, with M12.15, M12.16 and M12.18, then release **v0.10.0**. Released.
 12. The rest of **M12**, then release **v0.11.0**. **Now**
-13. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
+13. **M13**, then release **v0.12.0**. It changes the name generator and M12 the logos, so the two
+    can run side by side.
+14. Next scope: not planned yet ([ideas.md](ideas.md)). New items get a row and an issue
     before work starts.
-14. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
+15. **M9**, last: the site back online, on a host and a domain to be chosen. New milestones come
     before it.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
@@ -237,12 +239,11 @@ each kind of band. Names get no genres: a theme changes only how the site looks 
 | M11.2 Shortlist: keep names in the browser | [#171][171] | M11.1 | Done (#194) |
 | M11.3 Bright names for a typed verb | [#172][172] | M10.14 | Done (#177) |
 | M11.4 Theme switcher, with the first theme: metal | [#173][173] | M11.2 | Done (#199) |
-| M11.5 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
+| M11.5 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open (now M13.1) |
 | M11.6 Four more themes: rock, pop, jazz and hip-hop | [#195][195] | M11.4 | Done (#201) |
 
 Suggested waves: (1) M11.1, M11.3 → (2) M11.2 → (3) M11.4 → (4) M11.6. M11.3 starts with a list and M11.4 with
-sketches for the maintainer, and both can be prepared during the waves before. M11.5 starts when the
-maintainer's Spotify export is there; it doesn't hold up the release.
+sketches for the maintainer, and both can be prepared during the waves before.
 
 ## M12 · A logo for your name
 
@@ -281,6 +282,32 @@ M12.17, M12.19 → (8) M12.11, M12.12 → (9) M12.13 → (10) M12.14. M12.8 has 
 release. After it, the logo page is complete and M12 could stop there; the rest goes into v0.11.0.
 M12.20 closes a gap in M12.8 and comes first. M12.5, M12.15 and M12.16 follow sketches that the
 maintainer picked; the metal looks are styles of their own, without a switch.
+
+## M13 · More kinds of names
+
+More variety in the generator, from kinds of names it doesn't make yet. Nearly six of ten names
+today are an invented word or a known phrase. Among names the maintainer likes these are rare, and
+nine kinds that occur there never come up. More words in today's ideas would not help: most names of
+two freely drawn words were weak in the reviews (M10.3, M10.11). So a new idea has one open slot, is
+a word made by rule, or is a list of whole names that the maintainer read.
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M13.1 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
+| M13.2 Numbers for variety: repeats, kinds and taken names | [#222][222] |  | Open |
+| M13.3 Invented words that are no real words | [#223][223] |  | Open |
+| M13.4 More sounds for invented words | [#224][224] | M13.2, M13.3 | Open |
+| M13.5 Blends: two words that share letters | [#225][225] | M13.2 | Open |
+| M13.6 A thing and an invented name | [#226][226] | M13.4 | Open |
+| M13.7 Two nouns, and two words in one, read one by one | [#227][227] | M13.2 | Open |
+| M13.8 Commands and cut-off lines | [#228][228] | M13.2 | Open |
+| M13.9 Odd little stories, and "The" with two words | [#229][229] | M13.2 | Open |
+| M13.10 The new mix | [#230][230] | M13.4 to M13.9 | Open |
+
+Suggested waves: (1) M13.1, M13.2, M13.3 → (2) M13.4, M13.5 → (3) M13.6, M13.7, M13.8, M13.9 → (4) M13.10 →
+release **v0.12.0**. Every idea starts with a sheet for the maintainer, and only what does well there is
+built, so any of M13.4 to M13.9 may be dropped. The sheets of a later wave can be written during the
+one before. All of them add to `ideas.txt`: merge one at a time.
 
 [1]: https://github.com/sitzriese89/unique-band-name/issues/1
 [2]: https://github.com/sitzriese89/unique-band-name/issues/2
@@ -378,3 +405,12 @@ maintainer picked; the metal looks are styles of their own, without a switch.
 [212]: https://github.com/sitzriese89/unique-band-name/issues/212
 [219]: https://github.com/sitzriese89/unique-band-name/issues/219
 [220]: https://github.com/sitzriese89/unique-band-name/issues/220
+[222]: https://github.com/sitzriese89/unique-band-name/issues/222
+[223]: https://github.com/sitzriese89/unique-band-name/issues/223
+[224]: https://github.com/sitzriese89/unique-band-name/issues/224
+[225]: https://github.com/sitzriese89/unique-band-name/issues/225
+[226]: https://github.com/sitzriese89/unique-band-name/issues/226
+[227]: https://github.com/sitzriese89/unique-band-name/issues/227
+[228]: https://github.com/sitzriese89/unique-band-name/issues/228
+[229]: https://github.com/sitzriese89/unique-band-name/issues/229
+[230]: https://github.com/sitzriese89/unique-band-name/issues/230
