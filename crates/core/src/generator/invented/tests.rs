@@ -176,8 +176,9 @@ fn one_letter_means_one_added_left_out_replaced_or_swapped() {
 
 #[test]
 fn a_blocked_word_is_refused_whole() {
-    // Both are dull words of the blocklist with no fragment in them: refused as a whole only.
-    for word in ["front", "bunker"] {
+    // Words of the blocklist with no fragment in them: refused as a whole only. "Heimat" was made
+    // at seed 464 and is no refused word: a band may have it in its name (ADR-61).
+    for word in ["front", "bunker", "heimat"] {
         assert!(is_blocked(word), "{word}");
         assert!(!has_fragment(word), "{word}");
     }
@@ -463,7 +464,9 @@ fn no_seed_gives_a_word_of_the_group_or_refused_lists() {
 
 #[test]
 fn a_word_of_the_group_or_refused_lists_and_its_plural_are_blocked() {
-    for word in ["irish", "irishes", "amish", "danish", "goebbels", "shoahs"] {
+    for word in [
+        "irish", "irishes", "amish", "danish", "balochi", "balochis", "goebbels", "shoahs",
+    ] {
         assert!(is_blocked(word), "{word}");
         assert!(!has_fragment(word), "{word}: blocked for another reason");
     }
