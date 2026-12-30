@@ -31,27 +31,8 @@ impl Levels {
     /// directory.
     pub fn load(directory: &Path) -> Result<Levels, String> {
         let mut levels = Levels::default();
-        let mut files = 0;
-        let listing =
-            std::fs::read_dir(directory).map_err(|e| format!("{}: {e}", directory.display()))?;
-        for item in listing {
-            let item = item.map_err(|e| e.to_string())?;
-            let name = item.file_name().to_string_lossy().into_owned();
-            let Some((prefix, level)) = name.rsplit_once('.') else {
-                continue;
-            };
-            let (true, Ok(level)) = (FILE_PREFIXES.contains(&prefix), level.parse::<u8>()) else {
-                continue;
-            };
-            let text = std::fs::read(item.path()).map_err(|e| format!("{name}: {e}"))?;
+        for (level, text) in files(directory, &FILE_PREFIXES)? {
             levels.add(level, &text);
-            files += 1;
-        }
-        if files == 0 {
-            return Err(format!(
-                "no english-words.* or american-words.* in {}",
-                directory.display()
-            ));
         }
         Ok(levels)
     }
@@ -60,6 +41,34 @@ impl Levels {
     pub fn level(&self, word: &str) -> Option<u8> {
         self.0.get(word).copied()
     }
+}
+
+/// The level and the bytes of every file `<prefix>.<level>` of SCOWL's `final` directory whose
+/// prefix is one of `prefixes`. An error if there is none.
+pub(crate) fn files(directory: &Path, prefixes: &[&str]) -> Result<Vec<(u8, Vec<u8>)>, String> {
+    let mut files = Vec::new();
+    let listing =
+        std::fs::read_dir(directory).map_err(|e| format!("{}: {e}", directory.display()))?;
+    for item in listing {
+        let item = item.map_err(|e| e.to_string())?;
+        let name = item.file_name().to_string_lossy().into_owned();
+        let Some((prefix, level)) = name.rsplit_once('.') else {
+            continue;
+        };
+        let (true, Ok(level)) = (prefixes.contains(&prefix), level.parse::<u8>()) else {
+            continue;
+        };
+        let text = std::fs::read(item.path()).map_err(|e| format!("{name}: {e}"))?;
+        files.push((level, text));
+    }
+    if files.is_empty() {
+        return Err(format!(
+            "no {} files in {}",
+            prefixes.join(".*, "),
+            directory.display()
+        ));
+    }
+    Ok(files)
 }
 
 #[cfg(test)]

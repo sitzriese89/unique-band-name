@@ -8,8 +8,10 @@ repository.workspace = true
 publish = false
 
 # Not part of the server or of core: it reads a dictionary download and writes the committed
-# lists in `crates/core/words`. Core never depends on it (ADR-2).
+# lists in `crates/core/words`. Core never depends on it (ADR-2); it depends on core.
 [dependencies]
 flate2.workspace = true
 quick-xml.workspace = true
 sha2.workspace = true
+# For which words an invented word can spell (`words/real.txt`, ADR-62).
+ubn-core.workspace = true

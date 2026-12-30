@@ -1,6 +1,7 @@
 //! `cargo run -p wordlist -- --wordnet <english-wordnet-2026.xml.gz> --scowl <scowl-2020.12.07>`
 //!
-//! Writes `crates/core/words/{adjectives,adverbs,nouns,verbs}.txt` (ADR-28). Options:
+//! Writes `crates/core/words/{adjectives,adverbs,nouns,verbs}.txt` (ADR-28) and
+//! `real.txt` (ADR-62). Options:
 //!
 //! - `--out <dir>`: where to write (default `crates/core/words`);
 //! - `--explain <word>`: say what the tool makes of a word and why, and write nothing.
@@ -11,12 +12,14 @@ use std::process::ExitCode;
 
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
+use ubn_core::{invented_stamp, possible_invented_words};
 use wordlist::blocklist::{self, Blocklist};
 use wordlist::boost::{self, Boost};
 use wordlist::classes::{self, Source};
 use wordlist::keep;
 use wordlist::lists::Context;
 use wordlist::output;
+use wordlist::real;
 use wordlist::scowl::Levels;
 use wordlist::themes;
 use wordlist::wordnet;
@@ -104,10 +107,14 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     }
 
     let lists = context.build()?;
+    let possible = possible_invented_words();
+    let real = real::load(&scowl_path.join("final"), &possible)?;
     write(&out, "adjectives.txt", &output::adjectives(&lists))?;
     write(&out, "adverbs.txt", &output::adverbs(&lists))?;
     write(&out, "nouns.txt", &output::nouns(&lists))?;
     write(&out, "verbs.txt", &output::verbs(&lists))?;
+    let stamp = invented_stamp(&possible);
+    write(&out, "real.txt", &output::real(&real, &stamp))?;
     let from = |source: Source| {
         lists
             .adjectives
@@ -116,14 +123,16 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             .count()
     };
     println!(
-        "{} adjectives ({} by attribute, {} by definition, {} by hand), {} adverbs, {} nouns, {} verbs",
+        "{} adjectives ({} by attribute, {} by definition, {} by hand), {} adverbs, {} nouns, \
+         {} verbs, {} real words and names",
         lists.adjectives.len(),
         from(Source::Attribute),
         from(Source::Definition),
         from(Source::Hand),
         lists.adverbs.len(),
         lists.nouns.len(),
-        lists.verbs.len()
+        lists.verbs.len(),
+        real.len()
     );
     Ok(())
 }

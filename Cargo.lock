@@ -2958,6 +2958,7 @@ dependencies = [
  "flate2",
  "quick-xml",
  "sha2",
+ "ubn-core",
 ]
 
 [[package]]

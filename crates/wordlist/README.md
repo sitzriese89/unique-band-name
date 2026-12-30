@@ -15,6 +15,13 @@ cargo run -p wordlist -- --wordnet english-wordnet-2026.xml.gz --scowl scowl-202
 # --explain <word>  why the tool keeps or drops a word, sense by sense
 ```
 
+The tool also writes `words/real.txt` (ADR-62): the English words, first names and place names
+that no invented word may be. It takes the words, upper-case words and proper names of SCOWL up
+to size 70 (`MAX_LEVEL` in `src/real.rs`) and keeps those that core's walk can give
+(`ubn_core::possible_invented_words`), so that the list stays small. **Make it again, with the
+command above, when the source names (`crates/core/invented/names.txt`), the sound rules or
+`MAX_LEVEL` change.** A test of core fails when the names or the rules have changed.
+
 The rules are in `src/rules.rs`, the hand-written blocklist in `blocklist.txt`, the nouns
 pinned by hand in `keep.txt` and the adjective classes set by hand, each with a reason, in
 `adjective-classes.txt` (ADR-30; `none` leaves a word out). Every word gets a score from 1 to 100 (ADR-37): the formula is in `rules.rs` (one function per factor), and `boost.txt` lists the words that get 100 over it. The giving verbs (`GIVING_VERBS`) and the
@@ -30,8 +37,10 @@ in `tests/fixtures`.
 - Open English WordNet 2026, https://github.com/globalwordnet/english-wordnet, is licensed
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The generated lists derive from it
   and say so in their headers. The fixture excerpt carries the same attribution.
-- SCOWL 2020.12.07, http://wordlist.aspell.net, is used only to filter by frequency level and
-  to check spellings. Its notice, which must be kept in copies:
+- SCOWL 2020.12.07, http://wordlist.aspell.net, is used to filter by frequency level and to
+  check spellings, and `words/real.txt` holds words and names copied from it. Its sizes up to 70,
+  the ones used there, don't include the UK Advanced Cryptics Dictionary, which asks for a notice
+  of its own. SCOWL's notice, which must be kept in copies and is in the header of `real.txt`:
 
   > Copyright 2000-2018 by Kevin Atkinson
   >

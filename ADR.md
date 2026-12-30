@@ -51,6 +51,9 @@ ADR-1 to ADR-8 come from the design interview behind [SPEC.md](SPEC.md) (decisio
 | 41 | [Names draw most of their words from one theme, by weight and not by filter](#adr-41-names-draw-most-of-their-words-from-one-theme-by-weight-and-not-by-filter) | Superseded in part by ADR-42 |
 | 42 | [Themes take a share of a slot, a word has a cap, and the lists hold things, not moods](#adr-42-themes-take-a-share-of-a-slot-a-word-has-a-cap-and-the-lists-hold-things-not-moods) | Accepted |
 | 43 | [A dev tool counts the shapes of real band names, and closed lists in the patterns carry the idioms and shapes the word lists cannot](#adr-43-a-dev-tool-counts-the-shapes-of-real-band-names-and-closed-lists-in-the-patterns-carry-the-idioms-and-shapes-the-word-lists-cannot) | Accepted |
+| 46 | [Invented words come from a two-letter model, hand-set sound rules and a fragment list of their own](#adr-46-invented-words-come-from-a-two-letter-model-hand-set-sound-rules-and-a-fragment-list-of-their-own) | Superseded in part by ADR-62 |
+| 48 | [A word that names a group of people is never put into a name](#adr-48-a-word-that-names-a-group-of-people-is-never-put-into-a-name) | Superseded in part by ADR-62 |
+| 62 | [An invented word is no word of the group and refused lists, and no real word or common name](#adr-62-an-invented-word-is-no-word-of-the-group-and-refused-lists-and-no-real-word-or-common-name) | Accepted |
 
 ---
 
@@ -2906,3 +2909,48 @@ surname that is on the group list too ("Lynch French"), and one that reads as su
 accents ("Lynch Germán"). None of the generator's names is refused. A new word in `refused.txt` now also
 refuses logos, and one in `groups.txt` refuses them after "Lynch". A saved logo with one of the redrawn
 letters looks different.
+
+## ADR-62: An invented word is no word of the group and refused lists, and no real word or common name
+
+**Context.** An invented word should be new. Core knows only the words of its own lists, so of the
+3,252 invented words in 10,000 draws 4.6% are words or names of SCOWL: "Legal", "Prone", "Humus",
+"Nathan". A few name a group of people ("Irish", "Amish", "Danish"). ADR-48 only keeps such a word
+from being kept, and the word still comes out as a name.
+
+**Supersedes.** ADR-46: only that a word is new and safe when it passes the checks named there, and
+that core has no larger dictionary. ADR-48: only that an invented word on the list of groups is made,
+and marked not keepable. The rest stands.
+
+**Decision.** A walked word passes two more rules. A word that fails starts a new walk from the same
+stream, as before, so a seed still always gives the same word.
+
+- **Never a word of `groups.txt` or `refused.txt`,** nor its plural in `s` or `es`, with no
+  exception, for a single name and for a list, whatever else the word means (the lists already
+  leave out words whose common meaning is something else). Core reads the files it already has.
+- **No English word and no common first name or place name.** `crates/core/words/real.txt` lists
+  them. `crates/wordlist` makes it from the words, upper-case words and proper names of SCOWL
+  (English and American, in lowercase without accents) up to size 70, and keeps only what core's
+  walk can give and isn't near a source name. The tool asks core (`possible_invented_words`), so
+  the rules exist once; for that it now depends on `ubn-core`. The list is 166 words, 1.1 KB.
+- **The line for rare words is SCOWL size 70.** SCOWL's readme: sizes up to 70 hold words found in
+  most dictionaries, 80 and 95 the strange and unusual ones. Share of the invented words that SCOWL
+  lists up to a size, over 66,184 invented words (200,000 draws):
+
+  | SCOWL size up to | 35 | 50 | 60 | 70 | 80 | 95 (all) |
+  |---|---|---|---|---|---|---|
+  | before | 0.21% | 0.76% | 0.81% | 1.10% | 2.10% | 4.24% |
+  | after | 0% | 0% | 0% | 0% | 1.00% | 3.17% |
+
+  Size 80 would take another 1% of the words out. It holds words such as "arion", "chara" and
+  "perris", and it is where the UK Advanced Cryptics Dictionary comes in, whose notice must be
+  shown verbatim. Sizes up to 70 ask only for SCOWL's own notice, which `real.txt` has.
+- **Out of date.** `real.txt` holds only words a walk can give, so a change to the source names or
+  the sound rules can leave words out of it. Its header names the number and a hash of all 81,029
+  possible words. A test makes them again, in under a second, and fails when they differ.
+
+**Consequences.** Invented words are not free of real words: 3% of them are rare words of SCOWL
+(`abada`, `litus`), and a name or word that SCOWL lacks still comes up. A plural of a first name is
+no entry either ("Marios"). A seed that gave a listed word gives another name (126 of the seeds 0 to
+9,999), and the words walked per word went from 1.75 to 1.77. The logo engine does not link the list
+and is the same file as before (ADR-61). Changing the names or the sound rules now needs a run of the
+word list tool, with the WordNet and SCOWL downloads.
