@@ -9,7 +9,7 @@ use super::sound::{
     ENDINGS, FIRST_PAIRS, INNER_PAIRS, LENGTH, VOWEL_PAIRS, is_sound, is_sound_start,
 };
 use super::*;
-use crate::generator::{GenerateOptions, IdeaId, generate_list};
+use crate::generator::{GenerateOptions, IdeaId, generate_list, group_words, refused_words};
 
 fn assert_sound(words: &[&str]) {
     for word in words {
@@ -428,19 +428,14 @@ proptest! {
     }
 }
 
-// The words of groups.txt and refused.txt (ADR-62), read by the tests themselves.
+// The words of groups.txt and refused.txt (ADR-62).
 
 /// Every word of the two files and its plural.
 fn group_and_refused_words() -> HashSet<String> {
-    [
-        include_str!("../../../groups.txt"),
-        include_str!("../../../refused.txt"),
-    ]
-    .into_iter()
-    .flat_map(entries)
-    .flat_map(str::split_whitespace)
-    .flat_map(|word| [word.to_owned(), format!("{word}s"), format!("{word}es")])
-    .collect()
+    group_words()
+        .chain(refused_words())
+        .flat_map(|word| [word.to_owned(), format!("{word}s"), format!("{word}es")])
+        .collect()
 }
 
 #[test]

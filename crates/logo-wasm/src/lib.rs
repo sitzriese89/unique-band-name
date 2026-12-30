@@ -296,6 +296,30 @@ mod tests {
         }
     }
 
+    /// Neither the surname nor a group of people is a reason by itself.
+    #[test]
+    fn lynch_before_a_group_of_people_is_refused_for_logos_and_files() {
+        for &style in Style::ALL {
+            for make in [picture as Make, files] {
+                for (name, part) in [
+                    ("Lynch Jews", "Lynch Jews"),
+                    (
+                        "The LYNCH ALL THOSE GYPSIES Band",
+                        "LYNCH ALL THOSE GYPSIES",
+                    ),
+                    ("1-y-n-c-h the Mus.lims", "1-y-n-c-h the Mus.lims"),
+                ] {
+                    assert_eq!(status(style, name, make), (REFUSED, part.to_string()));
+                }
+            }
+        }
+        for name in ["David Lynch", "Lynch Mob", "The Gypsies"] {
+            for make in [picture as Make, files] {
+                assert_eq!(status(Style::BatWing, name, make).0, DRAWN, "{name}");
+            }
+        }
+    }
+
     #[test]
     fn a_refused_name_asks_for_no_font() {
         let answer = answer(&Fonts::none(), b"script\nHitler", 0, 0.5, picture);

@@ -1,9 +1,13 @@
 # nameshapes
 
-Counts the shapes of real band names (M8.5, ADR-43). The patterns it was written for were
-removed in M10.5 (ADR-47); what is left counts the shapes. A developer tool, like
-`crates/wordlist`: the server and core do not depend on it, no test or CI run reads a dump, and the
-dump is never committed. Its output is [docs/band-name-shapes.md](../../docs/band-name-shapes.md).
+Developer tools on a MusicBrainz data dump, like `crates/wordlist`: the server and core do not
+depend on this crate, no test or CI run reads a dump, and the dump is never committed. It does two
+things:
+
+- **The shapes of real band names** (M8.5, ADR-43). The patterns it was written for were removed
+  in M10.5 (ADR-47); what is left counts the shapes. Its output is
+  [docs/band-name-shapes.md](../../docs/band-name-shapes.md).
+- **Which generated names are taken** (M13.2), see [below](#taken-names).
 
 ```bash
 # Download the dump once, outside the repository (one request, a descriptive User-Agent), and
@@ -20,6 +24,20 @@ of groups only. It tags each word with the lists of `crates/core/words`, so it m
 
 Tests run on `tests/fixtures/artist-excerpt.tsv`, a few rows in the dump's format with names of the
 shapes the report looks for, and on a small `.tar.xz` built in the test.
+
+## Taken names
+
+```bash
+cargo run --release -q -p nameshapes --example taken_names -- --dump /path/to/mbdump-sample.tar.xz
+```
+
+It prints, by idea, which share of the names in the lists of `generator_stats`
+(`ubn_core::visitor_lists`) is the exact name of an artist in the dump, over the names as often as
+the lists have them and over each name once. Exact is what the site means by it: the same
+normalized name (SPEC §4.1). It reads the names of all artists, persons too, not only of groups,
+and no aliases. The dump is only a sample of MusicBrainz, so the shares are low; they are for
+comparing before and after a change
+([CONTRIBUTING.md](../../CONTRIBUTING.md#numbers-for-the-generator)).
 
 ## Licence of the data
 

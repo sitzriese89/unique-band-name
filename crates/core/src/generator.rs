@@ -33,7 +33,7 @@ use include::Include;
 use names::{Entry, names_of, plain_names};
 use random::SplitMix64;
 use safety::is_refused_word;
-pub(crate) use safety::names_group;
+pub(crate) use safety::{group_words, names_group};
 
 pub use api::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, NameWord, ideas,

@@ -2845,6 +2845,17 @@ passing our test says nothing about the law.
   forms (lynching, lynched, lynches, lyncher) are no names and stay refused. As a word to include,
   "lynch" is refused as before (ADR-54): there a verb pattern would use it. The exception is in core,
   not in `refused.txt`. So "Lynch Mob" is drawn too.
+- **"Lynch" before a group of people is refused** (M12.20). The exception for the surname and the rule
+  that a group's name is no reason (below) together let through a call for violence that neither meant
+  to allow. So "lynch" right before a word of `groups.txt` is refused, also with articles and other
+  words between them that only say which or how many ("all those"). The page names the whole part.
+  "and", "&" and any other word between them break it: "Lynch and the …" is how a band is named. It is
+  read like a slogan, so the words may be run together. Two limits keep names apart from the call, both
+  found by putting "Lynch" before every word of the artist names of the MusicBrainz sample: "a" and
+  "an" run into the next word count only if they are run into the word before them too (or "Asami" and
+  "Agerman" would be refused), and a word of the list needs a letter ("1980" reads as "igbo", "140" as
+  "lao"). The list is the one of ADR-48, read in core and not copied, so a new word in it also counts
+  here.
 - **Read as a person would write it on purpose:** any case, accents put on or left out, signs or
   spaces between letters, digits for letters, drawn-out letters. Only whole words count, or "Grape",
   "Ashkenazi" and "Therapists" would be refused.
@@ -2853,11 +2864,12 @@ passing our test says nothing about the law.
   letters run out into blades, torn ends or roots. Shards is one of them, as its letters are knives.
   Each style says so itself, so a new one can't be forgotten.
 - **A word that names a group of people is drawn,** unlike ADR-48: the visitor typed a whole name, and
-  no template adds a verb to it.
+  no template adds a verb to it. The one exception is "lynch" before it (above), which is a verb there.
 - **The engine refuses,** before it draws, takes files or makes a small mark (`crates/logo-wasm`), so no
   page can go round it. That crate now depends on `ubn-core`. `ubn-logo` still depends on no crate of
   the workspace (ADR-56). The word lists of the generator are not linked in: the engine grew from 376
-  to 388 KB compressed.
+  to 388 KB compressed. The short `groups.txt` is linked in since M12.20, which with its rule took the
+  engine from 388 to 394 KB.
 - **Letters are tested against the signs** (`crates/logo/src/signs.rs`). The signs are described there
   in numbers and drawn nowhere else. Outlines are compared by place and direction, under the best shift,
   size, width and turn. Compared with thinning letters to their centre lines, that keeps short hooks
@@ -2876,7 +2888,9 @@ passing our test says nothing about the law.
 include. What they say about that word stays, "lynch" among it.
 
 **No list is ever complete.** Not seen through are other spellings ("Hittler"), a refused word inside a
-longer one ("Hitlerland"), numbers in words, other codes (28, 8814), other languages, and new slogans. The
+longer one ("Hitlerland"), numbers in words, other codes (28, 8814), other languages, and new slogans.
+Of the calls for violence only the one with "lynch" before a group is known, not one with another verb,
+with an adjective between, or with the group first. The
 test knows ten signs and letters by themselves, in pairs and in two words, not every name. Someone who
 wants a hateful logo can still make one elsewhere. The aim is that ours are not made by accident, and not
 with the obvious words.
@@ -2885,8 +2899,11 @@ with the obvious words.
 December 2026, 22 are refused, counted again with the exception for "Lynch" (without it they were 89, and
 the other 67 have that word): bands such as Toxic Holocaust and Golden Dawn, and people called Göring or
 Bormann. All of them hold a word or slogan of the lists, none is refused by the reading of digits and
-gaps. None of the generator's names is refused. A new word in `refused.txt` now also refuses logos. A saved
-logo with one of the redrawn letters looks different.
+gaps. The rule for "Lynch" before a group of people refuses none of them in addition. It does refuse a
+surname that is on the group list too ("Lynch French"), and one that reads as such a word without its
+accents ("Lynch Germán"). None of the generator's names is refused. A new word in `refused.txt` now also
+refuses logos, and one in `groups.txt` refuses them after "Lynch". A saved logo with one of the redrawn
+letters looks different.
 
 ## ADR-62: An invented word is no word of the group and refused lists, and no real word or common name
 

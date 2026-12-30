@@ -36,7 +36,9 @@ pub use review::{
 pub use source::{
     ArtistKind, Candidate, SourceId, SourceLink, SourceOutcome, UnavailableReason, UnknownSource,
 };
-pub use stats::{CONTENT_WORD_DEFINITION, GeneratorStats, Sample};
+pub use stats::{
+    CONTENT_WORD_DEFINITION, GeneratorStats, LIST_VISITORS, ListStats, Sample, visitor_lists,
+};
 pub use typed::{doubtful_number, refused_part};
 pub use verdict::{
     Confidence, PopularityMetric, RED_MIN_DEEZER_FANS, RED_MIN_LASTFM_LISTENERS,

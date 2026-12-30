@@ -9,6 +9,9 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ### Changed
 
+- No logo is drawn for "Lynch" right before a word that names a group of people, also with "the",
+  "all those" and the like between them. "Lynch", "David Lynch" and "Lynch Mob" are drawn as before
+  (ADR-61).
 - Invented words are no longer real words or common names ("Legal", "Humus", "Nathan"), by the
   SCOWL word lists up to size 70; rarer words can still come up (ADR-62). A seed gives different
   names than in 0.10.0 where it gave such a word.
