@@ -12,7 +12,7 @@ use crate::letters::spell;
 use crate::lines::is_small;
 use crate::shape::{Shape, common, difference, parts, union};
 
-use super::super::cast::{grown, mapped, moved, without_crumbs};
+use super::super::cast::{grown, mapped, moved, without_crumbs, without_slivers};
 
 /// No monogram has more letters than this.
 const MOST: usize = 3;
@@ -464,13 +464,40 @@ pub(super) fn woven(letters: &str, hand: &Hand, step: [f64; 2]) -> Shape {
         ];
         let lacking: f64 = lacking.into_iter().flatten().sum();
         if lacking == 0.0 {
-            return weave.sign;
+            return without_hairs(weave.sign, hand.pen);
         }
         if best.as_ref().is_none_or(|(least, _)| lacking < *least) {
             best = Some((lacking, weave.sign));
         }
     }
-    best.map(|(_, sign)| sign).unwrap_or_default()
+    let sign = best.map(|(_, sign)| sign).unwrap_or_default();
+    without_hairs(sign, hand.pen)
+}
+
+/// What is left of a stroke where another passes closely beside it: pieces thinner than a third of
+/// the pen and longer than the pen is wide. The short tips of a slanting cut are none.
+fn hairs(shape: &Shape, pen: f64) -> Shape {
+    // A little more than the strokes without them, or the edges that don't quite meet count.
+    let strokes = grown(&without_slivers(shape, 0.35 * pen), 0.008 * pen);
+    parts(&difference(shape.clone(), &strokes))
+        .into_iter()
+        .filter(|part| {
+            let [left, top, right, bottom] = bounds(part.iter().flatten()).unwrap_or_default();
+            let ink: f64 = part.iter().map(|c| area(c)).sum();
+            libm::hypot(right - left, bottom - top) > 1.2 * pen && ink > 0.04 * pen * pen
+        })
+        .flatten()
+        .collect()
+}
+
+/// `sign` without the hairs that the cuts left.
+fn without_hairs(sign: Shape, pen: f64) -> Shape {
+    let found = hairs(&sign, pen);
+    if found.is_empty() {
+        sign
+    } else {
+        difference(sign, &grown(&found, 0.02 * pen))
+    }
 }
 
 /// A woven sign and what became of its letters.
@@ -720,6 +747,33 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Where a letter passes closely beside another, the cut must not leave a hair of it.
+    #[test]
+    fn a_woven_sign_has_no_hairs() {
+        // Letters with bowls, stems and slopes: those that pass closest beside each other.
+        const LETTERS: &str = "ADHMPSVW";
+        let mut left = Vec::new();
+        for a in LETTERS.chars() {
+            for b in LETTERS.chars() {
+                for step in [[0.7, 0.42], [0.86, 0.08], [0.66, 0.52]] {
+                    // The pen in the middle of the slider and at its end.
+                    for weight in [0.092, 0.112] {
+                        let hand = Hand {
+                            wide: 2240.0,
+                            pen: weight * 4000.0,
+                            ..hand()
+                        };
+                        let sign = woven(&format!("{a}{b}"), &hand, step);
+                        if !hairs(&sign, hand.pen).is_empty() {
+                            left.push(format!("{a}{b} {step:?} {weight}"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(left.is_empty(), "{} with hairs: {left:?}", left.len());
     }
 
     #[test]
