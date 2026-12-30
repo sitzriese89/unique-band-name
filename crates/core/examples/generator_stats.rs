@@ -1,23 +1,28 @@
-//! Prints numbers about the names the generator makes (SPEC §6.5, M6.8): for seeds `0..N`, how
-//! many names are distinct, how often each idea comes up and how many distinct names it gives,
-//! how long the words are and which words repeat. Optionally only names with a word, of an idea
-//! or of a level.
+//! Prints numbers about the names the generator makes (SPEC §6.5, M6.8), in two parts.
+//!
+//! First, single names, for seeds `0..N`: how many are distinct, how often each idea comes up
+//! and how many distinct names it gives, how long the words are and which words repeat. Then the
+//! lists, as a visitor sees them (M13.2): 300 visitors who each load 15 lists of 20, however
+//! large `N` is: how many names come back, how many ideas a list has, and the lengths and
+//! letters of the invented words. Both parts take only names with a word, of an idea or of a
+//! level, when asked to.
 //!
 //! ```text
-//! cargo run -q -p ubn-core --example generator_stats -- 1000
-//! cargo run -q -p ubn-core --example generator_stats -- 1000 --word wolf
-//! cargo run -q -p ubn-core --example generator_stats -- 1000 --level sentence
-//! cargo run -q -p ubn-core --example generator_stats -- 1000 --idea world
+//! cargo run --release -q -p ubn-core --example generator_stats -- 1000
+//! cargo run --release -q -p ubn-core --example generator_stats -- 1000 --word wolf
+//! cargo run --release -q -p ubn-core --example generator_stats -- 1000 --level sentence
+//! cargo run --release -q -p ubn-core --example generator_stats -- 1000 --idea world
 //! ```
 //!
 //! The output is the same for the same ideas, so two runs can be diffed. Each PR that changes
 //! the ideas or their words pastes it before and after, next to its samples
-//! (`generator_samples`).
+//! (`generator_samples`). Which names are taken is counted by `taken_names` of `nameshapes`.
 
 use std::process::ExitCode;
 
 use ubn_core::{
-    GenerateOptions, GeneratorStats, IdeaId, IncludedWord, Level, Sample, generate_with,
+    GenerateOptions, GeneratorStats, IdeaId, IncludedWord, LIST_VISITORS, Level, ListStats, Sample,
+    generate_with, visitor_lists,
 };
 
 const USAGE: &str = "usage: generator_stats [COUNT] [--word WORD] [--idea ID] [--level LEVEL]";
@@ -72,5 +77,16 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         None => format!("Generator stats: seeds 0..{count}{idea}{level}"),
     };
     print!("{}", GeneratorStats::new(&samples).render(&title));
+
+    let mut lists = ListStats::default();
+    for visitor in 0..LIST_VISITORS {
+        let loaded = visitor_lists(&options, visitor).map_err(|e| e.to_string())?;
+        let samples: Vec<Vec<Sample>> = loaded
+            .iter()
+            .map(|names| names.iter().map(Sample::from).collect())
+            .collect();
+        lists.add_visitor(&samples);
+    }
+    print!("\n{}", lists.render());
     Ok(())
 }

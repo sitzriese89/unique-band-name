@@ -67,6 +67,11 @@ fn words_of(text: &'static str) -> impl Iterator<Item = &'static str> {
         .flat_map(str::split_whitespace)
 }
 
+/// The words of [`GROUPS_TXT`], in lowercase.
+pub(crate) fn group_words() -> impl Iterator<Item = &'static str> {
+    words_of(GROUPS_TXT)
+}
+
 /// Whether `word` names a religious, ethnic or national group, a sexual orientation, a gender
 /// identity or a disability, whatever the case.
 pub(crate) fn names_group(word: &str) -> bool {

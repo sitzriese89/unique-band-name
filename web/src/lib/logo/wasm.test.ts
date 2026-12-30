@@ -115,6 +115,17 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     await expect(engine.files(ask('Class of 88', 'tree'))).rejects.toThrow();
   });
 
+  it('refuses "Lynch" before a group of people, for logos and files', async () => {
+    const ask = (name: string) => ({ name, style: 'groove', seed: 0, slider: 0.5 });
+    expect(await engine.draw(ask('Lynch all the Jews'))).toEqual({
+      kind: 'refused',
+      part: 'Lynch all the Jews',
+    });
+    await expect(engine.files(ask('Lynch all the Jews'))).rejects.toThrow();
+    expect(await engine.draw(ask('David Lynch'))).toMatchObject({ kind: 'logo' });
+    expect(await engine.draw(ask('Lynch Mob'))).toMatchObject({ kind: 'logo' });
+  });
+
   /** A file of the engine as a document: XML that is not well-formed fails. */
   function parsed(svg: string) {
     const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;

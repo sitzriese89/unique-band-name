@@ -1276,6 +1276,7 @@ dependencies = [
  "sha2",
  "tar",
  "tempfile",
+ "ubn-core",
 ]
 
 [[package]]

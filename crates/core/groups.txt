@@ -1,5 +1,6 @@
 # Words that name a group of people. None of them can be the word to include (SPEC §6.5,
 # ADR-48): the lists would set it next to "Burning", "Quarantine" or "Undoing of".
+# A logo draws such a word, but not right after "lynch" (SPEC §6.7, ADR-61).
 #
 # In: a word that names a religious, ethnic or national group, a sexual orientation, a gender
 # identity or a disability, in its usual singular and plural forms and its adjective, religions

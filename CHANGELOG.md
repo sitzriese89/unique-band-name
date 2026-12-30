@@ -12,6 +12,9 @@ All notable changes to Unique Band Name are documented here. The format is based
 - The theme Jazz sets its small text in STIX Two Text in place of Source Serif 4, and Pop loads
   Righteous whole, as it was published. Both fonts have a reserved name, so they may not be shipped
   cut down as they were.
+- No logo is drawn for "Lynch" right before a word that names a group of people, also with "the",
+  "all those" and the like between them. "Lynch", "David Lynch" and "Lynch Mob" are drawn as before
+  (ADR-61).
 
 ## [0.10.0] - 2026-12-26
 

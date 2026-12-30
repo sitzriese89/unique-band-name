@@ -722,8 +722,13 @@ Generation (`crates/core`, ADR-47, ADR-49):
   the ideas lists such samples. `generator_stats -- 10000` prints the distinct names, per idea
   the share next to the weight and its distinct names, the average words per name and letters and
   syllables per content word, the share of long words and the most repeated words. A **content
-  word** is a word of an idea's list, the word to include or an invented word. The counting is in
-  `crates/core/src/stats.rs`.
+  word** is a word of an idea's list, the word to include or an invented word. It then counts the
+  lists as a visitor sees them (M13.2: 300 visitors with fixed seeds, 15 lists of 20 each): the
+  names seen before, the ideas of a list and the lengths and letters of the invented words. The
+  counting is in `crates/core/src/stats.rs` and `stats/lists.rs`. Which of the listed names are
+  the exact name of an artist in the MusicBrainz sample dump is counted by `taken_names` of
+  `crates/nameshapes`. A PR that changes the ideas shows these numbers before and after
+  ([CONTRIBUTING.md](CONTRIBUTING.md#numbers-for-the-generator)).
   `generator_review` (M10.2) is the **blind review**: the stats cannot say whether a name is
   good, so a person marks names as good, fine or bad. It writes a sheet of numbered names in a
   shuffled order, which can mix the names of two builds (the other one exported to a file, also
@@ -937,6 +942,17 @@ crate in the browser (ADR-58).
   macht frei, Combat 18. All lists are in core and are not complete. One refused word is allowed
   here, since it is a common surname: "Lynch" ("David Lynch", "Lynch Mob"). Its other forms
   ("Lynching") are refused, and it is still no word to include (§6.5).
+- **"Lynch" before a group of people** is refused, since the two together call for violence: "lynch"
+  right before a word of the group list (§6.5, `crates/core/groups.txt`). Between them may stand
+  signs, spaces and words that only say which or how many of them are meant ("Lynch all those …"):
+  a, an, the, this, that, these, those, them, my, your, his, her, our, their, all, any, both, each,
+  every, more, of, other, some. The page names the whole part, as for a slogan. It is read as below,
+  and the words may be run together, with two limits that keep names apart from the call: "a" or
+  "an" run into the next word counts only if it is run into the word before it too (so "Lynch
+  Asami" is drawn), and a word of the list needs at least one letter (1980 is a year, though its
+  digits spell "igbo"). "Lynch", "David Lynch", "Lynch Mob", a group's name without "lynch" and
+  "Lynch and the …" are drawn. A surname that is on the list too ("Lynch French") is refused after
+  "Lynch".
 - **How a name is read:** in any case, with or without accents, whole words only, with any sign or
   none between the words of a slogan, and `&`, "and" and "und" alike. Seen through are letters with
   signs or spaces between them (`N.a.z.i`, `n a z i`), a word in two halves that is the whole name,
@@ -948,7 +964,7 @@ crate in the browser (ADR-58).
   looks. It counts as a number of its own when no other digit touches it: 1988, 188 and 1349 are
   drawn everywhere, and so is an ordinal ("18th").
 - **A word that names a group of people is drawn,** unlike one to include in a generated name
-  (ADR-48): here nobody puts a verb before it.
+  (ADR-48): here nobody puts a verb before it, except where "Lynch" stands there (above).
 - The engine refuses before anything else, for logos, the pictures of the styles, the files and
   the small mark alike. The name check, comparing and the shortlist take every name as before.
 - **Signs.** No letter, small mark or pair of letters comes near a Sig rune, a swastika, a

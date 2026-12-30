@@ -5,10 +5,11 @@
 # In: the words for rape, sexual abuse of adults and children, and lynching, with their verb
 # forms, the person, the plural and the usual spellings. "lynch" is also a surname and is
 # refused all the same as a word to include. A typed name with it is drawn as a logo ("David
-# Lynch"), but not one with another form of it ("Lynching"); core has that exception. Also surnames of leading Nazis that have no common other meaning, nazi
-# and its forms, the names of the well-known concentration and extermination camps, the words
-# for the genocide and its signs and police, and the Klan's letters. With the plural and the
-# usual spellings.
+# Lynch"), but not one with another form of it ("Lynching"), nor one with a word of groups.txt
+# right after it; core has that exception. Also surnames of leading Nazis that have no common
+# other meaning, nazi and its forms, the names of the well-known concentration and extermination
+# camps, the words for the genocide and its signs and police, and the Klan's letters. With the
+# plural and the usual spellings.
 #
 # Not in: surnames that are also common words or common names (Frank, Hess, Funk, Goring,
 # Speer, Streicher, Rosenberg, Frick, Ley, Keitel), camps whose name is also a first name or a

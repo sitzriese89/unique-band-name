@@ -375,6 +375,38 @@ handle answers differently from its row (edit `PROBES` in the script). The searc
 recorded: Bandcamp's `robots.txt` disallows it (ADR-34). The error cases are built in
 `crates/sources/tests/bandcamp.rs`.
 
+## Numbers for the generator
+
+A PR that changes ideas, their words, the word lists or the invented words shows these numbers
+before and after, next to the [blind review](#blind-review-of-generated-names). Both commands use
+fixed seeds, so the same code gives the same numbers on any machine, and two outputs can be
+diffed. Run them from the repository root, on your branch and on a second worktree of `main`
+(`git worktree add ../before origin/main`).
+
+```bash
+# Well under a minute.
+cargo run --release -q -p ubn-core --example generator_stats -- 1000
+# The sample dump of crates/nameshapes: see its README for the download.
+cargo run --release -q -p nameshapes --example taken_names -- --dump /path/to/mbdump-sample.tar.xz
+```
+
+**`generator_stats`** first counts single names, of seeds 0 to the number given. Then it counts
+the lists as a visitor sees them, whatever the number: 300 visitors who each load 15 lists of 20
+names from `generate_list`, the function behind the site's list. Visitor `v` (from 0) has the
+seeds `15v` to `15v+14`.
+
+- **Seen before:** of the names in the 2nd, 5th, 10th and 15th list, over all visitors, the share
+  that an earlier list of the same visitor had, written the same. It is given for all names and
+  for those that are no invented word.
+- **Ideas:** how many different ideas a list has on average, the share of the names that are of
+  the idea their list has most of, and the share of each idea over all lists.
+- **Invented words:** how long they are and how often each letter comes up, each word counted as
+  often as a list has it.
+
+**`taken_names`** takes the names of the same lists and says, by idea, which share is the exact
+name of an artist in the dump: the same normalized name (SPEC §4.1), artists of every type, their
+aliases not counted. It checks the dump's SHA-256 first; no test or CI run reads it.
+
 ## Blind review of generated names
 
 The stats say how names repeat and how long they are, not whether they are good. For that, a
@@ -478,7 +510,7 @@ The results go to [docs/logo-reviews.md](docs/logo-reviews.md).
 - A design change? Add or supersede a record in [ADR.md](ADR.md) in the same PR.
 - User-facing behaviour changed? Update README or SPEC.md.
 - Finishes a roadmap item? Set its Status in [docs/roadmap.md](docs/roadmap.md) in the same PR.
-- Changes the word lists, the ideas or their words? Paste the output of `cargo run -q -p ubn-core --example generator_stats -- 1000` before and after, next to the samples from `generator_samples` (SPEC §6.5).
+- Changes the word lists, the ideas, their words or the invented words? Paste the [numbers for the generator](#numbers-for-the-generator) before and after, next to the samples from `generator_samples` (SPEC §6.5).
 - A new word or whole name in `crates/core/ideas.txt` needs the maintainer's approval; the file's header explains the format.
 - A whole name is one line (`whole phrase Lemon Zest` or `whole clause Time Waits for No King`), under the idea and the tone it belongs to. Check it on a local server first and leave it out if it is taken (red).
 - Changes the invented words (names, sound rules or fragments)? Paste the output of `cargo run -q -p ubn-core --example invented_samples -- 40`, unfiltered, and of `-- 10000 --stats` (SPEC §6.5).
