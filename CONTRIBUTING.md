@@ -517,4 +517,6 @@ If a release fails the check, delete the tag (`git push --delete origin vX.Y.Z`,
 [AGENTS.md](AGENTS.md) has the ground rules agents follow (`CLAUDE.md` points to it). Roadmap
 items are implemented by background workers, one issue per worktree and PR, coordinated with
 the maintainer's `implement` skill (from a personal agent playbook, configured in
-[.claude/workflow.yml](.claude/workflow.yml)), which also reviews every PR.
+[.claude/workflow.yml](.claude/workflow.yml)), which also reviews every PR. The model and effort
+the workers run on are each developer's choice: `IMPLEMENT_WORKER_MODEL` and
+`IMPLEMENT_WORKER_EFFORT` in `.env` (see [.env.example](.env.example)). The server ignores both.
