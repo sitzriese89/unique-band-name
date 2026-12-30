@@ -2721,7 +2721,8 @@ logos, and a band's name need not go anywhere for them.
   only when that one is there, so a dragged slider never queues up work.
 - **Built by one command,** `pnpm --dir web engine` (`web/build-engine.mjs`), which `pnpm dev`,
   `build` and `test` run first. The file is not committed. The Dockerfile builds it in a Rust
-  stage of its own. Profile `wasm`: optimised for speed, link-time optimised.
+  stage of its own. Profile `wasm`: optimised for speed, link-time optimised. (ADR-63 changes the
+  first: small by default, and fast only in the geometry.)
 - **As a picture.** The page shows the SVG as the source of an `<img>`, where it can run nothing
   and become no markup of the page.
 - **The styles come from the engine,** each with a stable id and its name. The page has no list
@@ -3000,13 +3001,28 @@ initials large are not (ADR-61).
 - **Type** is set from fonts (ADR-59): Outfit for the quiet type, and Anton and Bevan, which the
   engine had, for the heavy type. Outfit has no reserved name; it is set to weight 500 and cut down
   by `tools/letters/logo_fonts.py`.
+- **The engine is built small, its geometry fast** (`[profile.wasm]` in `Cargo.toml`). Built for
+  speed only (ADR-58), engine and fonts passed the 600 KB of SPEC §8.4 once Cut (ADR-64) and Badge
+  were both in, though each fitted alone. The limit stays. The profile is now `opt-level = "s"`,
+  with `opt-level = 3` for the packages of the geometry, where the drawing time goes: `i_overlay`,
+  `i_float`, `i_shape`, `i_tree`, `i_key_sort` and `libm`. Measured in Node on a desktop over 15
+  styles, 6 names and 4 seeds each, with engine and fonts gzipped:
 
-**Consequences.** Measured before Cut (ADR-64) was merged, `engine.wasm` grew from 1,053 to 1,209 KB
-(394 to 436 KB compressed), and Outfit is another 18 KB, loaded when the first Badge logo is drawn. A
-logo takes about 5 ms in the median and 30 ms at most on a desktop. A name can have an emblem that
-misses its meaning ("Missed Call" gets a telephone, "Gravity" a planet): the list knows words and not
-sentences. The test knows the signs of ADR-61 in pairs, not three letters that make one together, so a
-person still looks at the contact sheet.
+| `opt-level` | Gzipped | A logo, median / mean / worst |
+|---|---|---|
+| 3 everywhere | 625,785 bytes | 13.9 / 15.6 / 55 ms |
+| `"s"` everywhere | 569,215 bytes | 17.8 / 20.1 / 74 ms |
+| `"s"`, the geometry 3 | 570,702 bytes | 14.8 / 16.3 / 60 ms |
+
+The SVGs of all three are the same.
+
+**Consequences.** With Cut and Badge, built as above, `engine.wasm` is 1,140 KB (410 KB compressed);
+before the two it was 1,053 KB (394 KB), built for speed. Outfit is another 18 KB, loaded when the
+first Badge logo is drawn. Engine and fonts have 29 KB left under their limit. A Badge logo takes
+about 5 ms in the median and 30 ms at most on a desktop. A name can have an emblem that misses its
+meaning ("Missed Call" gets a telephone, "Gravity" a planet): the list knows words and not sentences.
+The test knows the signs of ADR-61 in pairs, not three letters that make one together, so a person
+still looks at the contact sheet.
 
 ## ADR-64: Cut has letters of its own and six fixed builds
 

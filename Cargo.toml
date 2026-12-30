@@ -82,12 +82,25 @@ opt-level = 2
 [profile.test.package.ttf-parser]
 opt-level = 2
 
-# The logo engine for the browser (`web/build-engine.mjs`, ADR-58). Speed before size: it is
-# far under its 600 KB.
+# The logo engine for the browser (`web/build-engine.mjs`, ADR-58). Small by default, since engine
+# and fonts together have to stay under 600 KB (SPEC §8.4); fast where the drawing time goes, in
+# the packages that do the geometry (ADR-63).
 [profile.wasm]
 inherits = "release"
-opt-level = 3
+opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+[profile.wasm.package.i_overlay]
+opt-level = 3
+[profile.wasm.package.i_float]
+opt-level = 3
+[profile.wasm.package.i_shape]
+opt-level = 3
+[profile.wasm.package.i_tree]
+opt-level = 3
+[profile.wasm.package.i_key_sort]
+opt-level = 3
+[profile.wasm.package.libm]
+opt-level = 3
