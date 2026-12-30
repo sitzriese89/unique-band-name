@@ -7,6 +7,7 @@ use super::sound::{
     ENDINGS, FIRST_PAIRS, INNER_PAIRS, LENGTH, VOWEL_PAIRS, is_sound, is_sound_start,
 };
 use super::*;
+use crate::generator::{GenerateOptions, IdeaId, generate_list};
 
 fn assert_sound(words: &[&str]) {
     for word in words {
@@ -423,4 +424,52 @@ proptest! {
     fn within_one_letter_is_a_distance_of_at_most_one(a in "[abc]{0,6}", b in "[abc]{0,6}") {
         prop_assert_eq!(within_one_letter(&a, &b), distance(&a, &b) <= 1);
     }
+}
+
+// The words of groups.txt and refused.txt (ADR-62), read by the tests themselves.
+
+/// Every word of the two files and its plural.
+fn group_and_refused_words() -> HashSet<String> {
+    [
+        include_str!("../../../groups.txt"),
+        include_str!("../../../refused.txt"),
+    ]
+    .into_iter()
+    .flat_map(entries)
+    .flat_map(str::split_whitespace)
+    .flat_map(|word| [word.to_owned(), format!("{word}s"), format!("{word}es")])
+    .collect()
+}
+
+#[test]
+fn no_seed_gives_a_word_of_the_group_or_refused_lists() {
+    let listed = group_and_refused_words();
+    assert!(listed.contains("irish") && listed.contains("amishes"));
+    let listed_word = |word: &str| listed.contains(&word.to_ascii_lowercase());
+    for seed in 0..100_000 {
+        let word = invented_word(seed).word;
+        assert!(!listed_word(&word), "seed {seed}: {word}");
+    }
+    // A list draws its invented words with seeds of its own.
+    for seed in 0..100 {
+        let options = GenerateOptions {
+            seed,
+            idea: Some(IdeaId::parse("invented-word").unwrap()),
+            ..GenerateOptions::default()
+        };
+        for name in generate_list(&options, 100).unwrap() {
+            let word = name.name().as_str();
+            assert!(!listed_word(word), "list of seed {seed}: {word}");
+        }
+    }
+}
+
+#[test]
+fn a_word_of_the_group_or_refused_lists_and_its_plural_are_blocked() {
+    for word in ["irish", "irishes", "amish", "danish", "goebbels", "shoahs"] {
+        assert!(is_blocked(word), "{word}");
+        assert!(!has_fragment(word), "{word}: blocked for another reason");
+    }
+    // Only a plural is read back to its singular: "illegal" is not on the list, "illegals" is.
+    assert!(!is_blocked("illegal"));
 }

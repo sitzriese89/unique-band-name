@@ -8,6 +8,8 @@
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
+use crate::generator::safety::{is_refused_word, names_group};
+
 /// The tool's blocklist itself, not a copy of it.
 pub(super) const BLOCKLIST_TXT: &str = include_str!("../../../../wordlist/blocklist.txt");
 
@@ -65,8 +67,17 @@ pub(super) fn has_fragment(word: &str) -> bool {
         .any(|(written, sound)| word.contains(written) || by_ear.contains(sound))
 }
 
-/// Whether `word` (lowercase) is a blocked word or has one inside it that would embarrass a
-/// band.
+/// Whether `word` (lowercase) is a word of `groups.txt` or `refused.txt` (ADR-62), or the
+/// plural of one. No invented word is one, whatever its other meanings.
+fn is_group_or_refused(word: &str) -> bool {
+    [Some(word), word.strip_suffix('s'), word.strip_suffix("es")]
+        .into_iter()
+        .flatten()
+        .any(|w| names_group(w) || is_refused_word(w))
+}
+
+/// Whether `word` (lowercase) is a blocked, group or refused word or has a blocked one inside it
+/// that would embarrass a band.
 pub(super) fn is_blocked(word: &str) -> bool {
-    lists().words.contains(word) || has_fragment(word)
+    lists().words.contains(word) || is_group_or_refused(word) || has_fragment(word)
 }

@@ -239,10 +239,7 @@ fn invented(idea: IdeaId, options: &GenerateOptions, seed: u64) -> GeneratedName
         content_words: vec![word.to_lowercase()],
         words: vec![NameWord {
             // With the idea or the level of one word, the word could not be sent back.
-            keepable: options.idea.is_none()
-                && options.level.is_none()
-                && !names_group(&word)
-                && !is_refused_word(&word),
+            keepable: options.idea.is_none() && options.level.is_none(),
             text: word,
             included: false,
         }],
