@@ -2992,8 +2992,8 @@ initials large are not (ADR-61).
   engine had, for the heavy type. Outfit has no reserved name; it is set to weight 500 and cut down
   by `tools/letters/logo_fonts.py`.
 
-**Consequences.** `engine.wasm` grew from 1,053 to 1,202 KB (394 to 434 KB compressed), and Outfit is
-another 18 KB, loaded when the first Badge logo is drawn. A logo takes about 6 ms in the median and
+**Consequences.** `engine.wasm` grew from 1,053 to 1,206 KB (394 to 436 KB compressed), and Outfit is
+another 18 KB, loaded when the first Badge logo is drawn. A logo takes about 5 ms in the median and
 30 ms at most on a desktop. A name can have an emblem that misses its meaning ("Missed Call" gets a
 telephone, "Gravity" a planet): the list knows words and not sentences. The test knows the signs of
 ADR-61 in pairs, not three letters that make one together, so a person still looks at the contact
