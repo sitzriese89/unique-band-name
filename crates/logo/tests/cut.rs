@@ -69,7 +69,7 @@ fn pinned_logos_are_drawn_as_before() {
         ("Fracture of the Aeon", 2, 1.0, 0x35c8_119b_a2cd_56be),
         ("Morra", 3, 0.0, 0xc25f_3b4b_4d2c_801f),
         ("Children of the Long Night", 4, 0.5, 0x478e_e4c9_7dd9_c59f),
-        ("1349 & Æsir", 5, 1.0, 0xcacc_4318_d01c_0ff4),
+        ("1666 & Æsir", 5, 1.0, 0x8a85_cb7e_a54e_56e3),
     ];
     for (name, seed, slider, expected) in pinned {
         assert_eq!(print(&svg(name, seed, slider)), expected, "{name}");
@@ -117,7 +117,7 @@ fn long_and_odd_names_draw_in_every_build() {
     for name in [
         "X",
         "I",
-        "1349",
+        "1666",
         "!!!",
         "- & -",
         "Of the",

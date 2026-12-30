@@ -76,7 +76,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
       ['Fracture of the Aeon', 2, 1, 0x35c8119ba2cd56ben],
       ['Morra', 3, 0, 0xc25f3b4b4d2c801fn],
       ['Children of the Long Night', 4, 0.5, 0x478ee4c97dd9c59fn],
-      ['1349 & Æsir', 5, 1, 0xcacc4318d01c0ff4n],
+      ['1666 & Æsir', 5, 1, 0x8a85cb7ea54e56e3n],
     ];
     for (const [name, seed, slider, expected] of pinned) {
       expect(print(await svg(name, seed, slider, 'cut'))).toBe(expected);
