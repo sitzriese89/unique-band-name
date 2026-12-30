@@ -22,7 +22,8 @@ All notable changes to Unique Band Name are documented here. The format is based
 ### Fixed
 
 - An invented word is never a word that names a group of people or is refused ("Irish", "Amish",
-  "Danish"), nor its plural (ADR-62).
+  "Danish"), nor its plural (ADR-62). "Balochi" is a word for a group of people now, and "Heimat" is
+  no invented word.
 
 ## [0.10.0] - 2026-12-26
 
