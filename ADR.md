@@ -2973,7 +2973,7 @@ initials large are not (ADR-61).
   into a sun. It stays in `ubn-logo` although it is about words: it says what to draw, refuses
   nothing, and the generator has no use for it.
 - **No emblem without a reason.** A name without a word of the list gets none. Of 2,000 generated
-  names 838 have one: 41.9%, or 63% of the 1,322 that are not invented words.
+  names 834 have one: 41.7%, or 63% of the 1,322 that are not invented words.
 - **The refused initials are in core** (`ubn_core::refused_initials`), with the other refused things,
   each with its basis. A code counts anywhere in the initials. AB and AN are left out, as mainly
   something else.

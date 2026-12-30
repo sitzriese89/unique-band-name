@@ -138,7 +138,7 @@ const ART: [Art; 44] = [
     },
     Art {
         id: "clock",
-        words: "clock clocks time times hour hours past",
+        words: "clock clocks time times hour hours",
         draw: clock,
     },
     Art {
@@ -878,8 +878,9 @@ fn cat(p: &mut Pen) {
     ]);
     for way in [-1.0, 1.0] {
         let x = |d: f64| 100.0 + way * d;
-        p.line(&[(x(54.0), 138.0), (x(92.0), 130.0)]);
-        p.line(&[(x(54.0), 150.0), (x(90.0), 156.0)]);
+        p.line(&[(x(40.0), 132.0), (x(93.0), 118.0)]);
+        p.line(&[(x(40.0), 146.0), (x(94.0), 148.0)]);
+        p.line(&[(x(34.0), 158.0), (x(92.0), 178.0)]);
     }
 }
 
@@ -988,8 +989,8 @@ fn tree(p: &mut Pen) {
         (68.0, 30.0),
     ]);
     // One branch on one side only: a branch on each would end the trunk in three prongs.
-    p.line(&[(100.0, 54.0), (100.0, 184.0)]);
-    p.line(&[(100.0, 104.0), (126.0, 82.0)]);
+    p.line(&[(100.0, 82.0), (100.0, 184.0)]);
+    p.line(&[(100.0, 112.0), (76.0, 90.0)]);
     p.line(&[(62.0, 184.0), (138.0, 184.0)]);
 }
 
@@ -1018,18 +1019,9 @@ fn envelope(p: &mut Pen) {
 }
 
 fn door(p: &mut Pen) {
-    p.curve(&[
-        (48.0, 76.0),
-        (62.0, 40.0),
-        (100.0, 22.0),
-        (138.0, 40.0),
-        (152.0, 76.0),
-    ]);
-    p.line(&[(48.0, 76.0), (48.0, 178.0)]);
-    p.line(&[(152.0, 76.0), (152.0, 178.0)]);
+    p.outline(&[(52.0, 20.0), (148.0, 20.0), (148.0, 180.0), (52.0, 180.0)]);
     p.line(&[(24.0, 180.0), (176.0, 180.0)]);
-    p.rounded(72.0, 70.0, 128.0, 108.0, 14.0);
-    p.dot(128.0, 134.0, 9.0);
+    p.dot(124.0, 108.0, 9.0);
 }
 
 fn train(p: &mut Pen) {

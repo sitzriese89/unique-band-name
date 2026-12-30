@@ -24,6 +24,17 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Badge (M12.11, 2026-12-30)
+
+The 44 emblems, each by itself at 200 and 32 px, marked good, redraw or drop.
+
+**42 good, 2 to redraw, none dropped.**
+
+- **Redrawn:** the cat, with three longer whiskers on each side in place of two, and the door, now
+  a plain rectangle without a window.
+- **Changed besides the marks:** the tree was marked good with a branch on each side of its trunk.
+  It now has one, since a stem must not end in three prongs ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
 ### Stack, Script, Paper and Bubble (M12.7, 2026-12-26)
 
 144 logos at the middle of the slider: 36 of each style, the same 36 names in all four, with seeds
