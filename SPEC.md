@@ -722,8 +722,13 @@ Generation (`crates/core`, ADR-47, ADR-49):
   the ideas lists such samples. `generator_stats -- 10000` prints the distinct names, per idea
   the share next to the weight and its distinct names, the average words per name and letters and
   syllables per content word, the share of long words and the most repeated words. A **content
-  word** is a word of an idea's list, the word to include or an invented word. The counting is in
-  `crates/core/src/stats.rs`.
+  word** is a word of an idea's list, the word to include or an invented word. It then counts the
+  lists as a visitor sees them (M13.2: 300 visitors with fixed seeds, 15 lists of 20 each): the
+  names seen before, the ideas of a list and the lengths and letters of the invented words. The
+  counting is in `crates/core/src/stats.rs` and `stats/lists.rs`. Which of the listed names are
+  the exact name of an artist in the MusicBrainz sample dump is counted by `taken_names` of
+  `crates/nameshapes`. A PR that changes the ideas shows these numbers before and after
+  ([CONTRIBUTING.md](CONTRIBUTING.md#numbers-for-the-generator)).
   `generator_review` (M10.2) is the **blind review**: the stats cannot say whether a name is
   good, so a person marks names as good, fine or bad. It writes a sheet of numbered names in a
   shuffled order, which can mix the names of two builds (the other one exported to a file, also

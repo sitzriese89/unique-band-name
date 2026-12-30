@@ -3,10 +3,14 @@
 //! not only to single names. Pure: it counts samples it is given, in a fixed order and with
 //! fixed number formats, so two runs can be diffed.
 
+mod lists;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use crate::generator::{GeneratedName, IdeaId};
+
+pub use lists::{LIST_VISITORS, ListStats, visitor_lists};
 
 /// What a content word is, as the stats print it.
 pub const CONTENT_WORD_DEFINITION: &str = "A content word is a word of an idea's list, the word to include or an invented word; not a fixed word of a template (The, of, We).";
