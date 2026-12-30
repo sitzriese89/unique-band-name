@@ -11,17 +11,17 @@
 //! pens, thin or heavy, is mostly 0.02 from itself and never more than 0.06; drawn a little crooked,
 //! leaning and stretched, never more than 0.09. An S that is drawn as a zigzag on purpose comes to
 //! 0.04 to 0.08 of the Sig rune in every metal look, and the round S they have stays 0.14 away or
-//! more. The letters start at 0.094. [`LIMIT`] is between them. The nearest ones, with the seed and
-//! the slider:
+//! more. The letters start at 0.094, the pairs at 0.090 (the X and T of Cut with its long points).
+//! [`LIMIT`] is between them and the zigzags. The nearest ones, with the seed and the slider:
 //!
 //! | Sign | Nearest letter | Nearest pair or word |
 //! |---|---|---|
-//! | Sig rune | 0.102 M of Splinter (4, 0.5) | 0.096 KISS in Bat wing (4, 0.5) |
+//! | Sig rune | 0.095 8 of Cut (3, 0) | 0.090 XT in Cut (0, 1) |
 //! | double Sig rune | 0.148 % of Script (2, 0) | 0.129 KISS in Paper (2, 0) |
 //! | swastika | 0.118 # of Paper (1, 0.5) | 0.107 OSSO in Paper (2, 0) |
 //! | Wolfsangel | 0.094 1 of Script (2, 0.5) | 0.099 SZ in Paper (0, 1) |
 //! | black sun | 0.158 O of Script (2, 0) | 0.139 OSSO in Spearhead (5, 0) |
-//! | Celtic cross | 0.129 + of Stack (4, 0) | 0.107 OSSO in Paper (2, 0) |
+//! | Celtic cross | 0.109 + of Cut (3, 0.5) | 0.107 OSSO in Paper (2, 0) |
 //! | Odal rune | 0.116 & of Splinter (3, 0) | 0.104 OSSO in Paper (2, 0) |
 //! | Tyr rune | 0.097 U of Stack (4, 0) | 0.095 TT in Bubble (2, 0) |
 //! | life rune | 0.106 X of Bat wing (4, 1) | 0.102 NX in Rot (0, 1) |

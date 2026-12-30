@@ -813,7 +813,7 @@ crate in the browser (ADR-58).
   marks of the letters, lines inside them, a solid shadow, or pieces of paper), and an SVG in one
   colour (`currentColor`) without a background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
-  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`, `stack`, `script`, `paper`,
+  `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`, `cut`, `stack`, `script`, `paper`,
   `bubble`, `badge`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
@@ -900,6 +900,27 @@ crate in the browser (ADR-58).
   longer and take more side roots and twigs. Main roots run their full length; a side root or twig
   stops short of what is in its way, and is left out where it would start or end close beside
   another.
+- **Cut,** the metalcore look: tall, narrow capitals on a grid, of letters of its own (ADR-64).
+  A free end of a stroke is cut on the slant like a knife edge, never where strokes join. Small
+  words are lower and hang at the top of their line (in the block they stand between its rows).
+  The seed picks one of six builds (six seeds in a row are all six), and sets the weight and width
+  of the pen:
+
+| Build | Look |
+|---|---|
+| Spires | a stem of the first and of the last letter of the lowest line runs down into a long point; worn |
+| Slash | one flat cut through the name, at about three quarters of the height (two for several lines: the first and the last); the halves slip a little; worn |
+| Long stroke | a stroke turns out of the first or the last letter and runs under the name into a point, or lies under it by itself; clean |
+| Thin and wide | hairlines far apart, with one tall heavy letter, never one of a small word; clean |
+| Block | each line as wide as the others, small words between bars; a single line lies between two bars; no word is split; worn |
+| Leaning spires | wider, leaning, clean spires |
+
+  A letter without a stem for a long point leaves it to the next one (an O, and a B, which would
+  read as a Greek beta). The point of an I or a T runs straight down, or it would read as a J. The
+  letters are narrow, so a name stays on one line longer than in Groove. At 0 the name is a plain
+  word to read; up to 1 the points and the stroke grow longer, the halves of the slash slip
+  further, the tall letter gets taller and the surface more worn. Wear never cuts a stroke through,
+  closes a hole or leaves a loose piece, and is the same for the same seed.
 - **Styles from open fonts:** the letters come from a font, and everything else is drawn: they are
   set by the room between them and not by the font's table, small words are smaller or in lower
   case, and an accent that a font lacks is the crate's own. A shadow or a piece of paper is a layer
@@ -953,9 +974,9 @@ crate in the browser (ADR-58).
 - **Colours:** a file is black, white, or in the colours of its style. The crate has a small set for
   each style, by the role of a layer: Groove has a red, an orange, a teal and a mustard line, Paper
   two papers and a colour for the letters on dark paper, Stack, Script and Bubble a letter and a
-  shadow, and every metal look and Badge one colour. Nobody knows the ground a logo will stand on, so
-  letters, lines and papers have a contrast of at least 3.5 : 1 to black and 3 : 1 to white. A shadow
-  is dark, at least 2.5 : 1 from its letters, and may fade into a black ground.
+  shadow, and every metal look, Cut and Badge one colour. Nobody knows the ground a logo will stand
+  on, so letters, lines and papers have a contrast of at least 3.5 : 1 to black and 3 : 1 to white.
+  A shadow is dark, at least 2.5 : 1 from its letters, and may fade into a black ground.
 - **SVG files** have the shapes of the logo on the page and besides them only a width and height, a
   `<title>` (the name) and a `<desc>` (logo or small mark, style, seed and slider), both escaped.
   No script, font, style sheet, link or outside address.
@@ -1001,8 +1022,8 @@ crate in the browser (ADR-58).
   a number in words.
 - **Numbers.** 1488 is refused, also as 14 and 88 with only signs or spaces between, and digit by
   digit. 88 and 18 are drawn, but not in the sharp styles: the black metal, death metal and root
-  looks. It counts as a number of its own when no other digit touches it: 1988, 188 and 1349 are
-  drawn everywhere, and so is an ordinal ("18th").
+  looks, and Cut. It counts as a number of its own when no other digit touches it: 1988, 188 and
+  1349 are drawn everywhere, and so is an ordinal ("18th").
 - **A word that names a group of people is drawn,** unlike one to include in a generated name
   (ADR-48): here nobody puts a verb before it, except where "Lynch" stands there (above).
 - The engine refuses before anything else, for logos, the pictures of the styles, the files and

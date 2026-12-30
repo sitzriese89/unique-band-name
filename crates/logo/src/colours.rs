@@ -67,6 +67,8 @@ fn palette(style: Style) -> Palette {
         Style::Tree => one([0x4a, 0x8a, 0x4e]),
         // Clay.
         Style::TreeRoots => one([0xb4, 0x5a, 0x3c]),
+        // Ash.
+        Style::Cut => one([0x7c, 0x84, 0x8c]),
         Style::Stack => shaded([0xe0, 0x4a, 0x1c], [0x3a, 0x12, 0x4e]),
         Style::Script => shaded([0xdc, 0x3a, 0x6c], [0x0e, 0x40, 0x54]),
         Style::Paper => Palette {

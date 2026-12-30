@@ -99,6 +99,11 @@ has to be under the OFL, with its `OFL.txt` beside it. The script cuts it down, 
 reserved: then it is shipped as published, which a test checks. In the browser a font is loaded when
 the first logo needs it, so it is not in `engine.wasm`. The page `/licences` lists it by itself.
 
+**Cut** (`crates/logo/src/cut/`, ADR-64) has letters of its own: `letters.rs` is a table of
+lines with their corners, `pen.rs` draws them and cuts their free ends, `layout.rs` sets words,
+`wear.rs` wears the surface, and `cut.rs` has the six builds. A letter the shared set gets has to
+be added to its table too.
+
 **Badge** (`crates/logo/src/fonts/badge.rs` and the folder beside it, ADR-63) has its builds in
 `badge.rs`, its monogram letters in `badge/monogram.rs` and its emblems in `badge/emblem.rs`. A new
 emblem is one entry there: an id that never changes, the words that lead to it with all their forms,

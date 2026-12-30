@@ -65,6 +65,31 @@ The 44 emblems were marked besides, each by itself at 200 and 32 px, as good, re
 - **Changed besides the marks:** the tree was marked good with a branch on each side of its trunk.
   It now has one, since a stem must not end in three prongs ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 
+### Cut (M12.10, 2026-12-30)
+
+36 logos at the middle of the slider: 36 names of one to five words, with seeds in a row, so each of
+the six builds comes six times.
+
+**Cut meets the bar: 35 good of 36.** One was fine and none bad, and every name could be read.
+
+- **Cut goes on as it is.** All six logos of the slash are good, the build that was hardest to read in
+  the sketches, and so are all six of the thin and wide one, which was close to a techno font.
+- **The one marked fine** is the spires on a name of one word that starts with an L ("Liadi").
+- **Not judged:** the ends of the slider, the small mark, and the logos in the colour of the style.
+
+```text
+Logo sheet: 36 logos on the sheet, 36 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                     logos       good       fine        bad unmarked unreadable
+all logos                    36   35 (97%)     1 (3%)     0 (0%)        0     0 (0%)
+
+By style                  logos       good       fine        bad unmarked unreadable
+cut                          36   35 (97%)     1 (3%)     0 (0%)        0     0 (0%)  meets the bar
+```
+
 ### Stack, Script, Paper and Bubble (M12.7, 2026-12-26)
 
 144 logos at the middle of the slider: 36 of each style, the same 36 names in all four, with seeds
