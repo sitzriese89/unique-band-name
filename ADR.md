@@ -2984,15 +2984,22 @@ initials large are not (ADR-61).
   Y or Z are woven and never mirrored: beside their image they make a stem with three prongs,
   arrows, runes, a pair of S or a numeral. No ring stands around crossing arms. M and W are splayed:
   with upright sides, a neighbour that covers one stem leaves an upright Sig rune. The sign test
-  draws every pair of initials in every look.
-- **The monogram has letters of its own**, single strokes, since weaving needs to cut them. A weave is
-  tried at a few distances until each letter keeps its ends and most of its ink; where none does,
-  the letters stand side by side.
+  draws every pair of initials in every look. The ring of the small mark goes by the plain capital:
+  an Ä or a Ť gets none, as an A or a T gets none, and neither does an Æ or a letter with a stroke
+  through it.
+- **The monogram has letters of its own**, single strokes, since weaving needs to cut them. The
+  places of a weave are searched on the middle lines of the strokes, near the place the sketch had,
+  until every crossing is clean: a clear part of each stroke beside the gap (no crumbs), no gap on a
+  corner, no end or corner touching the other letter, and no stroke across the foot of a Z or an L,
+  which would read as a 4. Where there is no such place, the letters stand side by side: clean
+  letters are better than a broken weave. A woven letter is wider and drawn with a lighter pen than
+  a mirrored one, or hardly any pair would have the room. Tests check every pair of letters for
+  loose pieces and for the foot, and that many pairs still cross.
 - **Type** is set from fonts (ADR-59): Outfit for the quiet type, and Anton and Bevan, which the
   engine had, for the heavy type. Outfit has no reserved name; it is set to weight 500 and cut down
   by `tools/letters/logo_fonts.py`.
 
-**Consequences.** `engine.wasm` grew from 1,053 to 1,206 KB (394 to 436 KB compressed), and Outfit is
+**Consequences.** `engine.wasm` grew from 1,053 to 1,209 KB (394 to 436 KB compressed), and Outfit is
 another 18 KB, loaded when the first Badge logo is drawn. A logo takes about 5 ms in the median and
 30 ms at most on a desktop. A name can have an emblem that misses its meaning ("Missed Call" gets a
 telephone, "Gravity" a planet): the list knows words and not sentences. The test knows the signs of

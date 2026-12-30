@@ -313,11 +313,13 @@ fn no_emblem_comes_near_a_sign() {
     none_is_near(&jobs);
 }
 
-/// The ringed letter that is the small mark of a name without an emblem.
+/// The letter that is the small mark of a name without an emblem, ringed or not.
 #[test]
 fn no_small_mark_of_badge_comes_near_a_sign() {
+    let accented = "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẞĀĂĄĆČĎĐĒĖĘĚĞĢĪĮİĶĹĻĽŁŃŅŇŌŐŒŔŖŘŚŞŠȘŢŤȚŪŮŰŲŸŹŻŽ";
     let jobs: Vec<Job> = ('A'..='Z')
         .chain('0'..='9')
+        .chain(accented.chars())
         .map(|letter| Job {
             text: letter.to_string(),
             style: Style::Badge,

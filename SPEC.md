@@ -933,8 +933,12 @@ crate in the browser (ADR-58).
 | Above | with an emblem | the emblem over quiet, widely spaced type; a long name takes several lines, so the emblem stays large |
 | Between | with an emblem | two heavy parts of the name set to one width, the emblem between them with a line on each side; small words ("for", "at the") stand in the place of one line |
 | Ring | with an emblem | the name around the emblem, inside a thin ring |
-| Woven | without | the initials, at most three, passing over and under each other in turn, over the small name; one initial stands in a ring or a frame |
+| Woven | without | the initials, at most three, each set lower than the one before and passing over and under it in turn where the two cross cleanly, else side by side, over the small name; one initial stands in a ring or a frame |
 | Mirrored | without | the first two initials, each beside its mirror image, in a frame over the small name |
+
+    A weave is clean if every gap leaves a clear part of each stroke beside it and lies on no corner,
+    and nothing crosses the foot of a Z or an L, which with a stem across it reads as a 4. An I
+    stands beside its neighbours.
 
     Seeds in a row go through the builds (three with an emblem, two without) and change the type,
     the weight and the layout. Slider: heavier type and lines, wider spacing and a larger emblem.
@@ -961,7 +965,8 @@ crate in the browser (ADR-58).
   A `$` counts as a letter, since a name has it for an S. A name without any gives its first sign:
   `!` for `!!!`. In Stack the mark has the font of the logo. In Badge the mark is the emblem of
   the logo alone, and for a name without one its first letter, in a ring unless that would make
-  another sign of them (as around an X, a T or an A).
+  another sign of them (as around an X, a T or an A). The plain letter decides, so an accent changes
+  nothing; a letter that is no plain one with accents (Æ, Ø, Ł, Þ, ẞ) has no ring.
 - **Thin lines:** the crate says whether a logo has a line thinner than 0.3 mm on a print 30 cm wide.
   Points don't count, since every blade runs out into one and only gets shorter in print. What
   counts is a piece longer than 2 mm that a pen of 0.3 mm can't draw, and that either joins two

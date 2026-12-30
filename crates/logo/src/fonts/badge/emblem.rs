@@ -477,7 +477,7 @@ fn planet(p: &mut Pen) {
 fn flower(p: &mut Pen) {
     for k in 0..5 {
         let turn = f64::to_radians(-90.0 + 72.0 * f64::from(k));
-        let (sin, cos) = turn.sin_cos();
+        let (sin, cos) = (libm::sin(turn), libm::cos(turn));
         p.circle(100.0 + 34.0 * cos, 72.0 + 34.0 * sin, 23.0);
     }
     p.clear_disc(100.0, 72.0, 25.0);
@@ -987,9 +987,9 @@ fn tree(p: &mut Pen) {
         (58.0, 58.0),
         (68.0, 30.0),
     ]);
-    p.line(&[(100.0, 82.0), (100.0, 184.0)]);
-    p.line(&[(100.0, 112.0), (76.0, 90.0)]);
-    p.line(&[(100.0, 98.0), (122.0, 76.0)]);
+    // One branch on one side only: a branch on each would end the trunk in three prongs.
+    p.line(&[(100.0, 54.0), (100.0, 184.0)]);
+    p.line(&[(100.0, 104.0), (126.0, 82.0)]);
     p.line(&[(62.0, 184.0), (138.0, 184.0)]);
 }
 

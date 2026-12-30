@@ -90,7 +90,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
   });
 
   it('draws a badge, woven, mirrored and with an emblem, as the crate does natively', async () => {
-    expect(print(await svg('Mörk Tånd', 0, 0.5, 'badge'))).toBe(0xe092f16f4c0667e4n);
+    expect(print(await svg('Mörk Tånd', 0, 0.5, 'badge'))).toBe(0x01f4bd7f19f3d19bn);
     expect(print(await svg('Mörk Tånd', 1, 0.5, 'badge'))).toBe(0x409db65ef725a257n);
     expect(print(await svg('Café Fox', 0, 0.5, 'badge'))).toBe(0xb47dd1fa03514b45n);
   });

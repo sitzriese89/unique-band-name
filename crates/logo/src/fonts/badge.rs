@@ -14,6 +14,8 @@ mod monogram;
 mod pen;
 mod setting;
 
+use unicode_normalization::UnicodeNormalization;
+
 pub use emblem::{Emblem, emblems_in};
 pub use monogram::initials;
 
@@ -455,6 +457,26 @@ fn initialed(set: &mut Setting, name: &str, plan: &Plan) -> Result<Shape, LogoEr
     Ok(stacked(rows))
 }
 
+/// The pen of a weave of `count` letters of about `tall`, and how far each letter is placed from
+/// the one before: to the right in widths of that one, and down in heights.
+fn woven_hand(count: usize, variant: u64, tall: f64, slider: f64) -> (Hand, [f64; 2]) {
+    let step = [[0.7, 0.42], [0.86, 0.08], [0.66, 0.52]][variant as usize % 3];
+    let high = tall / (1.0 + step[1] * (count - 1) as f64);
+    // Wide, light letters with short corners: the gaps of a weave need straight stretches.
+    let hand = Hand {
+        high,
+        wide: 0.64 * high,
+        pen: (0.05 + 0.022 * slider) * high,
+        corners: if variant == 1 {
+            Corners::Round
+        } else {
+            Corners::Cut
+        },
+        reach: 0.18,
+    };
+    (hand, step)
+}
+
 /// The initials as one sign of about `tall`: woven, mirrored or, for one letter, in a ring.
 fn sign(letters: &str, build: Build, variant: u64, tall: f64, slider: f64) -> Shape {
     let weight = 0.072 + 0.04 * slider;
@@ -471,6 +493,7 @@ fn sign(letters: &str, build: Build, variant: u64, tall: f64, slider: f64) -> Sh
                 } else {
                     Corners::Cut
                 },
+                reach: 0.27,
             };
             let gap = 0.9 * hand.pen;
             let mut sign = monogram::mirrored(letters, &hand, gap);
@@ -495,23 +518,12 @@ fn sign(letters: &str, build: Build, variant: u64, tall: f64, slider: f64) -> Sh
         }
         _ => {
             let count = letters.chars().take(3).count();
-            let step = [[0.7, 0.42], [0.86, 0.08], [0.66, 0.52]][variant as usize % 3];
-            let corners = if variant == 1 {
-                Corners::Round
-            } else {
-                Corners::Cut
-            };
             if count > 1 {
-                let high = tall / (1.0 + step[1] * (count - 1) as f64);
-                let hand = Hand {
-                    high,
-                    wide: 0.56 * high,
-                    pen: weight * high,
-                    corners,
-                };
+                let (hand, step) = woven_hand(count, variant, tall, slider);
                 let mut sign = monogram::woven(letters, &hand, step);
                 if variant == 2 {
-                    sign = framed(sign, tall, hand.pen);
+                    // The frame is measured by a pen as heavy as that of a single letter.
+                    sign = framed(sign, tall, 1.44 * hand.pen);
                 }
                 sign
             } else {
@@ -547,6 +559,7 @@ fn single(letter: &str, tall: f64, weight: f64, variant: u64) -> Shape {
         } else {
             Corners::Round
         },
+        reach: 0.27,
     };
     let first = letter.chars().next();
     let mut sign = first.map(|c| hand.alone(c)).unwrap_or_default();
@@ -620,6 +633,16 @@ pub(crate) fn draw(
     Ok(finish(vec![(Role::Letter, shape)]))
 }
 
+/// Whether a ring may stand around the letter of the small mark. Its plain capital decides, so
+/// that an accent changes nothing: an Ä has no ring, as an A has none. A letter that is no plain
+/// capital with accents has none either: an Æ is read as an A, an Ø, Ł or Đ has a stroke through
+/// it, and nothing is lost without a ring around a Þ, an Œ, an ẞ or a sign.
+fn ring_around(letter: &str) -> bool {
+    letter.nfd().next().is_some_and(|base| {
+        (base.is_ascii_uppercase() || base.is_ascii_digit()) && monogram::ringable(base)
+    })
+}
+
 /// The small mark: the emblem of the logo alone, or the first letter of the name, heavy, in a
 /// ring where a ring suits it.
 pub(crate) fn mark(fonts: &Fonts, name: &str, letter: &str, seed: u64) -> Result<Logo, LogoError> {
@@ -634,9 +657,7 @@ pub(crate) fn mark(fonts: &Fonts, name: &str, letter: &str, seed: u64) -> Result
         None => {
             let setter = Setter::new(fonts, BADGE[0], 0.05, 0.0)?;
             let mut shape = setter.line(letter, 1.0)?;
-            if letter.chars().next().is_some_and(monogram::ringable)
-                && letter.chars().all(char::is_alphanumeric)
-            {
+            if ring_around(letter) {
                 let [left, top, right, bottom] = frame(&shape);
                 shape = moved(&shape, [-(left + right) / 2.0, -(top + bottom) / 2.0]);
                 let radius = 0.5 * libm::hypot(right - left, bottom - top) + 0.28 * H;

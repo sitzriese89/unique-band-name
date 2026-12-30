@@ -7,12 +7,12 @@
 use std::f64::consts::PI;
 
 use crate::brush::{End, Node, stroke};
-use crate::geom::{Point, add, area, bounds, distance, mul, sub, unit};
+use crate::geom::{Point, add, area, bounds, cross, distance, dot, length, mul, sub, unit};
 use crate::letters::spell;
 use crate::lines::is_small;
 use crate::shape::{Shape, common, difference, parts, union};
 
-use super::super::cast::{grown, mapped, moved, without_crumbs, without_slivers};
+use super::super::cast::{grown, mapped, moved};
 
 /// No monogram has more letters than this.
 const MOST: usize = 3;
@@ -327,6 +327,8 @@ pub(super) struct Hand {
     pub wide: f64,
     pub pen: f64,
     pub corners: Corners,
+    /// How far a corner is cut or rounded, of `wide`.
+    pub reach: f64,
 }
 
 /// The points of a line with its corners cut or rounded.
@@ -384,9 +386,10 @@ impl Hand {
         }
     }
 
-    fn strokes(&self, width: f64, lines: &[Line]) -> (Shape, f64) {
+    /// The middle lines of the strokes of a letter, each closed or not.
+    fn lines(&self, width: f64, lines: &[Line]) -> Vec<(bool, Vec<Point>)> {
         let inner = (width * self.wide - self.pen).max(0.0);
-        let mut pieces = Shape::new();
+        let mut out = Vec::new();
         for &(closed, spots) in lines {
             let spots: Vec<(Point, u8)> = spots
                 .iter()
@@ -398,14 +401,62 @@ impl Hand {
                     (at, level)
                 })
                 .collect();
-            let points = cornered(&spots, closed, 0.27 * self.wide, self.corners);
+            let points = cornered(&spots, closed, self.reach * self.wide, self.corners);
+            out.push((closed, points));
+        }
+        out
+    }
+
+    fn strokes(&self, width: f64, lines: &[Line]) -> (Shape, f64) {
+        let mut pieces = Shape::new();
+        for (closed, points) in self.lines(width, lines) {
             let nodes: Vec<Node> = points
                 .into_iter()
                 .map(|at| Node { at, hard: false })
                 .collect();
             stroke(&mut pieces, &nodes, closed, self.pen, End::Round);
         }
-        (union(&pieces), inner + self.pen)
+        let width = (width * self.wide - self.pen).max(0.0) + self.pen;
+        (union(&pieces), width)
+    }
+
+    fn bones(&self, c: char) -> Bones {
+        let (width, lines) = letter(c).unwrap_or((0.0, &[]));
+        let lines = self.lines(width, lines);
+        let points = || lines.iter().flat_map(|(_, points)| points);
+        let frame = bounds(points()).unwrap_or_default();
+        let foot = frame[3];
+        let mut bones = Bones {
+            letter: c,
+            width: (width * self.wide - self.pen).max(0.0) + self.pen,
+            frame,
+            pieces: Vec::new(),
+            joints: Vec::new(),
+        };
+        for (closed, points) in &lines {
+            let n = points.len();
+            for i in 0..if *closed { n } else { n - 1 } {
+                let ends = [points[i], points[(i + 1) % n]];
+                // The foot of a Z or an L stays whole: with a stem across it, it reads as a 4.
+                let whole = "LZ".contains(c) && ends.iter().all(|p| p[1] >= foot - 1.0);
+                bones.pieces.push((ends, whole));
+            }
+            for (i, &at) in points.iter().enumerate() {
+                let end = !closed && (i == 0 || i == n - 1);
+                bones.joints.push((at, end));
+            }
+        }
+        // Where two strokes of the letter cross, as in an X.
+        let crossed: Vec<(Point, bool)> = bones
+            .pieces
+            .iter()
+            .enumerate()
+            .flat_map(|(i, a)| bones.pieces[i + 1..].iter().map(move |b| (a.0, b.0)))
+            .filter_map(|(a, b)| crossing(a, b))
+            .map(|(at, _)| (at, false))
+            .collect();
+        bones.joints.extend(crossed);
+        bones
     }
 }
 
@@ -415,122 +466,231 @@ const SERIFED_I: &[Line] = &[
     (OPEN, &[(0.0, 1.0, 0), (1.0, 1.0, 0)]),
 ];
 
-/// How much of each letter a woven sign has to keep. A letter that lies along the lines of
-/// another loses whole strokes where it passes under, and then reads as a different one.
-const KEPT: f64 = 0.87;
+/// A letter as the search for a weave sees it: the middle lines of its strokes.
+struct Bones {
+    letter: char,
+    width: f64,
+    /// The box of its middle lines: left, top, right and bottom.
+    frame: [f64; 4],
+    /// The straight pieces of its strokes, and whether nothing may cross one.
+    pieces: Vec<([Point; 2], bool)>,
+    /// Its ends, its corners and where its own strokes meet, and whether each is an end.
+    joints: Vec<(Point, bool)>,
+}
 
-/// Letters placed each over the one before, `step` apart. Where two cross, they pass over and
-/// under each other in turn. A letter that lies along the lines of another loses strokes where
-/// it passes under, and then reads as a different one: the letters are moved against each other
-/// until each keeps [`KEPT`] of its ink and all its ends, or as near to that as can be had.
-pub(super) fn woven(letters: &str, hand: &Hand, step: [f64; 2]) -> Shape {
-    // The step asked for first, then ever further from it, and never much closer across: letters
-    // that lie inside each other can't be read.
-    let nudges = [
-        [0.0, 0.0],
-        [0.07, 0.0],
-        [0.0, 0.08],
-        [-0.06, 0.04],
-        [0.14, 0.0],
-        [0.07, 0.12],
-        [0.0, -0.1],
-        [0.21, 0.06],
-        [-0.06, 0.18],
-        [0.28, 0.0],
-        [0.14, 0.2],
-        [0.38, 0.08],
-        [0.5, 0.0],
-        // Side by side, where nothing else leaves both whole.
-        [0.75, 0.0],
-    ];
-    // Three letters crowd each other more than two.
-    let apart = if letters.chars().count() > 2 {
-        0.12
-    } else {
-        0.0
+/// The room that parts a stroke from the one that passes over it, in pens.
+const GAP: f64 = 0.4;
+
+/// Where no gap is meant, an end or a corner stays this far from the strokes of another letter, in
+/// pens, or they would touch.
+const TOUCH: f64 = 1.4;
+
+/// How far apart the middle lines of letters are that stand beside each other, in their heights:
+/// close strokes would read as one letter, a Z and a stem as a 4, and the tail of a Q and an N as
+/// a Wolfsangel.
+const BESIDE: f64 = 0.18;
+
+/// How much of a stroke is left between a gap and the end it cuts off, in pens: a clear part of
+/// one, not a crumb.
+const END: f64 = 2.0;
+
+/// How much straight stroke is left between a gap and a corner, so that no gap lies on one.
+const CORNER: f64 = 0.2;
+
+/// How much is left of a stroke between two gaps.
+const BETWEEN: f64 = 2.0;
+
+/// Strokes that meet at less than this sine of the angle part each other over too long a way.
+const SLANT: f64 = 0.45;
+
+/// Where two straight pieces cross, and the sine of the angle between them.
+fn crossing(a: [Point; 2], b: [Point; 2]) -> Option<(Point, f64)> {
+    let (r, s) = (sub(a[1], a[0]), sub(b[1], b[0]));
+    let turn = cross(r, s);
+    if libm::fabs(turn) < 1e-6 {
+        return None;
+    }
+    let from = sub(b[0], a[0]);
+    let (t, u) = (cross(from, s) / turn, cross(from, r) / turn);
+    let inside = 1e-6..=1.0 - 1e-6;
+    (inside.contains(&t) && inside.contains(&u)).then(|| {
+        let sine = libm::fabs(turn) / (length(r) * length(s));
+        (add(a[0], mul(r, t)), sine)
+    })
+}
+
+/// How far `p` is from a straight piece.
+fn off(p: Point, [a, b]: [Point; 2]) -> f64 {
+    let along = sub(b, a);
+    let t = (dot(sub(p, a), along) / dot(along, along).max(1e-9)).clamp(0.0, 1.0);
+    distance(p, add(a, mul(along, t)))
+}
+
+/// Whether a straight piece comes within `margin` of a box.
+fn within([a, b]: [Point; 2], [left, top, right, bottom]: [f64; 4], margin: f64) -> bool {
+    a[0].min(b[0]) <= right + margin
+        && a[0].max(b[0]) >= left - margin
+        && a[1].min(b[1]) <= bottom + margin
+        && a[1].max(b[1]) >= top - margin
+}
+
+/// How often each letter of `placed` crosses the one before it, if the last one does and they all
+/// cross cleanly: every gap on a straight part of both strokes, with a clear part of each beside it.
+fn crossings(placed: &[(&Bones, Point)], pen: f64) -> Option<Vec<usize>> {
+    // The crossings so far, each with how far its gap reaches.
+    let mut found: Vec<(Point, f64)> = Vec::new();
+    let mut before = Vec::new();
+    for (j, &(next, to)) in placed.iter().enumerate() {
+        for (i, &(letter, at)) in placed[..j].iter().enumerate() {
+            let shift = sub(at, to);
+            // Both letters from the place of the next one. Only what reaches the box of the other
+            // letter can cross or touch it.
+            let [left, top, right, bottom] = letter.frame;
+            let other_frame = [
+                left + shift[0],
+                top + shift[1],
+                right + shift[0],
+                bottom + shift[1],
+            ];
+            let first: Vec<_> = letter
+                .pieces
+                .iter()
+                .map(|&([a, b], whole)| ([add(a, shift), add(b, shift)], whole))
+                .filter(|&(piece, _)| within(piece, next.frame, TOUCH * pen))
+                .collect();
+            let second: Vec<_> = next
+                .pieces
+                .iter()
+                .copied()
+                .filter(|&(piece, _)| within(piece, other_frame, TOUCH * pen))
+                .collect();
+            let joints: Vec<(Point, bool)> = letter
+                .joints
+                .iter()
+                .map(|&(joint, end)| (add(joint, shift), end))
+                .collect();
+            let mut count = 0;
+            for &(a, whole) in &first {
+                for &(b, other) in &second {
+                    let Some((point, sine)) = crossing(a, b) else {
+                        continue;
+                    };
+                    // The gap reaches this far from the crossing, along the stroke it cuts.
+                    let half = (0.5 + GAP) / sine.max(SLANT);
+                    let cramped = joints.iter().chain(&next.joints).any(|&(joint, end)| {
+                        distance(point, joint) < (half + if end { END } else { CORNER }) * pen
+                    });
+                    let placed_at = add(point, to);
+                    let close = found
+                        .iter()
+                        .any(|&(p, other)| distance(p, placed_at) < (half + other + BETWEEN) * pen);
+                    if whole || other || sine < SLANT || cramped || close {
+                        return None;
+                    }
+                    found.push((placed_at, half));
+                    count += 1;
+                }
+            }
+            // The newest letter has to cross the one before it.
+            if count == 0 && i + 1 == j && j + 1 == placed.len() {
+                return None;
+            }
+            // Asked last: it costs the most, and most places fail before it.
+            let touches = |joints: &[(Point, bool)], pieces: &[([Point; 2], bool)]| {
+                joints.iter().any(|&(joint, _)| {
+                    let near = |&(piece, _): &([Point; 2], bool)| off(joint, piece) < TOUCH * pen;
+                    pieces.iter().any(near)
+                })
+            };
+            if touches(&joints, &second) || touches(&next.joints, &first) {
+                return None;
+            }
+            if i + 1 == j {
+                before.push(count);
+            }
+        }
+    }
+    Some(before)
+}
+
+/// Where `next` stands when it is placed `step` from the last of `placed`: to the right in widths
+/// of that one, and down in heights. An I is one stroke: in or on another letter it would be lost
+/// in it, so it stands beside, and so does any letter for a `step` of no width.
+fn place(placed: &[(&Bones, Point)], next: &Bones, hand: &Hand, step: [f64; 2]) -> Point {
+    let Some(&(last, at)) = placed.last() else {
+        return [0.0, 0.0];
     };
-    let mut best: Option<(f64, Shape)> = None;
-    for [x, y] in nudges {
-        let weave = weave(letters, hand, [step[0] + apart + x, step[1] + y]);
-        // Letters that don't cross are not woven, and a lost end changes a letter.
-        let lacking = [
-            (weave.kept < KEPT).then_some(KEPT - weave.kept),
-            (!weave.ends).then_some(0.5),
-            (weave.crossings == 0 && letters.chars().count() > 1).then_some(0.3),
-            (weave.along).then_some(0.35),
-            (weave.stubs).then_some(0.35),
-            // Twice between two letters is woven; more is a tangle.
-            (weave.crossings > 2 * (letters.chars().count().min(MOST) - 1)).then_some(0.1),
-        ];
-        let lacking: f64 = lacking.into_iter().flatten().sum();
-        if lacking == 0.0 {
-            return without_hairs(weave.sign, hand.pen);
-        }
-        if best.as_ref().is_none_or(|(least, _)| lacking < *least) {
-            best = Some((lacking, weave.sign));
-        }
-    }
-    let sign = best.map(|(_, sign)| sign).unwrap_or_default();
-    without_hairs(sign, hand.pen)
-}
-
-/// What is left of a stroke where another passes closely beside it: pieces thinner than a third of
-/// the pen and longer than the pen is wide. The short tips of a slanting cut are none.
-fn hairs(shape: &Shape, pen: f64) -> Shape {
-    // A little more than the strokes without them, or the edges that don't quite meet count.
-    let strokes = grown(&without_slivers(shape, 0.35 * pen), 0.008 * pen);
-    parts(&difference(shape.clone(), &strokes))
-        .into_iter()
-        .filter(|part| {
-            let [left, top, right, bottom] = bounds(part.iter().flatten()).unwrap_or_default();
-            let ink: f64 = part.iter().map(|c| area(c)).sum();
-            libm::hypot(right - left, bottom - top) > 1.2 * pen && ink > 0.04 * pen * pen
-        })
-        .flatten()
-        .collect()
-}
-
-/// `sign` without the hairs that the cuts left.
-fn without_hairs(sign: Shape, pen: f64) -> Shape {
-    let found = hairs(&sign, pen);
-    if found.is_empty() {
-        sign
+    let beside = step[0] == 0.0 || last.letter == 'I' || next.letter == 'I';
+    let across = if beside {
+        last.frame[2] - next.frame[0] + BESIDE * hand.high
     } else {
-        difference(sign, &grown(&found, 0.02 * pen))
+        last.width * step[0]
+    };
+    add(at, [across, hand.high * step[1]])
+}
+
+/// The places of the letters in a clean weave near the `step` asked for: each letter crossing the
+/// one before, best twice, so that it passes over it once and under it once. Where a letter can't
+/// cross cleanly, it stands beside: clean letters are better than a broken weave.
+fn weave_places<'a>(bones: &'a [Bones], hand: &Hand, step: [f64; 2]) -> Vec<(&'a Bones, Point)> {
+    let mut steps = Vec::new();
+    for i in -10..=16 {
+        for j in -12..=12 {
+            let [x, y] = [0.05 * f64::from(i), 0.05 * f64::from(j)];
+            // Never much closer across, or the letters lie inside each other; never upwards.
+            let to = [step[0] + x, step[1] + y];
+            if to[0] >= 0.4 && to[1] >= 0.0 {
+                steps.push((libm::fabs(x) + 1.5 * libm::fabs(y), to));
+            }
+        }
     }
+    steps.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut placed: Vec<(&Bones, Point)> = Vec::new();
+    for next in bones {
+        let beside = placed
+            .last()
+            .is_none_or(|&(last, _)| last.letter == 'I' || next.letter == 'I');
+        let mut best: Option<(f64, Point)> = None;
+        for &(far, to) in steps.iter().filter(|_| !beside) {
+            if best.is_some_and(|(least, _)| far >= least) {
+                break;
+            }
+            let at = place(&placed, next, hand, to);
+            placed.push((next, at));
+            let counts = crossings(&placed, hand.pen);
+            placed.pop();
+            let Some(counts) = counts else {
+                continue;
+            };
+            let count = counts.last().copied().unwrap_or_default();
+            if counts.iter().sum::<usize>() > 2 * counts.len() {
+                continue;
+            }
+            // Crossing once is half a weave.
+            let cost = far + if count < 2 { 0.25 } else { 0.0 };
+            if best.is_none_or(|(least, _)| cost < least) {
+                best = Some((cost, at));
+            }
+        }
+        let at = best.map_or_else(|| place(&placed, next, hand, [0.0, step[1]]), |(_, at)| at);
+        placed.push((next, at));
+    }
+    placed
 }
 
-/// A woven sign and what became of its letters.
-struct Weave {
-    sign: Shape,
-    /// The least share of its ink that a letter keeps.
-    kept: f64,
-    /// Whether every letter still reaches as far as it did to each side.
-    ends: bool,
-    crossings: usize,
-    /// Whether two strokes run along each other, which leaves slivers.
-    along: bool,
-    /// Whether a stroke is left as a short piece of its own.
-    stubs: bool,
-}
-
-/// The woven sign at one `step`.
-fn weave(letters: &str, hand: &Hand, step: [f64; 2]) -> Weave {
-    let gap = 0.55 * hand.pen;
-    let crumb = 1.3 * hand.pen * hand.pen;
+/// Letters placed each over the one before, about `step` apart. Where two cross, they pass over
+/// and under each other in turn.
+pub(super) fn woven(letters: &str, hand: &Hand, step: [f64; 2]) -> Shape {
+    let gap = GAP * hand.pen;
     let ink = |shape: &Shape| -> f64 { shape.iter().map(|c| area(c)).sum() };
-    // Each letter with what it was before anything passed over it.
-    let mut placed: Vec<(Shape, Shape)> = Vec::new();
-    let mut count = 0;
-    let mut along = false;
-    let mut at = [0.0, 0.0];
-    let drawn: Vec<char> = letters.chars().take(MOST).collect();
-    for (i, &c) in drawn.iter().enumerate() {
-        let (mut next, width) = hand.draw(c);
-        next = moved(&next, at);
-        let whole = next.clone();
-        let before = union(&placed.iter().flat_map(|p| p.0.clone()).collect());
-        let mut crossings: Vec<(Point, Shape)> = parts(&common(&before, &next))
+    let bones: Vec<Bones> = letters.chars().take(MOST).map(|c| hand.bones(c)).collect();
+    // Three letters crowd each other more than two.
+    let apart = if bones.len() > 2 { 0.12 } else { 0.0 };
+    let mut placed: Vec<Shape> = Vec::new();
+    for (bones, at) in weave_places(&bones, hand, [step[0] + apart, step[1]]) {
+        let mut next = moved(&hand.draw(bones.letter).0, at);
+        let before = union(&placed.concat());
+        let mut crossed: Vec<(Point, Shape)> = parts(&common(&before, &next))
             .into_iter()
             .filter(|part| ink(part) > 0.05 * hand.pen * hand.pen)
             .map(|part| {
@@ -538,61 +698,24 @@ fn weave(letters: &str, hand: &Hand, step: [f64; 2]) -> Weave {
                 ([(left + right) / 2.0, (top + bottom) / 2.0], part)
             })
             .collect();
-        crossings.sort_by(|a, b| a.0[1].total_cmp(&b.0[1]).then(a.0[0].total_cmp(&b.0[0])));
-        count += crossings.len();
+        crossed.sort_by(|a, b| a.0[1].total_cmp(&b.0[1]).then(a.0[0].total_cmp(&b.0[0])));
         let above = grown(&next, gap);
         let below = grown(&before, gap);
-        for (i, (_, crossing)) in crossings.iter().enumerate() {
-            let around = grown(crossing, 2.0 * gap);
+        for (i, (_, crossing)) in crossed.iter().enumerate() {
+            let around = grown(crossing, gap + 0.6 * hand.pen);
             // The earlier letter is on top first: it is read first, so it stays whole where it can.
-            let mut taken = 0.0;
             if i % 2 == 0 {
-                let was = ink(&next);
                 next = difference(next, &common(&below, &around));
-                taken = was - ink(&next);
             } else {
                 let cut = common(&above, &around);
-                for (letter, _) in &mut placed {
-                    let was = ink(letter);
+                for letter in &mut placed {
                     *letter = difference(std::mem::take(letter), &cut);
-                    taken += was - ink(letter);
                 }
             }
-            // A stroke that crosses another loses 2 to 3 squares of the pen there. More is lost
-            // where the two run along each other, and with it the shape of the letter.
-            along |= taken > 3.6 * hand.pen * hand.pen;
         }
-        placed.push((next, whole));
-        // An I is one stroke: in or on another letter it would be lost in it, so it stands beside.
-        let across = if c == 'I' || drawn.get(i + 1) == Some(&'I') {
-            width + 1.1 * hand.pen
-        } else {
-            width * step[0]
-        };
-        at = [at[0] + across, at[1] + hand.high * step[1]];
+        placed.push(next);
     }
-    let mut out = Weave {
-        sign: Shape::new(),
-        kept: 1.0,
-        ends: true,
-        crossings: count,
-        along,
-        stubs: false,
-    };
-    for (letter, whole) in placed {
-        // What is cut off an end is no part of the letter any more.
-        let letter = without_crumbs(&letter, crumb, 0.0);
-        out.kept = out.kept.min(ink(&letter) / ink(&whole).max(1.0));
-        let was = bounds(whole.iter().flatten()).unwrap_or_default();
-        let is = bounds(letter.iter().flatten()).unwrap_or_default();
-        out.ends &= (0..4).all(|side| (was[side] - is[side]).abs() < 0.6 * hand.pen);
-        out.stubs |= parts(&letter)
-            .iter()
-            .any(|part| ink(part) < 3.0 * hand.pen * hand.pen);
-        out.sign.extend(letter);
-    }
-    out.sign = union(&out.sign);
-    out
+    union(&placed.concat())
 }
 
 /// Whether a letter may stand beside its mirror image. Mirrored, an H is a stem with three prongs,
@@ -674,6 +797,7 @@ pub(super) fn ringable(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fonts::cast::without_slivers;
 
     #[test]
     fn initials_are_those_of_the_words_that_are_not_small() {
@@ -708,12 +832,29 @@ mod tests {
         assert!(('0'..='9').all(|c| letter(c).is_none()));
     }
 
+    /// What is left of a stroke where another passes closely beside it: pieces thinner than a
+    /// third of the pen and longer than the pen is wide. The tips of a slanting cut are none.
+    fn hairs(shape: &Shape, pen: f64) -> Shape {
+        // A little more than the strokes without them, or the edges that don't quite meet count.
+        let strokes = grown(&without_slivers(shape, 0.35 * pen), 0.008 * pen);
+        parts(&difference(shape.clone(), &strokes))
+            .into_iter()
+            .filter(|part| {
+                let [left, top, right, bottom] = bounds(part.iter().flatten()).unwrap_or_default();
+                let size = libm::hypot(right - left, bottom - top);
+                size > 1.2 * pen && ink(part) > 0.04 * pen * pen
+            })
+            .flatten()
+            .collect()
+    }
+
     fn hand() -> Hand {
         Hand {
             high: 4000.0,
             wide: 2200.0,
             pen: 320.0,
             corners: Corners::Round,
+            reach: 0.27,
         }
     }
 

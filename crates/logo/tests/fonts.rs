@@ -1,6 +1,7 @@
 //! What the styles from open fonts have to be, through the public interface.
 
-use ubn_logo::{Logo, LogoError, MAX_NAME_CHARS, Role, Style, draw};
+use ubn_logo::{Fonts, Logo, LogoError, MAX_NAME_CHARS, Role, Style, draw, draw_mark_with};
+use unicode_normalization::UnicodeNormalization;
 
 mod outline;
 
@@ -258,4 +259,50 @@ fn the_layers_have_the_roles_an_export_can_colour() {
         roles(Style::Paper),
         [Role::Paper, Role::Paper, Role::Letter]
     );
+}
+
+/// Whether a ring stands around the small mark of Badge: two circles around its middle, one close
+/// inside the other.
+fn ringed_mark(name: &str) -> bool {
+    let logo = draw_mark_with(&Fonts::built_in(), name, Style::Badge, 0)
+        .unwrap_or_else(|e| panic!("{name:?}: {e}"));
+    let [x, y] = [logo.width / 2.0, logo.height / 2.0];
+    let circles: Vec<f64> = logo
+        .layers
+        .iter()
+        .flat_map(|layer| &layer.shape)
+        .filter_map(|contour| {
+            let (mut least, mut most) = (f64::MAX, 0.0_f64);
+            for p in contour {
+                let radius = (p[0] - x).hypot(p[1] - y);
+                (least, most) = (least.min(radius), most.max(radius));
+            }
+            (most - least < 0.01 * most).then_some(most)
+        })
+        .collect();
+    let within = |outer: f64| circles.iter().any(|&r| r < 0.99 * outer && r > 0.7 * outer);
+    circles.iter().any(|&outer| within(outer))
+}
+
+/// A ring around an accented letter that the plain one must not have would make a cross in a ring
+/// of a Ť. A letter that is no plain one with accents, as an Æ or an Ø, has no ring.
+#[test]
+fn an_accent_gives_no_letter_of_the_small_mark_a_ring() {
+    assert!(ringed_mark("O") && ringed_mark("7") && !ringed_mark("T") && !ringed_mark("A"));
+    let accented = LETTERS
+        .chars()
+        .filter(|c| !c.is_ascii() && c.is_alphabetic());
+    let mut wrong = Vec::new();
+    // A Q with two dots is one letter only as two characters.
+    let typed = accented
+        .flat_map(|c| [c.to_string(), c.to_string().nfd().collect()])
+        .chain(["Q\u{308}".to_string(), "T\u{30C}".to_string()]);
+    for name in typed {
+        let base = name.nfd().next().unwrap_or_default();
+        let expected = base.is_ascii() && ringed_mark(&base.to_ascii_uppercase().to_string());
+        if ringed_mark(&name) != expected {
+            wrong.push(name);
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
