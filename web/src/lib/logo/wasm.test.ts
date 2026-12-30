@@ -48,6 +48,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
       { id: 'claw', name: 'Claw' },
       { id: 'tree', name: 'Tree' },
       { id: 'tree-roots', name: 'Tree roots' },
+      { id: 'cut', name: 'Cut' },
       { id: 'stack', name: 'Stack' },
       { id: 'script', name: 'Script' },
       { id: 'paper', name: 'Paper' },
@@ -65,6 +66,21 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
   it('draws a metal logo as the crate does natively', async () => {
     const name = 'Fall & Rise of the 1000 Suns';
     expect(print(await svg(name, 3, 0.75, 'spearhead'))).toBe(0x069f07d40ba0f126n);
+    expect(readFont).not.toHaveBeenCalled();
+  });
+
+  it('draws every build of Cut as the crate does natively', async () => {
+    const pinned: [string, number, number, bigint][] = [
+      ['Mörk Tånd', 0, 0.5, 0xca07f5055d4f7321n],
+      ['Pale Hammer', 1, 0.5, 0x0f917bbff3de2a23n],
+      ['Fracture of the Aeon', 2, 1, 0x35c8119ba2cd56ben],
+      ['Morra', 3, 0, 0xc25f3b4b4d2c801fn],
+      ['Children of the Long Night', 4, 0.5, 0x478ee4c97dd9c59fn],
+      ['1666 & Æsir', 5, 1, 0x8a85cb7ea54e56e3n],
+    ];
+    for (const [name, seed, slider, expected] of pinned) {
+      expect(print(await svg(name, seed, slider, 'cut'))).toBe(expected);
+    }
     expect(readFont).not.toHaveBeenCalled();
   });
 

@@ -99,6 +99,11 @@ has to be under the OFL, with its `OFL.txt` beside it. The script cuts it down, 
 reserved: then it is shipped as published, which a test checks. In the browser a font is loaded when
 the first logo needs it, so it is not in `engine.wasm`. The page `/licences` lists it by itself.
 
+**Cut** (`crates/logo/src/cut/`, ADR-64) has letters of its own: `letters.rs` is a table of
+lines with their corners, `pen.rs` draws them and cuts their free ends, `layout.rs` sets words,
+`wear.rs` wears the surface, and `cut.rs` has the six builds. A letter the shared set gets has to
+be added to its table too.
+
 A new **metal look** (`crates/logo/src/metal/`) is one more block of settings in `look.rs`: the
 set of letters, the weight and width of the pen, how it tapers, what frays and grows, and six
 builds, one for each seed in a row. A letter set is a text file of strokes (`sickle.txt`,

@@ -7,6 +7,12 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- A logo style for metalcore: **Cut**, tall narrow letters cut like knife edges. Its six builds are
+  long points, a slash through the name, a long stroke under it, hairlines with one tall letter,
+  words locked into a block, and leaning points; some have a worn surface (ADR-64).
+
 ### Changed
 
 - The theme Jazz sets its small text in STIX Two Text in place of Source Serif 4, and Pop loads

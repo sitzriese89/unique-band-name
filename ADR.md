@@ -2954,3 +2954,36 @@ no entry either ("Marios"). A seed that gave a listed word gives another name (1
 9,999), and the words walked per word went from 1.75 to 1.77. The logo engine does not link the list
 and is the same file as before (ADR-61). Changing the names or the sound rules now needs a run of the
 word list tool, with the WordNet and SCOWL downloads.
+
+## ADR-64: Cut has letters of its own and six fixed builds
+
+**Context.** Cut is the metalcore style (M12.10). The maintainer picked five builds from sketches:
+long points under the outer letters, a slash through the name, a long stroke under it, hairline
+letters with one tall heavy one, and words locked into a block, some of them worn. The sketches
+have tall, narrow capitals on a grid, drawn with a hard pen, with free ends cut on the slant. The
+shared letters are round and wide, their pen is one width, and their ends are not told apart from
+their joints.
+
+**Decision.**
+
+- **A table of letters of its own** (`crates/logo/src/cut/letters.rs`). The shared table is not
+  changed. Each line says where it has corners and how they are cut, so that the pen knows a free
+  end, which is cut like a knife edge, from a joint, which never is: a cut at a joint makes an X of
+  an H. No level stroke lies where the slash runs, or a cut would take a bar.
+- **Six builds, one for each seed in a row:** the five picked ones, and the spires again, wider,
+  leaning and clean. No more are made: a build is picked from sketches, not from numbers.
+- **Cut is sharp** (ADR-61): its letters run out into points and knife edges, so 88 and 18 are
+  refused as in the black metal, death metal and root looks.
+- **The slash runs low** and barely rises, and its halves slip a little. Higher or further, E reads
+  as F, R as K and P.
+- **A block never splits a word.** A split can spell what the name does not say.
+- **A worn surface is taken out of the finished shape once**, as polygons: specks in clusters,
+  scratches, and bites at an edge. Specks keep a rim of ink, so that no stroke is cut through and
+  no loose piece is left. It is made from the seed, and weighs a few kilobytes of SVG.
+- **The short blades upward** of the traits (docs/logo-traits.md) are left out: the picked sketches
+  do without.
+
+**Consequences.** A new letter or sign of the shared set needs lines in Cut's table too; the accents
+are the shared ones, drawn larger. The engine grows by about 26 KB compressed, and no font is loaded. The X
+and T of the spires are the pair nearest to a sign (0.090 from the Sig rune, the limit), so the next
+change of either letter has to look at that test.
