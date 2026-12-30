@@ -15,8 +15,8 @@ a theme gives them other values (ADR-57, [how to add one](../CONTRIBUTING.md#add
 | Classic: a bold music poster, dark, big condensed type | none | dark | Anton | Inter | fonts 67 KB |
 | Metal, "Tour Shirt": washed black, bone, the verdicts as the only colour, lists like tour dates | `metal` | dark | Tour Dagger (own, [tools/letters](../tools/letters/README.md)) | Archivo Narrow | fonts 35 KB, stylesheet 11 KB |
 | Rock, "Camper": the side of an old camper van in surf green, a belt line, boxes as rounded windows, surfboards and a sun | `rock` | light | Shrikhand | Besley | fonts 51 KB, stylesheet 28 KB |
-| Pop, "Dance Floor": purple, a lit floor, a mirror ball, box borders in changing colours | `pop` | dark | Righteous | Outfit | fonts 44 KB, stylesheet 21 KB |
-| Jazz, "Lead Sheet": cream paper, a lead sheet hand, real notation, lists as numbered bars | `jazz` | light | Bandstand Hand (changed, [tools/letters](../tools/letters/README.md)) | Source Serif 4 | fonts 71 KB, stylesheet 39 KB |
+| Pop, "Dance Floor": purple, a lit floor, a mirror ball, box borders in changing colours | `pop` | dark | Righteous (whole, as published) | Outfit | fonts 74 KB, stylesheet 21 KB |
+| Jazz, "Lead Sheet": cream paper, a lead sheet hand, real notation, lists as numbered bars | `jazz` | light | Bandstand Hand (changed, [tools/letters](../tools/letters/README.md)) | STIX Two Text | fonts 63 KB, stylesheet 39 KB |
 | Hip-hop, "Boombox": a silver front with speakers and a radio dial, black plates, names on lit displays | `hiphop` | light | Chakra Petch; names in Deck Display (changed) | B612 | fonts 63 KB, stylesheet 24 KB |
 
 Stylesheet sizes are before compression (4 to 10 KB as sent with gzip).
@@ -49,7 +49,9 @@ spacing) win over it.
 
 All are self-hosted (no requests to a font CDN). Classic's two come from npm packages under the
 SIL Open Font License 1.1, imported in `web/src/routes/+layout.svelte`; a theme's come with its
-stylesheet. The page `/licences` lists them all, with the fonts of the logos.
+stylesheet. The page `/licences` lists them all, with the fonts of the logos. A font with a reserved
+name is shipped as it was published or not at all (ADR-59): Righteous is one TTF with all its
+letters. `web/src/lib/fontNames.test.ts` checks this.
 
 | Token | Role | Classic | Metal | Rock | Pop | Jazz | Hip-hop |
 |---|---|---|---|---|---|---|---|
@@ -57,7 +59,7 @@ stylesheet. The page `/licences` lists them all, with the fonts of the logos.
 | `font-name` | A shown name. | as `display` | Tour Dagger, larger | Shrikhand | as `display` | Bandstand Hand, larger | Deck Display |
 | `font-badge` | Verdict badges. | as `display` | Archivo Narrow, bold | Besley, bold (the large one Shrikhand) | as `display` | as `display` | Chakra Petch |
 | `font-label` | Labels, choices, small buttons, tags, the header links. | as `sans` | as `sans` | as `sans` | as `sans` | as `sans` | Chakra Petch |
-| `font-sans` | Body text, the name input. The default. | Inter (variable) | Archivo Narrow (variable) | Besley (variable) | Outfit (variable) | Source Serif 4 | B612 |
+| `font-sans` | Body text, the name input. The default. | Inter (variable) | Archivo Narrow (variable) | Besley (variable) | Outfit (variable) | STIX Two Text | B612 |
 
 Hip-hop's marked words of the start page are in Black Book Tag (changed). B612 has no letters
 beyond Western European ones; in body text they come from Verdana or the system's sans. Jazz, as

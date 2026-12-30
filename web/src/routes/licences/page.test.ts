@@ -27,13 +27,25 @@ describe('/licences', () => {
     expect(box('Tour Dagger').getByText(/^Drawn for this site/)).toBeInTheDocument();
   });
 
+  it('shows the copyright line of each theme font as it was published', () => {
+    render(Page);
+    // Righteous from its own `OFL.txt`; a browser shows the line break of the rest as a space.
+    const righteous = box('Righteous');
+    expect(righteous.getByText('Theme Pop')).toBeInTheDocument();
+    expect(righteous.getByText(/with Reserved Font Names "Righteous"$/)).toBeInTheDocument();
+    const stix = box('STIX Two Text');
+    expect(stix.getByText('Theme Jazz')).toBeInTheDocument();
+    expect(stix.getByText(/with Reserved Font Name "TM Math"/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Source Serif 4' })).not.toBeInTheDocument();
+  });
+
   it('has every font that is in the repository or named by a stylesheet', () => {
     const fonts = fontLicences();
     const names = fonts.map(({ name }) => name.toLowerCase().replaceAll(' ', ''));
     for (const folder of readdirSync('../crates/logo/fonts')) expect(names).toContain(folder);
-    const own = readdirSync('static/themes/fonts').filter((file) => file.endsWith('.woff2'));
+    const own = readdirSync('static/themes/fonts').filter((file) => !file.endsWith('.txt'));
     for (const file of own) {
-      expect(names).toContain(file.replace(/(-ext)?\.woff2$/, '').replaceAll('-', ''));
+      expect(names).toContain(file.replace(/(-ext)?\.(woff2|ttf)$/, '').replaceAll('-', ''));
     }
     const styles = readdirSync('static/themes').filter((file) => file.endsWith('.css'));
     const sheets = styles.map((file) => readFileSync(`static/themes/${file}`, 'utf8')).join();

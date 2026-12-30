@@ -2776,6 +2776,11 @@ the setting. A new font needs its licence read, also inside the file. A visitor 
 styles loads up to seven more files, and one that doesn't load stops the page's engine, with "Try
 again". Another choice of font draws a saved logo differently.
 
+**Added (#220).** The rule for reserved names holds for the fonts of the pages and the themes too,
+checked by a test of the frontend. Pop's Righteous is therefore the published file, whole, and
+Jazz's small text is STIX Two Text in place of Source Serif 4. STIX Two Text reserves only the name
+of another font ("TM Math"), so it may stay cut down.
+
 ## ADR-60: What a logo promises
 
 **Context.** A logo is of use only outside the site, so visitors can take it with them (M12.6). Then
