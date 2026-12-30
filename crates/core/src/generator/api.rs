@@ -40,6 +40,11 @@ impl IdeaId {
     pub fn weight(&self) -> u64 {
         table()[self.0].weight
     }
+
+    /// Whether a name of the idea is one invented word (ADR-46), for measuring the generator.
+    pub fn is_invented(&self) -> bool {
+        table()[self.0].invented
+    }
 }
 
 /// Why an idea id is refused. The API answers both with `400`.

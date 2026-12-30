@@ -294,7 +294,7 @@ a word made by rule, or is a list of whole names that the maintainer read.
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
 | M13.1 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
-| M13.2 Numbers for variety: repeats, kinds and taken names | [#222][222] |  | Open |
+| M13.2 Numbers for variety: repeats, kinds and taken names | [#222][222] |  | Done (#235) |
 | M13.3 Invented words that are no real words | [#223][223] |  | Open |
 | M13.4 More sounds for invented words | [#224][224] | M13.2, M13.3 | Open |
 | M13.5 Blends: two words that share letters | [#225][225] | M13.2 | Open |

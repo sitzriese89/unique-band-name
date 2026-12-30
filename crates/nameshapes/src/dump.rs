@@ -93,6 +93,15 @@ pub fn parse_row(line: &str) -> Option<Artist<'_>> {
 
 /// Calls `each` with the name of every group in an artist table, one per line.
 pub fn group_names(table: impl BufRead, mut each: impl FnMut(&str)) -> Result<Rows, String> {
+    artists(table, |artist| {
+        if artist.is_group {
+            each(artist.name);
+        }
+    })
+}
+
+/// Calls `each` with every artist of an artist table, of whatever type, one per line.
+pub fn artists(table: impl BufRead, mut each: impl FnMut(Artist<'_>)) -> Result<Rows, String> {
     let mut rows = Rows::default();
     let mut line = Vec::new();
     let mut table = table;
@@ -108,33 +117,52 @@ pub fn group_names(table: impl BufRead, mut each: impl FnMut(&str)) -> Result<Ro
             continue;
         };
         rows.artists += 1;
-        if let Some(artist) = parse_row(text.trim_end_matches(['\n', '\r']))
-            && artist.is_group
-        {
-            rows.groups += 1;
-            each(artist.name);
+        if let Some(artist) = parse_row(text.trim_end_matches(['\n', '\r'])) {
+            rows.groups += usize::from(artist.is_group);
+            each(artist);
         }
     }
 }
 
 /// Streams the `.tar.xz` archive, finds the artist table and reads the group names in it. The
 /// rest of the archive is not read.
-pub fn read_archive(archive: impl Read, each: impl FnMut(&str)) -> Result<Rows, String> {
+pub fn read_archive(archive: impl Read, mut each: impl FnMut(&str)) -> Result<Rows, String> {
+    read_archive_artists(archive, |artist| {
+        if artist.is_group {
+            each(artist.name);
+        }
+    })
+}
+
+/// As [`read_archive`], with every artist of the table.
+pub fn read_archive_artists(
+    archive: impl Read,
+    each: impl FnMut(Artist<'_>),
+) -> Result<Rows, String> {
     let mut tar = tar::Archive::new(XzReader::new(BufReader::new(archive), false));
     let entries = tar.entries().map_err(|e| format!("the archive: {e}"))?;
     for entry in entries {
         let entry = entry.map_err(|e| format!("the archive: {e}"))?;
         let path = entry.path().map_err(|e| format!("the archive: {e}"))?;
         if path.as_ref() == Path::new(ARTIST_TABLE) {
-            return group_names(BufReader::new(entry), each);
+            return artists(BufReader::new(entry), each);
         }
     }
     Err(format!("the archive has no {ARTIST_TABLE}"))
 }
 
-/// Verifies and reads the dump file.
-pub fn read_dump(path: &Path, each: impl FnMut(&str)) -> Result<Rows, String> {
+/// Verifies the dump file and opens it.
+fn open_pinned(path: &Path) -> Result<File, String> {
     verify(path)?;
-    let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    read_archive(file, each)
+    File::open(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Verifies the dump file and reads the group names in it.
+pub fn read_dump(path: &Path, each: impl FnMut(&str)) -> Result<Rows, String> {
+    read_archive(open_pinned(path)?, each)
+}
+
+/// Verifies the dump file and reads every artist in it.
+pub fn read_dump_artists(path: &Path, each: impl FnMut(Artist<'_>)) -> Result<Rows, String> {
+    read_archive_artists(open_pinned(path)?, each)
 }
