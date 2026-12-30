@@ -2954,3 +2954,47 @@ no entry either ("Marios"). A seed that gave a listed word gives another name (1
 9,999), and the words walked per word went from 1.75 to 1.77. The logo engine does not link the list
 and is the same file as before (ADR-61). Changing the names or the sound rules now needs a run of the
 word list tool, with the WordNet and SCOWL downloads.
+
+## ADR-63: Badge, emblems by a word list, and initials that are never drawn
+
+**Context.** The styles so far set the whole name in letters. The maintainer picked, from sketches, a
+style that draws a thing named in the name, or a monogram (M12.11): emblem above, emblem between, a
+ring of type, woven initials and mirrored initials. An emblem in the place of an O and an arch cut
+out of a solid shape were dropped. A monogram brings a new risk: "Sad Sunday" is harmless, its
+initials large are not (ADR-61).
+
+**Decision.**
+
+- **Emblems are drawn in code**, for this project, as strokes of one pen on a square of 200
+  (`crates/logo/src/fonts/badge/emblem.rs`). No icon set: each would bring its licence, its look and
+  drawings nobody here checked against the signs. The crate grows by the code, not by files.
+- **A hand list leads from words to emblems**, in the same file, beside the drawing it leads to. It
+  names every form of a word it knows and matches whole words only. Stemming would turn "Sundays"
+  into a sun. It stays in `ubn-logo` although it is about words: it says what to draw, refuses
+  nothing, and the generator has no use for it.
+- **No emblem without a reason.** A name without a word of the list gets none. Of 2,000 generated
+  names 838 have one: 41.9%, or 63% of the 1,322 that are not invented words.
+- **The refused initials are in core** (`ubn_core::refused_initials`), with the other refused things,
+  each with its basis. A code counts anywhere in the initials. AB and AN are left out, as mainly
+  something else.
+- **`ubn-logo` draws a monogram only where the caller allows it** (`Allowed`, `draw_allowed_with`).
+  The crate still knows no refused words (ADR-61). Permission is the exception, so a caller who
+  forgets gets type, not a code. The engine asks core before it draws.
+- **Signs that a monogram could make are kept out by rule and tested.** Initials with H, I, K, S, X,
+  Y or Z are woven and never mirrored: beside their image they make a stem with three prongs,
+  arrows, runes, a pair of S or a numeral. No ring stands around crossing arms. M and W are splayed:
+  with upright sides, a neighbour that covers one stem leaves an upright Sig rune. The sign test
+  draws every pair of initials in every look.
+- **The monogram has letters of its own**, single strokes, since weaving needs to cut them. A weave is
+  tried at a few distances until each letter keeps its ends and most of its ink; where none does,
+  the letters stand side by side.
+- **Type** is set from fonts (ADR-59): Outfit for the quiet type, and Anton and Bevan, which the
+  engine had, for the heavy type. Outfit has no reserved name; it is set to weight 500 and cut down
+  by `tools/letters/logo_fonts.py`.
+
+**Consequences.** `engine.wasm` grew from 1,053 to 1,202 KB (394 to 434 KB compressed), and Outfit is
+another 18 KB, loaded when the first Badge logo is drawn. A logo takes about 6 ms in the median and
+30 ms at most on a desktop. A name can have an emblem that misses its meaning ("Missed Call" gets a
+telephone, "Gravity" a planet): the list knows words and not sentences. The test knows the signs of
+ADR-61 in pairs, not three letters that make one together, so a person still looks at the contact
+sheet.

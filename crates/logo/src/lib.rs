@@ -25,7 +25,7 @@ mod signs;
 mod svg;
 
 pub use colours::{Colour, Ink};
-pub use fonts::{Font, Fonts};
+pub use fonts::{Emblem, Font, Fonts, emblems_in, initials};
 pub use geom::Point;
 pub use mark::{draw_mark_with, mark_letter};
 pub use shape::{Contour, Shape};
@@ -66,6 +66,8 @@ pub enum Style {
     Paper,
     /// Fat letters that lie over each other, with a shadow and a shine.
     Bubble,
+    /// An emblem of a thing in the name, or a monogram of its initials, with type in one colour.
+    Badge,
 }
 
 impl Style {
@@ -84,6 +86,7 @@ impl Style {
         Style::Script,
         Style::Paper,
         Style::Bubble,
+        Style::Badge,
     ];
 
     /// The name of the style in URLs and calls. It never changes once published.
@@ -102,6 +105,7 @@ impl Style {
             Style::Script => "script",
             Style::Paper => "paper",
             Style::Bubble => "bubble",
+            Style::Badge => "badge",
         }
     }
 
@@ -121,6 +125,7 @@ impl Style {
             Style::Script => "Script",
             Style::Paper => "Paper",
             Style::Bubble => "Bubble",
+            Style::Badge => "Badge",
         }
     }
 
@@ -139,7 +144,12 @@ impl Style {
             | Style::Claw
             | Style::Tree
             | Style::TreeRoots => true,
-            Style::Groove | Style::Stack | Style::Script | Style::Paper | Style::Bubble => false,
+            Style::Groove
+            | Style::Stack
+            | Style::Script
+            | Style::Paper
+            | Style::Bubble
+            | Style::Badge => false,
         }
     }
 }
@@ -241,6 +251,27 @@ pub fn draw_with(
     seed: u64,
     slider: f64,
 ) -> Result<Logo, LogoError> {
+    draw_allowed_with(fonts, name, style, seed, slider, Allowed::default())
+}
+
+/// What a style may draw besides the name, when the caller allows it. This crate knows no words,
+/// so whoever draws has to ask `ubn-core`; without an answer nothing of it is drawn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Allowed {
+    /// A monogram of the [`initials`] of the name, in Badge: allowed when
+    /// `ubn_core::refused_initials` finds no code of the far right in them (ADR-63).
+    pub monogram: bool,
+}
+
+/// As [`draw_with`], with what the caller allows.
+pub fn draw_allowed_with(
+    fonts: &Fonts,
+    name: &str,
+    style: Style,
+    seed: u64,
+    slider: f64,
+    allowed: Allowed,
+) -> Result<Logo, LogoError> {
     let name = name.trim();
     if name.is_empty() {
         return Err(LogoError::EmptyName);
@@ -265,5 +296,6 @@ pub fn draw_with(
         Style::Script => fonts::script(fonts, name, seed, slider),
         Style::Paper => fonts::paper(fonts, name, seed, slider),
         Style::Bubble => fonts::bubble(fonts, name, seed, slider),
+        Style::Badge => fonts::badge(fonts, name, seed, slider, allowed.monogram),
     }
 }

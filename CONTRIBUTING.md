@@ -99,6 +99,14 @@ has to be under the OFL, with its `OFL.txt` beside it. The script cuts it down, 
 reserved: then it is shipped as published, which a test checks. In the browser a font is loaded when
 the first logo needs it, so it is not in `engine.wasm`. The page `/licences` lists it by itself.
 
+**Badge** (`crates/logo/src/fonts/badge.rs` and the folder beside it, ADR-63) has its builds in
+`badge.rs`, its monogram letters in `badge/monogram.rs` and its emblems in `badge/emblem.rs`. A new
+emblem is one entry there: an id that never changes, the words that lead to it with all their forms,
+and a drawing on a square of 200 with the pen of `badge/pen.rs`. A word leads to one emblem only.
+Draw it for this project (no icon set, nothing traced), look at it at 32 pixels, and leave it out if
+it isn't clear at once. The initials that are never drawn are in `crates/core/src/initials.rs`; the
+`ubn-logo` crate draws a monogram only where its caller allows it.
+
 A new **metal look** (`crates/logo/src/metal/`) is one more block of settings in `look.rs`: the
 set of letters, the weight and width of the pen, how it tapers, what frays and grows, and six
 builds, one for each seed in a row. A letter set is a text file of strokes (`sickle.txt`,
@@ -124,12 +132,13 @@ new style, a new letter or an emblem that means:
 
 A style also says whether it is **sharp** (`Style::is_sharp`): then it doesn't draw 88 and 18.
 
-`crates/logo/src/signs.rs` compares every letter in every style with these signs. A new style is in it by
+`crates/logo/src/signs.rs` compares every letter in every style with these signs, and every emblem
+and every monogram of two initials of Badge. A new style is in it by
 itself, once it is in `Style::ALL`; a new letter set gets the zigzag S put into it as the others do.
 When the test names a letter, change the letter, not the limit. It takes about 40 seconds, and a
 slower and more thorough run is described at the top of that file. Both find only clear cases, so **after each change of a letter somebody looks at the contact sheet:** all pairs of
 S, Z, N, I, T and X, and each alone and as a small mark, in every style, in all six builds at three
-settings of the slider.
+settings of the slider; for Badge also every emblem and the monogram of every pair of initials.
 
 ```bash
 cargo run --release -p ubn-logo --example sign_sheet -- ../review/signs.html

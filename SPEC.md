@@ -805,7 +805,7 @@ visitor's browser.
 ### 6.7 Logos
 
 A logo is drawn for a name by rules, without a model (ADR-56), by the crate `crates/logo`. Most
-styles have letters of their own; four start from open fonts (ADR-59). The page `/logo` runs the
+styles have letters of their own; five start from open fonts (ADR-59). The page `/logo` runs the
 crate in the browser (ADR-58).
 
 - **In:** a name, a style, a seed and a slider from 0 (readable) to 1 (extreme); a value outside
@@ -814,7 +814,7 @@ crate in the browser (ADR-58).
   colour (`currentColor`) without a background, with nothing of the name in it.
 - **Styles:** each has an id that never changes (`groove`, `bat-wing`, `splinter`,
   `spearhead`, `rot`, `shards`, `claw`, `tree`, `tree-roots`, `stack`, `script`, `paper`,
-  `bubble`) and an English name.
+  `bubble`, `badge`) and an English name.
 - **The same input gives the same logo,** to the byte, natively and as WebAssembly. A new version
   of the crate may draw it differently.
 - **Errors:** an empty name; more than 100 characters (§4); a character the style has no letter
@@ -921,10 +921,34 @@ crate in the browser (ADR-58).
   case, the line and the shadow. It also picks the font; Stack takes no narrow font for a short
   line and no wide one for a long line. In Stack no line is stretched so far that an O looks like a
   D. In Bubble the holes of the letters and the slots of an E stay open: no letter covers them.
+- **Badge** (ADR-63): an emblem of a thing in the name, or a monogram of its initials, with type
+  from three fonts (Outfit, Anton, Bevan), one line width and one colour, no shadow.
+  - **Emblems** are drawn for this project. A list by hand says which words lead to each, with their
+    other forms ("suns", "sunny", "the Sun's"), as whole words. **No emblem without a reason:** a
+    name without such a word has none, and none is ever picked at random. A name with two things
+    shows the one of its last word in three seeds and the other in the next three.
+
+| Build | For a name | Look |
+|---|---|---|
+| Above | with an emblem | the emblem over quiet, widely spaced type; a long name takes several lines, so the emblem stays large |
+| Between | with an emblem | two heavy parts of the name set to one width, the emblem between them with a line on each side; small words ("for", "at the") stand in the place of one line |
+| Ring | with an emblem | the name around the emblem, inside a thin ring |
+| Woven | without | the initials, at most three, passing over and under each other in turn, over the small name; one initial stands in a ring or a frame |
+| Mirrored | without | the first two initials, each beside its mirror image, in a frame over the small name |
+
+    Seeds in a row go through the builds (three with an emblem, two without) and change the type,
+    the weight and the layout. Slider: heavier type and lines, wider spacing and a larger emblem.
+  - **Initials** are those of the words that are not small. They are **never drawn as a monogram**
+    if they hold a code of the far right: SS, SA, NS, HH, AH, HJ, SH, KZ, KKK, BH, WP, WAR, ZOG or
+    NPD (`crates/core/src/initials.rs`). Initials with H, I, K, S, X, Y or Z are not mirrored, since
+    the two halves would make a sign, and no ring stands around a letter with crossing arms, or around
+    an A, C, P or R. Where
+    there may be no monogram, and for a name without letters A to Z ("1984"), the type stands alone,
+    above or between lines.
 - **Colours:** a file is black, white, or in the colours of its style. The crate has a small set for
   each style, by the role of a layer: Groove has a red, an orange, a teal and a mustard line, Paper
   two papers and a colour for the letters on dark paper, Stack, Script and Bubble a letter and a
-  shadow, and every metal look one colour. Nobody knows the ground a logo will stand on, so
+  shadow, and every metal look and Badge one colour. Nobody knows the ground a logo will stand on, so
   letters, lines and papers have a contrast of at least 3.5 : 1 to black and 3 : 1 to white. A shadow
   is dark, at least 2.5 : 1 from its letters, and may fade into a black ground.
 - **SVG files** have the shapes of the logo on the page and besides them only a width and height, a
@@ -935,7 +959,9 @@ crate in the browser (ADR-58).
   digit of the name, as a capital and with its accent: T for `„Thé Moor“`, A for `...And Oceans`, 1
   for `1349`. (Paper and one build of Bubble may draw it as a small letter, as they do in a logo.)
   A `$` counts as a letter, since a name has it for an S. A name without any gives its first sign:
-  `!` for `!!!`. In Stack the mark has the font of the logo.
+  `!` for `!!!`. In Stack the mark has the font of the logo. In Badge the mark is the emblem of
+  the logo alone, and for a name without one its first letter, in a ring unless that would make
+  another sign of them (as around an X, a T or an A).
 - **Thin lines:** the crate says whether a logo has a line thinner than 0.3 mm on a print 30 cm wide.
   Points don't count, since every blade runs out into one and only gets shorter in print. What
   counts is a piece longer than 2 mm that a pen of 0.3 mm can't draw, and that either joins two
@@ -977,8 +1003,9 @@ crate in the browser (ADR-58).
   the small mark alike. The name check, comparing and the shortlist take every name as before.
 - **Signs.** No letter, small mark or pair of letters comes near a Sig rune, a swastika, a
   Wolfsangel, the black sun, an equal-armed Celtic cross, or the Odal, Tyr, life or death rune. The S
-  is always round, and the Z has no bar. A test compares them in every style; a person looks at a
-  contact sheet after each change of a letter. Runes and swastikas typed as text are letters that no
+  is always round, and the Z has no bar. A test compares them in every style, and in Badge also
+  every emblem and every monogram of two initials; a person looks at a contact sheet after each
+  change of a letter. Runes and swastikas typed as text are letters that no
   style has.
 
 **The page `/logo`.**

@@ -4,7 +4,13 @@ use ubn_logo::{Logo, LogoError, MAX_NAME_CHARS, Role, Style, draw};
 
 mod outline;
 
-const FROM_FONTS: [Style; 4] = [Style::Stack, Style::Script, Style::Paper, Style::Bubble];
+const FROM_FONTS: [Style; 5] = [
+    Style::Stack,
+    Style::Script,
+    Style::Paper,
+    Style::Bubble,
+    Style::Badge,
+];
 
 const SLIDERS: [f64; 3] = [0.0, 0.5, 1.0];
 
@@ -66,6 +72,11 @@ fn pinned_logos_are_drawn_as_before() {
         (Style::Paper, long, 3, 1.0, 0xf240_3ca2_6ed9_aee5),
         (Style::Bubble, "Café Größe", 0, 0.5, 0x1658_3750_7a89_979e),
         (Style::Bubble, long, 1, 1.0, 0x9f01_48d4_8c39_7cde),
+        // An emblem above the type, between it, in a ring, and the type alone.
+        (Style::Badge, "Café Fox", 0, 0.5, 0xb47d_d1fa_0351_4b45),
+        (Style::Badge, long, 1, 1.0, 0xfcce_ac81_677a_8abd),
+        (Style::Badge, long, 2, 0.0, 0x967c_e23f_2f8c_145d),
+        (Style::Badge, "Mörk Tånd", 3, 0.5, 0xb044_6bba_9f49_1162),
     ];
     let mut wrong = Vec::new();
     for (style, name, seed, slider, expected) in pinned {

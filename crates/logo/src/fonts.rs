@@ -4,6 +4,7 @@
 //! [`face`] reads the outlines, [`spacing`] sets them by the room between the letters, and
 //! [`cast`] has the shadows. The fonts are in `crates/logo/fonts`, each with its licence.
 
+pub(crate) mod badge;
 mod bubble;
 pub(crate) mod cast;
 mod face;
@@ -12,6 +13,9 @@ mod script;
 mod spacing;
 mod stack;
 
+pub(crate) use badge::draw as badge;
+pub(crate) use badge::mark as badge_mark;
+pub use badge::{Emblem, emblems_in, initials};
 pub(crate) use bubble::draw as bubble;
 pub(crate) use paper::draw as paper;
 pub(crate) use script::draw as script;
@@ -42,6 +46,8 @@ const STACK: [Font; 4] = [
 const SCRIPT: [Font; 2] = [Font::OleoScript, Font::Shrikhand];
 const PAPER: [Font; 3] = [Font::Anton, Font::Bevan, Font::DelaGothicOne];
 const BUBBLE: [Font; 2] = [Font::BagelFatOne, Font::Coiny];
+/// Quiet, narrow and slab.
+const BADGE: [Font; 3] = [Font::Outfit, Font::Anton, Font::Bevan];
 
 /// The lines of a name. An accent typed after its letter is one character with it.
 fn broken(name: &str, fit: &Fit) -> Vec<String> {

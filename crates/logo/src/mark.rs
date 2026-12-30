@@ -1,5 +1,6 @@
 //! The small mark: the first letter of a name in the style of its logo, in a square. A whole logo
-//! is only texture at the size of a profile picture.
+//! is only texture at the size of a profile picture. In Badge it is the emblem of the logo, where
+//! the name has one.
 
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
@@ -45,6 +46,7 @@ pub fn draw_mark_with(
     let logo = match style {
         // Its font depends on the length of the lines, and the mark has that of the logo.
         Style::Stack => fonts::stack_letter(fonts, &letter, name, seed, READABLE)?,
+        Style::Badge => fonts::badge_mark(fonts, name, &letter, seed)?,
         _ => draw_with(fonts, &letter, style, seed, READABLE)?,
     };
     Ok(squared(logo))

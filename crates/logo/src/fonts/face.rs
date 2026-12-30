@@ -26,10 +26,11 @@ pub enum Font {
     OleoScript,
     BagelFatOne,
     Coiny,
+    Outfit,
 }
 
 impl Font {
-    pub const ALL: [Font; 7] = [
+    pub const ALL: [Font; 8] = [
         Font::Anton,
         Font::Shrikhand,
         Font::Bevan,
@@ -37,6 +38,7 @@ impl Font {
         Font::OleoScript,
         Font::BagelFatOne,
         Font::Coiny,
+        Font::Outfit,
     ];
 
     /// The name of its folder in `crates/logo/fonts`.
@@ -49,6 +51,7 @@ impl Font {
             Font::OleoScript => "oleoscript",
             Font::BagelFatOne => "bagelfatone",
             Font::Coiny => "coiny",
+            Font::Outfit => "outfit",
         }
     }
 
@@ -63,6 +66,7 @@ impl Font {
             Font::OleoScript => include_bytes!("../../fonts/oleoscript/OleoScript-Bold.ttf"),
             Font::BagelFatOne => include_bytes!("../../fonts/bagelfatone/BagelFatOne-Regular.ttf"),
             Font::Coiny => include_bytes!("../../fonts/coiny/Coiny-Regular.ttf"),
+            Font::Outfit => include_bytes!("../../fonts/outfit/Outfit-Medium.ttf"),
         }
     }
 }

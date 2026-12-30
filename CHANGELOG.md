@@ -7,6 +7,13 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- Badge, a logo style in one colour: an emblem of a thing in your name ("Fox Season" gets a fox)
+  over the type, between two heavy words or inside a ring of type; a name without such a thing gets
+  its initials, woven or mirrored. The emblem alone is the small mark. There are 44 emblems, all
+  drawn for this project (ADR-63).
+
 ### Changed
 
 - The theme Jazz sets its small text in STIX Two Text in place of Source Serif 4, and Pop loads

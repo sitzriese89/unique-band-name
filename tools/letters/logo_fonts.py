@@ -3,19 +3,22 @@ crates/logo/fonts/, one folder for each.
 
 A font is cut down to the letters the logos draw (SPEC §6.7), without its tables for text. One
 whose licence or own copyright line reserves a name may not be changed under that name: it is
-written as it was published.
+written as it was published. A variable font is first set to one weight, which changes it too, so
+one with a reserved name can't be taken that way.
 
 They come from the repository of Google Fonts, at a fixed commit, checked against their hashes.
 """
 
 import hashlib
 import re
+import urllib.parse
 import urllib.request
 from io import BytesIO
 from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 OUT = Path(__file__).resolve().parents[2] / "crates/logo/fonts"
 SOURCE = (
@@ -44,6 +47,14 @@ FONTS = {
     "coiny/Coiny-Regular.ttf": (
         "ef02d723a54abe4819bea54ea8b2ecf72d77d258010bb336cd4862a37705eac7"
     ),
+    "outfit/Outfit-Medium.ttf": (
+        "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade"
+    ),
+}
+
+# Written from a variable font: the published file, and the weight it is set to.
+VARIABLE = {
+    "outfit/Outfit-Medium.ttf": ("outfit/Outfit[wght].ttf", {"wght": 500}),
 }
 
 LETTERS = (
@@ -56,7 +67,7 @@ LETTERS = (
 
 
 def fetch(path):
-    with urllib.request.urlopen(SOURCE + path) as answer:
+    with urllib.request.urlopen(SOURCE + urllib.parse.quote(path)) as answer:
         return answer.read()
 
 
@@ -88,12 +99,17 @@ def cut(font):
 if __name__ == "__main__":
     for path, sha256 in FONTS.items():
         folder, file = path.split("/")
-        data = fetch(path)
+        published, weight = VARIABLE.get(path, (path, None))
+        data = fetch(published)
         if hashlib.sha256(data).hexdigest() != sha256:
             raise SystemExit(f"{path} is not the font it was")
         licence = fetch(f"{folder}/OFL.txt")
         font = TTFont(BytesIO(data), recalcTimestamp=False)
         whole = reserves_a_name(font, licence)
+        if weight:
+            if whole:
+                raise SystemExit(f"{path} has a reserved name and can't be set to a weight")
+            font = instantiateVariableFont(font, weight, updateFontNames=True)
         written = data if whole else cut(font)
         (OUT / folder).mkdir(parents=True, exist_ok=True)
         (OUT / folder / file).write_bytes(written)
