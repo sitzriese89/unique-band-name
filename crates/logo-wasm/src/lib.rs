@@ -17,13 +17,15 @@
 //!   draws again. So the fonts are not in the engine, and a visitor loads only those in use.
 //!
 //! Some names are never drawn (ADR-61), and this is where that is seen to, for every call and
-//! before anything else: `ubn-core` knows the words, `ubn-logo` the styles.
+//! before anything else: `ubn-core` knows the words, `ubn-logo` the styles. The same holds for
+//! initials that are never drawn as a monogram (ADR-63): the name is drawn with its words only.
 
 use std::cell::{Cell, RefCell};
 
-use ubn_core::{doubtful_number, refused_part};
+use ubn_core::{doubtful_number, refused_initials, refused_part};
 use ubn_logo::{
-    Font, Fonts, Ink, Logo, LogoError, MAX_NAME_CHARS, Style, draw_mark_with, draw_with,
+    Allowed, Font, Fonts, Ink, Logo, LogoError, MAX_NAME_CHARS, Style, draw_allowed_with,
+    draw_mark_with, initials,
 };
 
 /// The output is the SVG, or what [`ubn_take`] gives; [`ubn_width`] and [`ubn_height`] give its size.
@@ -133,7 +135,10 @@ fn answer(fonts: &Fonts, input: &[u8], seed: u32, slider: f64, make: Make) -> An
         seed,
         slider,
     };
-    let made = draw_with(fonts, name, style, u64::from(seed), slider)
+    let allowed = Allowed {
+        monogram: initials(name).is_some_and(|initials| !refused_initials(&initials)),
+    };
+    let made = draw_allowed_with(fonts, name, style, u64::from(seed), slider, allowed)
         .and_then(|logo| Ok((make(fonts, &order, &logo)?, logo)));
     match made {
         Ok((text, logo)) => Answer {
@@ -242,7 +247,7 @@ mod tests {
         // A published link names a style by its id: an id may be added, never changed.
         assert_eq!(
             styles(),
-            "groove\tGroove\nbat-wing\tBat wing\nsplinter\tSplinter\nspearhead\tSpearhead\nrot\tRot\nshards\tShards\nclaw\tClaw\ntree\tTree\ntree-roots\tTree roots\ncut\tCut\nstack\tStack\nscript\tScript\npaper\tPaper\nbubble\tBubble\n"
+            "groove\tGroove\nbat-wing\tBat wing\nsplinter\tSplinter\nspearhead\tSpearhead\nrot\tRot\nshards\tShards\nclaw\tClaw\ntree\tTree\ntree-roots\tTree roots\ncut\tCut\nstack\tStack\nscript\tScript\npaper\tPaper\nbubble\tBubble\nbadge\tBadge\n"
         );
     }
 
@@ -350,6 +355,30 @@ mod tests {
     fn a_word_that_names_a_group_of_people_is_drawn() {
         for name in ["Gypsies", "The Jews", "Muslims"] {
             assert_eq!(status(Style::BatWing, name, picture).0, DRAWN, "{name}");
+        }
+    }
+
+    /// A monogram of SS, HH and the like is never made: such a name is drawn with its words.
+    #[test]
+    fn initials_that_are_a_code_are_drawn_as_words() {
+        let fonts = Fonts::built_in();
+        let draws = |name: &str, seed: u32, monogram: bool| {
+            let allowed = Allowed { monogram };
+            let logo = draw_allowed_with(&fonts, name, Style::Badge, seed.into(), 0.5, allowed);
+            logo.unwrap().svg()
+        };
+        let drawn = |name: &str, seed: u32| {
+            let input = format!("badge\n{name}");
+            answer(&fonts, input.as_bytes(), seed, 0.5, picture).text
+        };
+        for seed in 0..6 {
+            for name in ["Sad Sisters", "Hardly Honest", "Angry Habit"] {
+                assert_eq!(drawn(name, seed), draws(name, seed, false), "{name} {seed}");
+                assert_ne!(drawn(name, seed), draws(name, seed, true), "{name} {seed}");
+            }
+            let name = "Pale Hammer";
+            assert_eq!(drawn(name, seed), draws(name, seed, true), "{seed}");
+            assert_ne!(drawn(name, seed), draws(name, seed, false), "{seed}");
         }
     }
 

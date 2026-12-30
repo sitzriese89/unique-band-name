@@ -13,7 +13,8 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
-use ubn_logo::{Style, draw};
+use ubn_core::refused_initials;
+use ubn_logo::{Allowed, Fonts, Style, draw_allowed_with, initials};
 
 const USAGE: &str = "usage: logo_sheet FOLDER NAMES.txt [--style groove] [--run first] \
 [--seed 500] [--slider 0.5]";
@@ -76,7 +77,10 @@ fn write(order: &Order) -> Result<usize, Box<dyn Error>> {
     // Every logo is drawn before the first file is written.
     for (name, seed) in names.zip(order.seed..) {
         let style = order.style.id();
-        let svg = draw(name, order.style, seed, order.slider)
+        // As the logo page draws it.
+        let monogram = initials(name).is_some_and(|initials| !refused_initials(&initials));
+        let (fonts, allowed) = (Fonts::built_in(), Allowed { monogram });
+        let svg = draw_allowed_with(&fonts, name, order.style, seed, order.slider, allowed)
             .map_err(|e| format!("{name}: {e}"))?
             .svg()
             .replacen("currentColor", "#fff", 1);

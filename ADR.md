@@ -2721,7 +2721,8 @@ logos, and a band's name need not go anywhere for them.
   only when that one is there, so a dragged slider never queues up work.
 - **Built by one command,** `pnpm --dir web engine` (`web/build-engine.mjs`), which `pnpm dev`,
   `build` and `test` run first. The file is not committed. The Dockerfile builds it in a Rust
-  stage of its own. Profile `wasm`: optimised for speed, link-time optimised.
+  stage of its own. Profile `wasm`: optimised for speed, link-time optimised. (ADR-63 changes the
+  first: small by default, and fast only in the geometry.)
 - **As a picture.** The page shows the SVG as the source of an `<img>`, where it can run nothing
   and become no markup of the page.
 - **The styles come from the engine,** each with a stable id and its name. The page has no list
@@ -2954,6 +2955,74 @@ no entry either ("Marios"). A seed that gave a listed word gives another name (1
 9,999), and the words walked per word went from 1.75 to 1.77. The logo engine does not link the list
 and is the same file as before (ADR-61). Changing the names or the sound rules now needs a run of the
 word list tool, with the WordNet and SCOWL downloads.
+
+## ADR-63: Badge, emblems by a word list, and initials that are never drawn
+
+**Context.** The styles so far set the whole name in letters. The maintainer picked, from sketches, a
+style that draws a thing named in the name, or a monogram (M12.11): emblem above, emblem between, a
+ring of type, woven initials and mirrored initials. An emblem in the place of an O and an arch cut
+out of a solid shape were dropped. A monogram brings a new risk: "Sad Sunday" is harmless, its
+initials large are not (ADR-61).
+
+**Decision.**
+
+- **Emblems are drawn in code**, for this project, as strokes of one pen on a square of 200
+  (`crates/logo/src/fonts/badge/emblem.rs`). No icon set: each would bring its licence, its look and
+  drawings nobody here checked against the signs. The crate grows by the code, not by files.
+- **A hand list leads from words to emblems**, in the same file, beside the drawing it leads to. It
+  names every form of a word it knows and matches whole words only. Stemming would turn "Sundays"
+  into a sun. It stays in `ubn-logo` although it is about words: it says what to draw, refuses
+  nothing, and the generator has no use for it.
+- **No emblem without a reason.** A name without a word of the list gets none. Of 2,000 generated
+  names 834 have one: 41.7%, or 63% of the 1,322 that are not invented words.
+- **The refused initials are in core** (`ubn_core::refused_initials`), with the other refused things,
+  each with its basis. A code counts anywhere in the initials. AB and AN are left out, as mainly
+  something else.
+- **`ubn-logo` draws a monogram only where the caller allows it** (`Allowed`, `draw_allowed_with`).
+  The crate still knows no refused words (ADR-61). Permission is the exception, so a caller who
+  forgets gets type, not a code. The engine asks core before it draws.
+- **Signs that a monogram could make are kept out by rule and tested.** Initials with F, H, I, K, S,
+  X, Y or Z are woven and never mirrored: beside their image they make a cross with two bars, a stem
+  with three prongs, arrows, runes, a pair of S or a numeral. Nor is an L mirrored over another
+  letter, save a J, M, T, V or W: its foot lies across the uprights below and makes a cross. The sign
+  test does not know these crosses, so a person looks. No ring stands around crossing arms. M and W are splayed:
+  with upright sides, a neighbour that covers one stem leaves an upright Sig rune. The sign test
+  draws every pair of initials in every look. The ring of the small mark goes by the plain capital:
+  an Ä or a Ť gets none, as an A or a T gets none, and neither does an Æ or a letter with a stroke
+  through it.
+- **The monogram has letters of its own**, single strokes, since weaving needs to cut them. The
+  places of a weave are searched on the middle lines of the strokes, near the place the sketch had,
+  until every crossing is clean: a clear part of each stroke beside the gap (no crumbs), no gap on a
+  corner, no end or corner touching the other letter, and no stroke across the foot of a Z or an L,
+  which would read as a 4. Where there is no such place, the letters stand side by side: clean
+  letters are better than a broken weave. A woven letter is wider and drawn with a lighter pen than
+  a mirrored one, or hardly any pair would have the room. Tests check every pair of letters for
+  loose pieces and for the foot, and that many pairs still cross.
+- **Type** is set from fonts (ADR-59): Outfit for the quiet type, and Anton and Bevan, which the
+  engine had, for the heavy type. Outfit has no reserved name; it is set to weight 500 and cut down
+  by `tools/letters/logo_fonts.py`.
+- **The engine is built small, its geometry fast** (`[profile.wasm]` in `Cargo.toml`). Built for
+  speed only (ADR-58), engine and fonts passed the 600 KB of SPEC §8.4 once Cut (ADR-64) and Badge
+  were both in, though each fitted alone. The limit stays. The profile is now `opt-level = "s"`,
+  with `opt-level = 3` for the packages of the geometry, where the drawing time goes: `i_overlay`,
+  `i_float`, `i_shape`, `i_tree`, `i_key_sort` and `libm`. Measured in Node on a desktop over 15
+  styles, 6 names and 4 seeds each, with engine and fonts gzipped:
+
+| `opt-level` | Gzipped | A logo, median / mean / worst |
+|---|---|---|
+| 3 everywhere | 625,785 bytes | 13.9 / 15.6 / 55 ms |
+| `"s"` everywhere | 569,215 bytes | 17.8 / 20.1 / 74 ms |
+| `"s"`, the geometry 3 | 570,702 bytes | 14.8 / 16.3 / 60 ms |
+
+The SVGs of all three are the same.
+
+**Consequences.** With Cut and Badge, built as above, `engine.wasm` is 1,140 KB (410 KB compressed);
+before the two it was 1,053 KB (394 KB), built for speed. Outfit is another 18 KB, loaded when the
+first Badge logo is drawn. Engine and fonts have 29 KB left under their limit. A Badge logo takes
+about 5 ms in the median and 30 ms at most on a desktop. A name can have an emblem that misses its
+meaning ("Missed Call" gets a telephone, "Gravity" a planet): the list knows words and not sentences.
+The test knows the signs of ADR-61 in pairs, not three letters that make one together, so a person
+still looks at the contact sheet.
 
 ## ADR-64: Cut has letters of its own and six fixed builds
 

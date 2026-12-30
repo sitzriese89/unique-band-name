@@ -24,6 +24,47 @@ bad, of **30 or more** marked logos. With fewer it is too few to tell.
 Add a section for each review, newest first: the counts of the report, and which styles go on, are
 redrawn or are dropped.
 
+### Badge (M12.11, 2026-12-30)
+
+60 logos at the middle of the slider on one sheet, with seeds in a row: 36 of generated names (run
+"first", seeds 500 to 535), and 24 more (run "initials", seeds 600 to 623), since no logo of the
+first 36 had initials that cross. Those are the first 24 names of the generator from seed 5000 on
+without an emblem and with two or more initials that may be drawn.
+
+```text
+Logo sheet: 60 logos on the sheet, 60 marked, 0 unmarked.
+The shares of good, fine and bad are of the marked logos, of unreadable of all logos.
+A few logos say little: read the counts.
+The bar for a style: at least 50% good and at most 20% bad, of 30 or more marked logos.
+
+Total                        logos       good       fine        bad unmarked unreadable
+all logos                       60   47 (78%)   13 (22%)     0 (0%)        0     0 (0%)
+
+By run                       logos       good       fine        bad unmarked unreadable
+first                           36   28 (78%)    8 (22%)     0 (0%)        0     0 (0%)
+initials                        24   19 (79%)    5 (21%)     0 (0%)        0     0 (0%)
+
+By style                     logos       good       fine        bad unmarked unreadable
+badge                           60   47 (78%)   13 (22%)     0 (0%)        0     0 (0%)  meets the bar
+```
+
+**Badge meets the bar.** Of the 13 fine ones, 9 are monograms: five of three initials, mostly side
+by side (ARL, LGC, WTL, ITT, WWC), and four mirrored ones (DF twice, TT, TM). The other four have
+an emblem.
+
+- **Changed after the sheet:** F is no longer mirrored, as beside its image it is a cross with two
+  bars, nor is an L over most letters. Four of the 60 are drawn differently now: the two DF logos,
+  one of FW and one of LGC, which now has another of the woven looks.
+- **Not judged:** the ends of the slider, the small mark in use, the colour of the style.
+
+The 44 emblems were marked besides, each by itself at 200 and 32 px, as good, redraw or drop:
+**42 good, 2 to redraw, none dropped.**
+
+- **Redrawn:** the cat, with three longer whiskers on each side in place of two, and the door, now
+  a plain rectangle without a window.
+- **Changed besides the marks:** the tree was marked good with a branch on each side of its trunk.
+  It now has one, since a stem must not end in three prongs ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
 ### Cut (M12.10, 2026-12-30)
 
 36 logos at the middle of the slider: 36 names of one to five words, with seeds in a row, so each of

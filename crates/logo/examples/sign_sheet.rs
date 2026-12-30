@@ -1,6 +1,7 @@
 //! Writes the contact sheet a person looks through for forbidden signs (ADR-61, CONTRIBUTING.md):
 //! one HTML page with every pair of S, Z, N, I, T and X, each of these letters alone and as a small
-//! mark, in every style, at three settings of the slider and in all six builds of a style.
+//! mark, in every style, at three settings of the slider and in all six builds of a style. Badge
+//! has more: every emblem, and the monogram of every pair of initials that may be drawn.
 //!
 //!     cargo run --release -p ubn-logo --example sign_sheet -- SHEET.html [--style ID]
 //!
@@ -12,7 +13,8 @@ use std::fs::OpenOptions;
 use std::io::Write as _;
 use std::process::ExitCode;
 
-use ubn_logo::{Fonts, Logo, Style, draw_mark_with, draw_with};
+use ubn_core::refused_initials;
+use ubn_logo::{Allowed, Emblem, Fonts, Logo, Style, draw_allowed_with, draw_mark_with, draw_with};
 
 const USAGE: &str = "usage: sign_sheet SHEET.html [--style ID]";
 
@@ -105,6 +107,50 @@ fn picture(logo: &Logo, caption: &str) -> String {
     svg
 }
 
+/// What only Badge draws: its emblems, each in the builds it stands in and as a small mark, and
+/// the monograms of all pairs, at the middle of the slider.
+fn badge(fonts: &Fonts) -> Result<String, Box<dyn Error + Send + Sync>> {
+    let style = Style::Badge;
+    let mut out = String::from("<h2>Badge: emblems</h2>\n");
+    for emblem in Emblem::all() {
+        let word = emblem.words().next().ok_or("an emblem has no word")?;
+        let id = emblem.id();
+        let _ = write!(
+            out,
+            "<div class=\"row marks\"><b>{id}</b><div class=\"cell\">"
+        );
+        for seed in SEEDS {
+            let logo = draw_with(fonts, word, style, seed, 0.5)?;
+            out += &picture(&logo, &format!("{id} · {seed}"));
+        }
+        let mark = draw_mark_with(fonts, word, style, 0)?;
+        out += &picture(&mark, &format!("{id} · mark"));
+        out += "</div></div>\n";
+    }
+    out += "<h2>Badge: monograms</h2>\n";
+    for a in 'A'..='Z' {
+        for b in 'A'..='Z' {
+            let initials = format!("{a}{b}");
+            if refused_initials(&initials) {
+                continue;
+            }
+            // Two words that are not small and name nothing.
+            let name = format!("{a}u {b}u");
+            let _ = write!(
+                out,
+                "<div class=\"row marks\"><b>{initials}</b><div class=\"cell\">"
+            );
+            for seed in SEEDS {
+                let allowed = Allowed { monogram: true };
+                let logo = draw_allowed_with(fonts, &name, style, seed, 0.5, allowed)?;
+                out += &picture(&logo, &format!("{initials} · {seed}"));
+            }
+            out += "</div></div>\n";
+        }
+    }
+    Ok(out)
+}
+
 /// The section of one style.
 fn section(style: Style) -> Result<String, Box<dyn Error + Send + Sync>> {
     let fonts = Fonts::built_in();
@@ -136,6 +182,9 @@ fn section(style: Style) -> Result<String, Box<dyn Error + Send + Sync>> {
             out += &picture(&mark, &format!("{letter} · mark · {seed}"));
         }
         out += "</div></div>\n";
+    }
+    if style == Style::Badge {
+        out += &badge(&fonts)?;
     }
     Ok(out)
 }

@@ -76,6 +76,8 @@ fn palette(style: Style) -> Palette {
             ..one([0xa8, 0x82, 0x10])
         },
         Style::Bubble => shaded([0xd8, 0x44, 0xb4], [0x32, 0x1c, 0x82]),
+        // The red of a rubber stamp, faded.
+        Style::Badge => one([0xb8, 0x4c, 0x5c]),
     }
 }
 

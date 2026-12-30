@@ -53,6 +53,7 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
       { id: 'script', name: 'Script' },
       { id: 'paper', name: 'Paper' },
       { id: 'bubble', name: 'Bubble' },
+      { id: 'badge', name: 'Badge' },
     ]);
   });
 
@@ -102,6 +103,12 @@ describe.skipIf(!existsSync(file) && !process.env.CI)('the built engine', () => 
     readFont.mockResolvedValueOnce(new Uint8Array(20));
     await expect(engine.draw(request)).rejects.toThrow('bagelfatone');
     expect(await engine.draw(request)).toMatchObject({ kind: 'logo' });
+  });
+
+  it('draws a badge, woven, mirrored and with an emblem, as the crate does natively', async () => {
+    expect(print(await svg('Mörk Tånd', 0, 0.5, 'badge'))).toBe(0x01f4bd7f19f3d19bn);
+    expect(print(await svg('Mörk Tånd', 1, 0.5, 'badge'))).toBe(0x409db65ef725a257n);
+    expect(print(await svg('Café Fox', 0, 0.5, 'badge'))).toBe(0xb47dd1fa03514b45n);
   });
 
   it('says why it cannot draw a name, and goes on drawing', async () => {

@@ -4,7 +4,8 @@
 //!
 //! Compared are all letters, digits and a few signs by themselves (so the small marks too), the
 //! pairs of S, Z, N, I, T and X, and two words with SS, in every style, in its six builds and at
-//! three settings of the slider.
+//! three settings of the slider. Of Badge also every emblem, and every monogram of two initials
+//! that may be drawn (ADR-63).
 //!
 //! **What the numbers mean.** Distances are in heights of the sign. A sign drawn with the crate's own
 //! pens, thin or heavy, is mostly 0.02 from itself and never more than 0.06; drawn a little crooked,
@@ -44,12 +45,13 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::fonts::badge;
 use crate::fonts::cast::grown;
 use crate::geom::{Point, area};
 use crate::metal::{self, LetterSet, Look};
 use crate::random::Random;
 use crate::shape::Shape;
-use crate::{Fonts, Logo, Role, Style, draw_mark_with, draw_with};
+use crate::{Emblem, Fonts, Logo, Role, Style, draw_mark_with, draw_with};
 
 use list::signs;
 use measure::{Drawing, Pattern, Pen, Sign, patterns};
@@ -256,6 +258,75 @@ fn no_pair_of_letters_comes_near_a_sign() {
     // SS at the rim of a word, and in its middle.
     let texts: Vec<String> = pairs.chain(["KISS", "OSSO"].map(String::from)).collect();
     let jobs: Vec<Job> = Style::ALL.iter().flat_map(|&s| drawn(&texts, s)).collect();
+    none_is_near(&jobs);
+}
+
+/// Every monogram that Badge can make of two initials, and of one, in all its looks. Those of a
+/// code are left out: the caller is never allowed them (`ubn_core::refused_initials`, ADR-63).
+#[test]
+fn no_monogram_comes_near_a_sign() {
+    let letters: Vec<String> = ('A'..='Z').map(String::from).collect();
+    let pairs = letters
+        .iter()
+        .flat_map(|a| letters.iter().map(move |b| format!("{a}{b}")));
+    let initials: Vec<String> = pairs
+        .chain(letters.clone())
+        .filter(|initials| !ubn_core::refused_initials(initials))
+        .collect();
+    let jobs: Vec<(String, f64)> = initials
+        .iter()
+        .flat_map(|i| SLIDERS.map(|slider| (i.clone(), slider)))
+        .collect();
+    let signs = Signs::new();
+    let found = each(&jobs, |(initials, slider)| {
+        let looks = badge::looks(initials, *slider);
+        let near = looks.into_iter().flat_map(|(what, logo)| {
+            let near = signs.near(&views(&logo, false));
+            let near = near.into_iter().filter(|&(_, far)| far < LIMIT);
+            near.map(move |(sign, far)| format!("{sign}: {far:.3} {what}"))
+        });
+        near.collect::<Vec<String>>()
+    });
+    let too_near = found.concat();
+    assert!(
+        too_near.is_empty(),
+        "too near to a forbidden sign (ADR-61):\n{}",
+        too_near.join("\n")
+    );
+}
+
+/// The emblems by themselves, as small marks, and in the three builds they stand in.
+#[test]
+fn no_emblem_comes_near_a_sign() {
+    let words: Vec<String> = Emblem::all()
+        .map(|emblem| emblem.words().next().expect("it has a word").to_string())
+        .collect();
+    let mut jobs = drawn(&words, Style::Badge);
+    for text in &words {
+        jobs.push(Job {
+            text: text.clone(),
+            style: Style::Badge,
+            seed: 0,
+            slider: None,
+        });
+    }
+    none_is_near(&jobs);
+}
+
+/// The letter that is the small mark of a name without an emblem, ringed or not.
+#[test]
+fn no_small_mark_of_badge_comes_near_a_sign() {
+    let accented = "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẞĀĂĄĆČĎĐĒĖĘĚĞĢĪĮİĶĹĻĽŁŃŅŇŌŐŒŔŖŘŚŞŠȘŢŤȚŪŮŰŲŸŹŻŽ";
+    let jobs: Vec<Job> = ('A'..='Z')
+        .chain('0'..='9')
+        .chain(accented.chars())
+        .map(|letter| Job {
+            text: letter.to_string(),
+            style: Style::Badge,
+            seed: 0,
+            slider: None,
+        })
+        .collect();
     none_is_near(&jobs);
 }
 

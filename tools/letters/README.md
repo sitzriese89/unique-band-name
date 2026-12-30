@@ -48,7 +48,8 @@ they were published (ADR-59): **Righteous** (Pop). It writes them with their lic
 `logo_fonts.py` fetches the open fonts that some logo styles are drawn with (ADR-59) and writes them
 with their licences to `crates/logo/fonts/`. They come from the repository of Google Fonts, at a fixed
 commit and checked against their hashes. It cuts each down to the letters a logo can have; one with a
-reserved name is written as it was published.
+reserved name is written as it was published. A variable font is first set to one weight (Outfit at
+500), which is refused for a font with a reserved name.
 
 ```bash
 /tmp/letters/bin/python tools/letters/logo_fonts.py

@@ -125,7 +125,9 @@ fn the_mark_is_a_letter_in_the_middle_of_a_square() {
 #[test]
 fn the_mark_is_the_letter_alone_at_the_readable_end() {
     let fonts = Fonts::built_in();
-    for &style in Style::ALL.iter().filter(|s| **s != Style::Stack) {
+    // Badge has a mark of its own (tests/badge.rs).
+    let own = [Style::Stack, Style::Badge];
+    for &style in Style::ALL.iter().filter(|s| !own.contains(s)) {
         let shape = |logo: &Logo| {
             logo.layers
                 .iter()

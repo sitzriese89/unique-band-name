@@ -12,6 +12,10 @@ All notable changes to Unique Band Name are documented here. The format is based
 - A logo style for metalcore: **Cut**, tall narrow letters cut like knife edges. Its six builds are
   long points, a slash through the name, a long stroke under it, hairlines with one tall letter,
   words locked into a block, and leaning points; some have a worn surface (ADR-64).
+- Badge, a logo style in one colour: an emblem of a thing in your name ("Fox Season" gets a fox)
+  over the type, between two heavy words or inside a ring of type; a name without such a thing gets
+  its initials, woven or mirrored. The emblem alone is the small mark. There are 44 emblems, all
+  drawn for this project (ADR-63).
 
 ### Changed
 

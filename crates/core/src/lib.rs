@@ -6,6 +6,7 @@
 
 mod availability;
 mod generator;
+mod initials;
 mod matching;
 mod name;
 mod review;
@@ -24,6 +25,7 @@ pub use generator::{
     generate_name, generate_with, ideas, invented_stamp, invented_word, levels,
     possible_invented_words,
 };
+pub use initials::refused_initials;
 pub use matching::{
     LONG_NAME_CHARS, LONG_NEAR_MAX_TYPOS, Match, MatchClass, MatchCounts, MatchSummary,
     NEAR_MAX_TYPOS, SHORT_NAME_CHARS, SHORT_NEAR_MAX_TYPOS, SourceStatus, SourceSummary, classify,
