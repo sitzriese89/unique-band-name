@@ -3,7 +3,7 @@
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { lastSave } from './saveNote.svelte';
+  import { lastSave } from './lastSave.svelte';
   import { SHORTLIST_LIMIT, shortlist } from './shortlist.svelte';
 
   let { name, id }: { name: string; id: string } = $props();

@@ -3,7 +3,7 @@
   which, not the colour. `SaveNote` with the same `id` says what went wrong.
 -->
 <script lang="ts">
-  import { lastSave } from './saveNote.svelte';
+  import { lastSave } from './lastSave.svelte';
   import { shortlist } from './shortlist.svelte';
 
   let { name, id, boxed = false }: { name: string; id: string; boxed?: boolean } = $props();
