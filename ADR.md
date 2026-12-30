@@ -2980,9 +2980,11 @@ initials large are not (ADR-61).
 - **`ubn-logo` draws a monogram only where the caller allows it** (`Allowed`, `draw_allowed_with`).
   The crate still knows no refused words (ADR-61). Permission is the exception, so a caller who
   forgets gets type, not a code. The engine asks core before it draws.
-- **Signs that a monogram could make are kept out by rule and tested.** Initials with H, I, K, S, X,
-  Y or Z are woven and never mirrored: beside their image they make a stem with three prongs,
-  arrows, runes, a pair of S or a numeral. No ring stands around crossing arms. M and W are splayed:
+- **Signs that a monogram could make are kept out by rule and tested.** Initials with F, H, I, K, S,
+  X, Y or Z are woven and never mirrored: beside their image they make a cross with two bars, a stem
+  with three prongs, arrows, runes, a pair of S or a numeral. Nor is an L mirrored over another
+  letter, save a J, M, T, V or W: its foot lies across the uprights below and makes a cross. The sign
+  test does not know these crosses, so a person looks. No ring stands around crossing arms. M and W are splayed:
   with upright sides, a neighbour that covers one stem leaves an upright Sig rune. The sign test
   draws every pair of initials in every look. The ring of the small mark goes by the plain capital:
   an Ä or a Ť gets none, as an A or a T gets none, and neither does an Æ or a letter with a stroke

@@ -718,12 +718,17 @@ pub(super) fn woven(letters: &str, hand: &Hand, step: [f64; 2]) -> Shape {
     union(&placed.concat())
 }
 
-/// Whether a letter may stand beside its mirror image. Mirrored, an H is a stem with three prongs,
-/// the arms of a K or a Y make arrows and runes, an S or a Z and its image are a pair of the
-/// letter that is never drawn twice, and an I is only two bars, which read as a numeral (ADR-61,
-/// ADR-63): such initials are woven.
+/// Whether the first two letters may each stand beside their mirror image. Mirrored, an H is a
+/// stem with three prongs, an F a cross with two bars, the arms of a K or a Y make arrows and
+/// runes, an S or a Z and its image are a pair of the letter that is never drawn twice, and an I is
+/// only two bars, which read as a numeral (ADR-61, ADR-63): such initials are woven. So are those
+/// of an L over a letter with uprights in the middle: the foot of the L lies across them and makes a
+/// cross. A J, M, T, V or W has none there.
 pub(super) fn mirrorable(letters: &str) -> bool {
-    !letters.chars().take(2).any(|c| "HIKSXYZ".contains(c))
+    let two: Vec<char> = letters.chars().take(2).collect();
+    let sign = two.iter().any(|&c| "FHIKSXYZ".contains(c));
+    let cross = matches!(two[..], ['L', below] if !"JMTVW".contains(below));
+    !sign && !cross
 }
 
 /// Whether a letter and its image share the stem at their left: only where the two still read as
@@ -938,13 +943,17 @@ mod tests {
     #[test]
     fn letters_that_make_a_sign_beside_their_image_are_not_mirrored() {
         for letters in [
-            "H", "HA", "AH", "KB", "BY", "XO", "S", "SD", "DS", "Z", "AZ", "WI",
+            "H", "HA", "AH", "F", "DF", "FW", "KB", "BY", "XO", "S", "SD", "DS", "Z", "AZ", "WI",
+            // The foot of an L across the uprights of what stands under it.
+            "LD", "LL", "LP", "LU", "LA",
         ] {
             assert!(!mirrorable(letters), "{letters}");
         }
-        assert!(mirrorable("DB"));
+        for letters in ["DB", "E", "P", "TT", "L", "DL", "LM", "LT"] {
+            assert!(mirrorable(letters), "{letters}");
+        }
         // Only the two that are drawn count.
-        assert!(mirrorable("DBH"));
+        assert!(mirrorable("DBF"));
     }
 
     #[test]

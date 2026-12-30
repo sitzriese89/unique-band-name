@@ -944,9 +944,10 @@ crate in the browser (ADR-58).
     the weight and the layout. Slider: heavier type and lines, wider spacing and a larger emblem.
   - **Initials** are those of the words that are not small. They are **never drawn as a monogram**
     if they hold a code of the far right: SS, SA, NS, HH, AH, HJ, SH, KZ, KKK, BH, WP, WAR, ZOG or
-    NPD (`crates/core/src/initials.rs`). Initials with H, I, K, S, X, Y or Z are not mirrored, since
-    the two halves would make a sign, and no ring stands around a letter with crossing arms, or around
-    an A, C, P or R. Where
+    NPD (`crates/core/src/initials.rs`). Initials with F, H, I, K, S, X, Y or Z are not mirrored,
+    since the two halves would make a sign, nor those with an L first, unless a J, M, T, V or W
+    stands under it: the foot of the L across the middle of another pair makes a cross. No ring
+    stands around a letter with crossing arms, or around an A, C, P or R. Where
     there may be no monogram, and for a name without letters A to Z ("1984"), the type stands alone,
     above or between lines.
 - **Colours:** a file is black, white, or in the colours of its style. The crate has a small set for
