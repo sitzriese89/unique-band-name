@@ -29,10 +29,13 @@ const own = join(import.meta.dirname, 'static/themes/fonts');
 const logos = join(import.meta.dirname, '../crates/logo/fonts');
 const ADDRESS = '/font-licences/';
 
-/** The package of this font names another holder in its licence; this line is the font's own. */
-const OWN_LINES: Record<string, string> = {
-  'Source Serif 4':
-    '© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.',
+/**
+ * The package of this font leaves out what its published `OFL.txt` says after the holders: the
+ * name it reserves, which is not its own. This is the published line.
+ */
+const PUBLISHED_LINES: Record<string, string> = {
+  'STIX Two Text':
+    'Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts), with Reserved Font Name "TM Math". STIX Fonts™ is a trademark of The Institute of Electrical and Electronics Engineers, Inc.',
 };
 
 const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
@@ -45,18 +48,24 @@ function fromPackage(path: string, use: string): Source {
   return { name: family, uses: [use], file: join(packages, path, 'LICENSE') };
 }
 
-/** The `@fontsource` packages that the code and stylesheets of a folder name, its tests aside. */
-export function importedFonts(folder: string): string[] {
-  const packages = new Set<string>();
+/** What the code and stylesheets of a folder import from `@fontsource`, its tests aside. */
+export function importedSheets(folder: string): string[] {
+  const sheets = new Set<string>();
   for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
     if (!/\.(svelte|ts|css)$/.test(file) || /\.test\.ts$/.test(file)) continue;
     for (const [, path] of read(folder, file).matchAll(
-      /['"`(]\s*(@fontsource(?:-variable)?\/[a-z0-9-]+)/g,
+      /['"`(]\s*(@fontsource(?:-variable)?\/[a-z0-9-]+(?:\/[a-z0-9.-]+)?)/g,
     )) {
-      packages.add(path);
+      sheets.add(path);
     }
   }
-  return [...packages];
+  return [...sheets];
+}
+
+/** The packages of those imports. */
+export function importedFonts(folder: string): string[] {
+  const names = importedSheets(folder).map((path) => path.split('/', 2).join('/'));
+  return [...new Set(names)];
 }
 
 function sources(): Source[] {
@@ -72,7 +81,7 @@ function sources(): Source[] {
         found.push(fromPackage(`@${path.replace('/LICENSE', '')}`, `Theme ${name}`));
       }
     }
-    for (const [, font] of css.matchAll(/url\('fonts\/([a-z-]+?)(?:-ext)?\.woff2'\)/g)) {
+    for (const [, font] of css.matchAll(/url\('fonts\/([a-z-]+?)(?:-ext)?\.(?:woff2|ttf)'\)/g)) {
       const file = join(own, `${font}-OFL.txt`);
       // Tour Dagger is drawn for this site and has its licence (tools/letters).
       const mine = font === 'tour-dagger';
@@ -108,7 +117,7 @@ export function fontLicences(from: Source[] = sources()): Source[] {
       if (terms < 0) throw new Error(`the licence of ${source.name} has no terms`);
       // The packages repeat the line for each file of the family.
       const line = text.slice(0, terms).replace(/\s+/g, ' ').trim();
-      source.copyright = OWN_LINES[source.name] ?? line.split(/ \S+\.ttf: /)[0];
+      source.copyright = PUBLISHED_LINES[source.name] ?? line.split(/ \S+\.ttf: /)[0];
       // The mark at the start tells a browser that the file is UTF-8.
       source.text = `\uFEFF${source.copyright}\n\n${text.slice(terms)}`;
       source.url = `${ADDRESS}${source.name.toLowerCase().replaceAll(' ', '-')}.txt`;

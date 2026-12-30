@@ -65,7 +65,7 @@ def reserves_a_name(font, licence):
     head = licence.decode().split("This Font Software")[0]
     own = " ".join(str(n) for n in font["name"].names if n.nameID in (0, 13))
     text = " ".join(f"{head} {own}".split())
-    return re.search(r"(?<!\bno )reserved font ?name", text, re.IGNORECASE) is not None
+    return re.search(r"(?<!\bno )reserved ?font ?name", text, re.IGNORECASE) is not None
 
 
 def cut(font):

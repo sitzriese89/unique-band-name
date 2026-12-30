@@ -39,7 +39,7 @@ pub use api::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, NameWord, ideas,
 };
 pub use include::{IncludedWord, MAX_WORD_CHARS, WordError};
-pub use invented::{InventedWord, invented_word};
+pub use invented::{InventedWord, invented_stamp, invented_word, possible_invented_words};
 pub use level::{Level, LevelError, LevelInfo, levels};
 pub use list::generate_list;
 #[cfg(test)]
@@ -239,10 +239,7 @@ fn invented(idea: IdeaId, options: &GenerateOptions, seed: u64) -> GeneratedName
         content_words: vec![word.to_lowercase()],
         words: vec![NameWord {
             // With the idea or the level of one word, the word could not be sent back.
-            keepable: options.idea.is_none()
-                && options.level.is_none()
-                && !names_group(&word)
-                && !is_refused_word(&word),
+            keepable: options.idea.is_none() && options.level.is_none(),
             text: word,
             included: false,
         }],

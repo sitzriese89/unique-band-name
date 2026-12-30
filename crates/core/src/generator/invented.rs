@@ -3,15 +3,16 @@
 //!
 //! A letter model learns which letter follows the last two from the names of
 //! `invented/names.txt`. A word is walked letter by letter from a seed, taking only letters
-//! that keep the sound rules ([`sound`]); a finished word is then checked for being new and
-//! for being safe ([`safety`]). The function is pure: a seed always gives the same word.
+//! that keep the sound rules ([`sound`]); a finished word is then checked for being new, for
+//! being safe and for being no real word or name ([`safety`]). The function is pure: a seed
+//! always gives the same word.
 
 mod safety;
 mod sound;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
 use super::lexicon::lexicon;
@@ -113,35 +114,46 @@ fn within_one_letter(a: &str, b: &str) -> bool {
     }
 }
 
-/// Whether `word` (lowercase) is neither a listed word nor a source name, close to one, a
-/// piece of one (`Ersephon` is read as `Persephone`) or one with letters added.
+/// Whether `word` (lowercase) is a source name, close to one, a piece of one (`Ersephon` is
+/// read as `Persephone`) or one with letters added.
+fn is_near_a_name(word: &str) -> bool {
+    model().names.iter().any(|name| {
+        within_one_letter(word, name)
+            || name.contains(word)
+            || (name.len() >= HELD_NAME_LETTERS && word.contains(name))
+    })
+}
+
+/// Whether `word` (lowercase) is neither a listed word nor near a source name.
 fn is_new(word: &str) -> bool {
-    !listed().contains(word)
-        && !model().names.iter().any(|name| {
-            within_one_letter(word, name)
-                || name.contains(word)
-                || (name.len() >= HELD_NAME_LETTERS && word.contains(name))
+    !listed().contains(word) && !is_near_a_name(word)
+}
+
+/// The letters the model knows after `last` that keep the sound rules after `word`, each as
+/// often as it followed them; [`EDGE`] where the word may end there.
+fn fitting(word: &str, last: [u8; 2]) -> Vec<u8> {
+    let mut longer = String::new();
+    let followers = model().next.get(&last).into_iter().flatten().copied();
+    followers
+        .filter(|&letter| {
+            if letter == EDGE {
+                return sound::is_sound(word);
+            }
+            longer.clear();
+            longer.push_str(word);
+            longer.push(char::from(letter));
+            sound::is_sound_start(&longer)
         })
+        .collect()
 }
 
 /// Walks one word through the model, taking only letters that keep the sound rules. `None` when
 /// no letter the model knows would.
 fn walk(rng: &mut SplitMix64) -> Option<String> {
-    let model = model();
     let mut word = String::new();
     let mut last = [EDGE, EDGE];
-    let mut longer = String::new();
     loop {
-        let followers = model.next.get(&last)?;
-        let fitting = followers.iter().copied().filter(|&letter| {
-            if letter == EDGE {
-                return sound::is_sound(&word);
-            }
-            longer.clone_from(&word);
-            longer.push(char::from(letter));
-            sound::is_sound_start(&longer)
-        });
-        let fitting: Vec<u8> = fitting.collect();
+        let fitting = fitting(&word, last);
         if fitting.is_empty() {
             return None;
         }
@@ -154,6 +166,39 @@ fn walk(rng: &mut SplitMix64) -> Option<String> {
     }
 }
 
+/// Every word a walk can give that is not near a source name, in alphabetical order: what
+/// `crates/wordlist` looks up in SCOWL to make `words/real.txt` (ADR-62).
+pub fn possible_invented_words() -> Vec<String> {
+    let mut words = BTreeSet::new();
+    let mut open = vec![(String::new(), [EDGE, EDGE])];
+    while let Some((word, last)) = open.pop() {
+        let mut letters = fitting(&word, last);
+        letters.sort_unstable();
+        letters.dedup();
+        for letter in letters {
+            if letter != EDGE {
+                let longer = format!("{word}{}", char::from(letter));
+                open.push((longer, [last[1], letter]));
+            } else if !is_near_a_name(&word) {
+                words.insert(word.clone());
+            }
+        }
+    }
+    words.into_iter().collect()
+}
+
+/// The line by which `words/real.txt` says which possible words it was made for: their number
+/// and an FNV-1a hash of them. A test compares it with the words of the build.
+pub fn invented_stamp(possible: &[String]) -> String {
+    let hash = possible
+        .iter()
+        .flat_map(|word| word.bytes().chain(*b"\n"))
+        .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+        });
+    format!("{} possible words, fingerprint {hash:016x}", possible.len())
+}
+
 /// `word` with its first letter in upper case.
 fn title(word: &str) -> String {
     let mut title = word.to_owned();
@@ -162,8 +207,9 @@ fn title(word: &str) -> String {
 }
 
 /// A new word with the sound of a name from mythology: 5 to 8 letters that can be said at
-/// sight, no listed word and no source name. The same seed always gives the same word, until
-/// the names or the rules change.
+/// sight, no source name, no word of the word lists and no other word or name of common use
+/// (ADR-62). The same seed always gives the same word, until the names, the rules or the lists
+/// change.
 pub fn invented_word(seed: u64) -> InventedWord {
     make(seed, MAX_ATTEMPTS)
 }
@@ -175,6 +221,7 @@ fn make(seed: u64, max_attempts: u32) -> InventedWord {
         if let Some(word) = walk(&mut rng)
             && is_new(&word)
             && !safety::is_blocked(&word)
+            && !safety::is_real(&word)
         {
             return InventedWord {
                 word: title(&word),

@@ -33,6 +33,16 @@ pnpm --dir web install
 The files of a theme keep their names, so a changed font needs a new one to get past a
 browser's cache (ADR-57).
 
+## Fonts shipped whole
+
+`theme_fonts.py` fetches the fonts of the themes that have a reserved name, so they are shipped as
+they were published (ADR-59): **Righteous** (Pop). It writes them with their licences to
+`web/static/themes/fonts/`, from the commit and with the hash check of the logo fonts.
+
+```bash
+/tmp/letters/bin/python tools/letters/theme_fonts.py
+```
+
 ## Fonts of the logos
 
 `logo_fonts.py` fetches the open fonts that some logo styles are drawn with (ADR-59) and writes them

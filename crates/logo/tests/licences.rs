@@ -62,7 +62,9 @@ fn reserves(text: &str) -> bool {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
-        .to_lowercase();
+        .to_lowercase()
+        // Written as one word now and then.
+        .replace("reservedfont", "reserved font");
     ["reserved font name", "reserved fontname"]
         .iter()
         .any(|phrase| {
@@ -253,6 +255,15 @@ fn a_name_is_reserved_in_any_wording() {
         ("Copyright 2020 A", false),
         ("Copyright 2020 A, with Reserved\nFont Names \"B\".", true),
         ("Copyright 2020 A, with reserved fontname 'B'", true),
+        // Righteous has a carriage return there, which a terminal hides.
+        (
+            "Copyright 2020 A, with Reserved\rFont Name \"Righteous\"",
+            true,
+        ),
+        (
+            "Copyright 2020 A, with ReservedFont Name \"Righteous\"",
+            true,
+        ),
         ("Copyright 2020 A,\nwith no Reserved Font Name.", false),
     ] {
         assert_eq!(

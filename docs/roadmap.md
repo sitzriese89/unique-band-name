@@ -274,8 +274,7 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.18 A compact style chooser on the logo page | [#210][210] | M12.16 | Done (#213) |
 | M12.19 Deep roots: roots that join without a knot | [#212][212] | M12.16 | Open |
 | M12.20 Refuse "Lynch" before the name of a group of people in a logo | [#219][219] | M12.8 | Done (#234) |
-| M12.21 Theme fonts with a reserved name | [#220][220] | M12.7 | Open |
-| M12.22 Hand: a hand-lettered style | [#238][238] | M12.7, M12.8 | Open |
+| M12.21 Theme fonts with a reserved name | [#220][220] | M12.7 | Done (#236) |
 
 Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7, M12.15,
 M12.16 → M12.18 → (5) M12.8 → release **v0.10.0** → (6) M12.20, M12.21 → (7) M12.9, M12.10,
@@ -298,7 +297,7 @@ a word made by rule, or is a list of whole names that the maintainer read.
 |---|---|---|---|
 | M13.1 More variety for the generator, learned from names the maintainer likes | [#175][175] | M10.14 | Open |
 | M13.2 Numbers for variety: repeats, kinds and taken names | [#222][222] |  | Done (#235) |
-| M13.3 Invented words that are no real words | [#223][223] |  | Open |
+| M13.3 Invented words that are no real words | [#223][223] |  | Done (#237) |
 | M13.4 More sounds for invented words | [#224][224] | M13.2, M13.3 | Open |
 | M13.5 Blends: two words that share letters | [#225][225] | M13.2 | Open |
 | M13.6 A thing and an invented name | [#226][226] | M13.4 | Open |
