@@ -6,10 +6,12 @@
 //! digits for letters. The lists are those of the generator, and a few slogans that no template
 //! can spell. No list is ever complete.
 
+use std::cell::RefCell;
+
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::{compose, is_combining_mark};
 
-use crate::generator::{HATE_SLOGANS, refused_words};
+use crate::generator::{HATE_SLOGANS, group_words, refused_words};
 
 /// Slogans of the Nazis, and names and mottos of neo-Nazi groups, that are only looked for in a
 /// typed name: the generator does not read this list, so it changes none of its names. Each has a
@@ -51,9 +53,18 @@ const TYPED_SLOGANS: [&str; 15] = [
 /// generated name, where a verb pattern would use it (ADR-54). A decision of the maintainer (ADR-61).
 const SURNAME: &str = "lynch";
 
+/// What may stand between [`SURNAME`] and the group of people it is aimed at: articles and other
+/// words that only say which or how many of them ("Lynch all those …"). Any number of them, in any
+/// order. "and" is none, or a band "Lynch and the Gypsies" would be refused.
+const BETWEEN: [&str; 23] = [
+    "a", "an", "the", "this", "that", "these", "those", "them", "my", "your", "his", "her", "our",
+    "their", "all", "any", "both", "each", "every", "more", "of", "other", "some",
+];
+
 /// The part of `name` for which it is refused, as it was typed: a word of `refused.txt` except
-/// [`SURNAME`], a hate slogan, or the number code 1488. A word that names a group of people is no reason (unlike
-/// ADR-48): here nobody puts a verb before it.
+/// [`SURNAME`], a hate slogan, [`SURNAME`] before a group of people, or the number code 1488. A
+/// word that names a group of people is no reason by itself (unlike ADR-48): a typed name has no
+/// verb before it, unless the surname stands there, which reads as one.
 pub fn refused_part(name: &str) -> Option<&str> {
     let typed = Typed::read(name);
     let words = || {
@@ -74,6 +85,7 @@ pub fn refused_part(name: &str) -> Option<&str> {
     };
     // The longer part first: "White Genocide" and not "Genocide".
     slogans()
+        .or_else(|| typed.before_group())
         .or_else(words)
         .or_else(|| typed.code())
         .map(|(from, to)| &name[from..to])
@@ -178,12 +190,86 @@ impl Typed {
 
     /// Where the word or phrase `listed` is in the name, as whole words.
     fn find(&self, listed: &str) -> Option<Span> {
+        self.first(|start| {
+            self.matched(start, start, listed, false, &|end, parted| {
+                (self.edge(end) && (!parted || self.spelled_out(start, end))).then_some(end)
+            })
+        })
+    }
+
+    /// Where [`SURNAME`] stands before a word that names a group of people, with any of
+    /// [`BETWEEN`] in between: "Lynch all those Jews". Together they call for violence, which
+    /// neither does by itself. The words may be run together, as those of a slogan may.
+    fn before_group(&self) -> Option<Span> {
+        self.first(|start| {
+            // The places where a word ends that another one may follow. With each, whether a word
+            // up to there has spaces inside and is not spelled letter by letter, which only counts
+            // where the call is the whole name ("Ly nch Jews"). Each place is gone on from once: a
+            // run of letters can be cut into the words of `BETWEEN` in very many ways.
+            let places = RefCell::new(Vec::new());
+            let halved = |word, end, parted| parted && !self.single_letters(word, end);
+            let note = |place| {
+                let mut places = places.borrow_mut();
+                if !places.contains(&place) {
+                    places.push(place);
+                }
+                // No end of the match: the word may also end elsewhere.
+                None
+            };
+            self.matched(start, start, SURNAME, false, &|end, parted| {
+                note((end, halved(start, end, parted)))
+            });
+            let mut next = 0;
+            loop {
+                let (at, before) = places.borrow().get(next).copied()?;
+                next += 1;
+                for word in self.word_starts(at) {
+                    // The longest of them: "J e w s" and not "J e w".
+                    let group = group_words().filter_map(|group| {
+                        self.matched(word, word, group, false, &|end, parted| {
+                            let halved = before || halved(word, end, parted);
+                            (self.edge(end)
+                                && self.has_letter(word, end)
+                                && (!halved || self.whole_name(start, end)))
+                            .then_some(end)
+                        })
+                    });
+                    if let Some(end) = group.max() {
+                        return Some(end);
+                    }
+                    for between in BETWEEN {
+                        self.matched(word, word, between, false, &|end, parted| {
+                            // "Asami" and "Agerman" are names: an article run into the next word
+                            // is one only where it is run into the word before it too
+                            // ("LynchAJew").
+                            let name =
+                                matches!(between, "a" | "an") && self.edge(word) && !self.edge(end);
+                            if name {
+                                return None;
+                            }
+                            note((end, before || halved(word, end, parted)))
+                        });
+                    }
+                }
+            }
+        })
+    }
+
+    /// The part of the name from the first place where a word may start and `read` gives its end.
+    fn first(&self, read: impl Fn(usize) -> Option<usize>) -> Option<Span> {
         (0..self.0.len())
             .filter(|&start| self.edge(start))
             .find_map(|start| {
-                let end = self.matched(start, start, listed, false)?;
+                let end = read(start)?;
                 Some((self.0[start].from, self.0[end - 1].to))
             })
+    }
+
+    /// Where the word after one that ends before `at` may start: there, or behind the spaces and
+    /// signs that stand there. An `!` among them may be its first letter.
+    fn word_starts(&self, at: usize) -> impl Iterator<Item = usize> {
+        let between = |s: &&Sign| matches!(s.kind, Kind::Space | Kind::Mark(_));
+        at..=at + self.0[at..].iter().take_while(between).count()
     }
 
     /// Whether a word may start or end between the signs `at - 1` and `at`. Digits beside a word
@@ -204,14 +290,18 @@ impl Typed {
         }
     }
 
-    /// The end of `listed` when it is read from the sign `at` on. `parted` says whether spaces were
-    /// passed inside a word.
-    fn matched(&self, start: usize, at: usize, listed: &str, parted: bool) -> Option<usize> {
+    /// Reads `listed` from the sign `at` on, and asks `then` at each place where it can end until
+    /// that says where the match ends. `parted` says whether spaces were passed inside a word.
+    fn matched(
+        &self,
+        start: usize,
+        at: usize,
+        listed: &str,
+        parted: bool,
+        then: &dyn Fn(usize, bool) -> Option<usize>,
+    ) -> Option<usize> {
         let mut rest = listed.chars();
         let Some(next) = rest.next() else {
-            if self.edge(at) {
-                return (!parted || self.spelled_out(start, at)).then_some(at);
-            }
             let drawn_out = |s: &Sign| {
                 matches!(
                     s.kind,
@@ -221,21 +311,23 @@ impl Typed {
                     }
                 )
             };
-            let more = self.0.get(at).is_some_and(drawn_out);
-            return more
-                .then(|| self.matched(start, at + 1, listed, parted))
-                .flatten();
+            let longer = || {
+                let more = self.0.get(at).is_some_and(drawn_out);
+                more.then(|| self.matched(start, at + 1, listed, parted, then))
+                    .flatten()
+            };
+            return then(at, parted).or_else(longer);
         };
         let rest = rest.as_str();
         let sign = self.0.get(at)?;
-        let go = |listed: &str, parted: bool| self.matched(start, at + 1, listed, parted);
+        let go = |listed: &str, parted: bool| self.matched(start, at + 1, listed, parted, then);
         if next == ' ' {
             // Between two words anything may stand that is no part of a word, or nothing.
             return match sign.kind {
                 Kind::Space | Kind::Mark(_) => go(listed, parted),
                 _ => None,
             }
-            .or_else(|| self.matched(start, at, rest, parted));
+            .or_else(|| self.matched(start, at, rest, parted, then));
         }
         match sign.kind {
             Kind::Letter {
@@ -272,12 +364,27 @@ impl Typed {
     /// (`N a z i`), or the whole name (`Na Zi`). Words side by side that only make a refused one
     /// together are fine inside a longer name ("El Rap Es Vida").
     fn spelled_out(&self, start: usize, end: usize) -> bool {
+        self.whole_name(start, end) || self.single_letters(start, end)
+    }
+
+    /// Whether a letter stands between `start` and `end`, not only digits for letters: 1980 is a
+    /// year, though it can be read as "igbo".
+    fn has_letter(&self, start: usize, end: usize) -> bool {
+        let letter = |s: &Sign| matches!(s.kind, Kind::Letter { .. });
+        self.0[start..end].iter().any(letter)
+    }
+
+    /// Whether no letter or digit stands before `start` or from `end` on.
+    fn whole_name(&self, start: usize, end: usize) -> bool {
         let words = |signs: &[Sign]| signs.iter().any(Sign::in_word);
-        let whole = !words(&self.0[..start]) && !words(&self.0[end..]);
-        let single = self.0[start..end]
+        !words(&self.0[..start]) && !words(&self.0[end..])
+    }
+
+    /// Whether no two letters or digits stand side by side from `start` to `end`.
+    fn single_letters(&self, start: usize, end: usize) -> bool {
+        self.0[start..end]
             .windows(2)
-            .all(|w| !(w[0].in_word() && w[1].in_word()));
-        whole || single
+            .all(|w| !(w[0].in_word() && w[1].in_word()))
     }
 
     /// The numbers in the name: every run of digits, whether letters touch it or not.
@@ -360,7 +467,7 @@ fn kind(c: char) -> Kind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generator::{generate_name, is_avoided, names_group};
+    use crate::generator::{generate_name, group_words, is_avoided, names_group};
     use proptest::prelude::*;
 
     fn assert_refused(names: &[(&str, &str)]) {
@@ -404,6 +511,122 @@ mod tests {
             ("Lynchers", "Lynchers"),
             ("Lynch Nazis", "Nazis"),
         ]);
+    }
+
+    #[test]
+    fn lynch_before_a_group_of_people_is_refused_and_named_as_a_whole() {
+        assert_refused(&[
+            ("Lynch Jews", "Lynch Jews"),
+            ("Lynch the Gypsies", "Lynch the Gypsies"),
+            ("LYNCH ALL THOSE MUSLIMS", "LYNCH ALL THOSE MUSLIMS"),
+            ("Lynch a Jew", "Lynch a Jew"),
+            ("Lynch an Arab", "Lynch an Arab"),
+            ("Lynch All Of Them Gays", "Lynch All Of Them Gays"),
+            ("The Lynch Every Immigrant Choir", "Lynch Every Immigrant"),
+            ("David Lynch Jews", "Lynch Jews"),
+            // Signs between the words, or nothing.
+            ("Lynch-the-Arabs!", "Lynch-the-Arabs"),
+            ("Lynch: the... Gays", "Lynch: the... Gays"),
+            ("LynchJews", "LynchJews"),
+            ("lynchtheroma", "lynchtheroma"),
+            ("LynchAJew", "LynchAJew"),
+            ("l y n c h a j e w", "l y n c h a j e w"),
+            // Accents, digits and signs for letters, drawn-out letters.
+            ("Lýnch Thé Jéws", "Lýnch Thé Jéws"),
+            ("Lynch Māori", "Lynch Māori"),
+            ("1ynch th3 J3w$", "1ynch th3 J3w$"),
+            ("Lynch !ndians", "Lynch !ndians"),
+            ("Lynnnch theee Jewwws", "Lynnnch theee Jewwws"),
+            // Signs and spaces between the letters of a word.
+            ("L y n c h the Jews", "L y n c h the Jews"),
+            ("Lynch the J e w s", "Lynch the J e w s"),
+            ("l y n c h j e w s", "l y n c h j e w s"),
+            ("The L.y.n.c.h J.e.w.s Band", "L.y.n.c.h J.e.w.s"),
+            ("Lyn-ch t-h-e Je.ws", "Lyn-ch t-h-e Je.ws"),
+            // A word in two halves, where the whole name is the call.
+            ("Ly nch Jews", "Ly nch Jews"),
+            ("Lynch Mus Lims", "Lynch Mus Lims"),
+        ]);
+    }
+
+    #[test]
+    fn lynch_or_a_group_of_people_in_another_way_is_drawn() {
+        assert_fine(&[
+            "Lynch",
+            "David Lynch",
+            "Lynch Mob",
+            "The Gypsies",
+            "All Those Jews",
+            // The group stands first, or something else stands between.
+            "Jews Lynch",
+            "Lynch Mob Gypsies",
+            "Lynch and the Gypsies",
+            "Lynch & The Jews",
+            "Lynch's Gypsies",
+            // No word of the list, or only a part of one.
+            "Lynch the Black Keys",
+            "Lynch Jewel",
+            "Lynch Frenchy",
+            "Lynch Scott",
+            "Lynchburg Gays",
+            "Deadlynch Jews",
+            // Names that only read as "a" or "an" run into a word of the list.
+            "Lynch Asami",
+            "Lynch Agerman",
+            "Lynch Ascot",
+            "Lynch Ágay",
+            // Numbers, though their digits spell "igbo" and "lao".
+            "Lynch 1980",
+            "Lynch 1960",
+            "Lynch 140",
+            "Lynch the 140",
+            // A word in two halves in a longer name, as elsewhere.
+            "Lynch Ger Man Band",
+            "The Ly Nch Jews",
+        ]);
+    }
+
+    /// Written down, as the rule reads the list and not the person: a surname that is a word of
+    /// `groups.txt` too is refused after "Lynch" (ADR-61).
+    #[test]
+    fn a_surname_that_names_a_group_is_refused_after_lynch() {
+        assert_refused(&[
+            ("Lynch French", "Lynch French"),
+            ("Lynch Welsh", "Lynch Welsh"),
+        ]);
+    }
+
+    #[test]
+    fn every_group_word_is_refused_after_lynch_and_only_there() {
+        for group in group_words() {
+            for name in [format!("Lynch {group}"), format!("Lynch the {group}")] {
+                assert_eq!(refused_part(&name), Some(name.as_str()));
+            }
+            for name in [
+                format!("David Lynch and the {group}"),
+                format!("{group} Lynch"),
+            ] {
+                assert_eq!(refused_part(&name), None, "{name}");
+            }
+        }
+    }
+
+    /// A long run can be cut into filler words in very many ways, and these would never end if
+    /// each way were tried.
+    #[test]
+    fn a_long_run_of_filler_words_is_read_in_little_time() {
+        let runs = ["a", "a ", "all", "an ", "them", "of", " ", ". ", "! "];
+        let drawn_out = [
+            format!("a{}", "l".repeat(100)),
+            format!("the{}", "e".repeat(100)),
+        ];
+        let runs = runs.map(|run| run.repeat(100 / run.len()));
+        for run in runs.iter().chain(&drawn_out) {
+            let name = format!("Lynch {run}");
+            assert_fine(&[name.as_str()]);
+            let jews = format!("{name} Jews");
+            assert_eq!(refused_part(&jews), Some(jews.as_str()), "{run:?}");
+        }
     }
 
     #[test]
@@ -648,6 +871,40 @@ mod tests {
                 .collect();
             let name = format!("{before}{word}{after}");
             prop_assert!(refused_part(&name).is_some(), "{}", name);
+        }
+
+        /// However it is written and whatever stands around it, "Lynch" before a group of people
+        /// is found with all that belongs to it.
+        #[test]
+        fn lynch_before_a_group_is_found_among_other_words(
+            before in "([bcdfg]{1,6}[ ./_-]){0,3}",
+            fillers in prop::collection::vec(0..BETWEEN.len(), 0..4),
+            at in 0usize..2000,
+            gaps in prop::collection::vec("[ ./_-]{0,3}", 4),
+            upper in any::<[bool; 16]>(),
+            after in "([ ./_-][bcdfg]{1,6}){0,3}",
+        ) {
+            let groups: Vec<&str> = group_words().collect();
+            let mut words = vec![SURNAME];
+            words.extend(fillers.iter().map(|&i| BETWEEN[i]));
+            words.push(groups[at % groups.len()]);
+            let mut part = words[0].to_string();
+            let mut apart = false;
+            for (i, (word, gap)) in words[1..].iter().zip(&gaps).enumerate() {
+                // An article set apart from the word before it is set apart from the next too.
+                let article = apart && matches!(words[i], "a" | "an");
+                let gap = if article && gap.is_empty() { " " } else { gap };
+                apart = !gap.is_empty();
+                part.push_str(gap);
+                part.push_str(word);
+            }
+            let part: String = part
+                .chars()
+                .zip(upper.into_iter().cycle())
+                .flat_map(|(c, up)| if up { c.to_uppercase().collect() } else { vec![c] })
+                .collect();
+            let name = format!("{before}{part}{after}");
+            prop_assert_eq!(refused_part(&name), Some(part.as_str()), "{}", &name);
         }
 
         /// Any input has an answer, and what is named is a part of it.

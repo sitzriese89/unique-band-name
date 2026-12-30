@@ -7,6 +7,12 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Changed
+
+- No logo is drawn for "Lynch" right before a word that names a group of people, also with "the",
+  "all those" and the like between them. "Lynch", "David Lynch" and "Lynch Mob" are drawn as before
+  (ADR-61).
+
 ## [0.10.0] - 2026-12-26
 
 A logo for your name: thirteen styles drawn in your browser, from black metal to bubble letters, to

@@ -273,7 +273,7 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.17 More variety in Groove | [#207][207] | M12.4 | Open |
 | M12.18 A compact style chooser on the logo page | [#210][210] | M12.16 | Done (#213) |
 | M12.19 Deep roots: roots that join without a knot | [#212][212] | M12.16 | Open |
-| M12.20 Refuse "Lynch" before the name of a group of people in a logo | [#219][219] | M12.8 | Open |
+| M12.20 Refuse "Lynch" before the name of a group of people in a logo | [#219][219] | M12.8 | Done (#234) |
 | M12.21 Theme fonts with a reserved name | [#220][220] | M12.7 | Open |
 
 Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7, M12.15,
