@@ -1456,7 +1456,8 @@ A theme changes only the look: no layout, no text, no names.
 The choice is kept in the browser and is there before the first paint; an unknown one, or a
 browser that stores nothing, gives Classic. A theme's stylesheet and fonts load only when it is
 chosen. Each theme meets the same contrast rules. Ornament is hidden from screen readers, takes
-no clicks and stands still with reduced motion.
+no clicks and stands still with reduced motion. A font with a reserved name is shipped as it was
+published or not at all, in a theme as in a logo (ADR-59).
 
 **Classic.** Bold, music-poster feel: dark theme, big display type, and a strong traffic-light colour for
 the verdict. Tailwind with design tokens (colours, type scale) defined once. Accessible: the

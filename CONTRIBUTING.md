@@ -158,7 +158,7 @@ crates/sources/   one client per external source, behind the Source trait
 crates/server/    Axum app: API, cache, rate limits; serves the built frontend
 web/              SvelteKit + TypeScript + Tailwind (static SPA)
 docs/             roadmap, ideas, design notes
-tools/            the scripts that draw Metal's letters and fetch the logos' fonts
+tools/            the scripts that draw Metal's letters and fetch fonts
 scripts/          release check (run by the release workflow), blind sheet for logos
 Dockerfile        the one image: built frontend + server (ADR-1)
 compose.yaml      runs the production image locally, volume at /data (ADR-40)
@@ -194,7 +194,11 @@ is three things:
    `web/static/themes/fonts/` with its licence (`<file>-OFL.txt`); [tools/letters](tools/letters/README.md) draws
    Metal's and makes the changed ones. Give a
    narrow or small face more size with `size-adjust` in its `@font-face`. A changed open font
-   must not keep a reserved name.
+   must not keep a reserved name, and cutting one down changes it: a font with a reserved name is
+   shipped as published (`tools/letters/theme_fonts.py` has its hash) or not at all (ADR-59). A
+   test checks it. For a new npm package, read the published file first, since the package's
+   files have lost part of their records, and add it to the list in
+   `web/src/lib/fontNames.test.ts`.
 3. **One entry** in `web/src/lib/themes.ts`: id, name, `light` or `dark`, and the browser's
    theme colour, which is the theme's `--color-ink`.
 

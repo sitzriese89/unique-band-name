@@ -7,6 +7,12 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Changed
+
+- The theme Jazz sets its small text in STIX Two Text in place of Source Serif 4, and Pop loads
+  Righteous whole, as it was published. Both fonts have a reserved name, so they may not be shipped
+  cut down as they were.
+
 ## [0.10.0] - 2026-12-26
 
 A logo for your name: thirteen styles drawn in your browser, from black metal to bubble letters, to
