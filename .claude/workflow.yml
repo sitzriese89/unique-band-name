@@ -4,11 +4,8 @@
 repo: sitzriese89/unique-band-name
 summary: a website that checks a band name against music databases and gives a traffic-light verdict, built with a Rust (Axum) backend and a SvelteKit frontend
 
+# Worker model and effort are per developer: set them in .env (see .env.example), not here.
 worker:
-  # Model for the background workers: inherit (= coordinator's model) | opus | sonnet | haiku | fable
-  model: sonnet
-  # Reasoning effort for workers: inherit | low | medium | high | xhigh | max
-  effort: medium
   target_dir: 'C:\t\u{n}'
   setup:
     - pnpm --dir web install

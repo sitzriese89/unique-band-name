@@ -11,7 +11,8 @@ worked one issue per PR. Before picking or starting work, read its Status sectio
 
 Issues are implemented by background workers, one per issue in its own worktree and PR, with
 this session as coordinator that reviews every PR: use the `implement` skill. Its settings
-(worker model, shared files, review checks) are in [.claude/workflow.yml](.claude/workflow.yml).
+(shared files, review checks) are in [.claude/workflow.yml](.claude/workflow.yml); each developer
+sets the worker model and effort in `.env` (see [.env.example](.env.example)).
 
 ## Ground rules
 
