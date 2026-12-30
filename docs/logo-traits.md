@@ -5,6 +5,7 @@ seeing any picture. No picture, band name or outline of a real logo is in the re
 has marked the logos and **agreed to the lists of changes**; they are copied into M12.5
 ([#182](https://github.com/sitzriese89/unique-band-name/issues/182)) and M12.10
 ([#187](https://github.com/sitzriese89/unique-band-name/issues/187)), where they are binding.
+A second round of marks on 2026-12-30 set the order for four open styles ([Second round](#second-round-what-the-favourites-share)).
 
 ## In short
 
@@ -44,7 +45,41 @@ So the black look is mirrored, and thin but never hairline (0.06 to 0.08 lh). **
 are off for now:** no style draws them. They may come later as an option that is off by default, and
 never in a ring.
 
+## Second round: what the favourites share
+
+2026-12-30, for M12.10, M12.11, M12.17 and M12.22. The maintainer marked 132 more logos from many
+scenes (123 album covers, 9 from Wikimedia Commons): 131 "like", 1 "not for me". Then they starred
+the 29 they would want for a band of their own. Traits counted by eye, by one judge who knew the
+stars; a logo can have several:
+
+| Trait | Starred (29) | Liked only (102) | Leads to |
+|---|---|---|---|
+| A symbol or a monogram with the name, or instead of it | 10 (34 %) | 15 (15 %) | M12.11 Badge |
+| Tall, narrow letters | 6 (21 %) | 8 (8 %) | M12.10 Cut |
+| The name makes one shape: a drop, a ring, an arch, a locked block | 6 (21 %) | 12 (12 %) | M12.17 Groove (the block) |
+| Lettered by hand, with a brush or a pen | 5 (17 %) | 10 (10 %) | M12.22 Hand |
+| Worn or rough: scratches, print wear, dry brush | 8 (28 %) | 11 (11 %) | M12.10 Cut |
+| One bold move: an oversized or stretched letter, the rest calm | 8 (28 %) | 24 (24 %) | M12.10 Cut |
+
+**How sure:** direction, not proof. The counts are small, and with six traits compared, one gap this
+size can be chance. Only the symbol stands out with some weight. The bold move is common in both
+groups: it is liked, but does not set the favourites apart. The logos were not picked to stand for
+their scenes, and some acts are in it twice.
+
+Also seen:
+
+- **Metal:** nearly all starred ones can be read, with a few strong gestures such as large first and
+  last letters. Most of the spikiest, hardest to read ones got no star.
+- **Funk:** no starred logo is built from parallel lines, the idea behind Groove.
+- **Hip-hop:** only 4 logos, none starred. This says nothing about the scene; M12.13 stays open.
+
+The rules did not change: shared traits only, no outline or letter copied, crosses and pentagrams
+off, and the [signs never to take over](#signs-never-to-take-over). The pictures are in a local
+folder outside the repo and are to be deleted when the sketches for these items are done.
+
 ## What was looked at
+
+This and all the parts below are about the first round.
 
 | Scene | Wikimedia Commons | Album covers | Logos | Measured |
 |---|---|---|---|---|

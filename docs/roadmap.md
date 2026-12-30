@@ -275,13 +275,16 @@ styles that the maintainer marked good in a blind sheet get in. How this was fou
 | M12.19 Deep roots: roots that join without a knot | [#212][212] | M12.16 | Open |
 | M12.20 Refuse "Lynch" before the name of a group of people in a logo | [#219][219] | M12.8 | Done (#234) |
 | M12.21 Theme fonts with a reserved name | [#220][220] | M12.7 | Open |
+| M12.22 Hand: a hand-lettered style | [#238][238] | M12.7, M12.8 | Open |
 
 Suggested waves: (1) M12.1, M12.2 → (2) M12.3 → (3) M12.4, M12.5 → (4) M12.6, M12.7, M12.15,
 M12.16 → M12.18 → (5) M12.8 → release **v0.10.0** → (6) M12.20, M12.21 → (7) M12.9, M12.10,
-M12.17, M12.19 → (8) M12.11, M12.12 → (9) M12.13 → (10) M12.14. M12.8 has to be done before the
+M12.11 → (8) M12.12, M12.17, M12.19, M12.22 → (9) M12.13 → (10) M12.14. M12.8 has to be done before the
 release. After it, the logo page is complete and M12 could stop there; the rest goes into v0.11.0.
 M12.20 closes a gap in M12.8 and comes first. M12.5, M12.15 and M12.16 follow sketches that the
-maintainer picked; the metal looks are styles of their own, without a switch.
+maintainer picked; the metal looks are styles of their own, without a switch. M12.10, M12.11, M12.17
+and M12.22 start with sketches too, in the order that the second round of marks gave
+([logo-traits.md](logo-traits.md#second-round-what-the-favourites-share)).
 
 ## M13 · More kinds of names
 
@@ -414,3 +417,4 @@ one before. All of them add to `ideas.txt`: merge one at a time.
 [228]: https://github.com/sitzriese89/unique-band-name/issues/228
 [229]: https://github.com/sitzriese89/unique-band-name/issues/229
 [230]: https://github.com/sitzriese89/unique-band-name/issues/230
+[238]: https://github.com/sitzriese89/unique-band-name/issues/238
