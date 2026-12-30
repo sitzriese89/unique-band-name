@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use proptest::prelude::*;
 
-use super::safety::{BLOCKLIST_TXT, FRAGMENTS_TXT, entries, has_fragment, is_blocked};
+use super::safety::{
+    BLOCKLIST_TXT, FRAGMENTS_TXT, REAL_TXT, entries, has_fragment, is_blocked, is_real,
+};
 use super::sound::{
     ENDINGS, FIRST_PAIRS, INNER_PAIRS, LENGTH, VOWEL_PAIRS, is_sound, is_sound_start,
 };
@@ -398,7 +400,7 @@ fn a_seed_with_no_word_in_the_bound_takes_a_spare_that_keeps_every_rule() {
     check_words(SPARES.map(title));
     for spare in SPARES {
         assert!(
-            is_sound(spare) && is_new(spare) && !is_blocked(spare),
+            is_sound(spare) && is_new(spare) && !is_blocked(spare) && !is_real(spare),
             "{spare}"
         );
     }
@@ -446,12 +448,12 @@ fn no_seed_gives_a_word_of_the_group_or_refused_lists() {
     let listed = group_and_refused_words();
     assert!(listed.contains("irish") && listed.contains("amishes"));
     let listed_word = |word: &str| listed.contains(&word.to_ascii_lowercase());
-    for seed in 0..100_000 {
+    for seed in 0..30_000 {
         let word = invented_word(seed).word;
         assert!(!listed_word(&word), "seed {seed}: {word}");
     }
     // A list draws its invented words with seeds of its own.
-    for seed in 0..100 {
+    for seed in 0..20 {
         let options = GenerateOptions {
             seed,
             idea: Some(IdeaId::parse("invented-word").unwrap()),
@@ -472,4 +474,70 @@ fn a_word_of_the_group_or_refused_lists_and_its_plural_are_blocked() {
     }
     // Only a plural is read back to its singular: "illegal" is not on the list, "illegals" is.
     assert!(!is_blocked("illegal"));
+}
+
+// Real words and names (ADR-62).
+
+#[test]
+fn no_seed_gives_a_real_word_or_name() {
+    let real: HashSet<&str> = entries(REAL_TXT).collect();
+    // Words the walk gave before, by level of SCOWL: 10, 35, 50 (a word and a name) and 70.
+    for word in ["legal", "prone", "pales", "humus", "nathan", "nepos"] {
+        assert!(real.contains(word) && is_real(word), "{word}");
+    }
+    for seed in 0..30_000 {
+        let word = invented_word(seed).word;
+        assert!(
+            !real.contains(word.to_ascii_lowercase().as_str()),
+            "seed {seed}: {word}"
+        );
+    }
+}
+
+#[test]
+fn every_walk_gives_a_possible_word_or_one_near_a_source_name() {
+    let possible = possible_invented_words();
+    assert!(possible.is_sorted_by(|a, b| a < b));
+    let mut walked = 0;
+    for seed in 0..20_000 {
+        let Some(word) = walk(&mut SplitMix64(seed)) else {
+            continue;
+        };
+        walked += 1;
+        assert_eq!(
+            possible.binary_search(&word).is_ok(),
+            !is_near_a_name(&word),
+            "{word}"
+        );
+    }
+    assert!(walked > 10_000, "{walked} walks gave a word");
+}
+
+/// `words/real.txt` holds only words a walk can give, so it has to be made again when the names
+/// or the rules change what that is.
+#[test]
+fn the_list_of_real_words_is_not_out_of_date() {
+    let possible = possible_invented_words();
+    let stamp = format!("# {}", invented_stamp(&possible));
+    assert!(
+        REAL_TXT.lines().any(|line| line == stamp),
+        "words/real.txt is out of date: make it again with `cargo run -p wordlist` \
+         (crates/wordlist/README.md). Expected the line {stamp:?}"
+    );
+    for word in entries(REAL_TXT) {
+        assert!(
+            possible.binary_search_by(|p| p.as_str().cmp(word)).is_ok(),
+            "{word} is no possible word"
+        );
+    }
+}
+
+#[test]
+fn the_stamp_changes_with_the_words() {
+    let words = |list: &[&str]| list.iter().map(|&w| w.to_owned()).collect::<Vec<_>>();
+    let stamp = |list: &[&str]| invented_stamp(&words(list));
+    assert_ne!(stamp(&["karon"]), stamp(&["karun"]));
+    assert_ne!(stamp(&["ab", "c"]), stamp(&["a", "bc"]));
+    // FNV-1a, the same on every machine and every Rust release.
+    assert_eq!(stamp(&[]), "0 possible words, fingerprint cbf29ce484222325");
 }

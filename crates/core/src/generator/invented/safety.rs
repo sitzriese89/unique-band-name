@@ -1,9 +1,9 @@
-//! What an invented word may never be or contain (SPEC §6.5, ADR-46).
+//! What an invented word may never be or contain (SPEC §6.5, ADR-46, ADR-62).
 //!
 //! The words of the lists and of the ideas are chosen or filtered before they can be drawn. An
-//! invented word has no such filter in front of it, so it
-//! is checked two ways: as a whole against every entry of the tool's blocklist, and inside
-//! against the strings of `invented/fragments.txt`.
+//! invented word has no such filter in front of it, so it is checked here: as a whole against
+//! the tool's blocklist, the group and refused words and the real words of `words/real.txt`,
+//! and inside against the strings of `invented/fragments.txt`.
 
 use std::collections::HashSet;
 use std::sync::OnceLock;
@@ -15,6 +15,9 @@ pub(super) const BLOCKLIST_TXT: &str = include_str!("../../../../wordlist/blockl
 
 /// The strings no invented word has inside it.
 pub(super) const FRAGMENTS_TXT: &str = include_str!("../../../invented/fragments.txt");
+
+/// The real words and names a walk could give, taken from SCOWL by `crates/wordlist` (ADR-62).
+pub(super) const REAL_TXT: &str = include_str!("../../../words/real.txt");
 
 /// The lines of a list file that are neither blank nor comments.
 pub(super) fn entries(text: &'static str) -> impl Iterator<Item = &'static str> {
@@ -56,6 +59,13 @@ fn lists() -> &'static Lists {
             .map(|fragment| (fragment, heard(fragment)))
             .collect(),
     })
+}
+
+/// Whether `word` (lowercase) is an English word or a common first name or place name.
+pub(super) fn is_real(word: &str) -> bool {
+    static REAL: OnceLock<HashSet<&str>> = OnceLock::new();
+    REAL.get_or_init(|| entries(REAL_TXT).collect())
+        .contains(word)
 }
 
 /// Whether a fragment is in `word` (lowercase), as written or by ear.

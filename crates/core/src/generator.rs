@@ -39,7 +39,7 @@ pub use api::{
     GenerateError, GenerateOptions, GeneratedName, IdeaError, IdeaId, IdeaInfo, NameWord, ideas,
 };
 pub use include::{IncludedWord, MAX_WORD_CHARS, WordError};
-pub use invented::{InventedWord, invented_word};
+pub use invented::{InventedWord, invented_stamp, invented_word, possible_invented_words};
 pub use level::{Level, LevelError, LevelInfo, levels};
 pub use list::generate_list;
 #[cfg(test)]

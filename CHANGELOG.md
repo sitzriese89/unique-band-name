@@ -7,6 +7,17 @@ All notable changes to Unique Band Name are documented here. The format is based
 
 ## [Unreleased]
 
+### Changed
+
+- Invented words are no longer real words or common names ("Legal", "Humus", "Nathan"), by the
+  SCOWL word lists up to size 70; rarer words can still come up (ADR-62). A seed gives different
+  names than in 0.10.0 where it gave such a word.
+
+### Fixed
+
+- An invented word is never a word that names a group of people or is refused ("Irish", "Amish",
+  "Danish"), nor its plural (ADR-62).
+
 ## [0.10.0] - 2026-12-26
 
 A logo for your name: thirteen styles drawn in your browser, from black metal to bubble letters, to

@@ -748,10 +748,18 @@ Generation (`crates/core`, ADR-47, ADR-49):
     where a vowel must follow and it is a consonant.
   - **New:** not a form of a word of the word lists, not a source name, not within one letter of
     one (one letter added, left out or replaced, or two neighbours swapped), not a piece of one
-    (`Ersephon`) and without a whole source name of 5 letters or more in it (`Khonsusa`). Other real words and names can still come up.
+    (`Ersephon`) and without a whole source name of 5 letters or more in it (`Khonsusa`).
   - **Safe:** not an entry of `crates/wordlist/blocklist.txt` as a whole, and none of the strings
     of `crates/core/invented/fragments.txt` (slurs, profanity, sexual and hate words) inside,
     as written or by ear (`kunt`).
+  - **Never a group or refused word** (ADR-62): no word of `groups.txt` or `refused.txt`, nor its
+    plural in `s` or `es` (`Irish`, `Amishes`), whatever else the word means.
+  - **No real word or common name** (ADR-62): no English word, first name or place name of
+    `crates/core/words/real.txt`. The list holds the words, upper-case words and proper names of
+    SCOWL up to size 70 that a word could spell (`Legal`, `Humus`, `Nathan`). Rarer words
+    (`abada`, `litus`) and names that SCOWL lacks can still come up. `cargo run -p wordlist`
+    makes the list ([crates/wordlist/README.md](crates/wordlist/README.md)). It has to be made
+    again when the source names or the sound rules change; a test fails until then.
   - The same seed gives the same word until the names, the rules or the lists change.
     `cargo run -q -p ubn-core --example invented_samples -- 40` prints the words of seeds 0 to
     39, and `-- 10000 --stats` the number of distinct words and of walks per word.
