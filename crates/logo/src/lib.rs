@@ -9,6 +9,7 @@
 mod brush;
 mod colours;
 mod curve;
+mod cut;
 mod fonts;
 mod geom;
 mod groove;
@@ -58,6 +59,8 @@ pub enum Style {
     Tree,
     /// Root: the same roots, with only short bare points above.
     TreeRoots,
+    /// Metalcore: tall narrow letters cut like knife edges, with a break in the name.
+    Cut,
     /// A poster: lines of one width, bent as one block, with a solid shadow.
     Stack,
     /// A rising line of joined letters with a drawn tail and a shadow.
@@ -80,6 +83,7 @@ impl Style {
         Style::Claw,
         Style::Tree,
         Style::TreeRoots,
+        Style::Cut,
         Style::Stack,
         Style::Script,
         Style::Paper,
@@ -98,6 +102,7 @@ impl Style {
             Style::Claw => "claw",
             Style::Tree => "tree",
             Style::TreeRoots => "tree-roots",
+            Style::Cut => "cut",
             Style::Stack => "stack",
             Style::Script => "script",
             Style::Paper => "paper",
@@ -117,6 +122,7 @@ impl Style {
             Style::Claw => "Claw",
             Style::Tree => "Tree",
             Style::TreeRoots => "Tree roots",
+            Style::Cut => "Cut",
             Style::Stack => "Stack",
             Style::Script => "Script",
             Style::Paper => "Paper",
@@ -125,10 +131,11 @@ impl Style {
     }
 
     /// Whether its letters run out into blades, thorns, torn ends or roots, as in logos of black
-    /// and death metal. Shards is one of them: its letters are knives. A number that is harmless in
-    /// a round letter and a code of neo-Nazis in this look (88, 18) is not drawn in such a style
-    /// (ADR-61); the caller sees to that, since this crate knows no words. A new style has to say
-    /// here what it is.
+    /// and death metal. Shards is one of them: its letters are knives. Cut is one too: its stems
+    /// run down into long points and its free ends are cut like knife edges. A number that is
+    /// harmless in a round letter and a code of neo-Nazis in this look (88, 18) is not drawn in
+    /// such a style (ADR-61); the caller sees to that, since this crate knows no words. A new
+    /// style has to say here what it is.
     pub fn is_sharp(self) -> bool {
         match self {
             Style::BatWing
@@ -138,7 +145,8 @@ impl Style {
             | Style::Shards
             | Style::Claw
             | Style::Tree
-            | Style::TreeRoots => true,
+            | Style::TreeRoots
+            | Style::Cut => true,
             Style::Groove | Style::Stack | Style::Script | Style::Paper | Style::Bubble => false,
         }
     }
@@ -261,6 +269,7 @@ pub fn draw_with(
         Style::Claw => metal::draw(&metal::CLAW, name, seed, slider),
         Style::Tree => metal::draw(&metal::TREE, name, seed, slider),
         Style::TreeRoots => metal::draw(&metal::TREE_ROOTS, name, seed, slider),
+        Style::Cut => cut::draw(name, seed, slider),
         Style::Stack => fonts::stack(fonts, name, seed, slider),
         Style::Script => fonts::script(fonts, name, seed, slider),
         Style::Paper => fonts::paper(fonts, name, seed, slider),
